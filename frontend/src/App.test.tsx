@@ -66,7 +66,7 @@ vi.mock("./lib/supabase", () => ({
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       signInWithPassword: vi.fn(),
       verifyOtp: vi.fn().mockResolvedValue({ data: { session: { user: { id: "test-user", user_metadata: mockUserMetadata } } }, error: null }),
-      resetPasswordForEmail: vi.fn(),
+      resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
       updateUser: vi.fn().mockResolvedValue({ data: { user: { id: "test-user" } }, error: null }),
       signOut: vi.fn(),
     },
@@ -498,6 +498,29 @@ describe("definição de palavra-passe", () => {
       email: "treinadora@exemplo.pt",
       token: "12345678",
       type: "invite",
+    }));
+    expect(await screen.findByRole("heading", { name: "Definir palavra-passe" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Nova palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
+    fireEvent.change(screen.getByLabelText("Confirmar palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar palavra-passe" }));
+    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("accept-staff-invite", { body: {} }));
+  });
+
+  it("recupera a palavra-passe com código OTP de oito algarismos e ativa o perfil Staff pendente", async () => {
+    mockUserMetadata.invite_kind = "staff";
+    mockProfile.role = "treinador_principal";
+    mockProfile.status = "convite_pendente";
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "treinadora@exemplo.pt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Esqueceste-te?" }));
+    await waitFor(() => expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith("treinadora@exemplo.pt"));
+    expect(await screen.findByRole("heading", { name: "Recuperar palavra-passe por código" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Código de recuperação"), { target: { value: "87654321" } });
+    fireEvent.click(screen.getByRole("button", { name: "Validar código e continuar" }));
+    await waitFor(() => expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
+      email: "treinadora@exemplo.pt",
+      token: "87654321",
+      type: "recovery",
     }));
     expect(await screen.findByRole("heading", { name: "Definir palavra-passe" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Nova palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
