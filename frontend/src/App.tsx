@@ -1130,8 +1130,8 @@ function AuthGate() {
     setError("");
     setMessage("");
     const normalizedEmail = email.trim().toLowerCase();
-    const normalizedCode = inviteCode.replace(/\\s/g, "");
-    if (!normalizedEmail || !/^\\d{6}$/.test(normalizedCode)) {
+    const normalizedCode = inviteCode.replace(/\s/g, "");
+    if (!normalizedEmail || !/^\d{6}$/.test(normalizedCode)) {
       setError("Introduz o email do convite e o código de seis dígitos.");
       return;
     }
@@ -1355,7 +1355,7 @@ function AuthGate() {
                 <label htmlFor="invite-email">Email do convite</label>
                 <input id="invite-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nome@exemplo.pt" required />
                 <label htmlFor="invite-code">Código de ativação</label>
-                <input id="invite-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} placeholder="123456" required />
+                <input id="invite-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="123456" required />
                 <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A validar…" : "Validar código e continuar"}</button>
                 <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(false); setInviteCode(""); setError(""); }}>Voltar ao início de sessão</button>
               </form>
