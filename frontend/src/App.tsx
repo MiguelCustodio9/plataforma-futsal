@@ -1144,15 +1144,12 @@ function AuthGate() {
     setBusy(true);
     try {
       let data: Awaited<ReturnType<typeof supabase.auth.verifyOtp>>["data"] | null = null;
-      let verifyError: Error | null = null;
       for (const type of ["invite", "email", "recovery"] as const) {
         const result = await supabase.auth.verifyOtp({ email: normalizedEmail, token: normalizedCode, type });
         if (!result.error && result.data.session) {
           data = result.data;
-          verifyError = null;
           break;
         }
-        verifyError = result.error;
       }
       if (!data?.session) {
         setError("Não foi possível validar o código de ativação. Confirma o email e o código ou pede um novo convite.");
