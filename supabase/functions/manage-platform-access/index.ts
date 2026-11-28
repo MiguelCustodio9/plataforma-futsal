@@ -88,9 +88,17 @@ Deno.serve(async (request) => {
     }
 
     const userId = created.user.id;
+    let staffMemberId: string | null = null;
+    let reusedUnlinkedStaff = false;
     const rollback = async () => {
       await admin.from("profiles").delete().eq("id", userId);
-      await admin.from("staff_members").delete().eq("profile_id", userId);
+      if (staffMemberId) {
+        if (reusedUnlinkedStaff) {
+          await admin.from("staff_members").update({ profile_id: null }).eq("id", staffMemberId).eq("profile_id", userId);
+        } else {
+          await admin.from("staff_members").delete().eq("id", staffMemberId).eq("profile_id", userId);
+        }
+      }
       await admin.auth.admin.deleteUser(userId);
     };
 
@@ -106,32 +114,81 @@ Deno.serve(async (request) => {
       return respond(500, { error: "Não foi possível criar o perfil de Treinador Principal. A conta foi revertida." });
     }
 
-    const { data: staffMember, error: staffError } = await admin.from("staff_members").insert({
-      profile_id: userId,
-      name,
-      full_name: fullName,
-      email,
-      birth_date: birthDate,
-      status: "pendente",
-      invite_sent_at: null,
-      invite_expires_at: null,
-      account_deleted_at: null,
-      created_by: authData.user.id,
-    }).select("id").single();
-    if (staffError || !staffMember) {
+    // Reutiliza uma ficha pendente e sem conta que tenha ficado de uma tentativa anterior.
+    // Nunca associa uma ficha que já esteja ligada a outro perfil ou arquivada.
+    const { data: unlinkedStaff, error: lookupStaffError } = await admin.from("staff_members")
+      .select("id")
+      .ilike("email", email)
+      .is("profile_id", null)
+      .is("account_deleted_at", null)
+      .eq("status", "pendente")
+      .maybeSingle();
+    if (lookupStaffError) {
       await rollback();
-      console.error("Erro ao criar ficha Staff do Treinador Principal:", staffError?.message);
-      return respond(500, { error: "Não foi possível criar a ficha Staff do Treinador Principal. A conta foi revertida." });
+      console.error("Erro ao procurar ficha Staff existente:", lookupStaffError.message);
+      return respond(500, { error: "Não foi possível verificar a ficha Staff existente. A conta foi revertida." });
     }
 
-    const { error: roleError } = await admin.from("staff_member_roles").insert({
-      staff_member_id: staffMember.id,
-      role_name: "Treinador Principal",
-    });
-    if (roleError) {
+    let staffMemberIdToUse: string;
+    if (unlinkedStaff) {
+      reusedUnlinkedStaff = true;
+      staffMemberIdToUse = unlinkedStaff.id;
+      const { error: attachError } = await admin.from("staff_members").update({
+        profile_id: userId,
+        name,
+        full_name: fullName,
+        email,
+        birth_date: birthDate,
+        status: "pendente",
+        created_by: authData.user.id,
+      }).eq("id", staffMemberIdToUse).is("profile_id", null);
+      if (attachError) {
+        await rollback();
+        console.error("Erro ao associar ficha Staff existente:", attachError.message);
+        return respond(500, { error: "Não foi possível associar a ficha Staff do Treinador Principal. A conta foi revertida." });
+      }
+    } else {
+      const { data: staffMember, error: staffError } = await admin.from("staff_members").insert({
+        profile_id: userId,
+        name,
+        full_name: fullName,
+        email,
+        birth_date: birthDate,
+        status: "pendente",
+        invite_sent_at: null,
+        invite_expires_at: null,
+        account_deleted_at: null,
+        created_by: authData.user.id,
+      }).select("id").single();
+      if (staffError || !staffMember) {
+        await rollback();
+        console.error("Erro ao criar ficha Staff do Treinador Principal:", staffError?.message);
+        return respond(500, { error: "Não foi possível criar a ficha Staff do Treinador Principal. A conta foi revertida." });
+      }
+      staffMemberIdToUse = staffMember.id;
+    }
+    staffMemberId = staffMemberIdToUse;
+
+    const { data: existingTrainerRole, error: roleLookupError } = await admin.from("staff_member_roles")
+      .select("id")
+      .eq("staff_member_id", staffMemberIdToUse)
+      .eq("role_name", "Treinador Principal")
+      .maybeSingle();
+    if (roleLookupError) {
       await rollback();
-      console.error("Erro ao atribuir função de Treinador Principal:", roleError.message);
-      return respond(500, { error: "Não foi possível atribuir a função de Treinador Principal. A conta foi revertida." });
+      console.error("Erro ao verificar função de Treinador Principal:", roleLookupError.message);
+      return respond(500, { error: "Não foi possível verificar a função de Treinador Principal. A conta foi revertida." });
+    }
+    if (!existingTrainerRole) {
+      const { error: roleError } = await admin.from("staff_member_roles").insert({
+        staff_member_id: staffMemberIdToUse,
+        role_name: "Treinador Principal",
+      });
+      if (roleError) {
+        await rollback();
+        console.error("Erro ao atribuir função de Treinador Principal:", roleError.message);
+        return respond(500, { error: "Não foi possível atribuir a função de Treinador Principal. A conta foi revertida." });
+      }
     }
 
     const { error: auditError } = await admin.from("platform_access_audit").insert({
