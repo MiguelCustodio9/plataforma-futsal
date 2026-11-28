@@ -347,7 +347,7 @@ describe("plataforma de futsal", () => {
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(screen.queryByRole("button", { name: /Adicionar elemento/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Apenas o Administrador Principal e o Treinador Principal/)).toBeInTheDocument();
+    expect(screen.getByText(/O estado da conta é apenas informativo/)).toBeInTheDocument();
   });
 
   it("impede registar um email que já existe na base de dados", async () => {
@@ -372,7 +372,7 @@ describe("plataforma de futsal", () => {
     fireEvent.click(screen.getByRole("button", { name: /Adicionar elemento/ }));
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Nome apresentado *"), { target: { value: "Duplicado" } });
-    fireEvent.change(within(dialog).getByLabelText("Email de convite *"), { target: { value: "treinador@exemplo.pt" } });
+    fireEvent.change(within(dialog).getByLabelText("Email de acesso *"), { target: { value: "treinador@exemplo.pt" } });
     fireEvent.click(within(dialog).getByLabelText("Treinador Principal"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Guardar elemento" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Já existe um registo de Staff com este email.");
