@@ -207,8 +207,8 @@ describe("plataforma de futsal", () => {
     expect(within(dialog).getByText("O que acontece a seguir?")).toBeInTheDocument();
     expect(within(dialog).getByText(/definir a sua palavra-passe/i)).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/Ficha Staff/)).not.toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText("Nome *"), { target: { value: "Ana" } });
-    fireEvent.change(within(dialog).getByLabelText("Nome completo *"), { target: { value: "Ana Maria Silva" } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Nome$/ }), { target: { value: "Ana" } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Nome completo$/ }), { target: { value: "Ana Maria Silva" } });
     fireEvent.change(within(dialog).getByLabelText("Data de nascimento *"), { target: { value: "1985-04-12" } });
     fireEvent.change(within(dialog).getByRole("textbox", { name: /Email de acesso/ }), { target: { value: "nova.treinadora@exemplo.pt" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Criar conta" }));
