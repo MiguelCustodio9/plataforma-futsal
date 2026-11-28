@@ -981,7 +981,7 @@ function AuthGate() {
   const [passwordSetupRequired, setPasswordSetupRequired] = useState(
     () => isInviteCallback || isRecoveryCallback,
   );
-  const [isStaffInviteFlow, setIsStaffInviteFlow] = useState(
+  const [isManagedInviteFlow, setIsStaffInviteFlow] = useState(
     () => isInviteCallback,
   );
   const [busy, setBusy] = useState(false);
@@ -1005,7 +1005,7 @@ function AuthGate() {
         authStateChanged = true;
         if (event === "PASSWORD_RECOVERY" && isRecoveryCallback) {
           setPasswordSetupRequired(true);
-          setIsStaffInviteFlow(nextSession?.user.user_metadata?.invite_kind === "staff");
+          setIsStaffInviteFlow(nextSession?.user.user_metadata?.invite_kind !== "initial_admin");
         }
         if (isInviteCallback && nextSession) {
           // Convites antigos sem marcador continuam a seguir o fluxo Staff.
@@ -1023,7 +1023,7 @@ function AuthGate() {
         setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
       }
       if (isRecoveryCallback && data.session) {
-        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind === "staff");
+        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
       }
       setSession(data.session);
       setCheckingSession(false);
@@ -1213,7 +1213,7 @@ function AuthGate() {
         return;
       }
       window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-      setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind === "staff");
+      setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
       setSession(data.session);
       setPasswordSetupRequired(true);
       setShowRecoveryOtp(false);
@@ -1247,7 +1247,7 @@ function AuthGate() {
       }
       // O convite identifica este fluxo; a função valida o perfil com privilégios
       // de servidor, evitando uma consulta a profiles que pode ser bloqueada por RLS.
-      if (isStaffInviteFlow) {
+      if (isManagedInviteFlow) {
         const { error: activationError } = await supabase.functions.invoke("accept-staff-invite", { body: {} });
         if (activationError) {
           let activationMessage = "A ativação não foi concluída. A palavra-passe já ficou guardada.";
@@ -1275,7 +1275,7 @@ function AuthGate() {
       setIsStaffInviteFlow(false);
       setPassword("");
       setConfirmPassword("");
-      if (isStaffInviteFlow) setProfileRefresh((current) => current + 1);
+      if (isManagedInviteFlow) setProfileRefresh((current) => current + 1);
     } catch {
       setError("Não foi possível contactar o serviço de autenticação.");
     } finally {
