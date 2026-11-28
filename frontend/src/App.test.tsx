@@ -492,11 +492,11 @@ describe("definição de palavra-passe", () => {
     await screen.findByRole("heading", { name: "Iniciar sessão" });
     fireEvent.click(screen.getByRole("button", { name: /Recebi um convite/ }));
     fireEvent.change(screen.getByLabelText("Email do convite"), { target: { value: "treinadora@exemplo.pt" } });
-    fireEvent.change(screen.getByLabelText("Código de ativação"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Código de ativação"), { target: { value: "12345678" } });
     fireEvent.click(screen.getByRole("button", { name: "Validar código e continuar" }));
     await waitFor(() => expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
       email: "treinadora@exemplo.pt",
-      token: "123456",
+      token: "12345678",
       type: "invite",
     }));
     expect(await screen.findByRole("heading", { name: "Definir palavra-passe" })).toBeInTheDocument();
