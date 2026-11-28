@@ -1143,13 +1143,18 @@ function AuthGate() {
     }
     setBusy(true);
     try {
-      const { data, error: verifyError } = await supabase.auth.verifyOtp({
-        email: normalizedEmail,
-        token: normalizedCode,
-        type: "invite",
-      });
-      if (verifyError || !data.session) {
-        setError("Não foi possível validar o código. Confirma o email e o código ou pede ao administrador que verifique o convite.");
+      let data: Awaited<ReturnType<typeof supabase.auth.verifyOtp>>["data"] | null = null;
+      let verifyError: Error | null = null;
+      for (const type of ["invite", "email", "recovery"] as const) {
+        const result = await supabase.auth.verifyOtp({ email: normalizedEmail, token: normalizedCode, type });
+        if (!result.error && result.data.session) {
+          data = result.data;
+          break;
+        }
+        verifyError = result.error;
+      }
+      if (verifyError || !data?.session) {
+        setError("Não foi possível validar o código de ativação. Confirma o email e o código ou pede um novo convite.");
         return;
       }
       window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
