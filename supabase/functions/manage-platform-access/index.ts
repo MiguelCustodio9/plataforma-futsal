@@ -116,7 +116,7 @@ Deno.serve(async (request) => {
 
     const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { display_name: displayName, invite_kind: "staff" },
-      redirectTo: Deno.env.get("APP_REDIRECT_URL") ?? "https://miguelcustodio9.github.io/plataforma-futsal/",
+      redirectTo: "https://miguelcustodio9.github.io/plataforma-futsal/",
     });
     if (inviteError || !invitation.user) {
       console.error("Erro ao convidar Treinador Principal:", inviteError?.message);
@@ -260,7 +260,7 @@ Deno.serve(async (request) => {
     const { error: deleteOldInviteError } = await admin.auth.admin.deleteUser(targetProfileId);
     if (deleteOldInviteError) return respond(502, { error: "Não foi possível invalidar o convite anterior." });
 
-    const redirectTo = Deno.env.get("APP_REDIRECT_URL") ?? "https://miguelcustodio9.github.io/plataforma-futsal/";
+    const redirectTo = "https://miguelcustodio9.github.io/plataforma-futsal/";
     const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { display_name: target.display_name, invite_kind: "staff" },
       redirectTo,
