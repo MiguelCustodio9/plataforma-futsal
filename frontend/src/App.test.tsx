@@ -217,7 +217,7 @@ describe("plataforma de futsal", () => {
     await waitFor(() => expect(within(dialog).getByLabelText(/^Ficha Staff/)).toBeEnabled());
     fireEvent.change(within(dialog).getByLabelText("Nome apresentado *"), { target: { value: "Nova Treinadora Principal" } });
     fireEvent.change(within(dialog).getByRole("textbox", { name: /Email de acesso/ }), { target: { value: "nova.treinadora@exemplo.pt" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Criar conta e enviar convite" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Criar conta" }));
     await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-platform-access", {
       body: { action: "create_trainer_principal", displayName: "Nova Treinadora Principal", email: "nova.treinadora@exemplo.pt", staffMemberId: null },
     }));
@@ -248,78 +248,6 @@ describe("plataforma de futsal", () => {
     }));
   });
 
-  it("permite reenviar um convite pendente de Treinador Principal", async () => {
-    mockAccessAccounts.push({
-      id: "trainer-pending-1",
-      display_name: "Treinadora Pendente",
-      email: "treinadora@exemplo.pt",
-      role: "treinador_principal",
-      status: "convite_pendente",
-      created_at: "2026-11-26T10:00:00Z",
-      last_sign_in_at: "",
-    });
-    render(<App />);
-    await screen.findByRole("heading", { name: "Centro de controlo" });
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Gestão de acessos/ }));
-    expect(await screen.findByText("Treinadora Pendente")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reenviar convite" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(/convite anterior será invalidado/i)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar reenvio" }));
-    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-platform-access", {
-      body: { action: "resend_trainer_invite", targetProfileId: "trainer-pending-1" },
-    }));
-    await waitForDialogToClose();
-  });
-
-  it("permite ao Administrador Principal reenviar um convite pendente de Staff", async () => {
-    mockAccessAccounts.push({
-      id: "staff-pending-profile",
-      display_name: "Elemento Staff Pendente",
-      email: "staff.pendente@exemplo.pt",
-      role: "staff",
-      status: "convite_pendente",
-      staff_member_id: "staff-member-pending",
-      created_at: "2026-11-26T10:00:00Z",
-      last_sign_in_at: "",
-    });
-    render(<App />);
-    await screen.findByRole("heading", { name: "Centro de controlo" });
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Gestão de acessos/ }));
-    expect(await screen.findByText("Elemento Staff Pendente")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reenviar convite" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(/ficha Staff, as funções e o histórico serão preservados/i)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar reenvio" }));
-    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-staff-account", {
-      body: { action: "resend_invite", staffMemberId: "staff-member-pending" },
-    }));
-    await waitForDialogToClose();
-  });
-
-  it("permite suspender uma conta a partir da Gestão de acessos com confirmação", async () => {
-    mockAccessAccounts.push({
-      id: "staff-account-2",
-      display_name: "Conta de Staff",
-      email: "staff@exemplo.pt",
-      role: "staff",
-      status: "ativo",
-      created_at: "2026-11-26T10:00:00Z",
-      last_sign_in_at: "2026-11-26T12:00:00Z",
-    });
-    render(<App />);
-    await screen.findByRole("heading", { name: "Centro de controlo" });
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Gestão de acessos/ }));
-    expect(await screen.findByText("Conta de Staff")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Suspender" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(/ficará impedida de iniciar sessão/i)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar suspensão" }));
-    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-platform-access", {
-      body: { action: "set_status", targetProfileId: "staff-account-2", status: "suspenso" },
-    }));
-  });
-
   it("apresenta a opção para terminar uma sessão autenticada", async () => {
     render(<App />);
     expect(await screen.findByRole("button", { name: "Terminar sessão" })).toBeInTheDocument();
@@ -345,7 +273,7 @@ describe("plataforma de futsal", () => {
     expect(within(dialog).getByLabelText("Treinador Adjunto")).not.toBeChecked();
     expect(within(dialog).getByLabelText("Treinador Principal")).not.toBeChecked();
     fireEvent.change(within(dialog).getByLabelText("Nome apresentado *"), { target: { value: "Nova treinadora" } });
-    fireEvent.change(within(dialog).getByLabelText("Email de convite *"), { target: { value: "nova@exemplo.pt" } });
+    fireEvent.change(within(dialog).getByLabelText("Email de acesso *"), { target: { value: "nova@exemplo.pt" } });
     fireEvent.click(within(dialog).getByLabelText("Treinador Principal"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Guardar elemento" }));
     await waitForDialogToClose();
@@ -355,7 +283,7 @@ describe("plataforma de futsal", () => {
     ]);
   });
 
-  it("envia um convite a um elemento de Staff pendente", async () => {
+  it("cria uma conta para um elemento Staff pendente", async () => {
     mockProfile.role = "treinador_principal";
     mockStaffOrder.mockResolvedValueOnce({
       data: [{
@@ -374,35 +302,12 @@ describe("plataforma de futsal", () => {
     await screen.findByRole("heading", { name: "Centro de controlo" });
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(await screen.findByText("Nova treinadora")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar convite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("invite-staff", {
       body: { staffMemberId: "staff-invite-1" },
     }));
   });
 
-
-  it("permite reenviar um convite pendente sem criar outra ficha", async () => {
-    mockProfile.role = "treinador_principal";
-    mockStaffOrder.mockResolvedValueOnce({
-      data: [{
-        id: "staff-invite-2", profile_id: "pending-profile-2", name: "Treinadora Pendente",
-        full_name: "Treinadora Pendente", email: "pendente@exemplo.pt", birth_date: null,
-        status: "convite_enviado", created_at: "2026-11-26T10:00:00Z",
-        account_deleted_at: null, staff_member_roles: [{ role_name: "Treinador Adjunto" }],
-      }],
-      error: null,
-    });
-    render(<App />);
-    await screen.findByRole("heading", { name: "Centro de controlo" });
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Reenviar convite" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(/convite anterior será invalidado/i)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar reenvio" }));
-    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-staff-account", {
-      body: { action: "resend_invite", staffMemberId: "staff-invite-2" },
-    }));
-  });
 
   it("permite eliminar a conta de acesso sem eliminar a ficha Staff", async () => {
     mockProfile.role = "treinador_principal";
