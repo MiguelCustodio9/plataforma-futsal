@@ -478,6 +478,14 @@ async function waitForDialogToClose() {
 }
 
 describe("definição de palavra-passe", () => {
+  it("ignora um marcador de recuperação antigo sem token e mantém o login normal", async () => {
+    window.history.replaceState(null, document.title, "/#type=recovery");
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Centro de controlo" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Definir palavra-passe" })).not.toBeInTheDocument();
+    expect(window.location.hash).toBe("");
+  });
+
   it("apresenta o formulário quando a pessoa abre um convite", async () => {
     window.history.replaceState(null, document.title, "/#access_token=test&type=invite");
     render(<App />);
@@ -539,6 +547,7 @@ describe("definição de palavra-passe", () => {
   });
 
   it("conclui a ativação de Staff pendente após recuperar a palavra-passe", async () => {
+    mockUserMetadata.invite_kind = "staff";
     mockProfile.role = "treinador_principal";
     mockProfile.status = "convite_pendente";
     window.history.replaceState(null, document.title, "/#access_token=test&type=recovery");
