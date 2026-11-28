@@ -51,193 +51,100 @@ Deno.serve(async (request) => {
     return respond(403, { error: "Apenas o Administrador Principal e o Treinador Principal com conta ativa podem executar esta operação." });
   }
 
-  let payload: { action?: unknown; targetProfileId?: unknown; status?: unknown; displayName?: unknown; email?: unknown; staffMemberId?: unknown };
+  let payload: { action?: unknown; targetProfileId?: unknown; status?: unknown; fullName?: unknown; birthDate?: unknown; email?: unknown };
   try { payload = await request.json(); } catch { return respond(400, { error: "Pedido inválido." }); }
 
   if (manager.role === "treinador_principal" && payload.action !== "delete_account") {
     return respond(403, { error: "O Treinador Principal só pode remover contas Staff nesta operação." });
   }
 
-  if (payload.action === "list_unlinked_staff") {
-    const { data: members, error: membersError } = await admin.from("staff_members")
-      .select("id, name, full_name, email, staff_member_roles(role_name)")
-      .is("profile_id", null)
-      .neq("status", "arquivado")
-      .order("full_name", { ascending: true });
-    if (membersError) {
-      console.error("Erro ao listar fichas Staff sem conta:", membersError.message);
-      return respond(500, { error: "Não foi possível carregar as fichas Staff disponíveis." });
-    }
-    return respond(200, {
-      staff: (members ?? []).map((member) => ({
-        id: member.id,
-        name: member.name,
-        full_name: member.full_name,
-        email: member.email,
-        roles: (member.staff_member_roles ?? []).map((role: { role_name: string }) => role.role_name),
-      })),
-    });
-  }
-
   if (payload.action === "create_trainer_principal") {
-    const displayName = typeof payload.displayName === "string" ? payload.displayName.trim() : "";
+    const fullName = typeof payload.fullName === "string" ? payload.fullName.trim() : "";
     const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
-    if (!displayName || displayName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) {
-      return respond(400, { error: "Indica um nome e um endereço de email válido." });
-    }
-
-    // A ficha é escolhida explicitamente na Gestão de acessos.
-    // Sem seleção, só criamos uma nova se não existir já uma ficha com o mesmo email.
-    const selectedStaffId = isUuid(payload.staffMemberId) ? payload.staffMemberId : null;
-    let existingStaff: { id: string; profile_id: string | null; account_deleted_at: string | null; name: string; full_name: string; email: string } | null = null;
-    if (selectedStaffId) {
-      const { data: selectedStaff, error: selectedStaffError } = await admin.from("staff_members")
-        .select("id, profile_id, account_deleted_at, name, full_name, email")
-        .eq("id", selectedStaffId)
-        .maybeSingle();
-      if (selectedStaffError || !selectedStaff) {
-        return respond(404, { error: "A ficha Staff selecionada já não está disponível. Atualiza a lista e tenta novamente." });
-      }
-      if (selectedStaff.profile_id) {
-        return respond(409, { error: "A ficha Staff selecionada já está associada a uma conta. Atualiza a lista e escolhe outra ficha." });
-      }
-      if (selectedStaff.email.toLowerCase() !== email) {
-        return respond(409, { error: "O email de acesso tem de corresponder ao email da ficha Staff selecionada." });
-      }
-      existingStaff = selectedStaff;
-    } else {
-      const { data: sameEmailStaff, error: existingStaffError } = await admin.from("staff_members")
-        .select("id, profile_id, account_deleted_at, name, full_name, email")
-        .ilike("email", email)
-        .maybeSingle();
-      if (existingStaffError) {
-        console.error("Erro ao verificar ficha Staff existente:", existingStaffError.message);
-        return respond(500, { error: "Não foi possível verificar se já existe uma ficha Staff para este email." });
-      }
-      if (sameEmailStaff) {
-        return respond(409, { error: "Já existe uma ficha Staff com este email. Seleciona essa ficha na lista em vez de criar outra." });
-      }
+    const birthDate = typeof payload.birthDate === "string" ? payload.birthDate : "";
+    const parsedBirthDate = /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? new Date(`${birthDate}T00:00:00.000Z`) : null;
+    const validBirthDate = Boolean(parsedBirthDate &&
+      !Number.isNaN(parsedBirthDate.getTime()) &&
+      parsedBirthDate.toISOString().slice(0, 10) === birthDate &&
+      birthDate <= new Date().toISOString().slice(0, 10));
+    if (!fullName || fullName.length > 120 || !validBirthDate ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) {
+      return respond(400, { error: "Indica o nome completo, uma data de nascimento válida e um endereço de email válido." });
     }
 
     const temporaryPassword = `${crypto.randomUUID()}A9!`;
-    const { data: created, error: inviteError } = await admin.auth.admin.createUser({
+    const { data: created, error: createError } = await admin.auth.admin.createUser({
       email,
       password: temporaryPassword,
       email_confirm: true,
-      user_metadata: { display_name: displayName },
+      user_metadata: { display_name: fullName },
       app_metadata: { managed_account: true, first_access_required: true },
     });
-    if (inviteError || !created.user) {
-      console.error("Erro ao criar conta de Treinador Principal:", inviteError?.message);
-      return respond(409, { error: inviteError?.message ?? "Não foi possível criar a conta. Confirma se o email já está associado a outra conta." });
+    if (createError || !created.user) {
+      console.error("Erro ao criar conta de Treinador Principal:", createError?.message);
+      return respond(409, { error: createError?.message ?? "Não foi possível criar a conta. Confirma se o email já está associado a outra conta." });
     }
 
-    const invitedUserId = created.user.id;
+    const userId = created.user.id;
+    const rollback = async () => {
+      await admin.from("profiles").delete().eq("id", userId);
+      await admin.from("staff_members").delete().eq("profile_id", userId);
+      await admin.auth.admin.deleteUser(userId);
+    };
+
     const { error: profileError } = await admin.from("profiles").insert({
-      id: invitedUserId,
-      display_name: displayName,
+      id: userId,
+      display_name: fullName,
       role: "treinador_principal",
       status: "convite_pendente",
     });
     if (profileError) {
-      await admin.auth.admin.deleteUser(invitedUserId);
+      await admin.auth.admin.deleteUser(userId);
       console.error("Erro ao criar perfil de Treinador Principal:", profileError.message);
-      return respond(500, { error: "O convite não pôde ser associado ao perfil. O acesso foi invalidado." });
+      return respond(500, { error: "Não foi possível criar o perfil de Treinador Principal. A conta foi revertida." });
     }
 
-    const staffPayload = {
-      profile_id: invitedUserId,
-      name: existingStaff?.name ?? displayName,
-      full_name: existingStaff?.full_name ?? displayName,
+    const { data: staffMember, error: staffError } = await admin.from("staff_members").insert({
+      profile_id: userId,
+      name: fullName,
+      full_name: fullName,
       email,
-      status: "pendente" as const,
+      birth_date: birthDate,
+      status: "pendente",
       invite_sent_at: null,
       invite_expires_at: null,
       account_deleted_at: null,
-    };
-
-    let staffMemberId: string | null = null;
-    let staffErrorMessage: string | null = null;
-    if (existingStaff) {
-      const { data: reusedStaff, error: reuseError } = await admin.from("staff_members")
-        .update(staffPayload)
-        .eq("id", existingStaff.id)
-        .is("profile_id", null)
-        .select("id")
-        .maybeSingle();
-      staffMemberId = reusedStaff?.id ?? null;
-      staffErrorMessage = reuseError?.message ?? (staffMemberId ? null : "A ficha Staff deixou de estar disponível para reutilização.");
-    } else {
-      const { data: newStaff, error: insertError } = await admin.from("staff_members")
-        .insert({ ...staffPayload, created_by: authData.user.id })
-        .select("id")
-        .single();
-      staffMemberId = newStaff?.id ?? null;
-      staffErrorMessage = insertError?.message ?? (staffMemberId ? null : "A base de dados não devolveu a ficha Staff criada.");
+      created_by: authData.user.id,
+    }).select("id").single();
+    if (staffError || !staffMember) {
+      await rollback();
+      console.error("Erro ao criar ficha Staff do Treinador Principal:", staffError?.message);
+      return respond(500, { error: "Não foi possível criar a ficha Staff do Treinador Principal. A conta foi revertida." });
     }
 
-    const rollbackInvite = async (keepStaffRecord: boolean) => {
-      if (staffMemberId && existingStaff && keepStaffRecord) {
-        await admin.from("staff_members").update({
-          profile_id: null,
-          status: "convite_expirado",
-          account_deleted_at: existingStaff.account_deleted_at,
-        }).eq("id", staffMemberId);
-      } else if (staffMemberId && !existingStaff) {
-        await admin.from("staff_members").delete().eq("id", staffMemberId);
-      }
-      await admin.from("profiles").delete().eq("id", invitedUserId);
-      await admin.auth.admin.deleteUser(invitedUserId);
-    };
-
-    if (staffErrorMessage || !staffMemberId) {
-      await rollbackInvite(false);
-      console.error("Erro ao criar/reutilizar ficha Staff do Treinador Principal:", staffErrorMessage);
-      return respond(500, { error: "Não foi possível associar o convite à ficha Staff. O convite foi invalidado; a ficha anterior foi preservada." });
-    }
-
-    // Não usar upsert: bases de dados antigas podem não ter a constraint
-    // de conflito no esquema PostgREST, apesar da ficha e da função já existirem.
-    const { data: existingRole, error: roleReadError } = await admin.from("staff_member_roles")
-      .select("id")
-      .eq("staff_member_id", staffMemberId)
-      .eq("role_name", "Treinador Principal")
-      .maybeSingle();
-    if (roleReadError) {
-      await rollbackInvite(true);
-      console.error("Erro ao consultar função de Treinador Principal:", roleReadError);
-      return respond(500, {
-        error: "Não foi possível verificar a função de Treinador Principal.",
-        diagnostic: [roleReadError.code, roleReadError.message, roleReadError.details, roleReadError.hint].filter(Boolean).join(" — "),
-      });
-    }
-    if (!existingRole) {
-      const { error: roleInsertError } = await admin.from("staff_member_roles").insert({
-        staff_member_id: staffMemberId,
-        role_name: "Treinador Principal",
-      });
-      if (roleInsertError && roleInsertError.code !== "23505") {
-        await rollbackInvite(true);
-        console.error("Erro ao atribuir função de Treinador Principal:", roleInsertError);
-        return respond(500, {
-          error: "Não foi possível atribuir a função de Treinador Principal.",
-          diagnostic: [roleInsertError.code, roleInsertError.message, roleInsertError.details, roleInsertError.hint].filter(Boolean).join(" — "),
-        });
-      }
+    const { error: roleError } = await admin.from("staff_member_roles").insert({
+      staff_member_id: staffMember.id,
+      role_name: "Treinador Principal",
+    });
+    if (roleError) {
+      await rollback();
+      console.error("Erro ao atribuir função de Treinador Principal:", roleError.message);
+      return respond(500, { error: "Não foi possível atribuir a função de Treinador Principal. A conta foi revertida." });
     }
 
     const { error: auditError } = await admin.from("platform_access_audit").insert({
-      target_profile_id: invitedUserId,
+      target_profile_id: userId,
       actor_profile_id: authData.user.id,
       event_type: "account_created",
       previous_status: null,
       new_status: "convite_pendente",
     });
     if (auditError) {
-      await rollbackInvite(true);
-      console.error("Erro ao auditar criação do convite; conta revertida:", auditError.message);
-      return respond(500, { error: "Não foi possível concluir o registo de auditoria. O convite foi invalidado e a ficha foi preservada." });
+      await rollback();
+      console.error("Erro ao auditar criação da conta; operação revertida:", auditError.message);
+      return respond(500, { error: "Não foi possível concluir o registo de auditoria. A conta foi revertida." });
     }
+
     return respond(200, { message: "Conta de Treinador Principal criada. A pessoa já pode definir a palavra-passe no primeiro acesso." });
   }
 
