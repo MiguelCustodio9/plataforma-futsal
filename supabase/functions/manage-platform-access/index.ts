@@ -268,10 +268,13 @@ Deno.serve(async (request) => {
     // palavra-passe. Se a conta continuar pendente, reenviar um código de
     // recuperação permite retomar a ativação sem apagar a conta existente.
     if (existingAuth.user.email_confirmed_at) {
-      const { error: recoveryError } = await authClient.auth.resetPasswordForEmail(email);
-      if (recoveryError) {
-        console.error("Erro ao enviar código de recuperação para Treinador Principal pendente:", recoveryError.message);
-        return respond(502, { error: "Não foi possível enviar o código para concluir a ativação. Tenta novamente mais tarde." });
+      const { error: activationError } = await authClient.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false, emailRedirectTo: "https://miguelcustodio9.github.io/plataforma-futsal/" },
+      });
+      if (activationError) {
+        console.error("Erro ao enviar código de ativação para Treinador Principal pendente:", activationError.message);
+        return respond(502, { error: "Não foi possível enviar o código de ativação. Tenta novamente mais tarde." });
       }
       const { error: auditError } = await admin.from("platform_access_audit").insert({
         target_profile_id: targetProfileId,
@@ -279,13 +282,13 @@ Deno.serve(async (request) => {
         event_type: "account_invite_resent",
         previous_status: "convite_pendente",
         new_status: "convite_pendente",
-        details: { method: "recovery_otp", email_confirmed: true },
+        details: { method: "activation_otp", email_confirmed: true },
       });
       if (auditError) {
-        console.error("Código enviado, mas falhou a auditoria do reenvio:", auditError.message);
+        console.error("Código de ativação enviado, mas falhou a auditoria do reenvio:", auditError.message);
         return respond(500, { error: "O código foi enviado, mas não foi possível concluir o registo de auditoria." });
       }
-      return respond(200, { message: "A conta já confirmou o email. Enviámos um novo código para concluir a ativação e definir a palavra-passe." });
+      return respond(200, { message: "Enviámos um novo código de ativação para definires a palavra-passe e ativares a conta." });
     }
 
     const { error: deleteOldInviteError } = await admin.auth.admin.deleteUser(targetProfileId);
