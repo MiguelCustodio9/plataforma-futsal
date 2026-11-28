@@ -318,7 +318,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
                   {account.id !== currentProfileId && account.status === "ativo" && <button onClick={() => { setSelectedAccount(account); setNextStatus("suspenso"); }}>Suspender</button>}
                   {account.id !== currentProfileId && account.status === "suspenso" && <button onClick={() => { setSelectedAccount(account); setNextStatus("ativo"); }}>Reativar</button>}
                   {account.id !== currentProfileId && ((["treinador_principal", "staff"].includes(account.role) && account.staff_member_id) || account.role === "jogadora") && <button className="danger-button" onClick={() => setDeleteTarget(account)}>Eliminar conta</button>}
-                  {!((["treinador_principal", "staff"].includes(account.role) && account.status === "convite_pendente" && (account.role !== "staff" || Boolean(account.staff_member_id))) || (account.id !== currentProfileId && ["ativo", "suspenso"].includes(account.status)) || (account.id !== currentProfileId && ["treinador_principal", "staff"].includes(account.role) && Boolean(account.staff_member_id))) && <span className="access-no-action">—</span>}
+                  {!((["treinador_principal", "staff"].includes(account.role) && account.status === "convite_pendente" && (account.role !== "staff" || Boolean(account.staff_member_id))) || (account.id !== currentProfileId && ["ativo", "suspenso"].includes(account.status)) || (account.id !== currentProfileId && ((["treinador_principal", "staff"].includes(account.role) && Boolean(account.staff_member_id)) || account.role === "jogadora"))) && <span className="access-no-action">—</span>}
                 </div>
               </article>
             ))}
