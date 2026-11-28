@@ -1,0 +1,104 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.2";
+
+const allowedOrigin = Deno.env.get("APP_ALLOWED_ORIGIN") ?? "https://miguelcustodio9.github.io";
+const headers = {
+  "access-control-allow-origin": allowedOrigin,
+  "access-control-allow-methods": "POST, OPTIONS",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+  "content-type": "application/json",
+  vary: "Origin",
+};
+const respond = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers });
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") {
+    return request.headers.get("origin") === allowedOrigin
+      ? new Response("ok", { headers })
+      : new Response(null, { status: 403 });
+  }
+  if (request.method !== "POST" || request.headers.get("origin") !== allowedOrigin) {
+    return respond(403, { error: "Pedido não autorizado." });
+  }
+
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!url || !serviceKey) return respond(503, { error: "Serviço de autenticação não configurado." });
+
+  let payload: { email?: unknown; password?: unknown; confirmPassword?: unknown };
+  try { payload = await request.json(); } catch { return respond(400, { error: "Pedido inválido." }); }
+
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  const password = typeof payload.password === "string" ? payload.password : "";
+  const confirmPassword = typeof payload.confirmPassword === "string" ? payload.confirmPassword : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) {
+    return respond(400, { error: "Introduz um endereço de email válido." });
+  }
+  if (password !== confirmPassword) return respond(400, { error: "As palavras-passe não coincidem." });
+  if (password.length < 12 || !/[A-ZÀ-Þ]/.test(password) || !/[a-zà-ÿ]/.test(password) ||
+      !/\d/.test(password) || !/[^A-Za-zÀ-ÿ0-9]/.test(password)) {
+    return respond(400, { error: "A palavra-passe deve ter pelo menos 12 caracteres, incluindo maiúscula, minúscula, número e símbolo." });
+  }
+
+  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  let targetUser: { id: string; email?: string } | null = null;
+  for (let page = 1; page <= 100; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 100 });
+    if (error) {
+      console.error("Falha ao procurar conta para primeiro acesso:", error.message);
+      return respond(502, { error: "Não foi possível validar a conta. Tenta novamente." });
+    }
+    targetUser = data.users.find((user) => user.email?.toLowerCase() === email) ?? null;
+    if (targetUser || data.users.length < 100) break;
+  }
+  if (!targetUser) return respond(404, { error: "Não existe uma conta pendente associada a este email." });
+
+  const { data: profile, error: profileError } = await admin.from("profiles")
+    .select("id, role, status").eq("id", targetUser.id).maybeSingle();
+  if (profileError || !profile || !["treinador_principal", "staff", "jogadora"].includes(profile.role)) {
+    return respond(404, { error: "Não existe uma conta pendente associada a este email." });
+  }
+  if (profile.status !== "convite_pendente") {
+    return respond(409, { error: "Esta conta já foi ativada ou não está disponível para primeiro acesso." });
+  }
+
+  // Reserva atomicamente a ativação. Apenas um pedido pode reclamar a conta pendente.
+  const { data: claimed, error: claimError } = await admin.from("profiles")
+    .update({ status: "suspenso" })
+    .eq("id", targetUser.id).eq("status", "convite_pendente")
+    .select("id").maybeSingle();
+  if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta iniciar sessão." });
+
+  const { error: passwordError } = await admin.auth.admin.updateUserById(targetUser.id, {
+    password,
+    email_confirm: true,
+  });
+  if (passwordError) {
+    await admin.from("profiles").update({ status: "convite_pendente" })
+      .eq("id", targetUser.id).eq("status", "suspenso");
+    console.error("Falha ao definir palavra-passe no primeiro acesso:", passwordError.message);
+    return respond(502, { error: "Não foi possível guardar a palavra-passe. Tenta novamente." });
+  }
+
+  const { error: activateError } = await admin.from("profiles")
+    .update({ status: "ativo" }).eq("id", targetUser.id).eq("status", "suspenso");
+  if (activateError) {
+    console.error("Palavra-passe definida, mas não foi possível ativar o perfil:", activateError.message);
+    return respond(500, { error: "A palavra-passe foi guardada, mas a ativação não ficou concluída. Contacta o responsável da plataforma." });
+  }
+
+  if (profile.role === "staff") {
+    await admin.from("staff_members").update({ status: "ativo" }).eq("profile_id", targetUser.id);
+  }
+
+  await admin.from("platform_access_audit").insert({
+    target_profile_id: targetUser.id,
+    actor_profile_id: targetUser.id,
+    event_type: "account_activated",
+    previous_status: "convite_pendente",
+    new_status: "ativo",
+    details: { method: "first_access_password_setup" },
+  });
+
+  return respond(200, { message: "Palavra-passe definida. A conta está ativa. Já podes iniciar sessão." });
+});
