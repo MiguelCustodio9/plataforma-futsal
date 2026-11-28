@@ -837,5 +837,5 @@ input[type="color"]::-moz-color-swatch {
 
 
 /* Formulário de criação de Treinador Principal — ícone do calendário */
-.trainer-create-form input[type="date"] { color-scheme: dark; }
-.trainer-create-form input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .9; cursor: pointer; }
+.trainer-create-form input[type="date"] { color-scheme: dark !important; accent-color: #8de0b1; }
+.trainer-create-form input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) brightness(1.8) !important; opacity: 1; cursor: pointer; }
