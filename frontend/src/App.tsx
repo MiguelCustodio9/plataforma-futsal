@@ -720,14 +720,8 @@ function Dashboard({ profile }: { profile: UserProfile }) {
                       <div><span className={`status-pill status-${member.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{member.status}</span></div>
                       {canManageStaff && <div className="staff-actions">
                         <button onClick={() => openEditForm(member)}>Editar</button>
-                        {member.status === "Ativo" && member.profileId && <button onClick={() => void changeStatus(member.id, "Suspenso")}>Suspender</button>}
-                        {member.status === "Suspenso" && <button onClick={() => void changeStatus(member.id, "Ativo")}>Reativar</button>}
-                        {member.status === "Convite pendente" && !member.profileId && <button onClick={() => void sendStaffInvite(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A enviar…" : "Enviar convite"}</button>}
-                        {member.status === "Convite pendente" && member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("resend_invite"); }}>Reenviar convite</button>}
-                        {member.status === "Convite expirado" && <button onClick={() => { setAccountActionMember(member); setAccountAction("resend_invite"); }}>Reenviar convite</button>}
-                        {member.status === "Ativo" && !member.profileId && member.accountDeletedAt && <button onClick={() => { setAccountActionMember(member); setAccountAction("resend_invite"); }}>Restaurar acesso</button>}
-                        {member.status === "Ativo" && member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
-                        {member.status === "Suspenso" && member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
+                        {member.status === "Por ativar" && !member.profileId && <button onClick={() => void sendStaffInvite(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A criar…" : "Criar conta"}</button>}
+                        {member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
                         {member.accountDeletedAt && <span className="invite-sent-label"><span className="invite-sent-copy"><strong>Conta eliminada</strong><small>{new Date(member.accountDeletedAt).toLocaleDateString("pt-PT")}</small></span></span>}
                       </div>}
                     </article>
