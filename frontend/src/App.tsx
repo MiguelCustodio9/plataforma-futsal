@@ -972,6 +972,8 @@ function AuthGate() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [email, setEmail] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
+  const [showInviteOtp, setShowInviteOtp] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -1118,6 +1120,41 @@ function AuthGate() {
       if (loginError) setError("Não foi possível iniciar sessão. Confirma o email e a palavra-passe.");
     } catch {
       setError("O serviço de autenticação não está disponível neste momento.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyInviteOtp = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedCode = inviteCode.replace(/\\s/g, "");
+    if (!normalizedEmail || !/^\\d{6}$/.test(normalizedCode)) {
+      setError("Introduz o email do convite e o código de seis dígitos.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        email: normalizedEmail,
+        token: normalizedCode,
+        type: "invite",
+      });
+      if (verifyError || !data.session) {
+        setError("Não foi possível validar o código. Confirma o email e o código ou pede ao administrador que verifique o convite.");
+        return;
+      }
+      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+      setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
+      setSession(data.session);
+      setPasswordSetupRequired(true);
+      setShowInviteOtp(false);
+      setInviteCode("");
+      setMessage("");
+    } catch {
+      setError("Não foi possível contactar o serviço de autenticação.");
     } finally {
       setBusy(false);
     }
@@ -1306,6 +1343,24 @@ function AuthGate() {
             <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A processar…" : "Entrar na plataforma"}</button>
           </form>
           <div className="auth-security"><span className="auth-lock" aria-hidden="true">⌑</span><span>Acesso privado. As contas são criadas apenas por convite ou configuração autorizada.</span></div>
+          <div className="auth-invite-entry">
+            {!showInviteOtp ? (
+              <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(true); setError(""); setMessage(""); }}>
+                Recebi um convite · Ativar conta
+              </button>
+            ) : (
+              <form className="auth-form auth-invite-form" onSubmit={handleVerifyInviteOtp}>
+                <h3>Ativar conta por código</h3>
+                <p className="auth-intro">Introduz o email para o qual recebeste o convite e o código de seis dígitos enviado por email.</p>
+                <label htmlFor="invite-email">Email do convite</label>
+                <input id="invite-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nome@exemplo.pt" required />
+                <label htmlFor="invite-code">Código de ativação</label>
+                <input id="invite-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} placeholder="123456" required />
+                <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A validar…" : "Validar código e continuar"}</button>
+                <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(false); setInviteCode(""); setError(""); }}>Voltar ao início de sessão</button>
+              </form>
+            )}
+          </div>
           <p className="auth-no-account">Não tens acesso? Contacta o administrador da plataforma.</p>
         </div>
         <footer className="auth-footer">PLATAFORMA FUTSAL <span>·</span> ACESSO SEGURO</footer>
