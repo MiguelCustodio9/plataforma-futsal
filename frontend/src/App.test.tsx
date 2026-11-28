@@ -242,7 +242,7 @@ describe("plataforma de futsal", () => {
     fireEvent.change(staffSelect, { target: { value: "staff-record-42" } });
     expect(within(dialog).getByLabelText("Nome apresentado *")).toHaveValue("Ana Silva");
     expect(within(dialog).getByRole("textbox", { name: /Email de acesso/ })).toHaveValue("ana@exemplo.pt");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Criar conta e enviar convite" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Criar conta" }));
     await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-platform-access", {
       body: { action: "create_trainer_principal", displayName: "Ana Silva", email: "ana@exemplo.pt", staffMemberId: "staff-record-42" },
     }));
