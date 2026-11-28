@@ -974,6 +974,7 @@ function AuthGate() {
   const [email, setEmail] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [showInviteOtp, setShowInviteOtp] = useState(false);
+  const [showRecoveryOtp, setShowRecoveryOtp] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -1169,15 +1170,55 @@ function AuthGate() {
     setError("");
     setMessage("");
     if (!email.trim()) {
-      setError("Introduz o teu email para receberes a ligação de recuperação.");
+      setError("Introduz o teu email para receberes o código de recuperação.");
       return;
     }
     setBusy(true);
     try {
-      const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
-      if (resetError) setError("Não foi possível enviar a ligação de recuperação. Confirma o email e tenta novamente.");
-      else setMessage("Se existir uma conta associada a este email, receberás uma mensagem com os passos para repor a palavra-passe.");
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim());
+      if (resetError) {
+        setError("Não foi possível enviar o código de recuperação. Confirma o email e tenta novamente.");
+      } else {
+        setShowInviteOtp(false);
+        setShowRecoveryOtp(true);
+        setInviteCode("");
+        setMessage("Se existir uma conta associada a este email, receberás um código de oito algarismos para recuperar a palavra-passe.");
+      }
+    } catch {
+      setError("Não foi possível contactar o serviço de autenticação.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyRecoveryOtp = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedCode = inviteCode.replace(/\\s/g, "");
+    if (!normalizedEmail || !/^\\d{8}$/.test(normalizedCode)) {
+      setError("Introduz o email da conta e o código de recuperação de oito algarismos.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        email: normalizedEmail,
+        token: normalizedCode,
+        type: "recovery",
+      });
+      if (verifyError || !data.session) {
+        setError("Não foi possível validar o código de recuperação. Confirma o email e o código ou pede um novo código.");
+        return;
+      }
+      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+      setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind === "staff");
+      setSession(data.session);
+      setPasswordSetupRequired(true);
+      setShowRecoveryOtp(false);
+      setInviteCode("");
+      setMessage("");
     } catch {
       setError("Não foi possível contactar o serviço de autenticação.");
     } finally {
@@ -1349,11 +1390,18 @@ function AuthGate() {
           </form>
           <div className="auth-security"><span className="auth-lock" aria-hidden="true">⌑</span><span>Acesso privado. As contas são criadas apenas por convite ou configuração autorizada.</span></div>
           <div className="auth-invite-entry">
-            {!showInviteOtp ? (
-              <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(true); setError(""); setMessage(""); }}>
-                Recebi um convite · Ativar conta
-              </button>
-            ) : (
+            {showRecoveryOtp ? (
+              <form className="auth-form auth-invite-form" onSubmit={handleVerifyRecoveryOtp}>
+                <h3>Recuperar palavra-passe por código</h3>
+                <p className="auth-intro">Introduz o email da conta e o código de recuperação de oito algarismos enviado por email.</p>
+                <label htmlFor="recovery-email">Email da conta</label>
+                <input id="recovery-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nome@exemplo.pt" required />
+                <label htmlFor="recovery-code">Código de recuperação</label>
+                <input id="recovery-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="12345678" required />
+                <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A validar…" : "Validar código e continuar"}</button>
+                <button type="button" className="auth-invite-toggle" onClick={() => { setShowRecoveryOtp(false); setInviteCode(""); setError(""); setMessage(""); }}>Voltar ao início de sessão</button>
+              </form>
+            ) : showInviteOtp ? (
               <form className="auth-form auth-invite-form" onSubmit={handleVerifyInviteOtp}>
                 <h3>Ativar conta por código</h3>
                 <p className="auth-intro">Introduz o email para o qual recebeste o convite e o código de oito algarismos enviado por email.</p>
@@ -1362,8 +1410,12 @@ function AuthGate() {
                 <label htmlFor="invite-code">Código de ativação</label>
                 <input id="invite-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="12345678" required />
                 <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A validar…" : "Validar código e continuar"}</button>
-                <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(false); setInviteCode(""); setError(""); }}>Voltar ao início de sessão</button>
+                <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(false); setInviteCode(""); setError(""); setMessage(""); }}>Voltar ao início de sessão</button>
               </form>
+            ) : (
+              <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(true); setError(""); setMessage(""); }}>
+                Recebi um convite · Ativar conta
+              </button>
             )}
           </div>
           <p className="auth-no-account">Não tens acesso? Contacta o administrador da plataforma.</p>
