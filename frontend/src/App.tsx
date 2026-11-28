@@ -20,7 +20,7 @@ const staffRoles = [
   "Delegado", "Presidente", "Diretor", "Fisioterapeuta", "Massagista", "Enfermeira", "Estagiário",
 ];
 
-type StaffStatus = "Ativo" | "Convite pendente" | "Convite expirado" | "Suspenso" | "Arquivado";
+type StaffStatus = "Ativo" | "Por ativar" | "Convite expirado" | "Suspenso" | "Arquivado";
 type StaffMember = {
   id: string;
   profileId: string | null;
@@ -108,8 +108,6 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("Todas");
   const [statusFilter, setStatusFilter] = useState("Todos");
-  const [selectedAccount, setSelectedAccount] = useState<PlatformAccount | null>(null);
-  const [nextStatus, setNextStatus] = useState<"ativo" | "suspenso" | null>(null);
   const [busy, setBusy] = useState(false);
   const [showTrainerForm, setShowTrainerForm] = useState(false);
   const [trainerName, setTrainerName] = useState("");
@@ -117,7 +115,6 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
   const [trainerFormError, setTrainerFormError] = useState("");
   const [availableStaff, setAvailableStaff] = useState<Array<{ id: string; name: string; full_name: string; email: string; roles: string[] }>>([]);
   const [selectedStaffId, setSelectedStaffId] = useState("");
-  const [inviteTarget, setInviteTarget] = useState<PlatformAccount | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PlatformAccount | null>(null);
 
   const loadAccounts = useCallback(async () => {
@@ -177,40 +174,6 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
     pending: accounts.filter((account) => account.status === "convite_pendente").length,
     suspended: accounts.filter((account) => account.status === "suspenso").length,
   }), [accounts]);
-
-  const updateAccountStatus = async () => {
-    if (!selectedAccount || !nextStatus) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const { data, error: invokeError } = await supabase.functions.invoke("manage-platform-access", {
-        body: { action: "set_status", targetProfileId: selectedAccount.id, status: nextStatus },
-      });
-      if (invokeError) {
-        if (invokeError.context instanceof Response) {
-          try {
-            const payload = await invokeError.context.clone().json() as { error?: string };
-            if (payload.error) throw new Error(payload.error);
-          } catch (readError) {
-            if (readError instanceof Error && readError.message !== "Unexpected end of JSON input") throw readError;
-          }
-        }
-        throw invokeError;
-      }
-      setNotice(typeof data?.message === "string" ? data.message : "Estado da conta atualizado.");
-      setSelectedAccount(null);
-      setNextStatus(null);
-      await loadAccounts();
-    } catch (updateError) {
-      console.error("Erro ao alterar estado da conta:", updateError);
-      setError(updateError instanceof Error && updateError.message !== "Edge Function returned a non-2xx status code"
-        ? updateError.message
-        : "Não foi possível alterar o estado da conta. Tenta novamente.");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const createTrainerPrincipal = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -289,47 +252,9 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
     }
   };
 
-  const resendTrainerInvite = async () => {
-    if (!inviteTarget) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const isStaffAccount = inviteTarget.role === "staff";
-      const { data, error: invokeError } = isStaffAccount
-        ? await supabase.functions.invoke("manage-staff-account", {
-            body: { action: "resend_invite", staffMemberId: inviteTarget.staff_member_id },
-          })
-        : await supabase.functions.invoke("manage-platform-access", {
-            body: { action: "resend_trainer_invite", targetProfileId: inviteTarget.id },
-          });
-      if (invokeError) {
-        if (invokeError.context instanceof Response) {
-          try {
-            const payload = await invokeError.context.clone().json() as { error?: string };
-            if (payload.error) throw new Error(payload.error);
-          } catch (readError) {
-            if (readError instanceof Error && readError.message !== "Unexpected end of JSON input") throw readError;
-          }
-        }
-        throw invokeError;
-      }
-      setNotice(typeof data?.message === "string" ? data.message : "Novo convite enviado.");
-      setInviteTarget(null);
-      await loadAccounts();
-    } catch (inviteError) {
-      console.error("Erro ao reenviar convite:", inviteError);
-      setError(inviteError instanceof Error && inviteError.message !== "Edge Function returned a non-2xx status code"
-        ? inviteError.message
-        : "Não foi possível reenviar o convite. Verifica o estado da conta e a configuração de email.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const statusLabel = (status: PlatformAccount["status"]) => ({
     ativo: "Ativa",
-    convite_pendente: "Convite pendente",
+    convite_pendente: "Por ativar",
     suspenso: "Suspensa",
     arquivado: "Arquivada",
   })[status];
@@ -343,7 +268,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
       {showTrainerForm && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setShowTrainerForm(false); setTrainerFormError(""); } }}>
         <section className="staff-modal trainer-create-modal" role="dialog" aria-modal="true" aria-labelledby="create-trainer-title" aria-describedby="create-trainer-description">
           <div className="modal-heading"><div><span className="eyebrow">ADMINISTRAÇÃO PRINCIPAL · NOVA CONTA</span><h2 id="create-trainer-title">Criar Treinador Principal</h2></div><button className="icon-button" onClick={() => { setShowTrainerForm(false); setTrainerFormError(""); }} aria-label="Fechar" disabled={busy}>×</button></div>
-          <div className="trainer-form-intro"><span className="trainer-form-icon" aria-hidden="true">✉</span><p id="create-trainer-description">Preenche os dados da pessoa que vai assumir a gestão desportiva da plataforma. A conta será associada à ficha escolhida ou a uma ficha nova.</p></div>
+          <div className="trainer-form-intro"><span className="trainer-form-icon" aria-hidden="true">＋</span><p id="create-trainer-description">Preenche os dados da pessoa que vai assumir a gestão desportiva da plataforma. A conta será associada à ficha escolhida ou a uma ficha nova.</p></div>
           <form className="trainer-create-form" onSubmit={(event) => void createTrainerPrincipal(event)} noValidate>
             <div className="trainer-form-section"><span className="trainer-form-step">01</span><div><h3>Ficha Staff</h3><p>Escolhe uma ficha existente ou cria uma nova se a pessoa ainda não estiver registada.</p></div></div>
             <label htmlFor="trainer-staff-record"><span className="trainer-field-label">Ficha Staff</span><select id="trainer-staff-record" value={selectedStaffId} onChange={(event) => {
@@ -363,25 +288,24 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
               {availableStaff.map((member) => <option key={member.id} value={member.id}>{member.full_name || member.name} · {member.email}{member.roles.length ? ` · ${member.roles.join(", ")}` : ""}</option>)}
             </select>
             <small>As fichas já associadas a uma conta não aparecem nesta lista. Ao escolher uma ficha, os dados existentes e as funções são preservados.</small></label>
-            <div className="trainer-form-section"><span className="trainer-form-step">02</span><div><h3>Dados de acesso</h3><p>Confirma o nome e o email para o convite.</p></div></div>
+            <div className="trainer-form-section"><span className="trainer-form-step">02</span><div><h3>Dados de acesso</h3><p>Confirma o nome e o email de acesso.</p></div></div>
             <label htmlFor="trainer-display-name"><span className="trainer-field-label">Nome apresentado <span className="required-mark">*</span></span><input id="trainer-display-name" name="displayName" type="text" autoComplete="name" value={trainerName} onChange={(event) => { setTrainerName(event.target.value); setTrainerFormError(""); }} placeholder="Ex.: Ana Silva" required maxLength={120} /></label>
-            <label htmlFor="trainer-invite-email"><span className="trainer-field-label">Email de acesso <span className="required-mark">*</span></span><input id="trainer-invite-email" name="email" type="email" inputMode="email" autoComplete="email" value={trainerEmail} onChange={(event) => { setTrainerEmail(event.target.value); setTrainerFormError(""); }} placeholder="nome@exemplo.pt" required maxLength={320} /><small>Utiliza um endereço a que a pessoa tenha acesso. Será enviado para aqui o convite de ativação.</small></label>
+            <label htmlFor="trainer-invite-email"><span className="trainer-field-label">Email de acesso <span className="required-mark">*</span></span><input id="trainer-invite-email" name="email" type="email" inputMode="email" autoComplete="email" value={trainerEmail} onChange={(event) => { setTrainerEmail(event.target.value); setTrainerFormError(""); }} placeholder="nome@exemplo.pt" required maxLength={320} /><small>Este endereço será utilizado para iniciar sessão e definir a palavra-passe no primeiro acesso.</small></label>
             {trainerFormError && <p className="trainer-form-error" role="alert">{trainerFormError}</p>}
-            <div className="trainer-invite-preview"><span className="trainer-preview-check" aria-hidden="true">✓</span><div><strong>O que acontece a seguir?</strong><p>É criada a conta com o perfil Treinador Principal e a respetiva ficha Staff. A pessoa recebe um email para aceitar o convite e definir a sua palavra-passe. A ficha e o histórico Staff existentes são preservados.</p></div></div>
-            <div className="modal-actions trainer-form-actions"><button type="button" className="secondary-button" onClick={() => { setShowTrainerForm(false); setTrainerFormError(""); }} disabled={busy}>Cancelar</button><button type="submit" className="primary-button" disabled={busy}>{busy ? "A preparar convite…" : "Criar conta e enviar convite"}</button></div>
+            <div className="trainer-invite-preview"><span className="trainer-preview-check" aria-hidden="true">✓</span><div><strong>O que acontece a seguir?</strong><p>É criada a conta com o perfil Treinador Principal e a respetiva ficha Staff. A pessoa poderá abrir a plataforma, escolher «Primeiro acesso» e definir a sua palavra-passe. A ficha e o histórico Staff existentes são preservados.</p></div></div>
+            <div className="modal-actions trainer-form-actions"><button type="button" className="secondary-button" onClick={() => { setShowTrainerForm(false); setTrainerFormError(""); }} disabled={busy}>Cancelar</button><button type="submit" className="primary-button" disabled={busy}>{busy ? "A criar conta…" : "Criar conta"}</button></div>
           </form>
         </section>
       </div>}
       <section className="staff-stats" aria-label="Resumo das contas">
         <article><span>Total de contas</span><strong>{counts.total}</strong></article>
         <article><span>Ativas</span><strong>{counts.active}</strong></article>
-        <article><span>Convites pendentes</span><strong>{counts.pending}</strong></article>
-        <article><span>Suspensas</span><strong>{counts.suspended}</strong></article>
+        <article><span>Por ativar</span><strong>{counts.pending}</strong></article>
       </section>
       <section className="staff-toolbar" aria-label="Pesquisa e filtros de contas">
         <label className="search-field"><span>Pesquisar</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome ou email..." /></label>
         <label><span>Perfil</span><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="Todas">Todos os perfis</option><option value="administrador_principal">Administrador Principal</option><option value="treinador_principal">Treinador Principal</option><option value="staff">Staff</option><option value="jogadora">Jogadora</option></select></label>
-        <label><span>Estado</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="Todos">Todos os estados</option><option value="ativo">Ativa</option><option value="convite_pendente">Convite pendente</option><option value="suspenso">Suspensa</option><option value="arquivado">Arquivada</option></select></label>
+        <label><span>Estado</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="Todos">Todos os estados</option><option value="ativo">Ativa</option><option value="convite_pendente">Por ativar</option></select></label>
       </section>
       <section className="staff-table-wrap" aria-label="Contas da plataforma">
         <div className="table-title"><div><h3>Contas registadas</h3><span>{filteredAccounts.length} resultado(s)</span></div></div>
@@ -410,26 +334,12 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
       </section>
       {error && !(loading || accounts.length === 0) && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="demo-notice" role="status">{notice}</p>}
-      <p className="demo-notice">A alteração de estado bloqueia ou repõe o início de sessão. Não altera o papel nem elimina a ficha desportiva ou o histórico da pessoa. A tua própria conta não pode ser suspensa aqui.</p>
-      {inviteTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setInviteTarget(null); }}>
-        <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="resend-trainer-title">
-          <div className="modal-heading"><div><span className="eyebrow">GESTÃO DE CONVITES</span><h2 id="resend-trainer-title">Reenviar convite</h2></div><button className="icon-button" onClick={() => setInviteTarget(null)} aria-label="Fechar" disabled={busy}>×</button></div>
-          <p>Será enviado um novo convite para <strong>{inviteTarget.display_name}</strong> ({inviteTarget.email}). O convite anterior será invalidado e a ficha Staff, as funções e o histórico serão preservados.</p>
-          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setInviteTarget(null)} disabled={busy}>Cancelar</button><button type="button" className="primary-button" onClick={() => void resendTrainerInvite()} disabled={busy}>{busy ? "A enviar…" : "Confirmar reenvio"}</button></div>
-        </section>
-      </div>}
+      <p className="demo-notice">O estado da conta é apenas informativo. A gestão permite criar contas e remover acessos, preservando as fichas e o histórico desportivo.</p>
       {deleteTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setDeleteTarget(null); }}>
         <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="delete-access-title">
           <div className="modal-heading"><div><span className="eyebrow">SEGURANÇA DA CONTA</span><h2 id="delete-access-title">Eliminar conta de acesso</h2></div><button className="icon-button" onClick={() => setDeleteTarget(null)} aria-label="Fechar" disabled={busy}>×</button></div>
           <p>Vais eliminar o acesso de <strong>{deleteTarget.display_name}</strong> ({deleteTarget.email}). A pessoa deixará de conseguir iniciar sessão. A ficha Staff, as funções e todo o histórico desportivo serão preservados. Esta ação não pode ser anulada.</p>
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setDeleteTarget(null)} disabled={busy}>Cancelar</button><button type="button" className="danger-button" onClick={() => void deleteAccessAccount()} disabled={busy}>{busy ? "A eliminar…" : "Confirmar eliminação"}</button></div>
-        </section>
-      </div>}
-      {selectedAccount && nextStatus && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setSelectedAccount(null); setNextStatus(null); } }}>
-        <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="access-action-title">
-          <div className="modal-heading"><div><span className="eyebrow">CONFIRMAÇÃO DE SEGURANÇA</span><h2 id="access-action-title">{nextStatus === "suspenso" ? "Suspender conta" : "Reativar conta"}</h2></div><button className="icon-button" onClick={() => { setSelectedAccount(null); setNextStatus(null); }} aria-label="Fechar" disabled={busy}>×</button></div>
-          <p>{nextStatus === "suspenso" ? <>A conta de <strong>{selectedAccount.display_name}</strong> ({selectedAccount.email}) ficará impedida de iniciar sessão. A ficha, os dados e o histórico serão preservados.</> : <>A conta de <strong>{selectedAccount.display_name}</strong> ({selectedAccount.email}) voltará a poder iniciar sessão, mantendo o perfil e os dados existentes.</>}</p>
-          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => { setSelectedAccount(null); setNextStatus(null); }} disabled={busy}>Cancelar</button><button type="button" className="primary-button" onClick={() => void updateAccountStatus()} disabled={busy}>{busy ? "A processar…" : nextStatus === "suspenso" ? "Confirmar suspensão" : "Confirmar reativação"}</button></div>
         </section>
       </div>}
     </div>
