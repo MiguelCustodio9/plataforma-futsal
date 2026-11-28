@@ -100,7 +100,27 @@ Deno.serve(async (request) => {
     const { data: existingUser, error: existingUserError } = await admin.auth.admin.getUserById(member.profile_id);
     if (existingUserError) return respond(502, { error: "Não foi possível validar a conta associada." });
     if (existingUser.user?.email_confirmed_at) {
-      return respond(409, { error: "Esta conta já foi confirmada. Não é necessário reenviar o convite." });
+      const { data: pendingProfile, error: pendingProfileError } = await admin.from("profiles")
+        .select("role, status").eq("id", member.profile_id).maybeSingle();
+      if (pendingProfileError || !pendingProfile || pendingProfile.role !== "staff" || pendingProfile.status !== "convite_pendente") {
+        return respond(409, { error: "A conta já confirmou o email e não tem uma ativação Staff pendente. Não é necessário reenviar o convite." });
+      }
+      const { error: recoveryError } = await authClient.auth.resetPasswordForEmail(member.email);
+      if (recoveryError) {
+        console.error("Erro ao enviar código de recuperação para Staff pendente:", recoveryError.message);
+        return respond(502, { error: "Não foi possível enviar o código para concluir a ativação. Tenta novamente mais tarde." });
+      }
+      const { error: auditError } = await admin.from("staff_account_audit").insert({
+        staff_member_id: member.id,
+        target_auth_user_id: member.profile_id,
+        actor_profile_id: authData.user.id,
+        event_type: "invite_resent",
+      });
+      if (auditError) {
+        console.error("Código enviado, mas falhou a auditoria do reenvio Staff:", auditError.message);
+        return respond(500, { error: "O código foi enviado, mas não foi possível concluir o registo de auditoria." });
+      }
+      return respond(200, { message: "A conta já confirmou o email. Enviámos um novo código para concluir a ativação e definir a palavra-passe." });
     }
     const { error: removePendingError } = await admin.auth.admin.deleteUser(member.profile_id);
     if (removePendingError) return respond(502, { error: "Não foi possível invalidar o convite anterior." });
