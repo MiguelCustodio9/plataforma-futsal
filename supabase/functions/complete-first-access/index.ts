@@ -66,11 +66,13 @@ Deno.serve(async (request) => {
   }
 
   // Reserva atomicamente a ativação. Apenas um pedido pode reclamar a conta pendente.
-  const { data: claimed, error: claimError } = await admin.from("profiles")
-    .update({ status: "suspenso" })
-    .eq("id", targetUser.id).eq("status", "convite_pendente")
-    .select("id").maybeSingle();
-  if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta iniciar sessão." });
+  if (profile.status === "convite_pendente") {
+    const { data: claimed, error: claimError } = await admin.from("profiles")
+      .update({ status: "suspenso" })
+      .eq("id", targetUser.id).eq("status", "convite_pendente")
+      .select("id").maybeSingle();
+    if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta novamente." });
+  }
 
   const { error: passwordError } = await admin.auth.admin.updateUserById(targetUser.id, {
     password,
