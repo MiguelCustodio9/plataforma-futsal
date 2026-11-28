@@ -65,6 +65,7 @@ vi.mock("./lib/supabase", () => ({
       getSession: vi.fn().mockResolvedValue({ data: { session: { user: { id: "test-user", user_metadata: mockUserMetadata } } }, error: null }),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       signInWithPassword: vi.fn(),
+      verifyOtp: vi.fn().mockResolvedValue({ data: { session: { user: { id: "test-user", user_metadata: mockUserMetadata } } }, error: null }),
       resetPasswordForEmail: vi.fn(),
       updateUser: vi.fn().mockResolvedValue({ data: { user: { id: "test-user" } }, error: null }),
       signOut: vi.fn(),
@@ -478,6 +479,33 @@ async function waitForDialogToClose() {
 }
 
 describe("definição de palavra-passe", () => {
+  it("ativa um convite Staff através de código OTP sem abrir um link de autenticação", async () => {
+    mockUserMetadata.invite_kind = "staff";
+    mockProfile.role = "treinador_principal";
+    mockProfile.status = "convite_pendente";
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null } as never);
+    vi.mocked(supabase.auth.verifyOtp).mockResolvedValueOnce({
+      data: { session: { user: { id: "test-user", user_metadata: mockUserMetadata } } },
+      error: null,
+    } as never);
+    render(<App />);
+    await screen.findByRole("heading", { name: "Iniciar sessão" });
+    fireEvent.click(screen.getByRole("button", { name: /Recebi um convite/ }));
+    fireEvent.change(screen.getByLabelText("Email do convite"), { target: { value: "treinadora@exemplo.pt" } });
+    fireEvent.change(screen.getByLabelText("Código de ativação"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Validar código e continuar" }));
+    await waitFor(() => expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
+      email: "treinadora@exemplo.pt",
+      token: "123456",
+      type: "invite",
+    }));
+    expect(await screen.findByRole("heading", { name: "Definir palavra-passe" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Nova palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
+    fireEvent.change(screen.getByLabelText("Confirmar palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar palavra-passe" }));
+    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("accept-staff-invite", { body: {} }));
+  });
+
   it("ignora um marcador de recuperação antigo sem token e mantém o login normal", async () => {
     window.history.replaceState(null, document.title, "/#type=recovery");
     render(<App />);
