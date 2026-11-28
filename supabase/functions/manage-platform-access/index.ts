@@ -54,11 +54,8 @@ Deno.serve(async (request) => {
   let payload: { action?: unknown; targetProfileId?: unknown; status?: unknown; displayName?: unknown; email?: unknown; staffMemberId?: unknown };
   try { payload = await request.json(); } catch { return respond(400, { error: "Pedido inválido." }); }
 
-  // O Treinador Principal só pode usar este endpoint para reenviar convites
-  // de outros Treinadores Principais. Todas as restantes operações globais
-  // continuam exclusivas do Administrador Principal.
-  if (manager.role === "treinador_principal" && payload.action !== "resend_trainer_invite") {
-    return respond(403, { error: "O Treinador Principal só pode reenviar convites de outros Treinadores Principais nesta secção." });
+  if (manager.role === "treinador_principal" && payload.action !== "delete_account") {
+    return respond(403, { error: "O Treinador Principal só pode remover contas Staff nesta operação." });
   }
 
   if (payload.action === "list_unlinked_staff") {
@@ -245,115 +242,8 @@ Deno.serve(async (request) => {
     return respond(200, { message: "Conta de Treinador Principal criada. A pessoa já pode definir a palavra-passe no primeiro acesso." });
   }
 
-  if (payload.action === "resend_trainer_invite") {
-    if (!isUuid(payload.targetProfileId)) return respond(400, { error: "Conta de Treinador Principal inválida." });
-    const targetProfileId = payload.targetProfileId;
-    const { data: target, error: targetError } = await admin.from("profiles")
-      .select("id, display_name, role, status")
-      .eq("id", targetProfileId).maybeSingle();
-    if (targetError || !target) return respond(404, { error: "Conta não encontrada." });
-    if (target.role !== "treinador_principal" || target.status !== "convite_pendente") {
-      return respond(409, { error: "Só é possível reenviar convites pendentes de Treinador Principal." });
-    }
-
-    const { data: staffMember, error: staffError } = await admin.from("staff_members")
-      .select("id, name, full_name, email, status")
-      .eq("profile_id", targetProfileId).maybeSingle();
-    if (staffError || !staffMember) return respond(409, { error: "Não foi encontrada a ficha Staff associada a esta conta." });
-
-    const { data: existingAuth, error: existingAuthError } = await admin.auth.admin.getUserById(targetProfileId);
-    if (existingAuthError || !existingAuth.user) return respond(502, { error: "Não foi possível validar o convite atual." });
-    const email = existingAuth.user.email ?? staffMember.email;
-    if (!email || email.toLowerCase() !== staffMember.email.toLowerCase()) {
-      return respond(409, { error: "O email da conta não corresponde ao email da ficha Staff." });
-    }
-
-    // A validação do OTP de convite confirma o email antes da definição da
-    // palavra-passe. Se a conta continuar pendente, reenviar um código de
-    // recuperação permite retomar a ativação sem apagar a conta existente.
-    if (existingAuth.user.email_confirmed_at) {
-      const { error: activationError } = await authClient.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: false, emailRedirectTo: "https://miguelcustodio9.github.io/plataforma-futsal/" },
-      });
-      if (activationError) {
-        console.error("Erro ao enviar código de ativação para Treinador Principal pendente:", activationError.message);
-        return respond(502, { error: "Não foi possível enviar o código de ativação. Tenta novamente mais tarde." });
-      }
-      const { error: auditError } = await admin.from("platform_access_audit").insert({
-        target_profile_id: targetProfileId,
-        actor_profile_id: authData.user.id,
-        event_type: "account_invite_resent",
-        previous_status: "convite_pendente",
-        new_status: "convite_pendente",
-        details: { method: "activation_otp", email_confirmed: true },
-      });
-      if (auditError) {
-        console.error("Código de ativação enviado, mas falhou a auditoria do reenvio:", auditError.message);
-        return respond(500, { error: "O código foi enviado, mas não foi possível concluir o registo de auditoria." });
-      }
-      return respond(200, { message: "Enviámos um novo código de ativação para definires a palavra-passe e ativares a conta." });
-    }
-
-    const { error: deleteOldInviteError } = await admin.auth.admin.deleteUser(targetProfileId);
-    if (deleteOldInviteError) return respond(502, { error: "Não foi possível invalidar o convite anterior." });
-
-    const redirectTo = "https://miguelcustodio9.github.io/plataforma-futsal/";
-    const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-      data: { display_name: target.display_name, invite_kind: "staff" },
-      redirectTo,
-    });
-    if (inviteError || !invitation.user) {
-      await admin.from("staff_members").update({ profile_id: null, status: "convite_expirado" }).eq("id", staffMember.id);
-      console.error("Erro ao reenviar convite de Treinador Principal:", inviteError?.message);
-      return respond(502, { error: "Não foi possível enviar o novo convite. A ficha foi preservada para permitir nova tentativa através da gestão de Staff." });
-    }
-
-    const newUserId = invitation.user.id;
-    const { error: profileError } = await admin.from("profiles").insert({
-      id: newUserId,
-      display_name: target.display_name,
-      role: "treinador_principal",
-      status: "convite_pendente",
-    });
-    if (profileError) {
-      await admin.auth.admin.deleteUser(newUserId);
-      await admin.from("staff_members").update({ profile_id: null, status: "convite_expirado" }).eq("id", staffMember.id);
-      console.error("Erro ao criar novo perfil de Treinador Principal:", profileError.message);
-      return respond(500, { error: "Não foi possível associar o novo convite. A ficha Staff foi preservada." });
-    }
-
-    const sentAt = new Date();
-    const { error: memberUpdateError } = await admin.from("staff_members").update({
-      profile_id: newUserId,
-      status: "convite_enviado",
-      invite_sent_at: sentAt.toISOString(),
-      invite_expires_at: new Date(sentAt.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    }).eq("id", staffMember.id);
-    if (memberUpdateError) {
-      await admin.from("profiles").delete().eq("id", newUserId);
-      await admin.auth.admin.deleteUser(newUserId);
-      await admin.from("staff_members").update({ profile_id: null, status: "convite_expirado" }).eq("id", staffMember.id);
-      console.error("Erro ao atualizar ficha Staff após reenvio:", memberUpdateError.message);
-      return respond(500, { error: "Não foi possível atualizar a ficha Staff. O novo convite foi invalidado." });
-    }
-
-    const { error: auditError } = await admin.from("platform_access_audit").insert({
-      target_profile_id: newUserId,
-      actor_profile_id: authData.user.id,
-      event_type: "account_invite_resent",
-      previous_status: "convite_pendente",
-      new_status: "convite_pendente",
-    });
-    if (auditError) {
-      await admin.from("staff_members").update({ profile_id: null, status: "convite_expirado" }).eq("id", staffMember.id);
-      await admin.from("profiles").delete().eq("id", newUserId);
-      await admin.auth.admin.deleteUser(newUserId);
-      console.error("Erro de auditoria no reenvio; novo convite revertido:", auditError.message);
-      return respond(500, { error: "Não foi possível concluir a auditoria. O convite foi invalidado e a ficha foi preservada." });
-    }
-
-    return respond(200, { message: "Novo convite de Treinador Principal enviado com sucesso." });
+  if (payload.action === "resend_trainer_invite" || payload.action === "set_status") {
+    return respond(410, { error: "Esta operação foi desativada. As contas são ativadas no primeiro acesso e o estado é apenas de consulta." });
   }
 
   if (payload.action === "delete_account") {
@@ -554,63 +444,5 @@ Deno.serve(async (request) => {
     return respond(200, { accounts });
   }
 
-  if (payload.action !== "set_status" || !isUuid(payload.targetProfileId) ||
-      !["ativo", "suspenso"].includes(String(payload.status))) {
-    return respond(400, { error: "Operação ou conta inválida." });
-  }
-
-  const targetProfileId = payload.targetProfileId;
-  const nextStatus = payload.status as "ativo" | "suspenso";
-  if (targetProfileId === authData.user.id) {
-    return respond(409, { error: "Não podes suspender ou alterar o estado da tua própria conta." });
-  }
-
-  const { data: target, error: targetError } = await admin.from("profiles")
-    .select("id, role, status").eq("id", targetProfileId).maybeSingle();
-  if (targetError || !target) return respond(404, { error: "Conta não encontrada." });
-  if (target.status === nextStatus) return respond(409, { error: "A conta já se encontra nesse estado." });
-  if (target.status === "arquivado" || target.status === "convite_pendente") {
-    return respond(409, { error: "O estado desta conta não permite esta operação." });
-  }
-
-  if (target.role === "administrador_principal" && nextStatus === "suspenso") {
-    const { count, error: countError } = await admin.from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "administrador_principal").eq("status", "ativo");
-    if (countError || (count ?? 0) <= 1) {
-      return respond(409, { error: "Não é possível suspender o último Administrador Principal ativo." });
-    }
-  }
-
-  const { error: authUpdateError } = await admin.auth.admin.updateUserById(targetProfileId, {
-    ban_duration: nextStatus === "suspenso" ? "876000h" : "none",
-  });
-  if (authUpdateError) {
-    console.error("Erro ao atualizar bloqueio Auth:", authUpdateError.message);
-    return respond(502, { error: "Não foi possível atualizar o acesso à autenticação." });
-  }
-
-  const { error: profileUpdateError } = await admin.from("profiles")
-    .update({ status: nextStatus }).eq("id", targetProfileId);
-  if (profileUpdateError) {
-    await admin.auth.admin.updateUserById(targetProfileId, {
-      ban_duration: target.status === "suspenso" ? "876000h" : "none",
-    });
-    console.error("Erro ao atualizar estado do perfil:", profileUpdateError.message);
-    return respond(500, { error: "Não foi possível guardar o novo estado da conta." });
-  }
-
-  const { error: auditError } = await admin.from("platform_access_audit").insert({
-    target_profile_id: targetProfileId,
-    actor_profile_id: authData.user.id,
-    event_type: nextStatus === "suspenso" ? "account_suspended" : "account_reactivated",
-    previous_status: target.status as AccountStatus,
-    new_status: nextStatus,
-  });
-  if (auditError) {
-    console.error("Alteração aplicada, mas a auditoria falhou:", auditError.message);
-    return respond(500, { error: "O estado foi alterado, mas não foi possível concluir o registo de auditoria." });
-  }
-
-  return respond(200, { message: nextStatus === "suspenso" ? "Conta suspensa." : "Conta reativada." });
+  return respond(400, { error: "Operação desconhecida." });
 });
