@@ -122,16 +122,20 @@ Deno.serve(async (request) => {
       }
     }
 
-    const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-      data: { display_name: displayName, invite_kind: "staff" },
-      redirectTo: "https://miguelcustodio9.github.io/plataforma-futsal/",
+    const temporaryPassword = `${crypto.randomUUID()}A9!`;
+    const { data: created, error: inviteError } = await admin.auth.admin.createUser({
+      email,
+      password: temporaryPassword,
+      email_confirm: true,
+      user_metadata: { display_name: displayName },
+      app_metadata: { managed_account: true, first_access_required: true },
     });
-    if (inviteError || !invitation.user) {
-      console.error("Erro ao convidar Treinador Principal:", inviteError?.message);
-      return respond(409, { error: inviteError?.message ?? "Não foi possível enviar o convite. Confirma se o email já está associado a outra conta." });
+    if (inviteError || !created.user) {
+      console.error("Erro ao criar conta de Treinador Principal:", inviteError?.message);
+      return respond(409, { error: inviteError?.message ?? "Não foi possível criar a conta. Confirma se o email já está associado a outra conta." });
     }
 
-    const invitedUserId = invitation.user.id;
+    const invitedUserId = created.user.id;
     const { error: profileError } = await admin.from("profiles").insert({
       id: invitedUserId,
       display_name: displayName,
@@ -229,7 +233,7 @@ Deno.serve(async (request) => {
     const { error: auditError } = await admin.from("platform_access_audit").insert({
       target_profile_id: invitedUserId,
       actor_profile_id: authData.user.id,
-      event_type: "account_invited",
+      event_type: "account_created",
       previous_status: null,
       new_status: "convite_pendente",
     });
@@ -238,7 +242,7 @@ Deno.serve(async (request) => {
       console.error("Erro ao auditar criação do convite; conta revertida:", auditError.message);
       return respond(500, { error: "Não foi possível concluir o registo de auditoria. O convite foi invalidado e a ficha foi preservada." });
     }
-    return respond(200, { message: "Convite de Treinador Principal enviado com sucesso." });
+    return respond(200, { message: "Conta de Treinador Principal criada. A pessoa já pode definir a palavra-passe no primeiro acesso." });
   }
 
   if (payload.action === "resend_trainer_invite") {
