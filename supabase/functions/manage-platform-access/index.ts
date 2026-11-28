@@ -51,7 +51,7 @@ Deno.serve(async (request) => {
     return respond(403, { error: "Apenas o Administrador Principal e o Treinador Principal com conta ativa podem executar esta operação." });
   }
 
-  let payload: { action?: unknown; targetProfileId?: unknown; status?: unknown; fullName?: unknown; birthDate?: unknown; email?: unknown };
+  let payload: { action?: unknown; targetProfileId?: unknown; status?: unknown; name?: unknown; fullName?: unknown; birthDate?: unknown; email?: unknown };
   try { payload = await request.json(); } catch { return respond(400, { error: "Pedido inválido." }); }
 
   if (manager.role === "treinador_principal" && payload.action !== "delete_account") {
@@ -59,7 +59,9 @@ Deno.serve(async (request) => {
   }
 
   if (payload.action === "create_trainer_principal") {
+    const name = typeof payload.name === "string" ? payload.name.trim() : "";
     const fullName = typeof payload.fullName === "string" ? payload.fullName.trim() : "";
+
     const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
     const birthDate = typeof payload.birthDate === "string" ? payload.birthDate : "";
     const parsedBirthDate = /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? new Date(`${birthDate}T00:00:00.000Z`) : null;
@@ -67,7 +69,7 @@ Deno.serve(async (request) => {
       !Number.isNaN(parsedBirthDate.getTime()) &&
       parsedBirthDate.toISOString().slice(0, 10) === birthDate &&
       birthDate <= new Date().toISOString().slice(0, 10));
-    if (!fullName || fullName.length > 120 || !validBirthDate ||
+    if (!name || name.length > 80 || !fullName || fullName.length > 120 || !validBirthDate ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) {
       return respond(400, { error: "Indica o nome completo, uma data de nascimento válida e um endereço de email válido." });
     }
@@ -77,7 +79,7 @@ Deno.serve(async (request) => {
       email,
       password: temporaryPassword,
       email_confirm: true,
-      user_metadata: { display_name: fullName },
+      user_metadata: { display_name: name },
       app_metadata: { managed_account: true, first_access_required: true },
     });
     if (createError || !created.user) {
@@ -94,7 +96,7 @@ Deno.serve(async (request) => {
 
     const { error: profileError } = await admin.from("profiles").insert({
       id: userId,
-      display_name: fullName,
+      display_name: name,
       role: "treinador_principal",
       status: "convite_pendente",
     });
@@ -106,7 +108,7 @@ Deno.serve(async (request) => {
 
     const { data: staffMember, error: staffError } = await admin.from("staff_members").insert({
       profile_id: userId,
-      name: fullName,
+      name,
       full_name: fullName,
       email,
       birth_date: birthDate,
