@@ -76,7 +76,7 @@ Deno.serve(async (request) => {
 
     const deletedAt = new Date().toISOString();
     const { error: memberUpdateError } = await admin.from("staff_members")
-      .update({ profile_id: null, account_deleted_at: deletedAt }).eq("id", member.id);
+      .update({ profile_id: null, account_deleted_at: deletedAt, status: "pendente" }).eq("id", member.id);
     const { error: auditError } = await admin.from("staff_account_audit").insert({
       staff_member_id: member.id,
       target_auth_user_id: targetUserId,
