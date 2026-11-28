@@ -64,7 +64,7 @@ Deno.serve(async (request) => {
 
   // Reserva atomicamente a ativação. Apenas um pedido pode reclamar a conta pendente.
   const { data: claimed, error: claimError } = await admin.from("profiles")
-    .update({ status: "suspenso" })
+    .update({ status: "ativo" })
     .eq("id", targetUser.id).eq("status", "convite_pendente")
     .select("id").maybeSingle();
   if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta iniciar sessão." });
@@ -75,25 +75,25 @@ Deno.serve(async (request) => {
   });
   if (passwordError) {
     await admin.from("profiles").update({ status: "convite_pendente" })
-      .eq("id", targetUser.id).eq("status", "suspenso");
+      .eq("id", targetUser.id).eq("status", "ativo");
     console.error("Falha ao definir palavra-passe no primeiro acesso:", passwordError.message);
     return respond(502, { error: "Não foi possível guardar a palavra-passe. Tenta novamente." });
   }
 
-  const { error: activateError } = await admin.from("profiles")
-    .update({ status: "ativo" }).eq("id", targetUser.id).eq("status", "suspenso");
-  if (activateError) {
-    await admin.from("profiles").update({ status: "convite_pendente" })
-      .eq("id", targetUser.id).eq("status", "suspenso");
-    console.error("Palavra-passe definida, mas não foi possível ativar o perfil:", activateError.message);
-    return respond(500, { error: "A ativação não ficou concluída. Volta a tentar definir a palavra-passe." });
-  }
+  const activateError = null;
 
   if (profile.role === "staff") {
-    await admin.from("staff_members").update({ status: "ativo" }).eq("profile_id", targetUser.id);
+    const { error: staffActivateError } = await admin.from("staff_members")
+      .update({ status: "ativo" }).eq("profile_id", targetUser.id);
+    if (staffActivateError) {
+      await admin.from("profiles").update({ status: "convite_pendente" })
+        .eq("id", targetUser.id).eq("status", "ativo");
+      console.error("Falha ao atualizar estado da ficha Staff:", staffActivateError.message);
+      return respond(500, { error: "A ativação da ficha Staff não ficou concluída. Tenta novamente." });
+    }
   }
 
-  await admin.from("platform_access_audit").insert({
+  const { error: auditError } = await admin.from("platform_access_audit").insert({
     target_profile_id: targetUser.id,
     actor_profile_id: targetUser.id,
     event_type: "account_activated",
@@ -101,6 +101,7 @@ Deno.serve(async (request) => {
     new_status: "ativo",
     details: { method: "first_access_password_setup" },
   });
+  if (auditError) console.error("Conta ativada, mas falhou a auditoria:", auditError.message);
 
   return respond(200, { message: "Palavra-passe definida. A conta está ativa. Já podes iniciar sessão." });
 });
