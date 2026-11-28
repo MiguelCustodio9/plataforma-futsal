@@ -265,6 +265,7 @@ Deno.serve(async (request) => {
     let preservedId = "";
     let preservedEmail = "";
     let previousDeletedAt: string | null = null;
+    let staffMemberStatus = "pendente";
 
     if (target.role === "jogadora") {
       if (manager.role !== "administrador_principal") {
@@ -280,14 +281,15 @@ Deno.serve(async (request) => {
       if (detachError) return respond(500, { error: "Não foi possível preservar a ficha da atleta. A conta mantém-se intacta." });
     } else {
       const { data: staffMember, error: staffError } = await admin.from("staff_members")
-        .select("id, profile_id, account_deleted_at, email").eq("profile_id", targetProfileId).maybeSingle();
+        .select("id, profile_id, account_deleted_at, email, status").eq("profile_id", targetProfileId).maybeSingle();
       if (staffError || !staffMember) return respond(409, { error: "Não foi encontrada a ficha Staff associada. A conta não foi alterada." });
       preservedRecord = "staff";
       preservedId = staffMember.id;
       preservedEmail = staffMember.email ?? "";
       previousDeletedAt = staffMember.account_deleted_at ?? null;
+      staffMemberStatus = staffMember.status;
       const { error: detachError } = await admin.from("staff_members").update({
-        profile_id: null, account_deleted_at: deletedAt,
+        profile_id: null, account_deleted_at: deletedAt, status: "pendente",
       }).eq("id", staffMember.id);
       if (detachError) return respond(500, { error: "Não foi possível preservar a ficha Staff. A conta mantém-se intacta." });
     }
@@ -298,7 +300,7 @@ Deno.serve(async (request) => {
         await admin.from("players").update({ profile_id: targetProfileId }).eq("id", preservedId);
       } else {
         await admin.from("staff_members").update({
-          profile_id: targetProfileId, account_deleted_at: previousDeletedAt,
+          profile_id: targetProfileId, account_deleted_at: previousDeletedAt, status: staffMemberStatus,
         }).eq("id", preservedId);
       }
       console.error("Erro ao eliminar conta de acesso:", deleteError.message);
