@@ -1131,7 +1131,7 @@ function AuthGate() {
     setMessage("");
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedCode = inviteCode.replace(/\s/g, "");
-    if (!normalizedEmail || !/^\d{6}$/.test(normalizedCode)) {
+    if (!normalizedEmail || !/^\d{8}$/.test(normalizedCode)) {
       setError("Introduz o email do convite e o código de oito algarismos.");
       return;
     }
