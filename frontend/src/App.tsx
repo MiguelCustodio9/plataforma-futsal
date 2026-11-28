@@ -20,7 +20,7 @@ const staffRoles = [
   "Delegado", "Presidente", "Diretor", "Fisioterapeuta", "Massagista", "Enfermeira", "Estagiário",
 ];
 
-type StaffStatus = "Ativo" | "Por ativar" | "Convite expirado" | "Suspenso" | "Arquivado";
+type StaffStatus = "Ativo" | "Por ativar" | "Por ativar" | "Suspenso" | "Arquivado";
 type StaffMember = {
   id: string;
   profileId: string | null;
@@ -48,7 +48,7 @@ type StaffDbRow = {
 };
 
 const statusFromDatabase: Record<StaffDbRow["status"], StaffStatus> = {
-  pendente: "Convite pendente",
+  pendente: "Por ativar",
   convite_enviado: "Convite pendente",
   ativo: "Ativo",
   suspenso: "Suspenso",
@@ -424,7 +424,7 @@ function Dashboard({ profile }: { profile: UserProfile }) {
   const [savingStaff, setSavingStaff] = useState(false);
   const [invitingStaffId, setInvitingStaffId] = useState<string | null>(null);
   const [accountActionMember, setAccountActionMember] = useState<StaffMember | null>(null);
-  const [accountAction, setAccountAction] = useState<"resend_invite" | "delete_account" | null>(null);
+  const [accountAction, setAccountAction] = useState<"delete_account" | null>(null);
   const [accountActionBusy, setAccountActionBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("Todos");
@@ -619,18 +619,6 @@ function Dashboard({ profile }: { profile: UserProfile }) {
     }
   };
 
-  const changeStatus = async (id: string, status: StaffStatus) => {
-    setStaffError("");
-    const { error } = await supabase.from("staff_members")
-      .update({ status: statusToDatabase[status] }).eq("id", id);
-    if (error) {
-      console.error("Erro ao alterar estado do Staff:", error);
-      setStaffError("Não foi possível alterar o estado deste elemento.");
-      return;
-    }
-    await loadStaff();
-  };
-
   const toggleRole = (role: string) => {
     setForm((current) => ({
       ...current,
@@ -754,7 +742,7 @@ function Dashboard({ profile }: { profile: UserProfile }) {
                 </div>
               )}
             </section>
-            {canManageStaff ? <p className="demo-notice">Os convites são enviados por email aos elementos registados. A ativação da conta acontece depois de definirem a sua palavra-passe.</p> : <p className="demo-notice">Apenas o Administrador Principal e o Treinador Principal podem adicionar, editar, suspender ou reativar elementos do Staff.</p>}{staffError && !staffLoading && <p className="form-error" role="alert">{staffError}</p>}
+            {canManageStaff ? <p className="demo-notice">As contas Staff são criadas pelo Treinador Principal. Cada pessoa define a sua palavra-passe no primeiro acesso.</p> : <p className="demo-notice">O estado da conta é apenas informativo. Apenas o Treinador Principal pode criar ou remover acessos Staff.</p>}{staffError && !staffLoading && <p className="form-error" role="alert">{staffError}</p>}
           </div>
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
           <PlayerRoster canManage={profile.role === "treinador_principal"} />
@@ -842,8 +830,8 @@ function Dashboard({ profile }: { profile: UserProfile }) {
 
       {accountActionMember && accountAction && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !accountActionBusy) { setAccountActionMember(null); setAccountAction(null); } }}>
         <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="account-action-title">
-          <div className="modal-heading"><div><span className="eyebrow">SEGURANÇA DA CONTA</span><h2 id="account-action-title">{accountAction === "delete_account" ? "Eliminar conta de acesso" : "Reenviar convite"}</h2></div><button className="icon-button" onClick={() => { setAccountActionMember(null); setAccountAction(null); }} aria-label="Fechar" disabled={accountActionBusy}>×</button></div>
-          {accountAction === "delete_account" ? <p>Vais eliminar a conta de acesso de <strong>{accountActionMember.name}</strong> ({accountActionMember.email}). A ficha Staff, as funções e o histórico serão preservados. A pessoa deixará de conseguir iniciar sessão.</p> : <p>Será enviado um novo convite para <strong>{accountActionMember.email}</strong>. O convite anterior será invalidado. A ficha Staff e o histórico serão mantidos.</p>}
+          <div className="modal-heading"><div><span className="eyebrow">SEGURANÇA DA CONTA</span><h2 id="account-action-title">Eliminar conta de acesso</h2></div><button className="icon-button" onClick={() => { setAccountActionMember(null); setAccountAction(null); }} aria-label="Fechar" disabled={accountActionBusy}>×</button></div>
+          <p>Vais eliminar a conta de acesso de <strong>{accountActionMember.name}</strong> ({accountActionMember.email}). A ficha Staff, as funções e o histórico serão preservados. A pessoa deixará de conseguir iniciar sessão.</p>
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => { setAccountActionMember(null); setAccountAction(null); }} disabled={accountActionBusy}>Cancelar</button><button type="button" className="primary-button" onClick={() => void manageStaffAccount()} disabled={accountActionBusy}>{accountActionBusy ? "A processar…" : accountAction === "delete_account" ? "Confirmar eliminação" : "Confirmar reenvio"}</button></div>
         </section>
       </div>}
@@ -854,7 +842,7 @@ function Dashboard({ profile }: { profile: UserProfile }) {
             <div className="form-grid">
               <label><span>Nome apresentado *</span><input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /></label>
               <label><span>Nome completo</span><input value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} /></label>
-              <label><span>Email de convite *</span><input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
+              <label><span>Email de acesso *</span><input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
               <label><span>Data de nascimento</span><input type="date" value={form.birthDate} onChange={(event) => setForm({ ...form, birthDate: event.target.value })} /></label>
             </div>
             <fieldset className="role-picker"><legend>Funções permanentes *</legend><div>{staffRoles.map((role) => <label key={role}><input type="checkbox" checked={form.roles.includes(role)} onChange={() => toggleRole(role)} />{role}</label>)}</div></fieldset>
