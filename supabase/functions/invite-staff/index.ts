@@ -27,7 +27,6 @@ Deno.serve(async (request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const redirectTo = Deno.env.get("APP_REDIRECT_URL") ?? "https://miguelcustodio9.github.io/plataforma-futsal/";
 
   if (!token || !supabaseUrl || !anonKey || !serviceRoleKey) {
     return respond(401, { error: "Sessão inválida ou serviço não configurado." });
@@ -126,7 +125,6 @@ Deno.serve(async (request) => {
     return respond(500, { error: "O convite não pôde ser associado ao perfil. O link enviado foi invalidado." });
   }
 
-  const sentAt = new Date();
   const { error: updateError } = await admin.from("staff_members").update({
     profile_id: created.user.id,
     status: "pendente",
