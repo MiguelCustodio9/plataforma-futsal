@@ -41,7 +41,7 @@ Deno.serve(async (request) => {
   }
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  let targetUser: { id: string; email?: string } | null = null;
+  let targetUser: { id: string; email?: string; app_metadata?: Record<string, unknown> } | null = null;
   for (let page = 1; page <= 100; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 100 });
     if (error) {
@@ -58,13 +58,16 @@ Deno.serve(async (request) => {
   if (profileError || !profile || !["treinador_principal", "staff", "jogadora"].includes(profile.role)) {
     return respond(404, { error: "Não existe uma conta pendente associada a este email." });
   }
-  if (profile.status !== "convite_pendente") {
+  if (targetUser.app_metadata?.first_access_required !== true) {
+    return respond(409, { error: "Esta conta não está marcada para primeiro acesso." });
+  }
+  if (profile.status !== "convite_pendente" && profile.status !== "suspenso") {
     return respond(409, { error: "Esta conta já foi ativada ou não está disponível para primeiro acesso." });
   }
 
   // Reserva atomicamente a ativação. Apenas um pedido pode reclamar a conta pendente.
   const { data: claimed, error: claimError } = await admin.from("profiles")
-    .update({ status: "ativo" })
+    .update({ status: "suspenso" })
     .eq("id", targetUser.id).eq("status", "convite_pendente")
     .select("id").maybeSingle();
   if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta iniciar sessão." });
@@ -75,23 +78,40 @@ Deno.serve(async (request) => {
   });
   if (passwordError) {
     await admin.from("profiles").update({ status: "convite_pendente" })
-      .eq("id", targetUser.id).eq("status", "ativo");
+      .eq("id", targetUser.id).eq("status", "suspenso");
     console.error("Falha ao definir palavra-passe no primeiro acesso:", passwordError.message);
     return respond(502, { error: "Não foi possível guardar a palavra-passe. Tenta novamente." });
   }
-
-  const activateError = null;
 
   if (profile.role === "staff") {
     const { error: staffActivateError } = await admin.from("staff_members")
       .update({ status: "ativo" }).eq("profile_id", targetUser.id);
     if (staffActivateError) {
       await admin.from("profiles").update({ status: "convite_pendente" })
-        .eq("id", targetUser.id).eq("status", "ativo");
+        .eq("id", targetUser.id).eq("status", "suspenso");
       console.error("Falha ao atualizar estado da ficha Staff:", staffActivateError.message);
       return respond(500, { error: "A ativação da ficha Staff não ficou concluída. Tenta novamente." });
     }
   }
+
+  const { error: profileActivateError } = await admin.from("profiles")
+    .update({ status: "ativo" }).eq("id", targetUser.id).eq("status", "suspenso");
+  if (profileActivateError) {
+    if (profile.role === "staff") {
+      await admin.from("staff_members").update({ status: "pendente" }).eq("profile_id", targetUser.id);
+    }
+    await admin.from("profiles").update({ status: "convite_pendente" })
+      .eq("id", targetUser.id).eq("status", "suspenso");
+    console.error("Falha ao ativar perfil após primeiro acesso:", profileActivateError.message);
+    return respond(500, { error: "A ativação não ficou concluída. Tenta novamente." });
+  }
+
+  const { data: refreshedUser } = await admin.auth.admin.getUserById(targetUser.id);
+  const currentAppMetadata = refreshedUser.user?.app_metadata ?? {};
+  const { error: metadataError } = await admin.auth.admin.updateUserById(targetUser.id, {
+    app_metadata: { ...currentAppMetadata, first_access_required: false },
+  });
+  if (metadataError) console.error("Conta ativada, mas não foi possível limpar o marcador de primeiro acesso:", metadataError.message);
 
   const { error: auditError } = await admin.from("platform_access_audit").insert({
     target_profile_id: targetUser.id,
