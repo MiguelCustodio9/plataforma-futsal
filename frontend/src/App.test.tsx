@@ -510,8 +510,9 @@ describe("definição de palavra-passe", () => {
     mockUserMetadata.invite_kind = "staff";
     mockProfile.role = "treinador_principal";
     mockProfile.status = "convite_pendente";
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null } as never);
     render(<App />);
-    await screen.findByRole("heading", { name: "Centro de controlo" });
+    await screen.findByRole("heading", { name: "Iniciar sessão" });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "treinadora@exemplo.pt" } });
     fireEvent.click(screen.getByRole("button", { name: "Esqueceste-te?" }));
     await waitFor(() => expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith("treinadora@exemplo.pt"));
