@@ -96,7 +96,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       career: (cr.data ?? []).map((x) => ({...x,team_name:x.team_name ?? "",season_label:x.season_label ?? "",start_date:x.start_date ?? "",end_date:x.end_date ?? "",games_played:x.games_played?.toString() ?? "",goals:x.goals?.toString() ?? "",assists:x.assists?.toString() ?? "",goals_conceded:x.goals_conceded?.toString() ?? ""})) as CareerEntry[],
     };
   };
-  const managePlayerAccount = async (action:"get"|"invite"|"set_status"|"update_email"|"delete",status?:"ativo"|"suspenso") => {
+  const managePlayerAccount = async (action:"get"|"invite"|"resend_invite"|"set_status"|"update_email"|"delete",status?:"ativo"|"suspenso") => {
     if(!selected)return;
     setAccountBusy(true);setAccountError("");setAccountMessage("");
     try{
@@ -340,6 +340,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           : <><div><strong>Email de acesso</strong><span>{accountInfo?.email||"A carregar…"}</span></div><div><strong>Estado da conta</strong><span>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="suspenso"?"Suspensa":accountInfo?.status==="convite_pendente"?"Convite pendente":accountInfo?.status||"A carregar…"}</span></div>
           <label><span>Alterar email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)}/></label>
           <div className="modal-actions"><button className="secondary-button" disabled={accountBusy||!accountEmail.trim()} onClick={()=>void managePlayerAccount("update_email")}>Atualizar email</button>
+          {accountInfo?.status==="convite_pendente"&&<button className="secondary-button" disabled={accountBusy} onClick={()=>void managePlayerAccount("resend_invite")}>{accountBusy?"A enviar…":"Reenviar convite"}</button>}
           {accountInfo?.status==="ativo"&&<button className="secondary-button" disabled={accountBusy} onClick={()=>void managePlayerAccount("set_status","suspenso")}>Suspender conta</button>}
           {accountInfo?.status==="suspenso"&&<button className="secondary-button" disabled={accountBusy} onClick={()=>void managePlayerAccount("set_status","ativo")}>Reativar conta</button>}
           <button className="danger-button" disabled={accountBusy} onClick={()=>{if(window.confirm("Eliminar apenas a conta de acesso? A ficha e o histórico serão preservados."))void managePlayerAccount("delete");}}>Eliminar conta</button></div></>}
