@@ -20,7 +20,7 @@ const staffRoles = [
   "Delegado", "Presidente", "Diretor", "Fisioterapeuta", "Massagista", "Enfermeira", "Estagiário",
 ];
 
-type StaffStatus = "Ativo" | "Por ativar" | "Por ativar" | "Suspenso" | "Arquivado";
+type StaffStatus = "Ativo" | "Por ativar" | "Suspenso" | "Arquivado";
 type StaffMember = {
   id: string;
   profileId: string | null;
@@ -49,20 +49,13 @@ type StaffDbRow = {
 
 const statusFromDatabase: Record<StaffDbRow["status"], StaffStatus> = {
   pendente: "Por ativar",
-  convite_enviado: "Convite pendente",
+  convite_enviado: "Por ativar",
   ativo: "Ativo",
   suspenso: "Suspenso",
-  convite_expirado: "Convite expirado",
+  convite_expirado: "Por ativar",
   arquivado: "Arquivado",
 };
 
-const statusToDatabase: Record<StaffStatus, StaffDbRow["status"]> = {
-  "Ativo": "ativo",
-  "Convite pendente": "pendente",
-  "Convite expirado": "convite_expirado",
-  "Suspenso": "suspenso",
-  "Arquivado": "arquivado",
-};
 
 function mapStaffRow(row: StaffDbRow): StaffMember {
   return {
@@ -565,8 +558,8 @@ function Dashboard({ profile }: { profile: UserProfile }) {
       if (error) throw error;
       await loadStaff();
     } catch (error) {
-      console.error("Erro ao enviar convite de Staff:", error);
-      let message = "Não foi possível enviar o convite. Tenta novamente.";
+      console.error("Erro ao criar conta Staff:", error);
+      let message = "Não foi possível criar a conta. Tenta novamente.";
       if (error && typeof error === "object" && "context" in error) {
         const context = (error as { context?: unknown }).context;
         if (context instanceof Response) {
