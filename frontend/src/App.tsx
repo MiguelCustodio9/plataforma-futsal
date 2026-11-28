@@ -158,13 +158,13 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
     const search = [account.display_name, account.email, roleLabels[account.role]].join(" ").toLocaleLowerCase("pt-PT");
     return search.includes(query.toLocaleLowerCase("pt-PT")) &&
       (roleFilter === "Todas" || account.role === roleFilter) &&
-      (statusFilter === "Todos" || account.status === statusFilter);
+      (statusFilter === "Todos" || account.status === statusFilter || (statusFilter === "convite_pendente" && account.status === "suspenso"));
   }), [accounts, query, roleFilter, statusFilter]);
 
   const counts = useMemo(() => ({
     total: accounts.length,
     active: accounts.filter((account) => account.status === "ativo").length,
-    pending: accounts.filter((account) => account.status === "convite_pendente").length,
+    pending: accounts.filter((account) => account.status === "convite_pendente" || account.status === "suspenso").length,
     suspended: accounts.filter((account) => account.status === "suspenso").length,
   }), [accounts]);
 
@@ -248,7 +248,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
   const statusLabel = (status: PlatformAccount["status"]) => ({
     ativo: "Ativa",
     convite_pendente: "Por ativar",
-    suspenso: "Suspensa",
+    suspenso: "Por ativar",
     arquivado: "Arquivada",
   })[status];
 
