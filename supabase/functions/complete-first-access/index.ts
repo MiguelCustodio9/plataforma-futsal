@@ -83,8 +83,10 @@ Deno.serve(async (request) => {
   const { error: activateError } = await admin.from("profiles")
     .update({ status: "ativo" }).eq("id", targetUser.id).eq("status", "suspenso");
   if (activateError) {
+    await admin.from("profiles").update({ status: "convite_pendente" })
+      .eq("id", targetUser.id).eq("status", "suspenso");
     console.error("Palavra-passe definida, mas não foi possível ativar o perfil:", activateError.message);
-    return respond(500, { error: "A palavra-passe foi guardada, mas a ativação não ficou concluída. Contacta o responsável da plataforma." });
+    return respond(500, { error: "A ativação não ficou concluída. Volta a tentar definir a palavra-passe." });
   }
 
   if (profile.role === "staff") {
