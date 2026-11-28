@@ -981,7 +981,7 @@ function AuthGate() {
   const [passwordSetupRequired, setPasswordSetupRequired] = useState(
     () => isInviteCallback || isRecoveryCallback,
   );
-  const [isManagedInviteFlow, setIsStaffInviteFlow] = useState(
+  const [isManagedInviteFlow, setIsManagedInviteFlow] = useState(
     () => isInviteCallback,
   );
   const [busy, setBusy] = useState(false);
@@ -1005,11 +1005,11 @@ function AuthGate() {
         authStateChanged = true;
         if (event === "PASSWORD_RECOVERY" && isRecoveryCallback) {
           setPasswordSetupRequired(true);
-          setIsStaffInviteFlow(nextSession?.user.user_metadata?.invite_kind !== "initial_admin");
+          setIsManagedInviteFlow(["staff", "player"].includes(String(nextSession?.user.user_metadata?.invite_kind)));
         }
         if (isInviteCallback && nextSession) {
           // Convites antigos sem marcador continuam a seguir o fluxo Staff.
-          setIsStaffInviteFlow(nextSession.user.user_metadata?.invite_kind !== "initial_admin");
+          setIsManagedInviteFlow(nextSession.user.user_metadata?.invite_kind !== "initial_admin");
         }
         setSession(nextSession);
         setCheckingSession(false);
@@ -1020,10 +1020,10 @@ function AuthGate() {
       if (authStateChanged) return;
       if (sessionError) setError("Não foi possível verificar a sessão. Tenta novamente.");
       if (isInviteCallback && data.session) {
-        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
+        setIsManagedInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
       }
       if (isRecoveryCallback && data.session) {
-        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
+        setIsManagedInviteFlow(["staff", "player"].includes(String(data.session.user.user_metadata?.invite_kind)));
       }
       setSession(data.session);
       setCheckingSession(false);
@@ -1153,7 +1153,7 @@ function AuthGate() {
         return;
       }
       window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-      setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
+      setIsManagedInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
       setSession(data.session);
       setPasswordSetupRequired(true);
       setShowInviteOtp(false);
@@ -1213,7 +1213,7 @@ function AuthGate() {
         return;
       }
       window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-      setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
+      setIsManagedInviteFlow(["staff", "player"].includes(String(data.session.user.user_metadata?.invite_kind)));
       setSession(data.session);
       setPasswordSetupRequired(true);
       setShowRecoveryOtp(false);
@@ -1272,7 +1272,7 @@ function AuthGate() {
       }
       window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
       setPasswordSetupRequired(false);
-      setIsStaffInviteFlow(false);
+      setIsManagedInviteFlow(false);
       setPassword("");
       setConfirmPassword("");
       if (isManagedInviteFlow) setProfileRefresh((current) => current + 1);
