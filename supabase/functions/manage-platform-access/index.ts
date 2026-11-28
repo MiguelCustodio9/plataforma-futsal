@@ -46,12 +46,20 @@ Deno.serve(async (request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: manager, error: managerError } = await managerClient.from("profiles")
     .select("role, status").eq("id", authData.user.id).maybeSingle();
-  if (managerError || !manager || manager.role !== "administrador_principal" || manager.status !== "ativo") {
-    return respond(403, { error: "Apenas o Administrador Principal com conta ativa pode gerir os acessos globais." });
+  if (managerError || !manager || manager.status !== "ativo" ||
+      !["administrador_principal", "treinador_principal"].includes(manager.role)) {
+    return respond(403, { error: "Apenas o Administrador Principal e o Treinador Principal com conta ativa podem executar esta operação." });
   }
 
   let payload: { action?: unknown; targetProfileId?: unknown; status?: unknown; displayName?: unknown; email?: unknown; staffMemberId?: unknown };
   try { payload = await request.json(); } catch { return respond(400, { error: "Pedido inválido." }); }
+
+  // O Treinador Principal só pode usar este endpoint para reenviar convites
+  // de outros Treinadores Principais. Todas as restantes operações globais
+  // continuam exclusivas do Administrador Principal.
+  if (manager.role === "treinador_principal" && payload.action !== "resend_trainer_invite") {
+    return respond(403, { error: "O Treinador Principal só pode reenviar convites de outros Treinadores Principais nesta secção." });
+  }
 
   if (payload.action === "list_unlinked_staff") {
     const { data: members, error: membersError } = await admin.from("staff_members")
