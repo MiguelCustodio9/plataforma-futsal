@@ -95,11 +95,15 @@ Deno.serve(async (request) => {
     return respond(409, { error: "O estado atual não permite enviar um convite." });
   }
 
-  const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
-    member.email,
-    { data: { display_name: member.name, invite_kind: "staff" }, redirectTo },
-  );
-  if (inviteError || !invitation.user) {
+  const temporaryPassword = `${crypto.randomUUID()}A9!`;
+  const { data: created, error: inviteError } = await admin.auth.admin.createUser({
+    email: member.email,
+    password: temporaryPassword,
+    email_confirm: true,
+    user_metadata: { display_name: member.name },
+    app_metadata: { managed_account: true, first_access_required: true },
+  });
+  if (inviteError || !created.user) {
     console.error("Erro ao enviar convite de Staff:", {
       code: inviteError?.code,
       message: inviteError?.message,
@@ -112,28 +116,28 @@ Deno.serve(async (request) => {
   }
 
   const { error: profileError } = await admin.from("profiles").insert({
-    id: invitation.user.id,
+    id: created.user.id,
     display_name: member.name,
     role: "staff",
     status: "convite_pendente",
   });
   if (profileError) {
-    await admin.auth.admin.deleteUser(invitation.user.id);
+    await admin.auth.admin.deleteUser(created.user.id);
     return respond(500, { error: "O convite não pôde ser associado ao perfil. O link enviado foi invalidado." });
   }
 
   const sentAt = new Date();
   const { error: updateError } = await admin.from("staff_members").update({
-    profile_id: invitation.user.id,
-    status: "convite_enviado",
-    invite_sent_at: sentAt.toISOString(),
-    invite_expires_at: new Date(sentAt.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    profile_id: created.user.id,
+    status: "pendente",
+    invite_sent_at: null,
+    invite_expires_at: null,
   }).eq("id", staffMemberId);
   if (updateError) {
-    await admin.from("profiles").delete().eq("id", invitation.user.id);
-    await admin.auth.admin.deleteUser(invitation.user.id);
+    await admin.from("profiles").delete().eq("id", created.user.id);
+    await admin.auth.admin.deleteUser(created.user.id);
     return respond(500, { error: "Não foi possível atualizar o registo. O link enviado foi invalidado." });
   }
 
-  return respond(200, { message: "Convite enviado com sucesso." });
+  return respond(200, { message: "Conta Staff criada. A pessoa já pode definir a palavra-passe no primeiro acesso." });
 });
