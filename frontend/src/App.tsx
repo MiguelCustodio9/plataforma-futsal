@@ -973,9 +973,11 @@ function AuthGate() {
     const authType = new URLSearchParams(window.location.hash.slice(1)).get("type");
     return authType === "invite" || authType === "recovery";
   });
-  const [isStaffInviteFlow, setIsStaffInviteFlow] = useState(() =>
-    new URLSearchParams(window.location.hash.slice(1)).get("type") === "invite"
-  );
+  const [isStaffInviteFlow, setIsStaffInviteFlow] = useState(() => {
+    const authType = new URLSearchParams(window.location.hash.slice(1)).get("type");
+    // A recuperação também pode concluir a ativação de uma conta Staff cujo convite expirou.
+    return authType === "invite" || authType === "recovery";
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -984,7 +986,10 @@ function AuthGate() {
     let mounted = true;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (mounted) {
-        if (event === "PASSWORD_RECOVERY") setPasswordSetupRequired(true);
+        if (event === "PASSWORD_RECOVERY") {
+          setPasswordSetupRequired(true);
+          setIsStaffInviteFlow(true);
+        }
         if (
           new URLSearchParams(window.location.hash.slice(1)).get("type") === "invite" &&
           nextSession
