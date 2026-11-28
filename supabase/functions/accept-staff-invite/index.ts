@@ -47,8 +47,19 @@ Deno.serve(async (request) => {
       diagnostic: [profileReadError.code, profileReadError.message].filter(Boolean).join(" — "),
     });
   }
-  if (!profile || !["staff", "treinador_principal"].includes(profile.role) || profile.status !== "convite_pendente") {
-    return respond(409, { error: "Não existe um convite pendente válido para esta conta." });
+  // A função também é chamada após recuperação de palavra-passe. Contas que já
+  // estão ativas (ou que não são Staff/Treinador Principal) não precisam de ativação.
+  if (!profile) {
+    return respond(200, { message: "Não existe uma ativação Staff pendente para esta conta." });
+  }
+  if (!["staff", "treinador_principal"].includes(profile.role)) {
+    return respond(200, { message: "A palavra-passe foi atualizada." });
+  }
+  if (profile.status === "ativo") {
+    return respond(200, { message: "A conta Staff já se encontra ativa." });
+  }
+  if (profile.status !== "convite_pendente") {
+    return respond(409, { error: "O estado atual da conta não permite concluir a ativação." });
   }
 
   const { data: member, error: memberReadError } = await admin.from("staff_members")
