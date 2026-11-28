@@ -834,3 +834,8 @@ input[type="color"]::-moz-color-swatch {
 .roster-detail-related>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--border,rgba(255,255,255,.07))}
 .roster-detail-related>div span{color:var(--muted,#9aa3b2);text-align:right;font-size:.9rem}
 @media(max-width:640px){.roster-detail-related>div{display:grid}.roster-detail-related>div span{text-align:left}.roster-section-heading{align-items:flex-start}}
+
+
+/* Formulário de criação de Treinador Principal — ícone do calendário */
+.trainer-create-form input[type="date"] { color-scheme: dark; }
+.trainer-create-form input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .9; cursor: pointer; }
