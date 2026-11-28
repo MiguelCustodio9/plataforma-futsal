@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-const { mockProfile, mockStaffOrder, mockStaffInsert, mockRoleInsert, mockStaffUpdate, mockFunctionInvoke, mockAccessAccounts, mockUserMetadata, mockAvailableStaff } = vi.hoisted(() => ({
+const { mockProfile, mockStaffOrder, mockStaffInsert, mockRoleInsert, mockStaffUpdate, mockFunctionInvoke, mockAccessAccounts, mockUserMetadata } = vi.hoisted(() => ({
   mockProfile: { role: "administrador_principal", status: "ativo" },
   mockUserMetadata: {} as Record<string, string>,
-  mockAvailableStaff: [] as Array<{ id: string; name: string; full_name: string; email: string; roles: string[] }>,
   mockAccessAccounts: [] as Array<{ id: string; display_name: string; email: string; role: string; status: string; staff_member_id?: string | null; created_at: string; last_sign_in_at: string }>,
   mockStaffOrder: vi.fn().mockResolvedValue({ data: [], error: null }),
   mockStaffInsert: vi.fn().mockResolvedValue({ data: { id: "staff-123" }, error: null }),
@@ -14,9 +13,6 @@ const { mockProfile, mockStaffOrder, mockStaffInsert, mockRoleInsert, mockStaffU
     if (name === "accept-staff-invite") mockProfile.status = "ativo";
     if (name === "manage-platform-access" && options?.body?.action === "list") {
       return { data: { accounts: mockAccessAccounts }, error: null };
-    }
-    if (name === "manage-platform-access" && options?.body?.action === "list_unlinked_staff") {
-      return { data: { staff: mockAvailableStaff }, error: null };
     }
     return { data: { message: "Operação concluída." }, error: null };
   }),
@@ -88,7 +84,6 @@ afterEach(() => {
   mockProfile.role = "administrador_principal";
   mockProfile.status = "ativo";
   mockAccessAccounts.length = 0;
-  mockAvailableStaff.length = 0;
   for (const key of Object.keys(mockUserMetadata)) delete mockUserMetadata[key];
   mockStaffOrder.mockResolvedValue({ data: [], error: null });
   mockStaffInsert.mockResolvedValue({ data: { id: "staff-123" }, error: null });
@@ -98,9 +93,6 @@ afterEach(() => {
     if (name === "accept-staff-invite") mockProfile.status = "ativo";
     if (name === "manage-platform-access" && options?.body?.action === "list") {
       return { data: { accounts: mockAccessAccounts }, error: null };
-    }
-    if (name === "manage-platform-access" && options?.body?.action === "list_unlinked_staff") {
-      return { data: { staff: mockAvailableStaff }, error: null };
     }
     return { data: { message: "Operação concluída." }, error: null };
   });
@@ -214,38 +206,15 @@ describe("plataforma de futsal", () => {
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("O que acontece a seguir?")).toBeInTheDocument();
     expect(within(dialog).getByText(/definir a sua palavra-passe/i)).toBeInTheDocument();
-    await waitFor(() => expect(within(dialog).getByLabelText(/^Ficha Staff/)).toBeEnabled());
-    fireEvent.change(within(dialog).getByLabelText("Nome apresentado *"), { target: { value: "Nova Treinadora Principal" } });
+    expect(within(dialog).queryByLabelText(/Ficha Staff/)).not.toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Nome completo *"), { target: { value: "Nova Treinadora Principal" } });
+    fireEvent.change(within(dialog).getByLabelText("Data de nascimento *"), { target: { value: "1985-04-12" } });
     fireEvent.change(within(dialog).getByRole("textbox", { name: /Email de acesso/ }), { target: { value: "nova.treinadora@exemplo.pt" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Criar conta" }));
     await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-platform-access", {
-      body: { action: "create_trainer_principal", displayName: "Nova Treinadora Principal", email: "nova.treinadora@exemplo.pt", staffMemberId: null },
+      body: { action: "create_trainer_principal", fullName: "Nova Treinadora Principal", birthDate: "1985-04-12", email: "nova.treinadora@exemplo.pt" },
     }));
     await waitForDialogToClose();
-  });
-
-  it("permite associar uma ficha Staff existente ao criar um Treinador Principal", async () => {
-    mockAvailableStaff.push({
-      id: "staff-record-42",
-      name: "Ana Silva",
-      full_name: "Ana Silva",
-      email: "ana@exemplo.pt",
-      roles: ["Treinador Adjunto"],
-    });
-    render(<App />);
-    await screen.findByRole("heading", { name: "Centro de controlo" });
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Gestão de acessos/ }));
-    fireEvent.click(await screen.findByRole("button", { name: /Criar Treinador Principal/ }));
-    const dialog = screen.getByRole("dialog");
-    const staffSelect = await within(dialog).findByLabelText(/^Ficha Staff/);
-    await waitFor(() => expect(staffSelect).toBeEnabled());
-    fireEvent.change(staffSelect, { target: { value: "staff-record-42" } });
-    expect(within(dialog).getByLabelText("Nome apresentado *")).toHaveValue("Ana Silva");
-    expect(within(dialog).getByRole("textbox", { name: /Email de acesso/ })).toHaveValue("ana@exemplo.pt");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Criar conta" }));
-    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-platform-access", {
-      body: { action: "create_trainer_principal", displayName: "Ana Silva", email: "ana@exemplo.pt", staffMemberId: "staff-record-42" },
-    }));
   });
 
   it("apresenta a opção para terminar uma sessão autenticada", async () => {
