@@ -1041,7 +1041,7 @@ function AuthGate() {
   useEffect(() => {
     let mounted = true;
 
-    if (!session?.user.id) {
+    if (!session?.user.id || passwordSetupRequired) {
       setProfile(null);
       setProfileLoading(false);
       setProfileError("");
@@ -1110,7 +1110,7 @@ function AuthGate() {
     return () => {
       mounted = false;
     };
-  }, [session?.user.id, profileRefresh]);
+  }, [session?.user.id, profileRefresh, passwordSetupRequired]);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
