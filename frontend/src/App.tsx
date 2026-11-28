@@ -103,6 +103,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
   const [statusFilter, setStatusFilter] = useState("Todos");
   const [busy, setBusy] = useState(false);
   const [showTrainerForm, setShowTrainerForm] = useState(false);
+  const [trainerAccountName, setTrainerAccountName] = useState("");
   const [trainerName, setTrainerName] = useState("");
   const [trainerEmail, setTrainerEmail] = useState("");
   const [trainerBirthDate, setTrainerBirthDate] = useState("");
@@ -145,10 +146,11 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
 
   const createTrainerPrincipal = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const name = trainerName.trim();
+    const accountName = trainerAccountName.trim();
+    const fullName = trainerName.trim();
     const email = trainerEmail.trim().toLocaleLowerCase("pt-PT");
-    if (!name || !trainerBirthDate || trainerBirthDate > new Date().toISOString().slice(0, 10) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setTrainerFormError("Preenche o nome completo, uma data de nascimento válida e um endereço de email válido.");
+    if (!accountName || !fullName || !trainerBirthDate || trainerBirthDate > new Date().toISOString().slice(0, 10) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setTrainerFormError("Preenche o nome identificativo da conta, o nome completo, uma data de nascimento válida e um endereço de email válido.");
       return;
     }
     setBusy(true);
@@ -157,7 +159,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
     setNotice("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("manage-platform-access", {
-        body: { action: "create_trainer_principal", fullName: name, birthDate: trainerBirthDate, email },
+        body: { action: "create_trainer_principal", name: accountName, fullName, birthDate: trainerBirthDate, email },
       });
       if (invokeError) {
         if (invokeError.context instanceof Response) {
@@ -171,6 +173,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
         throw invokeError;
       }
       setNotice(typeof data?.message === "string" ? data.message : "Conta de Treinador Principal criada.");
+      setTrainerAccountName("");
       setTrainerName("");
       setTrainerEmail("");
       setTrainerBirthDate("");
@@ -239,12 +242,13 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
           <div className="trainer-form-intro"><span className="trainer-form-icon" aria-hidden="true">＋</span><p id="create-trainer-description">Preenche os dados pessoais e de acesso da pessoa que vai assumir a gestão desportiva da plataforma. Será criada uma nova ficha Staff e uma conta de Treinador Principal.</p></div>
           <form className="trainer-create-form" onSubmit={(event) => void createTrainerPrincipal(event)} noValidate>
             <div className="trainer-form-section"><span className="trainer-form-step">01</span><div><h3>Dados pessoais</h3><p>Identificação da pessoa responsável pela equipa.</p></div></div>
+            <label htmlFor="trainer-account-name"><span className="trainer-field-label">Nome <span className="required-mark">*</span></span><input id="trainer-account-name" name="name" type="text" autoComplete="nickname" value={trainerAccountName} onChange={(event) => { setTrainerAccountName(event.target.value); setTrainerFormError(""); }} placeholder="Ex.: Ana" required maxLength={80} /><small>Nome identificativo apresentado na conta e na plataforma.</small></label>
             <label htmlFor="trainer-display-name"><span className="trainer-field-label">Nome completo <span className="required-mark">*</span></span><input id="trainer-display-name" name="fullName" type="text" autoComplete="name" value={trainerName} onChange={(event) => { setTrainerName(event.target.value); setTrainerFormError(""); }} placeholder="Ex.: Ana Maria Silva" required maxLength={120} /></label>
             <label htmlFor="trainer-birth-date"><span className="trainer-field-label">Data de nascimento <span className="required-mark">*</span></span><input id="trainer-birth-date" name="birthDate" type="date" autoComplete="bday" value={trainerBirthDate} onChange={(event) => { setTrainerBirthDate(event.target.value); setTrainerFormError(""); }} max={new Date().toISOString().slice(0, 10)} required /></label>
             <div className="trainer-form-section"><span className="trainer-form-step">02</span><div><h3>Dados de acesso</h3><p>Email utilizado para iniciar sessão.</p></div></div>
             <label htmlFor="trainer-invite-email"><span className="trainer-field-label">Email de acesso <span className="required-mark">*</span></span><input id="trainer-invite-email" name="email" type="email" inputMode="email" autoComplete="email" value={trainerEmail} onChange={(event) => { setTrainerEmail(event.target.value); setTrainerFormError(""); }} placeholder="nome@exemplo.pt" required maxLength={320} /><small>Este endereço será utilizado para iniciar sessão e definir a palavra-passe no primeiro acesso.</small></label>
             {trainerFormError && <p className="trainer-form-error" role="alert">{trainerFormError}</p>}
-            <div className="trainer-invite-preview"><span className="trainer-preview-check" aria-hidden="true">✓</span><div><strong>O que acontece a seguir?</strong><p>É criada uma nova conta com o perfil Treinador Principal e uma ficha Staff com o nome completo e a data de nascimento indicados. A pessoa poderá abrir a plataforma, escolher «Primeiro acesso» e definir a sua palavra-passe.</p></div></div>
+            <div className="trainer-invite-preview"><span className="trainer-preview-check" aria-hidden="true">✓</span><div><strong>O que acontece a seguir?</strong><p>É criada uma nova conta com o perfil Treinador Principal e uma ficha Staff com o nome identificativo, o nome completo e a data de nascimento indicados. A pessoa poderá abrir a plataforma, escolher «Primeiro acesso» e definir a sua palavra-passe.</p></div></div>
             <div className="modal-actions trainer-form-actions"><button type="button" className="secondary-button" onClick={() => { setShowTrainerForm(false); setTrainerFormError(""); }} disabled={busy}>Cancelar</button><button type="submit" className="primary-button" disabled={busy}>{busy ? "A criar conta…" : "Criar conta"}</button></div>
           </form>
         </section>
