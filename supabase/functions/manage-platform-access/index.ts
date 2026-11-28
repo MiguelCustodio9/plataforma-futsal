@@ -248,39 +248,59 @@ Deno.serve(async (request) => {
   if (payload.action === "delete_account") {
     if (!isUuid(payload.targetProfileId)) return respond(400, { error: "Conta inválida." });
     const targetProfileId = payload.targetProfileId;
-    if (targetProfileId === authData.user.id) {
-      return respond(409, { error: "Não podes eliminar a tua própria conta." });
-    }
+    if (targetProfileId === authData.user.id) return respond(409, { error: "Não podes eliminar a tua própria conta." });
 
     const { data: target, error: targetError } = await admin.from("profiles")
       .select("id, display_name, role, status").eq("id", targetProfileId).maybeSingle();
     if (targetError || !target) return respond(404, { error: "Conta não encontrada." });
-    if (!["staff", "treinador_principal"].includes(target.role)) {
-      return respond(409, { error: "Só é possível eliminar contas Staff ou Treinador Principal nesta secção." });
+    if (manager.role === "treinador_principal" && target.role !== "staff") {
+      return respond(403, { error: "O Treinador Principal só pode remover contas Staff nesta secção." });
     }
-
-    const { data: staffMember, error: staffError } = await admin.from("staff_members")
-      .select("id, profile_id, account_deleted_at, email").eq("profile_id", targetProfileId).maybeSingle();
-    if (staffError || !staffMember) {
-      return respond(409, { error: "Não foi encontrada a ficha Staff associada. A conta não foi alterada." });
+    if (!["staff", "treinador_principal", "jogadora"].includes(target.role)) {
+      return respond(409, { error: "Esta conta não pode ser removida através da Gestão de acessos." });
     }
 
     const deletedAt = new Date().toISOString();
-    const { error: detachError } = await admin.from("staff_members").update({
-      profile_id: null,
-      account_deleted_at: deletedAt,
-    }).eq("id", staffMember.id);
-    if (detachError) {
-      console.error("Não foi possível preservar a ficha antes de eliminar a conta:", detachError.message);
-      return respond(500, { error: "Não foi possível preparar a preservação da ficha Staff. A conta mantém-se intacta." });
+    let preservedRecord: "staff" | "player";
+    let preservedId = "";
+    let preservedEmail = "";
+    let previousDeletedAt: string | null = null;
+
+    if (target.role === "jogadora") {
+      if (manager.role !== "administrador_principal") {
+        return respond(403, { error: "Apenas o Administrador Principal pode remover contas de jogadoras nesta secção." });
+      }
+      const { data: player, error: playerError } = await admin.from("players")
+        .select("id, profile_id, contact_email").eq("profile_id", targetProfileId).maybeSingle();
+      if (playerError || !player) return respond(409, { error: "Não foi encontrada a ficha da atleta. A conta não foi alterada." });
+      preservedRecord = "player";
+      preservedId = player.id;
+      preservedEmail = player.contact_email ?? "";
+      const { error: detachError } = await admin.from("players").update({ profile_id: null }).eq("id", player.id);
+      if (detachError) return respond(500, { error: "Não foi possível preservar a ficha da atleta. A conta mantém-se intacta." });
+    } else {
+      const { data: staffMember, error: staffError } = await admin.from("staff_members")
+        .select("id, profile_id, account_deleted_at, email").eq("profile_id", targetProfileId).maybeSingle();
+      if (staffError || !staffMember) return respond(409, { error: "Não foi encontrada a ficha Staff associada. A conta não foi alterada." });
+      preservedRecord = "staff";
+      preservedId = staffMember.id;
+      preservedEmail = staffMember.email ?? "";
+      previousDeletedAt = staffMember.account_deleted_at ?? null;
+      const { error: detachError } = await admin.from("staff_members").update({
+        profile_id: null, account_deleted_at: deletedAt,
+      }).eq("id", staffMember.id);
+      if (detachError) return respond(500, { error: "Não foi possível preservar a ficha Staff. A conta mantém-se intacta." });
     }
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(targetProfileId);
     if (deleteError) {
-      await admin.from("staff_members").update({
-        profile_id: targetProfileId,
-        account_deleted_at: staffMember.account_deleted_at,
-      }).eq("id", staffMember.id);
+      if (preservedRecord === "player") {
+        await admin.from("players").update({ profile_id: targetProfileId }).eq("id", preservedId);
+      } else {
+        await admin.from("staff_members").update({
+          profile_id: targetProfileId, account_deleted_at: previousDeletedAt,
+        }).eq("id", preservedId);
+      }
       console.error("Erro ao eliminar conta de acesso:", deleteError.message);
       return respond(502, { error: "Não foi possível eliminar a conta. A associação à ficha foi reposta." });
     }
@@ -291,14 +311,18 @@ Deno.serve(async (request) => {
       event_type: "account_deleted",
       previous_status: target.status,
       new_status: "arquivado",
-      details: { display_name: target.display_name ?? "", email: staffMember.email ?? "" },
+      details: { display_name: target.display_name ?? "", email: preservedEmail, record_type: preservedRecord, record_id: preservedId },
     });
     if (auditError) {
       console.error("Conta eliminada, mas falhou a auditoria:", auditError.message);
       return respond(500, { error: "A conta foi eliminada e a ficha preservada, mas o registo de auditoria falhou." });
     }
 
-    return respond(200, { message: "Conta de acesso eliminada. A ficha Staff, as funções e o histórico foram preservados." });
+    return respond(200, {
+      message: preservedRecord === "player"
+        ? "Conta de acesso eliminada. A ficha da atleta e o histórico desportivo foram preservados."
+        : "Conta de acesso eliminada. A ficha Staff, as funções e o histórico foram preservados.",
+    });
   }
 
   if (payload.action === "security_overview") {
