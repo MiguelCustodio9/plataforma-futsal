@@ -871,7 +871,6 @@ function AuthGate() {
   const [profileError, setProfileError] = useState("");
   const [email, setEmail] = useState("");
   const [inviteCode, setInviteCode] = useState("");
-  const [showInviteOtp, setShowInviteOtp] = useState(false);
   const [showRecoveryOtp, setShowRecoveryOtp] = useState(false);
   const [showFirstAccess, setShowFirstAccess] = useState(false);
   const [password, setPassword] = useState("");
@@ -1030,44 +1029,6 @@ function AuthGate() {
     }
   };
 
-  const handleVerifyInviteOtp = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
-    setMessage("");
-    const normalizedEmail = email.trim().toLowerCase();
-    const normalizedCode = inviteCode.replace(/\s/g, "");
-    if (!normalizedEmail || !/^\d{8}$/.test(normalizedCode)) {
-      setError("Introduz o email do convite e o código de oito algarismos.");
-      return;
-    }
-    setBusy(true);
-    try {
-      let data: Awaited<ReturnType<typeof supabase.auth.verifyOtp>>["data"] | null = null;
-      for (const type of ["invite", "email", "recovery"] as const) {
-        const result = await supabase.auth.verifyOtp({ email: normalizedEmail, token: normalizedCode, type });
-        if (!result.error && result.data.session) {
-          data = result.data;
-          break;
-        }
-      }
-      if (!data?.session) {
-        setError("Não foi possível validar o código de ativação. Confirma o email e o código ou pede um novo convite.");
-        return;
-      }
-      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-      setIsManagedInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
-      setSession(data.session);
-      setPasswordSetupRequired(true);
-      setShowInviteOtp(false);
-      setInviteCode("");
-      setMessage("");
-    } catch {
-      setError("Não foi possível contactar o serviço de autenticação.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handlePasswordReset = async () => {
     setError("");
     setMessage("");
@@ -1081,7 +1042,6 @@ function AuthGate() {
       if (resetError) {
         setError("Não foi possível enviar o código de recuperação. Confirma o email e tenta novamente.");
       } else {
-        setShowInviteOtp(false);
         setShowRecoveryOtp(true);
         setInviteCode("");
         setMessage("Se existir uma conta associada a este email, receberás um código de oito algarismos para recuperar a palavra-passe.");
@@ -1352,7 +1312,7 @@ function AuthGate() {
                 <button type="button" className="auth-invite-toggle" onClick={() => { setShowFirstAccess(false); setPassword(""); setConfirmPassword(""); setError(""); setMessage(""); }}>Voltar ao início de sessão</button>
               </form>
             ) : (
-              <button type="button" className="auth-invite-toggle" onClick={() => { setShowFirstAccess(true); setShowInviteOtp(false); setError(""); setMessage(""); }}>
+              <button type="button" className="auth-invite-toggle" onClick={() => { setShowFirstAccess(true); setError(""); setMessage(""); }}>
                 Primeiro acesso · Definir palavra-passe
               </button>
             )}
