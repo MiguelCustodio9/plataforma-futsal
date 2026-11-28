@@ -314,11 +314,8 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
                 <div><span className={`status-pill status-${statusLabel(account.status).toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{statusLabel(account.status)}</span></div>
                 <div className="access-last-seen">{account.last_sign_in_at ? new Date(account.last_sign_in_at).toLocaleString("pt-PT") : "Ainda sem sessão"}</div>
                 <div className="staff-actions access-actions">
-                  {["treinador_principal", "staff"].includes(account.role) && account.status === "convite_pendente" && (account.role !== "staff" || Boolean(account.staff_member_id)) && <button onClick={() => setInviteTarget(account)}>Reenviar convite</button>}
-                  {account.id !== currentProfileId && account.status === "ativo" && <button onClick={() => { setSelectedAccount(account); setNextStatus("suspenso"); }}>Suspender</button>}
-                  {account.id !== currentProfileId && account.status === "suspenso" && <button onClick={() => { setSelectedAccount(account); setNextStatus("ativo"); }}>Reativar</button>}
                   {account.id !== currentProfileId && ((["treinador_principal", "staff"].includes(account.role) && account.staff_member_id) || account.role === "jogadora") && <button className="danger-button" onClick={() => setDeleteTarget(account)}>Eliminar conta</button>}
-                  {!((["treinador_principal", "staff"].includes(account.role) && account.status === "convite_pendente" && (account.role !== "staff" || Boolean(account.staff_member_id))) || (account.id !== currentProfileId && ["ativo", "suspenso"].includes(account.status)) || (account.id !== currentProfileId && ((["treinador_principal", "staff"].includes(account.role) && Boolean(account.staff_member_id)) || account.role === "jogadora"))) && <span className="access-no-action">—</span>}
+                  {!((account.id !== currentProfileId && ((["treinador_principal", "staff"].includes(account.role) && Boolean(account.staff_member_id)) || account.role === "jogadora"))) && <span className="access-no-action">—</span>}
                 </div>
               </article>
             ))}
@@ -699,13 +696,13 @@ function Dashboard({ profile }: { profile: UserProfile }) {
             <section className="staff-stats" aria-label="Resumo do Staff">
               <article><span>Total de registos</span><strong>{staff.length}</strong></article>
               <article><span>Ativos</span><strong>{statusCount("Ativo")}</strong></article>
-              <article><span>Convites pendentes</span><strong>{statusCount("Convite pendente")}</strong></article>
+              <article><span>Por ativar</span><strong>{statusCount("Por ativar")}</strong></article>
               <article><span>Suspensos</span><strong>{statusCount("Suspenso")}</strong></article>
             </section>
 
             <section className="staff-toolbar" aria-label="Pesquisa e filtros">
               <label className="search-field"><span>Pesquisar</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, email ou função..." /></label>
-              <label><span>Estado</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>Todos</option><option>Ativo</option><option>Convite pendente</option><option>Convite expirado</option><option>Suspenso</option><option>Arquivado</option></select></label>
+              <label><span>Estado</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>Todos</option><option>Ativo</option><option>Por ativar</option><option>Suspenso</option><option>Arquivado</option></select></label>
               <label><span>Função</span><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="Todas">Todas</option>{staffRoles.map((role) => <option key={role}>{role}</option>)}</select></label>
             </section>
 
