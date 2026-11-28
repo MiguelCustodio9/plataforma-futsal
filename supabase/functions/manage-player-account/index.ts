@@ -43,6 +43,34 @@ Deno.serve(async (request) => {
     if(ae){await admin.from("players").update({profile_id:null}).eq("id",player.id);await admin.from("profiles").delete().eq("id",uid);await admin.auth.admin.deleteUser(uid);return respond(500,{error:"Falhou o registo de auditoria. O convite foi revertido."});}
     return respond(200,{message:"Convite enviado. A atleta receberá um email para ativar a conta e definir a palavra-passe."});
   }
+  if(p.action==="resend_invite"){
+    if(!player.profile_id)return respond(409,{error:"Esta atleta ainda não tem uma conta de acesso associada."});
+    const {data:pendingProfile,error:pendingProfileError}=await admin.from("profiles").select("role,status").eq("id",player.profile_id).maybeSingle();
+    if(pendingProfileError||!pendingProfile||pendingProfile.role!=="jogadora")return respond(409,{error:"A conta associada não é uma conta de jogadora válida."});
+    if(pendingProfile.status!=="convite_pendente")return respond(409,{error:"Só é possível reenviar convites de contas pendentes. Esta conta já está ativa ou tem outro estado."});
+    const {data:existingAuth,error:existingAuthError}=await admin.auth.admin.getUserById(player.profile_id);
+    if(existingAuthError||!existingAuth.user?.email)return respond(502,{error:"Não foi possível validar o email da conta associada."});
+    const email=existingAuth.user.email;
+    if(existingAuth.user.email_confirmed_at){
+      const {error:recoveryError}=await auth.auth.resetPasswordForEmail(email);
+      if(recoveryError)return respond(502,{error:"Não foi possível enviar o código para concluir a ativação. Tenta novamente mais tarde."});
+      const ae=await audit(player.profile_id,"account_invite_resent",{email,method:"recovery_otp",email_confirmed:true});
+      if(ae)return respond(500,{error:"O código foi enviado, mas falhou o registo de auditoria."});
+      return respond(200,{message:"A conta já confirmou o email. Enviámos um novo código para concluir a ativação e definir a palavra-passe."});
+    }
+    const {error:deleteOldError}=await admin.auth.admin.deleteUser(player.profile_id);
+    if(deleteOldError)return respond(502,{error:"Não foi possível invalidar o convite anterior."});
+    const {data:inv,error:invError}=await admin.auth.admin.inviteUserByEmail(email,{data:{display_name:player.name,invite_kind:"player"},redirectTo:Deno.env.get("APP_REDIRECT_URL")??"https://miguelcustodio9.github.io/plataforma-futsal/"});
+    if(invError||!inv.user)return respond(502,{error:"Não foi possível enviar um novo convite. A ficha da atleta foi preservada."});
+    const uid=inv.user.id;
+    const {error:profileError}=await admin.from("profiles").insert({id:uid,display_name:player.name,role:"jogadora",status:"convite_pendente"});
+    if(profileError){await admin.auth.admin.deleteUser(uid);return respond(500,{error:"O novo convite não pôde ser associado ao perfil."});}
+    const {error:linkError}=await admin.from("players").update({profile_id:uid}).eq("id",player.id);
+    if(linkError){await admin.from("profiles").delete().eq("id",uid);await admin.auth.admin.deleteUser(uid);return respond(500,{error:"Não foi possível atualizar a associação da conta à atleta."});}
+    const ae=await audit(uid,"account_invite_resent",{email,method:"invite"});
+    if(ae)return respond(500,{error:"O convite foi enviado, mas falhou o registo de auditoria."});
+    return respond(200,{message:"Novo convite enviado com sucesso."});
+  }
   if(p.action==="get"){
     if(!player.profile_id)return respond(200,{email:"",status:""});
     const {data:profile,error:profileError}=await admin.from("profiles").select("role,status").eq("id",player.profile_id).maybeSingle();
