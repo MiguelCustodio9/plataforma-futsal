@@ -27,7 +27,7 @@ Deno.serve(async (request) => {
     const {error}=await admin.from("platform_access_audit").insert({target_profile_id:profileId,actor_profile_id:authData.user.id,event_type:event,details:{player_id:player.id,display_name:player.name,...details}});
     return error;
   };
-  if(p.action==="invite"){
+  if(p.action==="create"){
     if(player.profile_id)return respond(409,{error:"Esta atleta já tem uma conta associada."});
     const email=typeof p.email==="string"?p.email.trim().toLowerCase():"";
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>320)return respond(400,{error:"Indica um email válido para a conta da atleta."});
