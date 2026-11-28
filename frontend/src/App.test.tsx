@@ -538,14 +538,17 @@ describe("definição de palavra-passe", () => {
     expect(supabase.auth.updateUser).not.toHaveBeenCalled();
   });
 
-  it("guarda a palavra-passe num fluxo de recuperação sem ativar um convite", async () => {
+  it("conclui a ativação de Staff pendente após recuperar a palavra-passe", async () => {
+    mockProfile.role = "treinador_principal";
+    mockProfile.status = "convite_pendente";
     window.history.replaceState(null, document.title, "/#access_token=test&type=recovery");
     render(<App />);
     await screen.findByRole("heading", { name: "Definir palavra-passe" });
     fireEvent.change(screen.getByLabelText("Nova palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
     fireEvent.change(screen.getByLabelText("Confirmar palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar palavra-passe" }));
-    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: "FutsalSeguro2026!" });
+    await waitFor(() => expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: "FutsalSeguro2026!" }));
+    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("accept-staff-invite", { body: {} }));
     expect(await screen.findByRole("heading", { name: "Centro de controlo" })).toBeInTheDocument();
   });
 });
