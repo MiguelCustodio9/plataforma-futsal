@@ -989,6 +989,9 @@ function AuthGate() {
 
   useEffect(() => {
     let mounted = true;
+    // Evita que a leitura inicial (getSession) substitua uma sessão mais recente
+    // recebida entretanto por onAuthStateChange, por exemplo após validar um OTP.
+    let authStateChanged = false;
 
     // Remove apenas marcadores de convite/recuperação sem token de callback.
     // Um hash antigo não pode transformar um login normal num fluxo de recuperação.
@@ -998,6 +1001,7 @@ function AuthGate() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (mounted) {
+        authStateChanged = true;
         if (event === "PASSWORD_RECOVERY" && isRecoveryCallback) {
           setPasswordSetupRequired(true);
           setIsStaffInviteFlow(nextSession?.user.user_metadata?.invite_kind === "staff");
@@ -1012,6 +1016,7 @@ function AuthGate() {
     });
     void supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!mounted) return;
+      if (authStateChanged) return;
       if (sessionError) setError("Não foi possível verificar a sessão. Tenta novamente.");
       if (isInviteCallback && data.session) {
         setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
