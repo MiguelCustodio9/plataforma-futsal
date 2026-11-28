@@ -198,7 +198,7 @@ describe("plataforma de futsal", () => {
     expect(await screen.findByText("Staff a eliminar")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Eliminar conta" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(/ficha Staff, as funções e todo o histórico desportivo serão preservados/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/ficha Staff, as funções e o histórico desportivo serão preservados/i)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar eliminação" }));
     await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("manage-platform-access", {
       body: { action: "delete_account", targetProfileId: "staff-profile-delete" },
