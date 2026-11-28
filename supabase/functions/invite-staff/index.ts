@@ -69,7 +69,7 @@ Deno.serve(async (request) => {
     console.error("Conta gestora não está ativa:", manager.status);
     return respond(403, { error: "A conta tem de estar ativa para enviar convites." });
   }
-  if (!["administrador_principal", "treinador_principal"].includes(manager.role)) {
+  if (manager.role !== "treinador_principal") {
     console.error("Papel sem permissões para gerir Staff:", manager.role);
     return respond(403, { error: "O papel desta conta não permite gerir o Staff." });
   }
