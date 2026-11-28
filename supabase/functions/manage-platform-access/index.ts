@@ -145,15 +145,14 @@ Deno.serve(async (request) => {
       return respond(500, { error: "O convite não pôde ser associado ao perfil. O acesso foi invalidado." });
     }
 
-    const sentAt = new Date();
     const staffPayload = {
       profile_id: invitedUserId,
       name: existingStaff?.name ?? displayName,
       full_name: existingStaff?.full_name ?? displayName,
       email,
-      status: "convite_enviado" as const,
-      invite_sent_at: sentAt.toISOString(),
-      invite_expires_at: new Date(sentAt.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      status: "pendente" as const,
+      invite_sent_at: null,
+      invite_expires_at: null,
       account_deleted_at: null,
     };
 
