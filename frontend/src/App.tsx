@@ -975,6 +975,7 @@ function AuthGate() {
   const [inviteCode, setInviteCode] = useState("");
   const [showInviteOtp, setShowInviteOtp] = useState(false);
   const [showRecoveryOtp, setShowRecoveryOtp] = useState(false);
+  const [showFirstAccess, setShowFirstAccess] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -1286,6 +1287,40 @@ function AuthGate() {
     }
   };
 
+  const handleCompleteFirstAccess = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError("Introduz o email associado à conta.");
+      return;
+    }
+    if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      setError("A palavra-passe deve ter pelo menos 12 caracteres, incluindo maiúscula, minúscula, número e símbolo.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("As palavras-passe não coincidem.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data, error: setupError } = await supabase.functions.invoke("complete-first-access", {
+        body: { email: normalizedEmail, password, confirmPassword },
+      });
+      if (setupError || data?.error) throw new Error(data?.error || setupError?.message || "Não foi possível concluir o primeiro acesso.");
+      setShowFirstAccess(false);
+      setPassword("");
+      setConfirmPassword("");
+      setMessage(data?.message || "Conta ativada. Já podes iniciar sessão.");
+    } catch (setupError) {
+      setError(setupError instanceof Error ? setupError.message : "Não foi possível concluir o primeiro acesso.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (checkingSession) {
     return <main className="auth-loading"><span className="auth-spinner" /><p>A verificar sessão segura…</p></main>;
   }
@@ -1391,7 +1426,7 @@ function AuthGate() {
             {message && <p className="auth-feedback auth-success" role="status">{message}</p>}
             <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A processar…" : "Entrar na plataforma"}</button>
           </form>
-          <div className="auth-security"><span className="auth-lock" aria-hidden="true">⌑</span><span>Acesso privado. As contas são criadas apenas por convite ou configuração autorizada.</span></div>
+          <div className="auth-security"><span className="auth-lock" aria-hidden="true">⌑</span><span>Acesso privado. As contas são criadas apenas pelos responsáveis autorizados da plataforma.</span></div>
           <div className="auth-invite-entry">
             {showRecoveryOtp ? (
               <form className="auth-form auth-invite-form" onSubmit={handleVerifyRecoveryOtp}>
@@ -1404,20 +1439,23 @@ function AuthGate() {
                 <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A validar…" : "Validar código e continuar"}</button>
                 <button type="button" className="auth-invite-toggle" onClick={() => { setShowRecoveryOtp(false); setInviteCode(""); setError(""); setMessage(""); }}>Voltar ao início de sessão</button>
               </form>
-            ) : showInviteOtp ? (
-              <form className="auth-form auth-invite-form" onSubmit={handleVerifyInviteOtp}>
-                <h3>Ativar conta por código</h3>
-                <p className="auth-intro">Introduz o email para o qual recebeste o convite e o código de oito algarismos enviado por email.</p>
-                <label htmlFor="invite-email">Email do convite</label>
-                <input id="invite-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nome@exemplo.pt" required />
-                <label htmlFor="invite-code">Código de ativação</label>
-                <input id="invite-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="12345678" required />
-                <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A validar…" : "Validar código e continuar"}</button>
-                <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(false); setInviteCode(""); setError(""); setMessage(""); }}>Voltar ao início de sessão</button>
+            ) : showFirstAccess ? (
+              <form className="auth-form auth-invite-form" onSubmit={handleCompleteFirstAccess}>
+                <h3>Primeiro acesso</h3>
+                <p className="auth-intro">Introduz o email da conta criada pelo responsável da plataforma e define a tua palavra-passe.</p>
+                <label htmlFor="first-access-email">Email da conta</label>
+                <input id="first-access-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nome@exemplo.pt" required />
+                <label htmlFor="first-access-password">Nova palavra-passe</label>
+                <input id="first-access-password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Mínimo de 12 caracteres" required />
+                <label htmlFor="first-access-confirm">Confirmar palavra-passe</label>
+                <input id="first-access-confirm" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Repete a palavra-passe" required />
+                <p className="auth-password-hint">Pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo.</p>
+                <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A ativar conta…" : "Definir palavra-passe e ativar"}</button>
+                <button type="button" className="auth-invite-toggle" onClick={() => { setShowFirstAccess(false); setPassword(""); setConfirmPassword(""); setError(""); setMessage(""); }}>Voltar ao início de sessão</button>
               </form>
             ) : (
-              <button type="button" className="auth-invite-toggle" onClick={() => { setShowInviteOtp(true); setError(""); setMessage(""); }}>
-                Recebi um convite · Ativar conta
+              <button type="button" className="auth-invite-toggle" onClick={() => { setShowFirstAccess(true); setShowInviteOtp(false); setError(""); setMessage(""); }}>
+                Primeiro acesso · Definir palavra-passe
               </button>
             )}
           </div>
