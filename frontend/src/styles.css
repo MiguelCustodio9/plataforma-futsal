@@ -215,6 +215,15 @@ button { cursor: pointer; }
 .auth-security { display:flex; gap:11px; align-items:center; margin-top:25px; padding:13px; border:1px solid var(--line); border-radius:8px; color:#9dbbaa; font-size:10px; line-height:1.6; }
 .auth-lock { color:#76c99e; font-size:18px; }
 .auth-no-account { margin-top:24px; color:#8eaa99; font-size:10px; text-align:center; }
+.auth-invite-entry { margin-top:18px; padding:15px; border:1px solid var(--line); border-radius:9px; background:rgba(255,255,255,.015); }
+.auth-invite-toggle { display:block; width:100%; padding:9px 10px; border:1px solid rgba(118,201,158,.35); border-radius:7px; color:#bce7ce; background:rgba(21,151,101,.08); font:inherit; font-size:11px; cursor:pointer; }
+.auth-invite-toggle:hover { background:rgba(21,151,101,.16); }
+.auth-invite-form { margin-top:2px; }
+.auth-invite-form h3 { margin:0 0 8px; color:#e7f2eb; font-size:15px; }
+.auth-invite-form .auth-intro { margin:0 0 14px; }
+.auth-invite-form .auth-submit { margin-top:8px; }
+.auth-invite-form .auth-invite-toggle { margin-top:8px; }
+
 .auth-footer { width:min(410px,100%); margin:24px auto 0; color:#789786; font-size:9px; letter-spacing:.13em; text-align:center; }
 .auth-footer span { padding:0 7px; color:#007549; }
 .auth-loading { min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:15px; color:#b7d1c0; background:#071b13; font-size:12px; }
