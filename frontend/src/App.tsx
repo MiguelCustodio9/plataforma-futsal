@@ -317,7 +317,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
                   {["treinador_principal", "staff"].includes(account.role) && account.status === "convite_pendente" && (account.role !== "staff" || Boolean(account.staff_member_id)) && <button onClick={() => setInviteTarget(account)}>Reenviar convite</button>}
                   {account.id !== currentProfileId && account.status === "ativo" && <button onClick={() => { setSelectedAccount(account); setNextStatus("suspenso"); }}>Suspender</button>}
                   {account.id !== currentProfileId && account.status === "suspenso" && <button onClick={() => { setSelectedAccount(account); setNextStatus("ativo"); }}>Reativar</button>}
-                  {account.id !== currentProfileId && ["treinador_principal", "staff"].includes(account.role) && account.staff_member_id && <button className="danger-button" onClick={() => setDeleteTarget(account)}>Eliminar conta</button>}
+                  {account.id !== currentProfileId && ((["treinador_principal", "staff"].includes(account.role) && account.staff_member_id) || account.role === "jogadora") && <button className="danger-button" onClick={() => setDeleteTarget(account)}>Eliminar conta</button>}
                   {!((["treinador_principal", "staff"].includes(account.role) && account.status === "convite_pendente" && (account.role !== "staff" || Boolean(account.staff_member_id))) || (account.id !== currentProfileId && ["ativo", "suspenso"].includes(account.status)) || (account.id !== currentProfileId && ["treinador_principal", "staff"].includes(account.role) && Boolean(account.staff_member_id))) && <span className="access-no-action">—</span>}
                 </div>
               </article>
@@ -331,7 +331,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
       {deleteTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setDeleteTarget(null); }}>
         <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="delete-access-title">
           <div className="modal-heading"><div><span className="eyebrow">SEGURANÇA DA CONTA</span><h2 id="delete-access-title">Eliminar conta de acesso</h2></div><button className="icon-button" onClick={() => setDeleteTarget(null)} aria-label="Fechar" disabled={busy}>×</button></div>
-          <p>Vais eliminar o acesso de <strong>{deleteTarget.display_name}</strong> ({deleteTarget.email}). A pessoa deixará de conseguir iniciar sessão. A ficha Staff, as funções e todo o histórico desportivo serão preservados. Esta ação não pode ser anulada.</p>
+          <p>Vais eliminar o acesso de <strong>{deleteTarget.display_name}</strong> ({deleteTarget.email}). A pessoa deixará de conseguir iniciar sessão. {deleteTarget.role === "jogadora" ? "A ficha da atleta e o histórico desportivo serão preservados." : "A ficha Staff, as funções e o histórico desportivo serão preservados."} Esta ação não pode ser anulada.</p>
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setDeleteTarget(null)} disabled={busy}>Cancelar</button><button type="button" className="danger-button" onClick={() => void deleteAccessAccount()} disabled={busy}>{busy ? "A eliminar…" : "Confirmar eliminação"}</button></div>
         </section>
       </div>}
