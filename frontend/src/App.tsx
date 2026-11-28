@@ -1196,8 +1196,8 @@ function AuthGate() {
     setError("");
     setMessage("");
     const normalizedEmail = email.trim().toLowerCase();
-    const normalizedCode = inviteCode.replace(/\\s/g, "");
-    if (!normalizedEmail || !/^\\d{8}$/.test(normalizedCode)) {
+    const normalizedCode = inviteCode.replace(/\s/g, "");
+    if (!normalizedEmail || !/^\d{8}$/.test(normalizedCode)) {
       setError("Introduz o email da conta e o código de recuperação de oito algarismos.");
       return;
     }
