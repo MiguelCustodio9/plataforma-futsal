@@ -52,11 +52,11 @@ Deno.serve(async (request) => {
     if(existingAuthError||!existingAuth.user?.email)return respond(502,{error:"Não foi possível validar o email da conta associada."});
     const email=existingAuth.user.email;
     if(existingAuth.user.email_confirmed_at){
-      const {error:recoveryError}=await auth.auth.resetPasswordForEmail(email);
-      if(recoveryError)return respond(502,{error:"Não foi possível enviar o código para concluir a ativação. Tenta novamente mais tarde."});
-      const ae=await audit(player.profile_id,"account_invite_resent",{email,method:"recovery_otp",email_confirmed:true});
-      if(ae)return respond(500,{error:"O código foi enviado, mas falhou o registo de auditoria."});
-      return respond(200,{message:"A conta já confirmou o email. Enviámos um novo código para concluir a ativação e definir a palavra-passe."});
+      const {error:activationError}=await auth.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:Deno.env.get("APP_REDIRECT_URL")??"https://miguelcustodio9.github.io/plataforma-futsal/"}});
+      if(activationError)return respond(502,{error:"Não foi possível enviar o código de ativação. Tenta novamente mais tarde."});
+      const ae=await audit(player.profile_id,"account_invite_resent",{email,method:"activation_otp",email_confirmed:true});
+      if(ae)return respond(500,{error:"O código de ativação foi enviado, mas falhou o registo de auditoria."});
+      return respond(200,{message:"Enviámos um novo código de ativação para definires a palavra-passe e ativares a conta."});
     }
     const {error:deleteOldError}=await admin.auth.admin.deleteUser(player.profile_id);
     if(deleteOldError)return respond(502,{error:"Não foi possível invalidar o convite anterior."});
