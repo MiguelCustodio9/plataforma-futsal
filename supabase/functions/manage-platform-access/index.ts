@@ -251,10 +251,33 @@ Deno.serve(async (request) => {
 
     const { data: existingAuth, error: existingAuthError } = await admin.auth.admin.getUserById(targetProfileId);
     if (existingAuthError || !existingAuth.user) return respond(502, { error: "Não foi possível validar o convite atual." });
-    if (existingAuth.user.email_confirmed_at) return respond(409, { error: "Esta conta já confirmou o email. Não é necessário reenviar o convite." });
     const email = existingAuth.user.email ?? staffMember.email;
     if (!email || email.toLowerCase() !== staffMember.email.toLowerCase()) {
       return respond(409, { error: "O email da conta não corresponde ao email da ficha Staff." });
+    }
+
+    // A validação do OTP de convite confirma o email antes da definição da
+    // palavra-passe. Se a conta continuar pendente, reenviar um código de
+    // recuperação permite retomar a ativação sem apagar a conta existente.
+    if (existingAuth.user.email_confirmed_at) {
+      const { error: recoveryError } = await authClient.auth.resetPasswordForEmail(email);
+      if (recoveryError) {
+        console.error("Erro ao enviar código de recuperação para Treinador Principal pendente:", recoveryError.message);
+        return respond(502, { error: "Não foi possível enviar o código para concluir a ativação. Tenta novamente mais tarde." });
+      }
+      const { error: auditError } = await admin.from("platform_access_audit").insert({
+        target_profile_id: targetProfileId,
+        actor_profile_id: authData.user.id,
+        event_type: "account_invite_resent",
+        previous_status: "convite_pendente",
+        new_status: "convite_pendente",
+        details: { method: "recovery_otp", email_confirmed: true },
+      });
+      if (auditError) {
+        console.error("Código enviado, mas falhou a auditoria do reenvio:", auditError.message);
+        return respond(500, { error: "O código foi enviado, mas não foi possível concluir o registo de auditoria." });
+      }
+      return respond(200, { message: "A conta já confirmou o email. Enviámos um novo código para concluir a ativação e definir a palavra-passe." });
     }
 
     const { error: deleteOldInviteError } = await admin.auth.admin.deleteUser(targetProfileId);
