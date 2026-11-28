@@ -959,6 +959,12 @@ function Dashboard({ profile }: { profile: UserProfile }) {
 
 
 function AuthGate() {
+  const authHashParams = new URLSearchParams(window.location.hash.slice(1));
+  const authType = authHashParams.get("type");
+  const authQueryParams = new URLSearchParams(window.location.search);
+  const hasAuthCallback = authHashParams.has("access_token") || authQueryParams.has("code");
+  const isInviteCallback = authType === "invite" && hasAuthCallback;
+  const isRecoveryCallback = authType === "recovery" && hasAuthCallback;
   const [session, setSession] = useState<Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -969,33 +975,34 @@ function AuthGate() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [passwordSetupRequired, setPasswordSetupRequired] = useState(() => {
-    const authType = new URLSearchParams(window.location.hash.slice(1)).get("type");
-    return authType === "invite" || authType === "recovery";
-  });
-  const [isStaffInviteFlow, setIsStaffInviteFlow] = useState(() => {
-    const authType = new URLSearchParams(window.location.hash.slice(1)).get("type");
-    // A recuperação também pode concluir a ativação de uma conta Staff cujo convite expirou.
-    return authType === "invite" || authType === "recovery";
-  });
+  const [passwordSetupRequired, setPasswordSetupRequired] = useState(
+    () => isInviteCallback || isRecoveryCallback,
+  );
+  const [isStaffInviteFlow, setIsStaffInviteFlow] = useState(
+    () => isInviteCallback,
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     let mounted = true;
+
+    // Remove apenas marcadores de convite/recuperação sem token de callback.
+    // Um hash antigo não pode transformar um login normal num fluxo de recuperação.
+    if ((authType === "invite" || authType === "recovery") && !hasAuthCallback) {
+      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (mounted) {
-        if (event === "PASSWORD_RECOVERY") {
+        if (event === "PASSWORD_RECOVERY" && isRecoveryCallback) {
           setPasswordSetupRequired(true);
-          setIsStaffInviteFlow(true);
+          setIsStaffInviteFlow(nextSession?.user.user_metadata?.invite_kind === "staff");
         }
-        if (
-          new URLSearchParams(window.location.hash.slice(1)).get("type") === "invite" &&
-          nextSession
-        ) {
-          // Convites antigos sem marcador continuam a seguir o fluxo Staff.
-          setIsStaffInviteFlow(nextSession.user.user_metadata?.invite_kind !== "initial_admin");
+        if (isInviteCallback && nextSession) {
+          // Convites do Administrador não chamam a ativação de Staff.
+          setIsStaffInviteFlow(nextSession.user.user_metadata?.invite_kind === "staff");
         }
         setSession(nextSession);
         setCheckingSession(false);
@@ -1004,12 +1011,11 @@ function AuthGate() {
     void supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!mounted) return;
       if (sessionError) setError("Não foi possível verificar a sessão. Tenta novamente.");
-      if (
-        new URLSearchParams(window.location.hash.slice(1)).get("type") === "invite" &&
-        data.session
-      ) {
-        // O convite inicial do Administrador não deve chamar a função de ativação Staff.
-        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
+      if (isInviteCallback && data.session) {
+        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind === "staff");
+      }
+      if (isRecoveryCallback && data.session) {
+        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind === "staff");
       }
       setSession(data.session);
       setCheckingSession(false);
