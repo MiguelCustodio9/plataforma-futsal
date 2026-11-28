@@ -52,14 +52,30 @@ Deno.serve(async (request) => {
   if (!profile) {
     return respond(200, { message: "Não existe uma ativação Staff pendente para esta conta." });
   }
-  if (!["staff", "treinador_principal"].includes(profile.role)) {
+  if (!["staff", "treinador_principal", "jogadora"].includes(profile.role)) {
     return respond(200, { message: "A palavra-passe foi atualizada." });
   }
   if (profile.status === "ativo") {
-    return respond(200, { message: "A conta Staff já se encontra ativa." });
+    return respond(200, { message: "A conta já se encontra ativa." });
   }
   if (profile.status !== "convite_pendente") {
     return respond(409, { error: "O estado atual da conta não permite concluir a ativação." });
+  }
+
+  if (profile.role === "jogadora") {
+    const { data: player, error: playerReadError } = await admin.from("players")
+      .select("id").eq("profile_id", authData.user.id).maybeSingle();
+    if (playerReadError || !player) {
+      console.error("Erro ao validar ficha da jogadora durante ativação:", playerReadError);
+      return respond(403, { error: "O convite não está associado a uma ficha de jogadora válida." });
+    }
+    const { error: playerProfileUpdateError } = await admin.from("profiles")
+      .update({ status: "ativo" }).eq("id", authData.user.id).eq("status", "convite_pendente");
+    if (playerProfileUpdateError) {
+      console.error("Erro ao ativar perfil da jogadora:", playerProfileUpdateError);
+      return respond(500, { error: "Não foi possível ativar a conta da jogadora." });
+    }
+    return respond(200, { message: "Conta de jogadora ativada." });
   }
 
   const { data: member, error: memberReadError } = await admin.from("staff_members")
