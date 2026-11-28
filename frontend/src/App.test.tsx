@@ -384,57 +384,20 @@ async function waitForDialogToClose() {
 }
 
 describe("definição de palavra-passe", () => {
-  it("ativa um convite Staff através de código OTP sem abrir um link de autenticação", async () => {
-    mockUserMetadata.invite_kind = "staff";
-    mockProfile.role = "treinador_principal";
-    mockProfile.status = "convite_pendente";
+  it("permite definir a palavra-passe no primeiro acesso sem email de ativação", async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null } as never);
-    vi.mocked(supabase.auth.verifyOtp).mockResolvedValueOnce({
-      data: { session: { user: { id: "test-user", user_metadata: mockUserMetadata } } },
-      error: null,
-    } as never);
     render(<App />);
     await screen.findByRole("heading", { name: "Iniciar sessão" });
-    fireEvent.click(screen.getByRole("button", { name: /Recebi um convite/ }));
-    fireEvent.change(screen.getByLabelText("Email do convite"), { target: { value: "treinadora@exemplo.pt" } });
-    fireEvent.change(screen.getByLabelText("Código de ativação"), { target: { value: "12345678" } });
-    fireEvent.click(screen.getByRole("button", { name: "Validar código e continuar" }));
-    await waitFor(() => expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
-      email: "treinadora@exemplo.pt",
-      token: "12345678",
-      type: "invite",
-    }));
-    expect(await screen.findByRole("heading", { name: "Definir palavra-passe" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Primeiro acesso/ }));
+    fireEvent.change(screen.getByLabelText("Email da conta"), { target: { value: "nova@exemplo.pt" } });
     fireEvent.change(screen.getByLabelText("Nova palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
     fireEvent.change(screen.getByLabelText("Confirmar palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar palavra-passe" }));
-    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("accept-staff-invite", { body: {} }));
+    fireEvent.click(screen.getByRole("button", { name: "Definir palavra-passe e ativar" }));
+    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("complete-first-access", {
+      body: { email: "nova@exemplo.pt", password: "FutsalSeguro2026!", confirmPassword: "FutsalSeguro2026!" },
+    }));
   });
 
-  it("ativa um convite já confirmado através do OTP de ativação do template Magic Link", async () => {
-    mockUserMetadata.invite_kind = "staff";
-    mockProfile.role = "treinador_principal";
-    mockProfile.status = "convite_pendente";
-    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null } as never);
-    vi.mocked(supabase.auth.verifyOtp)
-      .mockResolvedValueOnce({ data: { session: null }, error: { message: "Token inválido" } } as never)
-      .mockResolvedValueOnce({
-        data: { session: { user: { id: "test-user", user_metadata: mockUserMetadata } } },
-        error: null,
-      } as never);
-    render(<App />);
-    await screen.findByRole("heading", { name: "Iniciar sessão" });
-    fireEvent.click(screen.getByRole("button", { name: /Recebi um convite/ }));
-    fireEvent.change(screen.getByLabelText("Email do convite"), { target: { value: "treinadora@exemplo.pt" } });
-    fireEvent.change(screen.getByLabelText("Código de ativação"), { target: { value: "12345678" } });
-    fireEvent.click(screen.getByRole("button", { name: "Validar código e continuar" }));
-    await waitFor(() => expect(supabase.auth.verifyOtp).toHaveBeenNthCalledWith(2, {
-      email: "treinadora@exemplo.pt",
-      token: "12345678",
-      type: "email",
-    }));
-    expect(await screen.findByRole("heading", { name: "Definir palavra-passe" })).toBeInTheDocument();
-  });
 
   it("recupera a palavra-passe com código OTP de oito algarismos e ativa o perfil Staff pendente", async () => {
     mockUserMetadata.invite_kind = "staff";
