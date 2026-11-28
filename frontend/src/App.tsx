@@ -1001,8 +1001,8 @@ function AuthGate() {
           setIsStaffInviteFlow(nextSession?.user.user_metadata?.invite_kind === "staff");
         }
         if (isInviteCallback && nextSession) {
-          // Convites do Administrador não chamam a ativação de Staff.
-          setIsStaffInviteFlow(nextSession.user.user_metadata?.invite_kind === "staff");
+          // Convites antigos sem marcador continuam a seguir o fluxo Staff.
+          setIsStaffInviteFlow(nextSession.user.user_metadata?.invite_kind !== "initial_admin");
         }
         setSession(nextSession);
         setCheckingSession(false);
@@ -1012,7 +1012,7 @@ function AuthGate() {
       if (!mounted) return;
       if (sessionError) setError("Não foi possível verificar a sessão. Tenta novamente.");
       if (isInviteCallback && data.session) {
-        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind === "staff");
+        setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
       }
       if (isRecoveryCallback && data.session) {
         setIsStaffInviteFlow(data.session.user.user_metadata?.invite_kind === "staff");
