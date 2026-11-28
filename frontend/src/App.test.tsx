@@ -511,6 +511,7 @@ describe("definição de palavra-passe", () => {
     mockProfile.role = "treinador_principal";
     mockProfile.status = "convite_pendente";
     render(<App />);
+    await screen.findByRole("heading", { name: "Centro de controlo" });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "treinadora@exemplo.pt" } });
     fireEvent.click(screen.getByRole("button", { name: "Esqueceste-te?" }));
     await waitFor(() => expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith("treinadora@exemplo.pt"));
