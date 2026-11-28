@@ -96,7 +96,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       career: (cr.data ?? []).map((x) => ({...x,team_name:x.team_name ?? "",season_label:x.season_label ?? "",start_date:x.start_date ?? "",end_date:x.end_date ?? "",games_played:x.games_played?.toString() ?? "",goals:x.goals?.toString() ?? "",assists:x.assists?.toString() ?? "",goals_conceded:x.goals_conceded?.toString() ?? ""})) as CareerEntry[],
     };
   };
-  const managePlayerAccount = async (action:"get"|"invite"|"resend_invite"|"set_status"|"update_email"|"delete",status?:"ativo"|"suspenso") => {
+  const managePlayerAccount = async (action:"get"|"create"|"delete",status?:"ativo"|"suspenso") => {
     if(!selected)return;
     setAccountBusy(true);setAccountError("");setAccountMessage("");
     try{
@@ -104,7 +104,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       if(error||data?.error)throw new Error(data?.error||error?.message||"Não foi possível concluir a operação.");
       setAccountMessage(data?.message||"");
       if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");}
-      else if(action==="invite"){setAccountInfo({email:accountEmail,status:"convite_pendente"});await loadPlayers();}
+      else if(action==="create"){setAccountInfo({email:accountEmail,status:"convite_pendente"});await loadPlayers();}
       else if(action==="set_status"&&accountInfo)setAccountInfo({...accountInfo,status:status||accountInfo.status});
       else if(action==="update_email"&&accountInfo)setAccountInfo({...accountInfo,email:accountEmail});
       else if(action==="delete"){setAccountInfo(null);await loadPlayers();}
@@ -336,14 +336,9 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <div><strong>Email do EE</strong><span>{detailGuardianContacts.guardian_email || "—"}</span></div>
         </div>
         {canManage && <div className="roster-detail-related roster-account-management"><h3>Conta de acesso da atleta</h3>
-          {!selected.profile_id ? <><p>Esta atleta ainda não tem conta de acesso.</p><label><span>Email para convite</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} placeholder="atleta@exemplo.pt"/></label><button className="primary-button" disabled={accountBusy||!accountEmail.trim()} onClick={()=>void managePlayerAccount("invite")}>{accountBusy?"A enviar…":"Criar conta e enviar convite"}</button></>
-          : <><div><strong>Email de acesso</strong><span>{accountInfo?.email||"A carregar…"}</span></div><div><strong>Estado da conta</strong><span>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="suspenso"?"Suspensa":accountInfo?.status==="convite_pendente"?"Convite pendente":accountInfo?.status||"A carregar…"}</span></div>
-          <label><span>Alterar email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)}/></label>
-          <div className="modal-actions"><button className="secondary-button" disabled={accountBusy||!accountEmail.trim()} onClick={()=>void managePlayerAccount("update_email")}>Atualizar email</button>
-          {accountInfo?.status==="convite_pendente"&&<button className="secondary-button" disabled={accountBusy} onClick={()=>void managePlayerAccount("resend_invite")}>{accountBusy?"A enviar…":"Reenviar convite"}</button>}
-          {accountInfo?.status==="ativo"&&<button className="secondary-button" disabled={accountBusy} onClick={()=>void managePlayerAccount("set_status","suspenso")}>Suspender conta</button>}
-          {accountInfo?.status==="suspenso"&&<button className="secondary-button" disabled={accountBusy} onClick={()=>void managePlayerAccount("set_status","ativo")}>Reativar conta</button>}
-          <button className="danger-button" disabled={accountBusy} onClick={()=>{if(window.confirm("Eliminar apenas a conta de acesso? A ficha e o histórico serão preservados."))void managePlayerAccount("delete");}}>Eliminar conta</button></div></>}
+          {!selected.profile_id ? <><p>Esta atleta ainda não tem conta de acesso.</p><label><span>Email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} placeholder="atleta@exemplo.pt"/></label><button className="primary-button" disabled={accountBusy||!accountEmail.trim()} onClick={()=>void managePlayerAccount("create")}>{accountBusy?"A enviar…":"Criar conta"}</button></>
+          : <><div><strong>Email de acesso</strong><span>{accountInfo?.email||"A carregar…"}</span></div><div><strong>Estado da conta</strong><span>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="convite_pendente"?"Por ativar":accountInfo?.status||"A carregar…"}</span></div>
+          <div className="modal-actions"><button className="danger-button" disabled={accountBusy} onClick={()=>{if(window.confirm("Eliminar apenas a conta de acesso? A ficha e o histórico serão preservados."))void managePlayerAccount("delete");}}>Eliminar conta</button></div></>}
           {accountMessage&&<p role="status">{accountMessage}</p>}{accountError&&<p className="form-error" role="alert">{accountError}</p>}
           <small>A gestão da conta não altera o estado desportivo da atleta nem elimina a ficha ou o histórico.</small>
         </div>}
