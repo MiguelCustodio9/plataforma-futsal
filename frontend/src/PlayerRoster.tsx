@@ -70,6 +70,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [accountBusy,setAccountBusy]=useState(false);
   const [accountMessage,setAccountMessage]=useState("");
   const [accountError,setAccountError]=useState("");
+  const [activeDetailTab,setActiveDetailTab] = useState("dados");
 
   const loadPlayers = useCallback(async () => {
     setLoading(true); setError("");
@@ -150,6 +151,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     setFormError(""); setShowForm(true);
   };
   const openEdit = async (player: Player) => {
+    setSelected(player); setActiveDetailTab("dados");
     setEditingId(player.id);
     try {
       const related = await loadRelated(player.id);
@@ -410,9 +412,9 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </div>
       </section>}
     {!canManage && <p className="demo-notice">O Staff pode consultar as fichas. Apenas o Treinador Principal pode criar, editar ou alterar o estado das jogadoras.</p>}
-    {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !saving) setShowForm(false); }}>
-      <section className="staff-modal roster-modal" role="dialog" aria-modal="true" aria-labelledby="player-form-title">
-        <div className="modal-heading"><div><span className="eyebrow">FICHA DESPORTIVA PERMANENTE</span><h2 id="player-form-title">{editingId ? "Editar jogadora" : "Adicionar jogadora"}</h2></div><button className="icon-button" onClick={() => setShowForm(false)} aria-label="Fechar" disabled={saving}>×</button></div>
+    {showForm && <div className={editingId ? "roster-edit-inline" : "modal-backdrop"} role={editingId ? undefined : "presentation"} onMouseDown={e => { if (!editingId && e.target === e.currentTarget && !saving) setShowForm(false); }}>
+      <section className={editingId ? "roster-edit-inline-panel" : "staff-modal roster-modal"} {...(!editingId ? {role:"dialog" as const,"aria-modal":true} : {})} aria-labelledby="player-form-title">
+        <div className={editingId ? "roster-edit-inline-heading" : "modal-heading"}><div><span className="eyebrow">{editingId ? "EDIÇÃO NA FICHA INDIVIDUAL" : "FICHA DESPORTIVA PERMANENTE"}</span><h2 id="player-form-title">{editingId ? "Editar dados da atleta" : "Adicionar jogadora"}</h2></div><button type="button" className={editingId ? "secondary-button" : "icon-button"} onClick={() => setShowForm(false)} aria-label={editingId ? "Cancelar edição" : "Fechar"} disabled={saving}>{editingId ? "Cancelar edição" : "×"}</button></div>
         <form onSubmit={save}>
           <div className={`roster-form-section ${!editingId ? "roster-create-section" : ""}`}><h3>Identificação</h3><div className={`form-grid ${!editingId ? "roster-create-grid" : ""}`}>
             <label><span>Nome *</span><input value={form.name} onChange={e => setForm({...form,name:e.target.value})} required maxLength={120}/></label>
@@ -523,6 +525,14 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </div>
       </header>
 
+      <nav className="roster-detail-tabs" aria-label="Separadores da ficha da atleta">
+        <button type="button" className={activeDetailTab==="dados"?"active":""} onClick={()=>setActiveDetailTab("dados")}>Dados da atleta</button>
+        <button type="button" className={activeDetailTab==="fisica"?"active":""} onClick={()=>setActiveDetailTab("fisica")}>Avaliação física</button>
+        <button type="button" className={activeDetailTab==="tecnica"?"active":""} onClick={()=>setActiveDetailTab("tecnica")}>Avaliação técnica</button>
+        <button type="button" className={activeDetailTab==="tatica"?"active":""} onClick={()=>setActiveDetailTab("tatica")}>Avaliação tática</button>
+        <button type="button" className={activeDetailTab==="estatisticas"?"active":""} onClick={()=>setActiveDetailTab("estatisticas")}>Estatísticas da época</button>
+      </nav>
+      {activeDetailTab==="dados" && <>
       <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>01</span><div><h3>Identificação</h3><p>Dados pessoais e identificação da atleta</p></div></div>
         <div className="roster-detail-grid">
@@ -600,6 +610,11 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <small>A gestão da conta não altera o estado desportivo da atleta nem elimina a ficha ou o histórico.</small>
       </section>}
 
+      </>}
+      {activeDetailTab==="fisica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>08</span><div><h3>Avaliação física</h3><p>Registos numéricos de 1 a 5, datados e organizados por época</p></div></div><div className="roster-empty-history">Ainda não existem avaliações físicas registadas para esta atleta.</div></section>}
+      {activeDetailTab==="tecnica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>09</span><div><h3>Avaliação técnica</h3><p>Histórico de avaliações individuais, evolução e comparação com a média da equipa</p></div></div><div className="roster-empty-history">Ainda não existem avaliações técnicas registadas para esta atleta.</div></section>}
+      {activeDetailTab==="tatica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>10</span><div><h3>Avaliação tática</h3><p>Histórico de avaliações individuais, evolução e comparação com a média da equipa</p></div></div><div className="roster-empty-history">Ainda não existem avaliações táticas registadas para esta atleta.</div></section>}
+      {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>11</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
       <div className="roster-detail-footer">
         {canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}
         <button className="secondary-button" onClick={() => setSelected(null)}>Voltar ao Plantel</button>
