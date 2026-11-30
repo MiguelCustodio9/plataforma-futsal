@@ -128,7 +128,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     if(!player)return;
     setAccountBusy(true);setAccountError("");setAccountMessage("");
     try{
-      const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:player.id,email:emailOverride,status}});
+      const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:player.id,...(action==="create"?{email:emailOverride}:{})}});
       if(error||data?.error)throw new Error(data?.error||error?.message||"Não foi possível concluir a operação.");
       setAccountMessage(data?.message||"");
       if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");}
