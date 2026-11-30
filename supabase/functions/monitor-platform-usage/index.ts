@@ -100,11 +100,15 @@ Deno.serve(async (request) => {
     if (snapshotError) {
       console.error("[monitor-platform-usage] Falha na consulta de ocupação:", snapshotError.message);
     }
-    if (!snapshotError && snapshot) {
-      databaseSizeBytes = snapshot.database_size_bytes !== null && snapshot.database_size_bytes !== undefined
-        && Number.isFinite(Number(snapshot.database_size_bytes)) ? Number(snapshot.database_size_bytes) : null;
-      storageSizeBytes = snapshot.storage_size_bytes !== null && snapshot.storage_size_bytes !== undefined
-        && Number.isFinite(Number(snapshot.storage_size_bytes)) ? Number(snapshot.storage_size_bytes) : null;
+    const snapshotRecord = snapshot as {
+      database_size_bytes?: unknown;
+      storage_size_bytes?: unknown;
+    } | null;
+    if (!snapshotError && snapshotRecord) {
+      databaseSizeBytes = snapshotRecord.database_size_bytes !== null && snapshotRecord.database_size_bytes !== undefined
+        && Number.isFinite(Number(snapshotRecord.database_size_bytes)) ? Number(snapshotRecord.database_size_bytes) : null;
+      storageSizeBytes = snapshotRecord.storage_size_bytes !== null && snapshotRecord.storage_size_bytes !== undefined
+        && Number.isFinite(Number(snapshotRecord.storage_size_bytes)) ? Number(snapshotRecord.storage_size_bytes) : null;
     }
     const { data: historyRows, error: historyError } = await metricsClient.rpc(
       "record_platform_usage_monthly_snapshot",
