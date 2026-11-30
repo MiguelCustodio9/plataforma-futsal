@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { supabase } from "./lib/supabase";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
@@ -41,6 +41,13 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
+  const [cropSource, setCropSource] = useState("");
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
+  const [photoPreview, setPhotoPreview] = useState<{ file: File; url: string } | null>(null);
+  const cropStageRef = useRef<HTMLDivElement>(null);
+  const cropImageRef = useRef<HTMLImageElement>(null);
+  const cropDragRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const [accountStatuses, setAccountStatuses] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -299,44 +306,66 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     }
   };
 
-  const uploadPlayerPhoto = async (file: File) => {
-    if (!selected || !canManage) return;
+  const choosePlayerPhoto = (file: File) => {
     setPhotoError("");
-    if (!file.type.startsWith("image/") || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setPhotoError("Escolhe uma imagem JPG, PNG ou WEBP.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setPhotoError("A fotografia não pode ultrapassar 5 MB.");
-      return;
-    }
-    setPhotoBusy(true);
-    try {
-      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      const path = `players/${selected.id}/${crypto.randomUUID()}.${extension}`;
-      const uploaded = await supabase.storage.from("profile-photos").upload(path, file, { contentType: file.type, upsert: false });
-      if (uploaded.error) throw uploaded.error;
-      const updated = await supabase.from("players").update({ photo_path: path }).eq("id", selected.id);
-      if (updated.error) {
-        await supabase.storage.from("profile-photos").remove([path]);
-        throw updated.error;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setPhotoError("A fotografia tem de estar em formato JPG, PNG ou WEBP.");
+    if (file.size > 5 * 1024 * 1024) return setPhotoError("A fotografia não pode ultrapassar 5 MB.");
+    if (cropSource) URL.revokeObjectURL(cropSource);
+    if (photoPreview?.url) URL.revokeObjectURL(photoPreview.url);
+    setPhotoPreview(null); setCropSource(URL.createObjectURL(file)); setCropZoom(1); setCropOffset({ x: 0, y: 0 });
+  };
+  const closePlayerCrop = () => { if (cropSource) URL.revokeObjectURL(cropSource); setCropSource(""); cropDragRef.current = null; };
+  const startPlayerCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (!cropStageRef.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    cropDragRef.current = { pointerId:event.pointerId,x:event.clientX,y:event.clientY,offsetX:cropOffset.x,offsetY:cropOffset.y };
+  };
+  const movePlayerCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag=cropDragRef.current, stage=cropStageRef.current, image=cropImageRef.current;
+    if(!drag||drag.pointerId!==event.pointerId||!stage||!image?.naturalWidth||!image.naturalHeight)return;
+    const size=stage.clientWidth, scale=Math.max(size/image.naturalWidth,size/image.naturalHeight)*cropZoom;
+    const maxX=Math.max(0,(image.naturalWidth*scale-size)/2), maxY=Math.max(0,(image.naturalHeight*scale-size)/2);
+    setCropOffset({x:Math.max(-maxX,Math.min(maxX,drag.offsetX+event.clientX-drag.x)),y:Math.max(-maxY,Math.min(maxY,drag.offsetY+event.clientY-drag.y))});
+  };
+  const finishPlayerCropDrag = (event: PointerEvent<HTMLDivElement>) => { if(cropDragRef.current?.pointerId===event.pointerId)cropDragRef.current=null; };
+  const applyPlayerCrop = () => {
+    const image=cropImageRef.current,stage=cropStageRef.current;
+    if(!image?.naturalWidth||!image.naturalHeight||!stage){setPhotoError("Não foi possível preparar a fotografia. Tenta novamente.");return;}
+    const size=stage.clientWidth,baseScale=Math.max(size/image.naturalWidth,size/image.naturalHeight),scale=baseScale*cropZoom;
+    const left=(size-image.naturalWidth*scale)/2+cropOffset.x,top=(size-image.naturalHeight*scale)/2+cropOffset.y;
+    const sx=Math.max(0,Math.min(image.naturalWidth,-left/scale)),sy=Math.max(0,Math.min(image.naturalHeight,-top/scale));
+    const sourceSize=Math.min(size/scale,image.naturalWidth-sx,image.naturalHeight-sy),outputSize=Math.max(1,Math.min(1024,Math.round(sourceSize)));
+    const canvas=document.createElement("canvas");canvas.width=outputSize;canvas.height=outputSize;
+    const context=canvas.getContext("2d");
+    if(!context||sourceSize<=0){setPhotoError("Não foi possível preparar a fotografia. Tenta novamente.");return;}
+    context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";
+    context.drawImage(image,sx,sy,sourceSize,sourceSize,0,0,outputSize,outputSize);
+    canvas.toBlob(blob=>{
+      if(!blob){setPhotoError("Não foi possível processar a fotografia. Tenta novamente.");return;}
+      setPhotoPreview({file:new File([blob],"fotografia-atleta.jpg",{type:"image/jpeg",lastModified:Date.now()}),url:URL.createObjectURL(blob)});
+      closePlayerCrop();setPhotoError("");
+    },"image/jpeg",0.94);
+  };
+  const cancelPlayerPhotoPreview = () => { if(photoPreview?.url)URL.revokeObjectURL(photoPreview.url);setPhotoPreview(null); };
+  const savePlayerPhoto = async () => {
+    if(!selected||!canManage||!photoPreview)return;
+    setPhotoBusy(true);setPhotoError("");
+    const previousPath=selected.photo_path,path=`players/${selected.id}/${crypto.randomUUID()}.jpg`;
+    try{
+      const uploaded=await supabase.storage.from("profile-photos").upload(path,photoPreview.file,{cacheControl:"3600",contentType:photoPreview.file.type,upsert:false});
+      if(uploaded.error)throw uploaded.error;
+      const updated=await supabase.from("players").update({photo_path:path}).eq("id",selected.id);
+      if(updated.error){await supabase.storage.from("profile-photos").remove([path]);throw updated.error;}
+      const signed=await supabase.storage.from("profile-photos").createSignedUrl(path,3600);
+      if(signed.error||!signed.data?.signedUrl)throw signed.error??new Error("Não foi possível apresentar a fotografia.");
+      setSelected({...selected,photo_path:path});setPlayers(current=>current.map(player=>player.id===selected.id?{...player,photo_path:path}:player));
+      setPhotoUrls(current=>({...current,[selected.id]:signed.data.signedUrl}));cancelPlayerPhotoPreview();
+      if(previousPath?.startsWith(`players/${selected.id}/`)&&previousPath!==path){
+        const removed=await supabase.storage.from("profile-photos").remove([previousPath]);
+        if(removed.error)console.warn("A fotografia anterior não foi removida:",removed.error.message);
       }
-      const signed = await supabase.storage.from("profile-photos").createSignedUrl(path, 3600);
-      if (signed.error || !signed.data?.signedUrl) throw signed.error ?? new Error("Não foi possível apresentar a fotografia.");
-      const previousPath = selected.photo_path;
-      setSelected({ ...selected, photo_path: path });
-      setPlayers(current => current.map(player => player.id === selected.id ? { ...player, photo_path: path } : player));
-      setPhotoUrls(current => ({ ...current, [selected.id]: signed.data.signedUrl }));
-      if (previousPath && previousPath !== path) {
-        const removed = await supabase.storage.from("profile-photos").remove([previousPath]);
-        if (removed.error) console.warn("A fotografia anterior não foi removida:", removed.error.message);
-      }
-    } catch (uploadError) {
-      console.error("Erro ao guardar fotografia da atleta:", uploadError);
-      setPhotoError(uploadError instanceof Error ? uploadError.message : "Não foi possível guardar a fotografia.");
-    } finally {
-      setPhotoBusy(false);
-    }
+    }catch(error){console.error("Erro ao guardar fotografia da atleta:",error);setPhotoError(error instanceof Error?error.message:"Não foi possível guardar a fotografia. Confirma as permissões e tenta novamente.");}
+    finally{setPhotoBusy(false);}
   };
 
   const archive = async (player: Player) => {
@@ -449,6 +478,15 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </form>
       </section>
     </div>}
+      {cropSource && <div className="trainer-crop-backdrop" role="presentation"><section className="trainer-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="player-crop-title">
+        <div className="trainer-crop-heading"><div><span className="eyebrow">FOTOGRAFIA DA ATLETA</span><h3 id="player-crop-title">Ajustar enquadramento</h3></div><button type="button" className="secondary-button" onClick={closePlayerCrop}>Fechar</button></div>
+        <p>Arrasta a imagem para escolher o enquadramento e ajusta o zoom. A fotografia só será guardada depois da tua confirmação.</p>
+        <div ref={cropStageRef} className="trainer-crop-stage" onPointerDown={startPlayerCropDrag} onPointerMove={movePlayerCropDrag} onPointerUp={finishPlayerCropDrag} onPointerCancel={finishPlayerCropDrag}>
+          <img ref={cropImageRef} src={cropSource} alt="Imagem para enquadrar" style={{transform:`translate(${cropOffset.x}px,${cropOffset.y}px) scale(${cropZoom})`}}/><div className="trainer-crop-guide"/>
+        </div>
+        <label className="trainer-crop-zoom">Zoom · {cropZoom.toFixed(2)}×<input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={event=>setCropZoom(Number(event.target.value))}/></label>
+        <div className="trainer-crop-actions"><button type="button" className="secondary-button" onClick={closePlayerCrop}>Cancelar</button><button type="button" className="primary-button" onClick={applyPlayerCrop}>Pré-visualizar fotografia</button></div>
+      </section></div>}
     {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
       <div className="roster-detail-topbar">
         <button className="secondary-button" onClick={() => setSelected(null)}>← Voltar ao Plantel</button>
@@ -464,13 +502,12 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           </div>
           {canManage && <label className="roster-photo-upload">
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={event => {
-              const file = event.currentTarget.files?.[0];
-              if (file) void uploadPlayerPhoto(file);
-              event.currentTarget.value = "";
+              const file=event.currentTarget.files?.[0]; if(file) choosePlayerPhoto(file); event.currentTarget.value="";
             }} />
-            <span>{photoBusy ? "A carregar fotografia…" : selected.photo_path ? "Alterar fotografia" : "＋ Adicionar fotografia"}</span>
+            <span>{photoPreview?"Escolher outra fotografia":selected.photo_path?"Alterar fotografia":"＋ Adicionar fotografia"}</span>
           </label>}
           {canManage && <small className="roster-photo-hint">JPG, PNG ou WEBP · Máximo 5 MB</small>}
+          {photoPreview && <div className="staff-photo-review"><img src={photoPreview.url} alt="Pré-visualização da fotografia da atleta"/><div><strong>Pré-visualização</strong><span>Confirma o enquadramento antes de guardar.</span></div><div className="staff-photo-review-actions"><button type="button" className="secondary-button" disabled={photoBusy} onClick={cancelPlayerPhotoPreview}>Cancelar</button><button type="button" className="primary-button" disabled={photoBusy} onClick={()=>void savePlayerPhoto()}>{photoBusy?"A guardar…":"Guardar fotografia"}</button></div></div>}
           {photoError && <p className="form-error" role="alert">{photoError}</p>}
         </div>
         <div className="roster-profile-intro">
