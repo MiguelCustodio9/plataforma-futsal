@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { formatDateTimePt } from "./lib/dateFormat";
 
 type UsagePoint = {
   timestamp: string | null;
@@ -93,7 +94,7 @@ const monthLabel = (value: string) => {
 const dateLabel = (value: string | null) => {
   if (!value) return "Data indisponível";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Data indisponível" : date.toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
+  return Number.isNaN(date.getTime()) ? "Data indisponível" : formatDateTimePt(value);
 };
 
 const FREE_PLAN_LIMITS = {
