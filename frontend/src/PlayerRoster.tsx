@@ -279,7 +279,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         if(rows.length){const saved=await supabase.from(table).upsert(rows);if(saved.error)throw saved.error;}
       };
       await syncRows("player_career_history",careerRows);
-      await loadPlayers(); setShowForm(false); setSelected(null);
+      await loadPlayers(); setSelected(current => current ? {...current,...payload} : current); setShowForm(false);
     } catch (saveError) {
       console.error("Erro ao guardar jogadora:", saveError);
       setFormError("Não foi possível guardar a ficha. Verifica os dados e as permissões do Treinador Principal.");
