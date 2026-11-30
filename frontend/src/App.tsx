@@ -5,7 +5,7 @@ import { PlatformSettings } from "./PlatformSettings";
 import { SecurityActivity } from "./SecurityActivity";
 import { UsageLimits } from "./UsageLimits";
 import { PlayerRoster } from "./PlayerRoster";
-import { ClubManagement } from "./ClubManagement";
+import { CompetitionManagement } from "./CompetitionManagement";
 import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { TrainerProfile } from "./TrainerProfile";
 
@@ -958,7 +958,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         ) : profile.role === "treinador_principal" && activeArea === "O meu perfil" ? (
           <TrainerProfile profileId={profile.id ?? ""} displayName={profile.displayName} onProfileUpdated={onProfileUpdated} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Competições" ? (
-          <ClubManagement canManage={profile.role === "treinador_principal"} />
+          <CompetitionManagement canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
           <PlayerRoster canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
