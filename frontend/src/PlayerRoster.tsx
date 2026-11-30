@@ -394,8 +394,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </form>
       </section>
     </div>}
-    {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelected(null); }}>
-      <section className="staff-modal roster-detail-modal" role="dialog" aria-modal="true" aria-labelledby="player-detail-title">
+    {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
         <div className="modal-heading"><div><span className="eyebrow">FICHA DESPORTIVA</span><h2 id="player-detail-title">{selected.name}</h2></div><button className="icon-button" onClick={() => setSelected(null)} aria-label="Fechar">×</button></div>
         <div className="roster-detail-grid">
           <div><span>Nome completo</span><strong>{selected.full_name}</strong></div><div><span>Idade</span><strong>{ageFromDate(selected.birth_date)}</strong></div>
@@ -428,7 +427,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </div>}
         <div className="roster-detail-related"><h3>Histórico de carreira</h3>{detailCareer.length ? detailCareer.map(h=><div key={h.id}><strong>{h.club_name}</strong><span>{[h.team_name,h.season_label,[h.start_date,h.end_date].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}</span><span>Jogos: {h.games_played || "—"} · Golos: {h.goals || "—"} · Assistências: {h.assists || "—"}{selected.positions.includes("GR") ? ` · Golos sofridos: ${h.goals_conceded || "—"}` : ""}</span></div>) : <p>Sem histórico de carreira registado.</p>}</div>
         <div className="modal-actions">{canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}<button className="secondary-button" onClick={() => setSelected(null)}>Fechar</button></div>
-      </section>
-    </div>}
+    </section>}
   </main>;
 }
