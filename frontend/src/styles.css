@@ -1777,3 +1777,52 @@ input[type="checkbox"]:active:not(:disabled) {
   .evaluation-history-heading .physical-history-open { width:100%; justify-content:center; }
   .evaluation-section-title h3 { font-size:16px; }
 }
+
+/* Ajustes de cor e contadores das avaliações — paleta verde e branca do clube */
+.evaluation-section-title>span { border:1px solid rgba(0,117,73,.34); background:rgba(0,117,73,.16); color:#a9e4c4; }
+.evaluation-hero { border-color:rgba(0,117,73,.32); background:linear-gradient(115deg,rgba(0,76,47,.88),rgba(8,35,25,.96)); }
+.evaluation-kicker { color:#91d6af; }
+.evaluation-hero-stats>div { border-color:rgba(210,245,225,.15); background:rgba(0,20,12,.3); }
+.evaluation-hero-stats strong { color:#f0fff6; }
+.evaluation-hero-stats span { color:#b5d8c3; }
+.evaluation-progress-copy>span { color:var(--text); }
+.evaluation-progress-count { display:inline-flex !important; align-items:baseline; justify-content:flex-end; gap:4px !important; min-width:0; margin:0; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; color:#eafff1 !important; font:700 16px "Space Grotesk",sans-serif !important; line-height:1 !important; }
+.evaluation-progress-count b { display:inline !important; margin:0 !important; padding:0 !important; border:0 !important; background:none !important; color:#eafff1 !important; font:700 16px "Space Grotesk",sans-serif !important; }
+.evaluation-progress-count i { display:inline !important; margin:0 !important; padding:0 !important; border:0 !important; background:none !important; color:#a8cbb7 !important; font:600 11px "Space Grotesk",sans-serif !important; font-style:normal !important; }
+.evaluation-progress-track { background:rgba(255,255,255,.1); }
+.evaluation-progress-track>span { background:linear-gradient(90deg,#007549,#64c58d); }
+.evaluation-progress-foot { color:var(--muted); }
+.evaluation-scale-guide { border-color:rgba(0,117,73,.22); background:rgba(0,117,73,.07); }
+.evaluation-scale-guide strong { color:#b5e8c9; }
+.evaluation-scale-dot { background:#35a96f; box-shadow:0 0 0 3px rgba(0,117,73,.18); }
+.evaluation-domain-card { border-color:rgba(0,117,73,.22); }
+.evaluation-domain-number { border-color:rgba(0,117,73,.3); background:rgba(0,117,73,.15) !important; color:#a9e4c4 !important; }
+.evaluation-domain-heading h4 { color:#effaf3 !important; }
+.evaluation-domain-status { display:inline-flex; align-items:center; justify-content:center; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; color:#b8d7c4 !important; font:600 10px "Space Grotesk",sans-serif; }
+.evaluation-domain-status.is-complete { border:0 !important; background:transparent !important; color:#83d6a5 !important; }
+.evaluation-subdomain-heading>span { color:#7fc99e; }
+.evaluation-subdomain-heading h5 { color:#bfe4ce !important; }
+.evaluation-item-number { color:#7fa18c !important; }
+.evaluation-score-control { border-color:rgba(0,117,73,.3); background:rgba(0,28,16,.48); }
+.evaluation-score-control button { color:#c0d8c9; }
+.evaluation-score-control button:hover:not(:disabled) { border-color:rgba(80,190,125,.42); background:rgba(0,117,73,.2); color:#f0fff5; }
+.evaluation-score-control button.is-selected { border-color:#32a66c; background:#08784d; color:#fff; box-shadow:0 2px 7px rgba(0,0,0,.18); }
+.evaluation-score-control button:focus-visible { outline:2px solid #65d59c; outline-offset:2px; }
+.evaluation-save-bar { border-color:rgba(0,117,73,.32); background:linear-gradient(100deg,rgba(0,117,73,.16),rgba(255,255,255,.025)); }
+.evaluation-save-bar strong { color:#e4f6eb; }
+.evaluation-save-bar .primary-button { background:#007549; border-color:#007549; }
+.evaluation-save-bar .primary-button:hover:not(:disabled) { background:#008b57; }
+.evaluation-history-panel { border-color:rgba(0,117,73,.22); }
+.evaluation-history-heading h4 { color:#effaf3; }
+.evaluation-history-heading .physical-history-open { border-color:rgba(0,117,73,.35); color:#bfe8ce; }
+.evaluation-history-heading .physical-history-open span { background:rgba(0,117,73,.2); color:#d5f3df; }
+.evaluation-history-complete { border-color:rgba(0,117,73,.3); color:#bde7cc !important; }
+.evaluation-empty-state>span { border-color:rgba(0,117,73,.28); color:#9bdab3; }
+.tactical-parameter-card { border-color:rgba(0,117,73,.22); }
+.tactical-parameter-card.has-score { border-color:rgba(52,166,108,.5); background:linear-gradient(150deg,rgba(0,117,73,.16),rgba(255,255,255,.012)); }
+.tactical-parameter-index { border-color:rgba(0,117,73,.35); background:rgba(0,117,73,.17); color:#a9e4c4; }
+.tactical-parameter-top>b,.tactical-parameter-top>em { border-color:rgba(0,117,73,.28); color:#bfe8ce; }
+.tactical-parameter-top>em { color:#91a99a; border-color:rgba(160,190,170,.15); }
+.tactical-parameter-score>span { color:#b8d7c4; }
+.tactical-parameter-score>span small { color:#88a996; }
+.evaluation-history-item .evaluation-score-control { border-color:rgba(0,117,73,.3); }
