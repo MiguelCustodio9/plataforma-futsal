@@ -31,6 +31,8 @@ type StaffMember = {
   birthDate: string;
   roles: string[];
   status: StaffStatus;
+  photoPath: string | null;
+  photoUrl: string;
   createdAt: string;
   accountDeletedAt: string | null;
 };
@@ -42,6 +44,7 @@ type StaffDbRow = {
   full_name: string;
   email: string;
   birth_date: string | null;
+  photo_path: string | null;
   status: "pendente" | "convite_enviado" | "ativo" | "suspenso" | "convite_expirado" | "arquivado";
   created_at: string;
   account_deleted_at?: string | null;
@@ -68,6 +71,8 @@ function mapStaffRow(row: StaffDbRow): StaffMember {
     birthDate: row.birth_date ?? "",
     roles: (row.staff_member_roles ?? []).map((role) => role.role_name),
     status: statusFromDatabase[row.status],
+    photoPath: row.photo_path ?? null,
+    photoUrl: "",
     createdAt: row.created_at.slice(0, 10),
     accountDeletedAt: row.account_deleted_at ?? null,
   };
@@ -316,6 +321,28 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   }, []);
 
   const [activeArea, setActiveArea] = useState("Painel inicial");
+  const [headerPhotoUrl, setHeaderPhotoUrl] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadHeaderPhoto = async () => {
+      setHeaderPhotoUrl("");
+      if (!profile.id || profile.role === "administrador_principal") return;
+      try {
+        const table = profile.role === "jogadora" ? "players" : "staff_members";
+        const { data, error } = await supabase.from(table).select("photo_path").eq("profile_id", profile.id).maybeSingle();
+        if (error) throw error;
+        if (!data?.photo_path) return;
+        const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(data.photo_path, 3600);
+        if (signedError) throw signedError;
+        if (!cancelled) setHeaderPhotoUrl(signed.signedUrl);
+      } catch (photoError) {
+        console.warn("Não foi possível carregar a fotografia do cabeçalho:", photoError);
+      }
+    };
+    void loadHeaderPhoto();
+    return () => { cancelled = true; };
+  }, [profile.id, profile.role, profile.displayName]);
 
   useEffect(() => {
     const featureKeyByArea: Record<string, string> = {
@@ -396,21 +423,31 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     try {
       let { data, error } = await supabase
         .from("staff_members")
-        .select("id, profile_id, name, full_name, email, birth_date, status, created_at, account_deleted_at, staff_member_roles(role_name)")
+        .select("id, profile_id, name, full_name, email, birth_date, photo_path, status, created_at, account_deleted_at, staff_member_roles(role_name)")
         .order("created_at", { ascending: false });
       // Mantém o módulo utilizável enquanto a migration de auditoria ainda não foi aplicada.
       if (error && error.message.includes("account_deleted_at")) {
         const legacyResult = await supabase
           .from("staff_members")
-          .select("id, profile_id, name, full_name, email, birth_date, status, created_at, staff_member_roles(role_name)")
+          .select("id, profile_id, name, full_name, email, birth_date, photo_path, status, created_at, staff_member_roles(role_name)")
           .order("created_at", { ascending: false });
         data = legacyResult.data as unknown as typeof data;
         error = legacyResult.error;
       }
       if (error) throw error;
-      setStaff(((data ?? []) as StaffDbRow[]).map((row) => mapStaffRow({
-        ...row,
-        account_deleted_at: row.account_deleted_at ?? null,
+      const rows = (data ?? []) as StaffDbRow[];
+      const photoPaths = [...new Set(rows.flatMap((row) => row.photo_path ? [row.photo_path] : []))];
+      const photoUrlByPath = new Map<string, string>();
+      if (photoPaths.length) {
+        const { data: signedPhotos, error: photoError } = await supabase.storage.from("profile-photos").createSignedUrls(photoPaths, 3600);
+        if (photoError) console.warn("Não foi possível carregar as fotografias do Staff:", photoError.message);
+        for (const photo of signedPhotos ?? []) {
+          if (photo.path && photo.signedUrl) photoUrlByPath.set(photo.path, photo.signedUrl);
+        }
+      }
+      setStaff(rows.map((row) => ({
+        ...mapStaffRow({ ...row, account_deleted_at: row.account_deleted_at ?? null }),
+        photoUrl: row.photo_path ? photoUrlByPath.get(row.photo_path) ?? "" : "",
       })));
     } catch (error) {
       console.error("Erro ao carregar Staff:", error);
@@ -609,7 +646,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       <section className="main-area" id="inicio">
         <header className="topbar">
           <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : "Centro de controlo"}</h1></div>
-          <div className="topbar-meta"><div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
+          <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
         {activeArea === "Painel inicial" && profile.role === "administrador_principal" ? (
@@ -678,7 +715,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
                 <div className="staff-list">
                   {filteredStaff.map((member) => (
                     <article className="staff-row" key={member.id}>
-                      <div className="staff-person"><span className="staff-avatar">{member.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span><div><strong>{member.name}</strong><span>{member.email}</span></div></div>
+                      <div className="staff-person">{member.photoUrl ? <img className="staff-avatar staff-avatar-photo" src={member.photoUrl} alt={`Fotografia de ${member.name}`} /> : <span className="staff-avatar">{member.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{member.name}</strong><span>{member.email}</span></div></div>
                       <div className="staff-roles">{member.roles.map((role) => <span key={role}>{role}</span>)}</div>
                       <div><span className={`status-pill status-${member.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{member.status}</span></div>
                       {canManageStaff && member.profileId === profile.id ? (
