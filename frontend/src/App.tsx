@@ -690,7 +690,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
       <section className="main-area" id="inicio">
         <header className="topbar">
-          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : "Centro de controlo"}</h1></div>
+          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : profile.role === "treinador_principal" && trainerModules.includes(activeArea) ? activeArea : "Centro de controlo"}</h1></div>
           <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
@@ -864,6 +864,18 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             </>}
             <p className="sports-dashboard-note">Os cartões e indicadores têm a mesma estrutura para o Treinador Principal e para o Staff. As permissões de gestão continuam a depender do perfil. Não são apresentados zeros, estimativas ou estatísticas inventadas.</p>
             <footer className="page-footer"><span>Plataforma Futsal</span><span>Painel desportivo partilhado · Dados reais à medida da implementação.</span></footer>
+          </div>
+        ) : profile.role === "treinador_principal" && trainerModules.includes(activeArea) ? (
+          <div className="content">
+            <section className="welcome-panel">
+              <div className="welcome-copy">
+                <span className="eyebrow">ÁREA DO TREINADOR PRINCIPAL</span>
+                <h2>{activeArea}</h2>
+                <p>Esta área está prevista no menu do Treinador Principal e será desenvolvida e ligada aos dados reais na respetiva etapa. Não são apresentados dados de demonstração.</p>
+                <button type="button" className="secondary-button" onClick={() => setActiveArea("Painel inicial")}>Voltar à Página Principal</button>
+              </div>
+              <div className="court-art" aria-hidden="true"><div className="court-line center-line" /><div className="court-circle" /><div className="court-box court-box-left" /><div className="court-box court-box-right" /></div>
+            </section>
           </div>
         ) : (
           <div className="content">
