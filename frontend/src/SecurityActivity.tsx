@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { formatDateTimePt } from "./lib/dateFormat";
 
 type SecurityAccount = {
   id: string;
@@ -42,7 +43,7 @@ const eventLabels: Record<string, string> = {
 function dateLabel(value: string | null | undefined) {
   if (!value) return "Nunca";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("pt-PT");
+  return Number.isNaN(date.getTime()) ? "—" : formatDateTimePt(value);
 }
 
 export function SecurityActivity() {
