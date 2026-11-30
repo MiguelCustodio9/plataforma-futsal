@@ -30,8 +30,8 @@ function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
 }
 
 const modules = [
-  "Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos",
-  "Biblioteca de vídeos", "Perfil da jogadora",
+  "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos",
+  "Biblioteca de vídeos",
 ];
 
 const administratorModules = [
