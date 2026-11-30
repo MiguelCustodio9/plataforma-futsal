@@ -118,7 +118,7 @@ describe("plataforma de futsal", () => {
     for (const item of ["Gestão de acessos", "Configurações da plataforma", "Segurança e atividade", "Utilização e limites"]) {
       expect(navigation.getByRole("button", { name: new RegExp(item) })).toBeInTheDocument();
     }
-    for (const item of ["O meu perfil", "Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos", "Perfil da jogadora"]) {
+    for (const item of ["O meu perfil", "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"]) {
       expect(navigation.queryByRole("button", { name: new RegExp(item) })).not.toBeInTheDocument();
     }
     expect(screen.queryByRole("heading", { name: "Áreas do projeto" })).not.toBeInTheDocument();
@@ -130,18 +130,18 @@ describe("plataforma de futsal", () => {
     render(<App />);
     await screen.findByRole("heading", { name: "Centro de controlo" });
     const navigation = within(screen.getByRole("navigation"));
-    for (const item of ["O meu perfil", "Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos", "Perfil da jogadora"]) {
+    for (const item of ["O meu perfil", "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"]) {
       expect(navigation.getByRole("button", { name: new RegExp(item) })).toBeInTheDocument();
     }
     expect(navigation.queryByRole("button", { name: /Gestão de acessos/ })).not.toBeInTheDocument();
   });
 
-  it("mostra ao Staff os módulos desportivos sem Perfil da jogadora nem ferramentas administrativas", async () => {
+  it("mostra ao Staff os módulos desportivos sem ferramentas administrativas", async () => {
     mockProfile.role = "staff";
     render(<App />);
     await screen.findByRole("heading", { name: "Centro de controlo" });
     const navigation = within(screen.getByRole("navigation"));
-    for (const item of ["Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"]) {
+    for (const item of ["Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"]) {
       expect(navigation.getByRole("button", { name: new RegExp(item) })).toBeInTheDocument();
     }
     expect(navigation.queryByRole("button", { name: /Perfil da jogadora/ })).not.toBeInTheDocument();
