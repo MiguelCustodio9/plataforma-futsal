@@ -982,3 +982,43 @@ input[type="color"]::-moz-color-swatch {
   align-content: center;
   gap: 6px;
 }
+
+
+/* Pré-visualização final da fotografia Staff antes de guardar */
+.staff-photo-review {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .12);
+}
+.staff-photo-review > img {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(142,214,173,.32);
+}
+.staff-photo-review > div:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+.staff-photo-review > div:nth-child(2) strong { color: #e7f5eb; font-size: 12px; }
+.staff-photo-review > div:nth-child(2) span { color: var(--muted); font-size: 11px; }
+.staff-photo-review-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.staff-photo-review-actions button { min-height: 36px; }
+@media(max-width:520px) {
+  .staff-photo-review-actions { flex-direction: column-reverse; }
+  .staff-photo-review-actions button { width: 100%; }
+}
