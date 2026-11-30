@@ -1553,3 +1553,36 @@ input[type="checkbox"]:active:not(:disabled) {
  .roster-grade-row { gap:7px; }
  .roster-grade-row .text-danger-button { padding:4px 6px; }
 }
+
+
+/* Avaliação física qualitativa — escala de 1 a 5 */
+.physical-evaluation-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:18px; }
+.physical-evaluation-card { min-width:0; padding:17px; border:1px solid var(--line); border-radius:11px; background:linear-gradient(145deg,rgba(18,57,39,.72),rgba(9,37,26,.72)); }
+.physical-evaluation-card-heading { display:flex; align-items:center; gap:10px; }
+.physical-evaluation-card-heading>span { display:grid; place-items:center; flex:0 0 29px; width:29px; height:29px; border:1px solid rgba(0,117,73,.45); border-radius:8px; color:#8bd5ad; font:700 10px "Space Grotesk",sans-serif; }
+.physical-evaluation-card-heading h4 { margin:0; color:#effaf3; font:600 13px "Space Grotesk",sans-serif; }
+.physical-score-picker { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:17px 0 14px; }
+.physical-score-picker button { min-width:0; height:40px; border:1px solid rgba(211,255,230,.18); border-radius:8px; background:rgba(4,24,16,.55); color:#c4ddce; font:700 14px "Space Grotesk",sans-serif; transition:background .16s,border-color .16s,transform .16s; }
+.physical-score-picker button:hover { border-color:#159765; background:rgba(0,117,73,.18); }
+.physical-score-picker button.selected { border-color:#20a66e; background:#08784d; color:#fff; box-shadow:0 0 0 3px rgba(0,117,73,.16); }
+.physical-score-picker button:focus-visible { outline:2px solid #65d59c; outline-offset:3px; }
+.physical-evaluation-card-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:12px; border-top:1px solid var(--line); }
+.physical-evaluation-card-footer>span { color:var(--muted); font-size:10px; }
+.physical-evaluation-card-footer .primary-button { padding:8px 12px; font-size:10px; }
+.physical-evaluation-card-footer .primary-button:disabled { cursor:not-allowed; opacity:.42; }
+.physical-evaluation-notice { color:#8be0ad; font-size:11px; }
+.physical-history-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin:25px 0 12px; padding-bottom:11px; border-bottom:1px solid var(--line); }
+.physical-history-heading h4 { margin:0 0 4px; font:600 14px "Space Grotesk",sans-serif; }
+.physical-history-heading p { margin:0; color:var(--muted); font-size:10px; }
+.physical-history-heading>span { color:#9dcbb0; font-size:10px; white-space:nowrap; }
+.physical-history-list { display:grid; gap:8px; }
+.physical-history-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:rgba(255,255,255,.018); }
+.physical-history-row>div:first-child { display:grid; gap:4px; min-width:0; }
+.physical-history-row>div:first-child strong { color:#eaf7ef; font-size:11px; }
+.physical-history-row>div:first-child span { color:var(--muted); font-size:10px; }
+.physical-history-score { display:flex; align-items:center; gap:4px; flex:0 0 auto; }
+.physical-history-score i { width:8px; height:8px; border:1px solid rgba(125,170,143,.55); border-radius:50%; background:transparent; }
+.physical-history-score i.filled { border-color:#31bd80; background:#31bd80; }
+.physical-history-score b { margin-left:6px; color:#e7f8ed; font:700 11px "Space Grotesk",sans-serif; }
+@media(max-width:680px) { .physical-evaluation-grid { grid-template-columns:1fr; } .physical-evaluation-card { padding:14px; } }
+@media(max-width:420px) { .physical-history-row { align-items:flex-start; flex-direction:column; gap:10px; } .physical-evaluation-card-footer { align-items:flex-start; flex-direction:column; } }
