@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { supabase, testSupabaseConnection } from "./lib/supabase";
 import { PlatformSettings } from "./PlatformSettings";
 import { SecurityActivity } from "./SecurityActivity";
@@ -444,6 +444,19 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [viewingStaff, setViewingStaff] = useState<StaffMember | null>(null);
   const [staffPhotoUploading, setStaffPhotoUploading] = useState(false);
   const [staffPhotoError, setStaffPhotoError] = useState("");
+  const [staffCropSource, setStaffCropSource] = useState("");
+  const [staffCropZoom, setStaffCropZoom] = useState(1);
+  const [staffCropOffset, setStaffCropOffset] = useState({ x: 0, y: 0 });
+  const [staffPhotoPreview, setStaffPhotoPreview] = useState<{ file: File; url: string } | null>(null);
+  const staffCropStageRef = useRef<HTMLDivElement>(null);
+  const staffCropImageRef = useRef<HTMLImageElement>(null);
+  const staffCropDragRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (staffPhotoPreview?.url) URL.revokeObjectURL(staffPhotoPreview.url);
+    };
+  }, [staffPhotoPreview]);
   const [accountActionMember, setAccountActionMember] = useState<StaffMember | null>(null);
   const [accountAction, setAccountAction] = useState<"delete_account" | null>(null);
   const [accountActionBusy, setAccountActionBusy] = useState(false);
@@ -586,22 +599,111 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     }
   };
 
-  const uploadStaffPhoto = async (file: File) => {
-    if (!viewingStaff || !canManageStaff || viewingStaff.profileId === profile.id) return;
+  const chooseStaffPhoto = (file: File) => {
     setStaffPhotoError("");
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
-      setStaffPhotoError("Escolhe uma imagem JPG, PNG ou WEBP.");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setStaffPhotoError("A fotografia tem de estar em formato JPG, PNG ou WEBP.");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setStaffPhotoError("A imagem não pode ultrapassar 5 MB.");
+      setStaffPhotoError("A fotografia não pode ultrapassar 5 MB.");
       return;
     }
+    if (staffCropSource) URL.revokeObjectURL(staffCropSource);
+    if (staffPhotoPreview?.url) URL.revokeObjectURL(staffPhotoPreview.url);
+    setStaffPhotoPreview(null);
+    setStaffCropSource(URL.createObjectURL(file));
+    setStaffCropZoom(1);
+    setStaffCropOffset({ x: 0, y: 0 });
+  };
 
+  const closeStaffCrop = () => {
+    if (staffCropSource) URL.revokeObjectURL(staffCropSource);
+    setStaffCropSource("");
+    staffCropDragRef.current = null;
+  };
+
+  const startStaffCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (!staffCropStageRef.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    staffCropDragRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      offsetX: staffCropOffset.x,
+      offsetY: staffCropOffset.y,
+    };
+  };
+
+  const moveStaffCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = staffCropDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const stage = staffCropStageRef.current;
+    const image = staffCropImageRef.current;
+    if (!stage || !image?.naturalWidth || !image.naturalHeight) return;
+    const size = stage.clientWidth;
+    const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight) * staffCropZoom;
+    const renderedWidth = image.naturalWidth * scale;
+    const renderedHeight = image.naturalHeight * scale;
+    const maxX = Math.max(0, (renderedWidth - size) / 2);
+    const maxY = Math.max(0, (renderedHeight - size) / 2);
+    setStaffCropOffset({
+      x: Math.max(-maxX, Math.min(maxX, drag.offsetX + event.clientX - drag.x)),
+      y: Math.max(-maxY, Math.min(maxY, drag.offsetY + event.clientY - drag.y)),
+    });
+  };
+
+  const finishStaffCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (staffCropDragRef.current?.pointerId === event.pointerId) staffCropDragRef.current = null;
+  };
+
+  const applyStaffCrop = () => {
+    const image = staffCropImageRef.current;
+    const stage = staffCropStageRef.current;
+    if (!image || !stage || !image.naturalWidth || !image.naturalHeight) {
+      setStaffPhotoError("Não foi possível preparar a fotografia. Tenta novamente.");
+      return;
+    }
+    const size = stage.clientWidth;
+    const baseScale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+    const scale = baseScale * staffCropZoom;
+    const renderedWidth = image.naturalWidth * scale;
+    const renderedHeight = image.naturalHeight * scale;
+    const left = (size - renderedWidth) / 2 + staffCropOffset.x;
+    const top = (size - renderedHeight) / 2 + staffCropOffset.y;
+    const sourceX = Math.max(0, Math.min(image.naturalWidth, -left / scale));
+    const sourceY = Math.max(0, Math.min(image.naturalHeight, -top / scale));
+    const sourceSize = Math.min(size / scale, image.naturalWidth - sourceX, image.naturalHeight - sourceY);
+    const outputSize = Math.max(1, Math.min(1024, Math.round(sourceSize)));
+    const canvas = document.createElement("canvas");
+    canvas.width = outputSize;
+    canvas.height = outputSize;
+    const context = canvas.getContext("2d");
+    if (!context || sourceSize <= 0) {
+      setStaffPhotoError("Não foi possível preparar a fotografia. Tenta novamente.");
+      return;
+    }
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, sourceX, sourceY, sourceSize, sourceSize, 0, 0, outputSize, outputSize);
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setStaffPhotoError("Não foi possível processar a fotografia. Tenta novamente.");
+        return;
+      }
+      const cropped = new File([blob], "fotografia-staff.jpg", { type: "image/jpeg", lastModified: Date.now() });
+      setStaffPhotoPreview({ file: cropped, url: URL.createObjectURL(blob) });
+      closeStaffCrop();
+      setStaffPhotoError("");
+    }, "image/jpeg", 0.94);
+  };
+
+  const saveStaffPhoto = async () => {
+    if (!viewingStaff || !staffPhotoPreview || !canManageStaff || viewingStaff.profileId === profile.id) return;
     setStaffPhotoUploading(true);
-    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-    const photoPath = `staff/${viewingStaff.id}/${crypto.randomUUID()}.${extension}`;
+    setStaffPhotoError("");
+    const file = staffPhotoPreview.file;
+    const photoPath = `staff/${viewingStaff.id}/${crypto.randomUUID()}.jpg`;
     try {
       const { error: uploadError } = await supabase.storage.from("profile-photos").upload(photoPath, file, {
         cacheControl: "3600",
@@ -624,6 +726,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       const updatedMember = { ...viewingStaff, photoPath, photoUrl: signed.signedUrl };
       setViewingStaff(updatedMember);
       setStaff((current) => current.map((member) => member.id === updatedMember.id ? updatedMember : member));
+      setStaffPhotoPreview(null);
 
       if (viewingStaff.photoPath?.startsWith(`staff/${viewingStaff.id}/`)) {
         const { error: removeError } = await supabase.storage.from("profile-photos").remove([viewingStaff.photoPath]);
@@ -913,6 +1016,57 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         )}
       </section>
 
+      {staffCropSource && (
+        <div className="trainer-crop-backdrop">
+          <section className="trainer-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="staff-crop-title">
+            <div className="trainer-crop-heading">
+              <div><span className="eyebrow">FOTOGRAFIA DE STAFF</span><h3 id="staff-crop-title">Ajustar fotografia</h3></div>
+              <p>Arrasta a imagem para escolher o enquadramento e ajusta a ampliação.</p>
+            </div>
+            <div
+              ref={staffCropStageRef}
+              className="trainer-crop-stage"
+              onPointerDown={startStaffCropDrag}
+              onPointerMove={moveStaffCropDrag}
+              onPointerUp={finishStaffCropDrag}
+              onPointerCancel={finishStaffCropDrag}
+              onLostPointerCapture={finishStaffCropDrag}
+              role="img"
+              aria-label="Pré-visualização do enquadramento da fotografia; arrasta para posicionar"
+            >
+              <img
+                ref={staffCropImageRef}
+                src={staffCropSource}
+                alt=""
+                draggable={false}
+                style={{ transform: `translate(${staffCropOffset.x}px, ${staffCropOffset.y}px) scale(${staffCropZoom})` }}
+              />
+              <span className="trainer-crop-guide" aria-hidden="true" />
+            </div>
+            <label className="trainer-crop-zoom" htmlFor="staff-crop-zoom">
+              <span>Ampliação da fotografia</span>
+              <strong>{staffCropZoom.toFixed(1)}×</strong>
+              <input
+                id="staff-crop-zoom"
+                type="range"
+                min="1"
+                max="3"
+                step="0.05"
+                value={staffCropZoom}
+                onChange={(event) => {
+                  setStaffCropZoom(Number(event.target.value));
+                  setStaffCropOffset({ x: 0, y: 0 });
+                }}
+              />
+            </label>
+            <div className="trainer-crop-actions">
+              <button type="button" className="secondary-button" onClick={closeStaffCrop}>Cancelar</button>
+              <button type="button" className="primary-button" onClick={applyStaffCrop}>Aplicar enquadramento</button>
+            </div>
+          </section>
+        </div>
+      )}
+
       {viewingStaff && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewingStaff(null); }}>
         <section className="staff-modal staff-profile-modal" role="dialog" aria-modal="true" aria-labelledby="staff-profile-title">
           <div className="modal-heading"><div><span className="eyebrow">FICHA INDIVIDUAL · EQUIPA TÉCNICA</span><h2 id="staff-profile-title">{viewingStaff.name}</h2></div><button className="icon-button" onClick={() => setViewingStaff(null)} aria-label="Fechar">×</button></div>
@@ -924,10 +1078,18 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <label htmlFor="staff-profile-photo-upload">{viewingStaff.photoPath ? "Substituir fotografia" : "Adicionar fotografia"}</label>
             <input id="staff-profile-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={staffPhotoUploading} onChange={(event) => {
               const file = event.currentTarget.files?.[0];
-              if (file) void uploadStaffPhoto(file);
+              if (file) chooseStaffPhoto(file);
               event.currentTarget.value = "";
             }} />
-            <span>JPG, PNG ou WEBP · máximo 5 MB</span>
+            <span>JPG, PNG ou WEBP · máximo 5 MB · enquadramento ajustável</span>
+            {staffPhotoPreview && <div className="staff-photo-review">
+              <img src={staffPhotoPreview.url} alt="Pré-visualização da fotografia Staff" />
+              <div><strong>Pré-visualização</strong><span>Confirma o resultado antes de guardar.</span></div>
+              <div className="staff-photo-review-actions">
+                <button type="button" className="secondary-button" disabled={staffPhotoUploading} onClick={() => setStaffPhotoPreview(null)}>Cancelar</button>
+                <button type="button" className="primary-button" disabled={staffPhotoUploading} onClick={() => void saveStaffPhoto()}>{staffPhotoUploading ? "A guardar…" : "Guardar fotografia"}</button>
+              </div>
+            </div>}
             {staffPhotoUploading && <span role="status">A guardar fotografia…</span>}
             {staffPhotoError && <p role="alert">{staffPhotoError}</p>}
           </div>}
