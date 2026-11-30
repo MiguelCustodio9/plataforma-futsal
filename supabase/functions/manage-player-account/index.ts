@@ -96,10 +96,10 @@ Deno.serve(async (request) => {
     return respond(200,{message:"Email de acesso atualizado. A atleta terá de confirmar o novo endereço."});
   }
   if(p.action==="delete"){
-    const {error:detachError}=await admin.from("players").update({profile_id:null}).eq("id",player.id);
+    const {error:detachError}=await admin.from("players").update({profile_id:null,contact_email:null}).eq("id",player.id);
     if(detachError)return respond(500,{error:"Não foi possível preservar a ficha antes de eliminar a conta."});
     const {error:deleteError}=await admin.auth.admin.deleteUser(uid);
-    if(deleteError){await admin.from("players").update({profile_id:uid}).eq("id",player.id);return respond(502,{error:"Não foi possível eliminar a conta. A associação foi reposta."});}
+    if(deleteError){await admin.from("players").update({profile_id:uid,contact_email:player.contact_email??null}).eq("id",player.id);return respond(502,{error:"Não foi possível eliminar a conta. A associação foi reposta."});}
     const ae=await audit(null,"player_account_deleted","arquivado",{email:"",previous_profile_id:uid});
     if(ae)return respond(500,{error:"Conta eliminada e ficha preservada, mas falhou a auditoria."});
     return respond(200,{message:"Conta de acesso eliminada. A ficha e o histórico desportivo foram preservados."});
