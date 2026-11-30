@@ -1391,3 +1391,30 @@ input[type="color"]::-moz-color-swatch {
  .roster-career-form { padding:15px; }
  .roster-life-grid > section,.roster-grade-manager,.roster-sports-editor { padding:15px; }
 }
+
+
+/* Spin buttons dos campos numéricos — identidade visual uniforme da plataforma */
+input[type="number"] {
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: inner-spin-button;
+  opacity: 1;
+  height: 28px;
+  margin: 0 2px 0 8px;
+  cursor: pointer;
+  filter: brightness(0) saturate(100%) invert(78%) sepia(18%) saturate(744%) hue-rotate(88deg) brightness(94%) contrast(88%);
+}
+
+input[type="number"]:hover::-webkit-inner-spin-button,
+input[type="number"]:hover::-webkit-outer-spin-button {
+  filter: brightness(0) saturate(100%) invert(88%) sepia(19%) saturate(650%) hue-rotate(88deg) brightness(105%) contrast(92%);
+}
+
+input[type="number"]:focus-visible::-webkit-inner-spin-button,
+input[type="number"]:focus-visible::-webkit-outer-spin-button {
+  filter: brightness(0) saturate(100%) invert(90%) sepia(24%) saturate(704%) hue-rotate(89deg) brightness(105%) contrast(95%);
+}
