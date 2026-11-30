@@ -920,3 +920,31 @@ input[type="color"]::-moz-color-swatch {
   background: transparent;
   border: 1px solid var(--border);
 }
+
+
+/* Identidade do clube no painel do Treinador Principal */
+.trainer-club-overview {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 1.6rem;
+  padding: 1.35rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: linear-gradient(115deg, rgba(22, 101, 52, 0.14), rgba(15, 23, 42, 0.28));
+}
+.trainer-club-overview h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.2rem, 2vw, 1.65rem);
+  line-height: 1.25;
+}
+.trainer-club-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.trainer-club-details strong {
+  color: var(--text);
+}
