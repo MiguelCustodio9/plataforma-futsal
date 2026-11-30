@@ -309,7 +309,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <div className={`roster-form-section ${!editingId ? "roster-create-section" : ""}`}><h3>Identificação</h3><div className={`form-grid ${!editingId ? "roster-create-grid" : ""}`}>
             <label><span>Nome *</span><input value={form.name} onChange={e => setForm({...form,name:e.target.value})} required maxLength={120}/></label>
             <label><span>Nome completo *</span><input value={form.full_name} onChange={e => setForm({...form,full_name:e.target.value})} required maxLength={200}/></label>
-            <label><span>Data de nascimento *</span><input type="date" value={form.birth_date} onChange={e => setForm({...form,birth_date:e.target.value})} required/><small>Idade calculada automaticamente.</small></label>
+            <label><span>Data de nascimento *</span><input type="date" value={form.birth_date} onChange={e => setForm({...form,birth_date:e.target.value})} required/></label>
             {!editingId && <label><span>Email de acesso *</span><input type="email" value={creationEmail} onChange={e => setCreationEmail(e.target.value)} required maxLength={254}/></label>}
             {editingId && <>
             <label><span>Sexo *</span><select value={form.sex} onChange={e => setForm({...form,sex:e.target.value})}><option value="">Por definir</option><option>Feminino</option><option>Masculino</option><option>Outro</option></select></label>
