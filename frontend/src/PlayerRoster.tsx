@@ -283,10 +283,19 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   };
 
   const createAccountFromRow = async (player: Player) => {
-    const email = (accountEmailDrafts[player.id] ?? "").trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) { setError("Indica um email válido para criar a conta da atleta."); return; }
     setError("");
-    await managePlayerAccount("create", player, email);
+    setAccountEmail("");
+    setAccountMessage("");
+    setAccountError("");
+    setSelected(player);
+    try {
+      const related = await loadRelated(player.id);
+      setDetailGuardianContacts(related.guardianContacts);
+      setDetailCareer(related.career);
+    } catch (e) {
+      console.error("Erro ao abrir gestão da conta:", e);
+      setError("Não foi possível carregar a ficha da atleta.");
+    }
   };
 
   const archive = async (player: Player) => {
