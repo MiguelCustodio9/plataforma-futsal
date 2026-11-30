@@ -394,7 +394,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section>
     </div>}
     {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
-        <div className="modal-heading"><div><span className="eyebrow">FICHA DESPORTIVA</span><h2 id="player-detail-title">{selected.name}</h2></div><button className="icon-button" onClick={() => setSelected(null)} aria-label="Fechar">×</button></div>
+        <div className="modal-heading"><div><button className="secondary-button" onClick={() => setSelected(null)}>← Voltar ao Plantel</button><span className="eyebrow">FICHA DESPORTIVA INDIVIDUAL</span><h2 id="player-detail-title">{selected.name}</h2><p>{selected.full_name} · {ageFromDate(selected.birth_date)} anos</p></div><div className="staff-heading-actions">{canManage && <button className="primary-button" onClick={() => void openEdit(selected)}>Editar ficha</button>}</div></div>
         <div className="roster-detail-grid">
           <div><span>Nome completo</span><strong>{selected.full_name}</strong></div><div><span>Idade</span><strong>{ageFromDate(selected.birth_date)}</strong></div>
           <div><span>Sexo</span><strong>{selected.sex || "—"}</strong></div><div><span>Data de nascimento</span><strong>{new Date(selected.birth_date+"T00:00:00").toLocaleDateString("pt-PT")}</strong></div>
