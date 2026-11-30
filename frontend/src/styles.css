@@ -839,3 +839,40 @@ input[type="color"]::-moz-color-swatch {
 /* Formulário de criação de Treinador Principal — ícone do calendário */
 .trainer-create-form input[type="date"] { color-scheme: dark !important; accent-color: #8de0b1; }
 .trainer-create-form input[type="date"]::-webkit-calendar-picker-indicator { -webkit-appearance: none; appearance: none; filter: brightness(0) invert(1) !important; opacity: 1 !important; cursor: pointer; }
+
+
+/* Perfil pessoal do Treinador Principal */
+.trainer-profile-content { display:flex; flex-direction:column; gap:20px; }
+.trainer-profile-heading h2 { margin:7px 0 6px; font:650 25px "Space Grotesk",sans-serif; }
+.trainer-profile-heading p { margin:0; color:var(--muted-text,#94a3b8); font-size:12px; line-height:1.6; }
+.trainer-profile-form { display:flex; flex-direction:column; gap:18px; }
+.trainer-profile-identity { display:flex; align-items:center; gap:25px; padding:22px; border:1px solid var(--line); border-radius:15px; background:var(--surface); }
+.trainer-profile-photo-wrap { display:flex; flex:0 0 160px; flex-direction:column; align-items:center; gap:9px; }
+.trainer-profile-photo,.trainer-profile-photo-placeholder { width:132px; height:132px; border:1px solid rgba(142,214,173,.28); border-radius:50%; object-fit:cover; }
+.trainer-profile-photo-placeholder { display:grid; place-items:center; background:rgba(0,117,73,.18); color:#a5e8bf; font:700 46px "Space Grotesk",sans-serif; }
+.trainer-photo-select { display:inline-flex; align-items:center; justify-content:center; font-size:11px; }
+.trainer-photo-input { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.trainer-profile-photo-wrap small { color:var(--muted-text,#94a3b8); font-size:9px; text-align:center; }
+.trainer-profile-summary { min-width:0; }
+.trainer-profile-summary h3 { margin:8px 0; font:650 21px "Space Grotesk",sans-serif; color:var(--text-color,#e2e8f0); }
+.trainer-profile-summary p { max-width:560px; margin:0; color:var(--muted-text,#94a3b8); font-size:11px; line-height:1.6; }
+.trainer-profile-section { padding:21px; border:1px solid var(--line); border-radius:15px; background:var(--surface); }
+.trainer-profile-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.trainer-profile-section-heading > div { display:flex; align-items:center; gap:11px; }
+.trainer-profile-section-heading h3 { margin:0; font:600 15px "Space Grotesk",sans-serif; }
+.trainer-profile-section-heading > span { color:#8ed6ad; font-size:9px; font-weight:750; letter-spacing:.08em; }
+.trainer-profile-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.trainer-profile-fields > label { display:flex; flex-direction:column; gap:7px; color:var(--text-color,#e2e8f0); font-size:11px; font-weight:650; }
+.trainer-profile-fields input { width:100%; min-width:0; min-height:43px; padding:10px 12px; border:1px solid var(--border-color,rgba(148,163,184,.22)); border-radius:9px; background:var(--panel-bg,rgba(15,23,42,.35)); color:var(--text-color,#e2e8f0); font:500 12px "DM Sans",sans-serif; }
+.trainer-profile-fields input[type="date"] { color-scheme:dark; }
+.trainer-profile-age { display:flex; flex-direction:column; justify-content:center; gap:5px; padding:11px 13px; border:1px solid rgba(117,211,158,.22); border-radius:10px; background:rgba(21,151,101,.08); }
+.trainer-profile-age span,.trainer-profile-age small { color:var(--muted-text,#94a3b8); font-size:10px; }
+.trainer-profile-age strong { color:var(--text-color,#e2e8f0); font-size:19px; }
+.trainer-profile-actions { display:flex; justify-content:flex-end; gap:10px; }
+@media(max-width:650px) {
+  .trainer-profile-identity { flex-direction:column; align-items:center; text-align:center; }
+  .trainer-profile-fields { grid-template-columns:1fr; }
+  .trainer-profile-section { padding:16px 13px; }
+  .trainer-profile-actions { flex-direction:column-reverse; }
+  .trainer-profile-actions button { width:100%; }
+}
