@@ -17,6 +17,10 @@ create unique index if not exists clubs_name_country_unique
 alter table public.player_career_history
   add column if not exists club_id uuid references public.clubs(id) on delete set null;
 
+alter table public.players
+  add column if not exists previous_club_id uuid references public.clubs(id) on delete set null;
+grant update (previous_club_id) on public.players to authenticated;
+
 insert into public.clubs(name)
 select distinct trim(source.club_name)
 from (
@@ -31,6 +35,13 @@ update public.player_career_history career
 set club_id = club.id
 from public.clubs club
 where career.club_id is null and lower(trim(career.club_name)) = lower(club.name);
+
+update public.players player
+set previous_club_id = club.id
+from public.clubs club
+where player.previous_club_id is null
+  and player.previous_club is not null
+  and lower(trim(player.previous_club)) = lower(club.name);
 
 alter table public.clubs enable row level security;
 revoke all on public.clubs from public, anon;
