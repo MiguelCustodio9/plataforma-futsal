@@ -2110,3 +2110,38 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-participant-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .competition-participant-form > button { grid-column:1/-1; justify-self:end; }
 @media(max-width:720px) { .competition-participant-form { grid-template-columns:1fr; } .competition-participant-form > button { grid-column:auto; justify-self:stretch; } }
+
+
+/* Estrutura de fases, séries e eliminatórias */
+.competition-structure-modal { width:min(820px,calc(100vw - 28px)); max-width:820px; }
+.competition-phase-form { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(180px,.8fr) auto; align-items:end; gap:12px; margin:4px 0 20px; padding:16px; border:1px solid rgba(142,214,173,.2); border-radius:14px; background:rgba(0,0,0,.12); }
+.competition-phase-form label { display:grid; gap:7px; min-width:0; color:var(--text); font-size:11px; font-weight:700; }
+.competition-phase-form input,.competition-phase-form select,.competition-group-add input { width:100%; min-width:0; min-height:42px; padding:9px 11px; border:1px solid rgba(142,214,173,.22); border-radius:9px; background:#091c13; color:var(--text); font:500 12px "DM Sans",sans-serif; }
+.competition-phase-form button { min-height:42px; white-space:nowrap; }
+.competition-phase-list { display:grid; gap:12px; }
+.competition-phase-card { display:grid; gap:13px; padding:16px; border:1px solid rgba(142,214,173,.18); border-radius:13px; background:rgba(0,0,0,.1); }
+.competition-phase-card > header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.competition-phase-kind { color:#82d8a8; font-size:9px; font-weight:800; letter-spacing:.13em; }
+.competition-phase-card h3 { margin:5px 0 0; color:var(--text); font:700 15px "Space Grotesk",sans-serif; }
+.competition-groups-area { display:grid; gap:10px; padding-top:12px; border-top:1px solid var(--line); }
+.competition-groups-area h4 { margin:0; color:var(--muted); font-size:11px; }
+.competition-group-tags { display:flex; flex-wrap:wrap; gap:8px; }
+.competition-group-tags > span { display:inline-flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid rgba(0,117,73,.4); border-radius:999px; background:rgba(0,117,73,.12); color:var(--text); font-size:11px; }
+.competition-group-tags button { border:0; background:transparent; color:#ffaaa5; font-size:17px; cursor:pointer; }
+.competition-group-add { display:flex; gap:9px; }
+.competition-group-add input { flex:1; }
+.competition-phase-description { margin:0; color:var(--muted); font-size:11px; line-height:1.6; }
+.competition-own-club-note { margin:10px 0 0; color:var(--muted); font-size:11px; }
+.platform-confirm-modal { width:min(480px,calc(100vw - 28px)); max-width:480px; border:1px solid rgba(142,214,173,.24); border-radius:18px; background:linear-gradient(145deg,#102d20,#0a2117 70%); box-shadow:0 28px 90px rgba(0,0,0,.48); }
+.platform-confirm-modal .modal-heading { align-items:flex-start; margin-bottom:16px; }
+.platform-confirm-modal .modal-heading h2 { margin:7px 0 0; font:700 21px "Space Grotesk",sans-serif; }
+.platform-confirm-modal > p { margin:0; color:var(--muted); font-size:12px; line-height:1.7; }
+.platform-confirm-modal .modal-actions { justify-content:flex-end; margin-top:22px; }
+.platform-confirm-modal .danger-button { min-height:42px; padding:0 18px; border:1px solid rgba(255,120,120,.32); border-radius:9px; background:#8d2929; color:#fff; font-weight:750; cursor:pointer; }
+.confirm-dialog-backdrop { z-index:10000; }
+@media(max-width:720px) {
+  .competition-phase-form { grid-template-columns:1fr; }
+  .competition-phase-form button { width:100%; }
+  .competition-group-add { flex-direction:column; }
+  .competition-phase-card > header { align-items:flex-start; }
+}
