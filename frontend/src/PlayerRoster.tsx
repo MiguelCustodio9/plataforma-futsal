@@ -39,6 +39,7 @@ function ageFromDate(date: string) {
 export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [accountEmails, setAccountEmails] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -83,6 +84,13 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         return url ? [[player.id, url]] : [];
       })));
       setPlayers(rows);
+      const emailEntries = await Promise.all(rows.map(async (player) => {
+        if (!player.profile_id) return [player.id, ""] as const;
+        const { data: account, error: accountError } = await supabase.functions.invoke("manage-player-account", { body: { action: "get", playerId: player.id } });
+        if (accountError || account?.error) { console.warn("Não foi possível carregar o email de acesso:", accountError?.message ?? account?.error); return [player.id, ""] as const; }
+        return [player.id, typeof account?.email === "string" ? account.email : ""] as const;
+      }));
+      setAccountEmails(Object.fromEntries(emailEntries));
     } catch (loadError) {
       console.error("Erro ao carregar Plantel:", loadError);
       setError("Não foi possível carregar o Plantel. Confirma se a migration do módulo foi aplicada e se tens permissões.");
@@ -92,10 +100,10 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   useEffect(() => { void loadPlayers(); }, [loadPlayers]);
 
   const filtered = useMemo(() => players.filter((player) =>
-    [player.name, player.full_name, player.nationality, ...player.positions].join(" ").toLocaleLowerCase("pt-PT")
+    [player.name, player.full_name, accountEmails[player.id] ?? ""].join(" ").toLocaleLowerCase("pt-PT")
       .includes(query.toLocaleLowerCase("pt-PT")) &&
     (statusFilter === "Todas" || player.status === statusFilter)
-  ), [players, query, statusFilter]);
+  ), [players, accountEmails, query, statusFilter]);
 
   const loadRelated = async (playerId: string) => {
     const [gc, cr] = await Promise.all([
@@ -298,10 +306,12 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <section className="staff-table-wrap" aria-label="Lista de jogadoras">
         <div className="table-title"><div><h3>Jogadoras registadas</h3><span>{filtered.length} resultado(s)</span></div></div>
         <div className="staff-list staff-directory-list roster-directory-list">
-          <div className="staff-row staff-directory-head" aria-hidden="true"><span>Jogadora</span><span>Posições</span><span>Idade</span><span>Estado</span><span>Ações</span></div>
+          <div className="staff-row staff-directory-head" aria-hidden="true"><span>Nome</span><span>Nome completo</span><span>Data de nascimento</span><span>Email de acesso</span><span>Ações</span></div>
           {filtered.map(player => <article className="staff-row" key={player.id}>
-          <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(p => p[0]).slice(0,2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.nationality || "—"} · #{player.preferred_number ?? "—"}</span></div></div>
-          <div className="staff-roles"><span>{player.positions.join(" / ")}</span></div><div>{ageFromDate(player.birth_date)}</div>
+          <div className="staff-person"><div><strong>{player.name}</strong></div></div>
+          <div>{player.full_name || "—"}</div>
+          <div>{new Date(player.birth_date + "T00:00:00").toLocaleDateString("pt-PT")}</div>
+          <div>{accountEmails[player.id] || "—"}</div>
           <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
           <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Consultar</button>{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
         </article>)}
