@@ -13,6 +13,9 @@ type Competition = {
 };
 type Club = { id: string; name: string; short_name: string | null; country: string | null; city: string | null; sport: string | null; logo_path: string | null };
 type Participant = { id: string; competition_id: string; club_id: string; age_group: string | null; created_at: string };
+type CompetitionPhase = { id: string; competition_id: string; name: string; phase_type: "league" | "groups" | "knockout"; order_index: number; created_at: string };
+type CompetitionGroup = { id: string; phase_id: string; name: string; order_index: number; created_at: string };
+type ConfirmDialog = { title: string; message: string; confirmLabel: string; onConfirm: () => Promise<void> };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"] as const;
 type Draft = { name: string; season_label: string; sport: string; other_sport: string; gender: string; age_group: string };
 const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino", age_group: "Seniores" });
@@ -22,6 +25,16 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [phases, setPhases] = useState<CompetitionPhase[]>([]);
+  const [groups, setGroups] = useState<CompetitionGroup[]>([]);
+  const [ownClubName, setOwnClubName] = useState("");
+  const [structureCompetition, setStructureCompetition] = useState<Competition | null>(null);
+  const [phaseName, setPhaseName] = useState("");
+  const [phaseType, setPhaseType] = useState<CompetitionPhase["phase_type"]>("league");
+  const [groupDrafts, setGroupDrafts] = useState<Record<string, string>>({});
+  const [structureSaving, setStructureSaving] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialog | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -39,17 +52,25 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     setLoading(true);
     setError("");
     try {
-      const [competitionResult, clubResult, participantResult] = await Promise.all([
+      const [competitionResult, clubResult, participantResult, phaseResult, groupResult, settingsResult] = await Promise.all([
         supabase.from("competitions").select("id,name,season_label,sport,gender,age_group,created_at").order("season_label", { ascending: false }).order("name"),
         supabase.from("clubs").select("id,name,short_name,country,city,sport,logo_path").order("name"),
-        supabase.from("competition_participants").select("id,competition_id,club_id,age_group,created_at").order("created_at")
+        supabase.from("competition_participants").select("id,competition_id,club_id,age_group,created_at").order("created_at"),
+        supabase.from("competition_phases").select("id,competition_id,name,phase_type,order_index,created_at").order("order_index"),
+        supabase.from("competition_groups").select("id,phase_id,name,order_index,created_at").order("order_index"),
+        supabase.from("platform_settings").select("club_name").eq("singleton", true).maybeSingle()
       ]);
       if (competitionResult.error) throw competitionResult.error;
       if (clubResult.error) throw clubResult.error;
       if (participantResult.error) throw participantResult.error;
+      if (phaseResult.error) throw phaseResult.error;
+      if (groupResult.error) throw groupResult.error;
       setCompetitions((competitionResult.data ?? []) as Competition[]);
       setClubs((clubResult.data ?? []) as Club[]);
       setParticipants((participantResult.data ?? []) as Participant[]);
+      setPhases((phaseResult.data ?? []) as CompetitionPhase[]);
+      setGroups((groupResult.data ?? []) as CompetitionGroup[]);
+      setOwnClubName(String(settingsResult.data?.club_name ?? "").trim());
     } catch (loadError) {
       console.error("Erro ao carregar competições:", loadError);
       setError("Não foi possível carregar as competições. Confirma se a migration do módulo foi aplicada e tenta novamente.");
@@ -112,15 +133,86 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     } finally { setParticipantSaving(false); }
   };
 
-  const removeParticipant = async (participant: Participant) => {
-    if (!canManage || !window.confirm("Retirar esta equipa da competição?")) return;
-    setError("");
-    const { error: deleteError } = await supabase.from("competition_participants").delete().eq("id", participant.id);
-    if (deleteError) { setError(deleteError.message); return; }
-    await load();
+  const removeParticipant = (participant: Participant) => {
+    if (!canManage) return;
+    setConfirmDialog({
+      title: "Retirar equipa",
+      message: `Queres retirar ${participantClubName(participant.club_id)} — ${participant.age_group ?? "escalão não definido"} desta competição? Esta ação não pode ser anulada.`,
+      confirmLabel: "Retirar equipa",
+      onConfirm: async () => {
+        const { error: deleteError } = await supabase.from("competition_participants").delete().eq("id", participant.id);
+        if (deleteError) throw deleteError;
+        setConfirmDialog(null);
+        await load();
+      }
+    });
+  };
+
+  const addPhase = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canManage || !structureCompetition || !phaseName.trim()) return;
+    setStructureSaving(true); setError("");
+    try {
+      const current = phases.filter((phase) => phase.competition_id === structureCompetition.id);
+      const { error: insertError } = await supabase.from("competition_phases").insert({
+        competition_id: structureCompetition.id,
+        name: phaseName.trim(),
+        phase_type: phaseType,
+        order_index: current.length + 1
+      });
+      if (insertError) throw insertError;
+      setPhaseName("");
+      await load();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Não foi possível adicionar a fase.");
+    } finally { setStructureSaving(false); }
+  };
+
+  const addGroup = async (phase: CompetitionPhase) => {
+    if (!canManage) return;
+    const name = (groupDrafts[phase.id] ?? "").trim();
+    if (!name) return;
+    setStructureSaving(true); setError("");
+    try {
+      const current = groups.filter((group) => group.phase_id === phase.id);
+      const { error: insertError } = await supabase.from("competition_groups").insert({ phase_id: phase.id, name, order_index: current.length + 1 });
+      if (insertError) throw insertError;
+      setGroupDrafts((value) => ({ ...value, [phase.id]: "" }));
+      await load();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Não foi possível adicionar a série/grupo.");
+    } finally { setStructureSaving(false); }
+  };
+
+  const askDelete = (title: string, message: string, confirmLabel: string, onConfirm: () => Promise<void>) => {
+    if (!canManage) return;
+    setConfirmDialog({ title, message, confirmLabel, onConfirm });
+  };
+
+  const confirmDeletePhase = (phase: CompetitionPhase) => askDelete("Eliminar fase", `Queres eliminar a fase «${phase.name}» e os respetivos grupos?`, "Eliminar fase", async () => {
+    const { error: deleteError } = await supabase.from("competition_phases").delete().eq("id", phase.id);
+    if (deleteError) throw deleteError;
+    setConfirmDialog(null); await load();
+  });
+
+  const confirmDeleteGroup = (group: CompetitionGroup) => askDelete("Eliminar série/grupo", `Queres eliminar «${group.name}» desta fase?`, "Eliminar grupo", async () => {
+    const { error: deleteError } = await supabase.from("competition_groups").delete().eq("id", group.id);
+    if (deleteError) throw deleteError;
+    setConfirmDialog(null); await load();
+  });
+
+  const runConfirmation = async () => {
+    if (!confirmDialog || confirmBusy) return;
+    setConfirmBusy(true); setError("");
+    try { await confirmDialog.onConfirm(); }
+    catch (actionError) { setError(actionError instanceof Error ? actionError.message : "Não foi possível concluir a ação."); }
+    finally { setConfirmBusy(false); }
   };
 
   const participantClubName = (id: string) => clubs.find((club) => club.id === id)?.name ?? "Clube não encontrado";
+  const normalizedClubName = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLocaleLowerCase("pt-PT");
+  const availableClubs = clubs.filter((club) => !ownClubName || normalizedClubName(club.name) !== normalizedClubName(ownClubName));
+  const openStructure = (item: Competition) => { setStructureCompetition(item); setPhaseName(""); setPhaseType("league"); setError(""); };
   const countParticipants = (id: string) => participants.filter((entry) => entry.competition_id === id).length;
 
   return <div className="content competition-module">
@@ -150,7 +242,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
           const entries = participants.filter((entry) => entry.competition_id === item.id);
           return <article className="competition-card" key={item.id}>
             <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span></div><p>{entries.length} equipa(s) inscrita(s)</p></div></div>
-            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantCompetition(item); }}>Equipas participantes</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
+            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantCompetition(item); }}>Equipas participantes</button><button type="button" className="secondary-button" onClick={() => openStructure(item)}>Fases e grupos</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
           </article>;
         })}</div>}
     </section>
@@ -177,17 +269,52 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       <section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="participants-title">
         <div className="modal-heading"><div><span className="eyebrow">{participantCompetition.season_label} · {participantCompetition.sport} · {participantCompetition.gender} · {participantCompetition.age_group ?? "Escalão por definir"}</span><h2 id="participants-title">Equipas participantes</h2><p>{participantCompetition.name}</p></div><button type="button" className="icon-button" onClick={() => setParticipantCompetition(null)} aria-label="Fechar">×</button></div>
         {canManage && <form className="competition-participant-form" onSubmit={(event) => void addParticipant(event)}>
-          <label><span>Clube</span><select required value={participantClub} onChange={(event) => setParticipantClub(event.target.value)}><option value="">Selecionar clube</option>{clubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}</select></label>
+          <label><span>Clube</span><select required value={participantClub} onChange={(event) => setParticipantClub(event.target.value)}><option value="">Selecionar clube</option>{availableClubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}</select></label>
           <label><span>Escalão da equipa</span><select required value={participantAgeGroup} onChange={(event) => setParticipantAgeGroup(event.target.value)}>{AGE_GROUPS.map((ageGroup) => <option key={ageGroup} value={ageGroup}>{ageGroup}</option>)}</select></label>
-          <button type="submit" className="primary-button" disabled={participantSaving || clubs.length === 0}>{participantSaving ? "A adicionar…" : "Adicionar equipa"}</button>
+          <button type="submit" className="primary-button" disabled={participantSaving || availableClubs.length === 0}>{participantSaving ? "A adicionar…" : "Adicionar equipa"}</button>
         </form>}
         <div className="competition-participant-list">
           {participants.filter((entry) => entry.competition_id === participantCompetition.id).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{participantClubName(entry.club_id)}</strong><span>{entry.age_group ?? "Escalão não definido"}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
-          {countParticipants(participantCompetition.id) === 0 && <div className="empty-state"><strong>Sem equipas inscritas.</strong><span>Adiciona os clubes e identifica a equipa de cada um.</span></div>}
+          {countParticipants(participantCompetition.id) === 0 && <div className="empty-state"><strong>Sem equipas inscritas.</strong><span>Adiciona os clubes adversários e seleciona o escalão correspondente.</span></div>}
+          {availableClubs.length === 0 && canManage && <p className="competition-own-club-note">Não existem clubes disponíveis para inscrição além do teu próprio clube.</p>}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
       </section>
     </div>}
     </>}
+
+    {structureCompetition && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !structureSaving) setStructureCompetition(null); }}>
+      <section className="staff-modal roster-modal competition-editor-modal competition-structure-modal" role="dialog" aria-modal="true" aria-labelledby="competition-structure-title">
+        <div className="modal-heading"><div><span className="eyebrow">{structureCompetition.season_label} · {structureCompetition.sport} · {structureCompetition.age_group ?? "Escalão por definir"}</span><h2 id="competition-structure-title">Fases e grupos</h2><p>{structureCompetition.name}</p></div><button type="button" className="icon-button" onClick={() => setStructureCompetition(null)} disabled={structureSaving} aria-label="Fechar">×</button></div>
+        {canManage && <form className="competition-phase-form" onSubmit={(event) => void addPhase(event)}>
+          <label><span>Nome da fase</span><input required maxLength={120} value={phaseName} onChange={(event) => setPhaseName(event.target.value)} placeholder="Ex.: Fase regular, Série de apuramento…" /></label>
+          <label><span>Tipo de fase</span><select value={phaseType} onChange={(event) => setPhaseType(event.target.value as CompetitionPhase["phase_type"])}><option value="league">Fase regular</option><option value="groups">Fase de grupos/séries</option><option value="knockout">Eliminatórias</option></select></label>
+          <button type="submit" className="primary-button" disabled={structureSaving}>{structureSaving ? "A guardar…" : "Adicionar fase"}</button>
+        </form>}
+        <div className="competition-phase-list">
+          {phases.filter((phase) => phase.competition_id === structureCompetition.id).map((phase) => <article className="competition-phase-card" key={phase.id}>
+            <header><div><span className="competition-phase-kind">{phase.phase_type === "league" ? "FASE REGULAR" : phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "ELIMINATÓRIAS"}</span><h3>{phase.order_index.toString().padStart(2,"0")} · {phase.name}</h3></div>{canManage && <button type="button" className="text-danger-button" onClick={() => confirmDeletePhase(phase)}>Eliminar fase</button>}</header>
+            {phase.phase_type === "groups" && <div className="competition-groups-area">
+              <h4>Séries / grupos</h4>
+              <div className="competition-group-tags">{groups.filter((group) => group.phase_id === phase.id).map((group) => <span key={group.id}>{group.name}{canManage && <button type="button" onClick={() => confirmDeleteGroup(group)} aria-label={`Eliminar ${group.name}`}>×</button>}</span>)}</div>
+              {canManage && <div className="competition-group-add"><input value={groupDrafts[phase.id] ?? ""} onChange={(event) => setGroupDrafts((value) => ({ ...value, [phase.id]: event.target.value }))} placeholder="Nome da série/grupo" maxLength={80} /><button type="button" className="secondary-button" disabled={structureSaving || !(groupDrafts[phase.id] ?? "").trim()} onClick={() => void addGroup(phase)}>Adicionar grupo</button></div>}
+            </div>}
+            {phase.phase_type === "knockout" && <p className="competition-phase-description">Fase de eliminatórias. A definição de emparelhamentos e resultados será feita na etapa de calendarização.</p>}
+            {phase.phase_type === "league" && <p className="competition-phase-description">Fase regular com classificação geral. A calendarização e os resultados serão definidos na etapa seguinte.</p>}
+          </article>)}
+          {phases.filter((phase) => phase.competition_id === structureCompetition.id).length === 0 && <div className="empty-state"><strong>A estrutura ainda não foi definida.</strong><span>Adiciona as fases pela ordem em que a competição decorre.</span></div>}
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </section>
+    </div>}
+
+    {confirmDialog && <div className="modal-backdrop confirm-dialog-backdrop" role="presentation">
+      <section className="staff-modal roster-confirm-modal platform-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="platform-confirm-title" aria-describedby="platform-confirm-message">
+        <div className="modal-heading"><div><span className="eyebrow">CONFIRMAÇÃO DE AÇÃO</span><h2 id="platform-confirm-title">{confirmDialog.title}</h2></div><button type="button" className="icon-button" onClick={() => setConfirmDialog(null)} disabled={confirmBusy} aria-label="Fechar">×</button></div>
+        <p id="platform-confirm-message">{confirmDialog.message}</p>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setConfirmDialog(null)} disabled={confirmBusy}>Cancelar</button><button type="button" className="danger-button" onClick={() => void runConfirmation()} disabled={confirmBusy}>{confirmBusy ? "A processar…" : confirmDialog.confirmLabel}</button></div>
+      </section>
+    </div>}
   </div>;
 }
