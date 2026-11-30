@@ -29,7 +29,7 @@ jobs:
           fi
           supabase functions deploy accept-staff-invite --project-ref tuimyjeuykecyxbawwlz --yes
           supabase functions deploy bootstrap-first-admin --project-ref tuimyjeuykecyxbawwlz --yes
-          supabase functions deploy --no-verify-jwt complete-first-access --project-ref tuimyjeuykecyxbawwlz --yes
+          supabase functions deploy complete-first-access --no-verify-jwt --project-ref tuimyjeuykecyxbawwlz --yes
           supabase functions deploy create-staff-account --project-ref tuimyjeuykecyxbawwlz --yes
           supabase functions deploy invite-staff --project-ref tuimyjeuykecyxbawwlz --yes
           supabase functions deploy manage-platform-access --project-ref tuimyjeuykecyxbawwlz --yes
