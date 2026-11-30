@@ -40,6 +40,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [accountEmails, setAccountEmails] = useState<Record<string, string>>({});
+  const [accountEmailDrafts, setAccountEmailDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -121,16 +122,16 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       career: (cr.data ?? []).map((x) => ({...x,team_name:x.team_name ?? "",season_label:x.season_label ?? "",start_date:x.start_date ?? "",end_date:x.end_date ?? "",games_played:x.games_played?.toString() ?? "",goals:x.goals?.toString() ?? "",assists:x.assists?.toString() ?? "",goals_conceded:x.goals_conceded?.toString() ?? ""})) as CareerEntry[],
     };
   };
-  const managePlayerAccount = async (action:"get"|"create"|"delete") => {
-    if(!selected)return;
+  const managePlayerAccount = async (action:"get"|"create"|"delete", player: Player | null = selected, emailOverride = accountEmail) => {
+    if(!player)return;
     setAccountBusy(true);setAccountError("");setAccountMessage("");
     try{
-      const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:selected.id,email:accountEmail,status}});
+      const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:player.id,email:emailOverride,status}});
       if(error||data?.error)throw new Error(data?.error||error?.message||"Não foi possível concluir a operação.");
       setAccountMessage(data?.message||"");
       if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");}
-      else if(action==="create"){setAccountInfo({email:accountEmail,status:"convite_pendente"});await loadPlayers();}
-      else if(action==="delete"){setAccountInfo(null);await loadPlayers();}
+      else if(action==="create"){setAccountInfo({email:emailOverride,status:"convite_pendente"});setAccountEmails(current=>({...current,[player.id]:emailOverride}));setAccountEmailDrafts(current=>({...current,[player.id]:""}));await loadPlayers();}
+      else if(action==="delete"){setAccountInfo(null);setAccountEmails(current=>({...current,[player.id]:""}));await loadPlayers();}
     }catch(e){setAccountError(e instanceof Error?e.message:"Erro inesperado.");}
     finally{setAccountBusy(false);}
   };
@@ -280,6 +281,13 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     catch(e){console.error("Erro ao carregar detalhe:",e);setError("Não foi possível carregar todos os dados da ficha.");}
   };
 
+  const createAccountFromRow = async (player: Player) => {
+    const email = (accountEmailDrafts[player.id] ?? "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) { setError("Indica um email válido para criar a conta da atleta."); return; }
+    setError("");
+    await managePlayerAccount("create", player, email);
+  };
+
   const archive = async (player: Player) => {
     if (!window.confirm(`Queres arquivar a ficha de ${player.name}? O registo histórico será preservado.`)) return;
     const { error: archiveError } = await supabase.from("players").update({ status: "arquivada" }).eq("id", player.id);
@@ -311,9 +319,9 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <div className="staff-person"><div><strong>{player.name}</strong></div></div>
           <div>{player.full_name || "—"}</div>
           <div>{new Date(player.birth_date + "T00:00:00").toLocaleDateString("pt-PT")}</div>
-          <div>{accountEmails[player.id] || "—"}</div>
+          <div>{player.profile_id ? (accountEmails[player.id] || "A carregar…") : canManage ? <input aria-label={`Email de acesso de ${player.name}`} type="email" placeholder="Email para criar conta" value={accountEmailDrafts[player.id] ?? ""} onChange={e=>setAccountEmailDrafts(v=>({...v,[player.id]:e.target.value}))}/> : "Sem conta"}</div>
           <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
-          <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Consultar</button>{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
+          <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)}>Criar conta</button>{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
         </article>)}
         </div>
       </section>}
