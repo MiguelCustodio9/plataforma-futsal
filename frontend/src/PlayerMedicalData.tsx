@@ -135,3 +135,26 @@ export function PlayerMedicalData({ playerId, canManage }: { playerId: string; c
     </div>}
   </section>;
 }
+
+export function PlayerMedicalProfile({ profileId }: { profileId: string }) {
+  const [player,setPlayer] = useState<{id:string;name:string;full_name:string}|null>(null);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
+  useEffect(()=>{
+    let cancelled=false;
+    const load=async()=>{
+      setLoading(true);setError("");
+      const {data,error:loadError}=await supabase.from("players").select("id,name,full_name").eq("profile_id",profileId).maybeSingle();
+      if(cancelled)return;
+      if(loadError){setError("Não foi possível carregar a tua ficha.");setPlayer(null);}
+      else setPlayer(data as {id:string;name:string;full_name:string}|null);
+      setLoading(false);
+    };
+    if(profileId)void load();else{setError("Não foi possível identificar a conta da atleta.");setLoading(false);}
+    return()=>{cancelled=true;};
+  },[profileId]);
+  return <div className="content">
+    <div className="section-heading"><div><span className="eyebrow">ÁREA DA ATLETA</span><h2>O meu perfil</h2><p>{player?.name??"Consulta dos teus registos médicos pessoais"}</p></div></div>
+    {loading?<div className="roster-empty-history">A carregar a tua ficha…</div>:error?<p className="form-error" role="alert">{error}</p>:!player?<div className="roster-empty-history">Não foi encontrada uma ficha de atleta associada a esta conta.</div>:<PlayerMedicalData playerId={player.id} canManage={false}/>}
+  </div>;
+}
