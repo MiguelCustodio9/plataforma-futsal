@@ -3,9 +3,9 @@ import { supabase } from "./lib/supabase";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type Player = {
-  id: string; profile_id: string | null; name: string; full_name: string; sex: string; positions: string[];
+  id: string; profile_id: string | null; name: string; full_name: string; sex: string | null; positions: string[];
   birth_date: string; birth_country: string | null; birth_locality: string | null;
-  nationality: string; second_nationality: string | null; dominant_foot: string;
+  nationality: string | null; second_nationality: string | null; dominant_foot: string | null;
   preferred_number: number | null; practice_years: number | null;
   previous_club: string | null; other_sports: string | null;
   abdominal_perimeter: number | null; weight_kg: number | null; height_cm: number | null; bmi: number | null;
@@ -136,9 +136,9 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       const related = await loadRelated(player.id);
       setGuardianContacts(related.guardianContacts);
       setCareerHistory(related.career);
-      setForm({...emptyForm,name:player.name,full_name:player.full_name,sex:player.sex,positions:player.positions ?? [],
+      setForm({...emptyForm,name:player.name,full_name:player.full_name,sex:player.sex ?? "",positions:player.positions ?? [],
         birth_date:player.birth_date,birth_country:player.birth_country ?? "",birth_locality:player.birth_locality ?? "",
-        nationality:player.nationality,second_nationality:player.second_nationality ?? "",dominant_foot:player.dominant_foot,
+        nationality:player.nationality ?? "",second_nationality:player.second_nationality ?? "",dominant_foot:player.dominant_foot ?? "",
         preferred_number:player.preferred_number?.toString() ?? "",practice_years:player.practice_years?.toString() ?? "",
         previous_club:player.previous_club ?? "",other_sports:player.other_sports ?? "",
         abdominal_perimeter:player.abdominal_perimeter?.toString() ?? "",weight_kg:player.weight_kg?.toString() ?? "",height_cm:player.height_cm?.toString() ?? "",status:player.status,
@@ -192,8 +192,8 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       }
       return;
     }
-    if (!form.name.trim() || !form.full_name.trim() || !form.birth_date || !form.nationality.trim() || !form.positions.length) {
-      setFormError("Preenche o nome apresentado, nome completo, data de nascimento, nacionalidade e pelo menos uma posição."); return;
+    if (!form.name.trim() || !form.full_name.trim() || !form.birth_date) {
+      setFormError("Preenche o nome, nome completo e data de nascimento."); return;
     }
     const number = form.preferred_number ? Number(form.preferred_number) : null;
     const years = form.practice_years ? Number(form.practice_years) : null;
@@ -212,10 +212,10 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     setSaving(true);
     try {
       const payload = {
-        name: form.name.trim(), full_name: form.full_name.trim(), sex: form.sex, positions: form.positions,
+        name: form.name.trim(), full_name: form.full_name.trim(), sex: form.sex || null, positions: form.positions,
         birth_date: form.birth_date, birth_country: form.birth_country.trim() || null,
-        birth_locality: form.birth_locality.trim() || null, nationality: form.nationality.trim(),
-        second_nationality: form.second_nationality.trim() || null, dominant_foot: form.dominant_foot,
+        birth_locality: form.birth_locality.trim() || null, nationality: form.nationality.trim() || null,
+        second_nationality: form.second_nationality.trim() || null, dominant_foot: form.dominant_foot || null,
         preferred_number: number, practice_years: years, previous_club: form.previous_club.trim() || null,
         other_sports: form.other_sports.trim() || null, abdominal_perimeter: perimeter, weight_kg: weight, height_cm: height, status: form.status,
         contact_phone: form.contact_phone.trim() || null, contact_email: form.contact_email.trim() || null,
@@ -311,7 +311,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
             <label><span>Data de nascimento *</span><input type="date" value={form.birth_date} onChange={e => setForm({...form,birth_date:e.target.value})} required/><small>Idade calculada automaticamente.</small></label>
             {!editingId && <label><span>Email de acesso *</span><input type="email" value={creationEmail} onChange={e => setCreationEmail(e.target.value)} required maxLength={254}/></label>}
             {editingId && <>
-            <label><span>Sexo *</span><select value={form.sex} onChange={e => setForm({...form,sex:e.target.value})}><option>Feminino</option><option>Masculino</option><option>Outro</option></select></label>
+            <label><span>Sexo *</span><select value={form.sex} onChange={e => setForm({...form,sex:e.target.value})}><option value="">Por definir</option><option>Feminino</option><option>Masculino</option><option>Outro</option></select></label>
             <label><span>Data de nascimento *</span><input type="date" value={form.birth_date} onChange={e => setForm({...form,birth_date:e.target.value})} required/><small>Idade calculada automaticamente.</small></label>
             <label><span>País de nascimento</span><input value={form.birth_country} onChange={e => setForm({...form,birth_country:e.target.value})}/></label>
             <label><span>Localidade de nascimento</span><input value={form.birth_locality} onChange={e => setForm({...form,birth_locality:e.target.value})}/></label>
@@ -325,7 +325,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
             <label><span>Email</span><input type="email" value={form.contact_email} onChange={e=>setForm({...form,contact_email:e.target.value})} maxLength={254}/></label>
           </div></div>
           <div className="roster-form-section"><h3>Características desportivas</h3><div className="form-grid">
-            <label><span>Pé dominante *</span><select value={form.dominant_foot} onChange={e => setForm({...form,dominant_foot:e.target.value})}><option>Direito</option><option>Esquerdo</option><option>Ambidestro</option></select></label>
+            <label><span>Pé dominante *</span><select value={form.dominant_foot} onChange={e => setForm({...form,dominant_foot:e.target.value})}><option value="">Por definir</option><option>Direito</option><option>Esquerdo</option><option>Ambidestro</option></select></label>
             <label><span>Número preferido (1–99)</span><input type="number" min="1" max="99" value={form.preferred_number} onChange={e => setForm({...form,preferred_number:e.target.value})}/></label>
             <label><span>Anos de prática</span><input type="number" min="0" max="80" value={form.practice_years} onChange={e => setForm({...form,practice_years:e.target.value})}/></label>
             <label><span>Clube anterior</span><input value={form.previous_club} onChange={e => setForm({...form,previous_club:e.target.value})}/><small>A associação à lista central de clubes será ligada no módulo Clubes.</small></label>
