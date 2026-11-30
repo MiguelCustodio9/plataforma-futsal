@@ -906,3 +906,17 @@ input[type="color"]::-moz-color-swatch {
   .topbar-profile-photo { width:34px; height:34px; flex-basis:34px; }
   .topbar-meta { gap:9px; }
 }
+
+
+/* O emblema oficial do Núcleo substitui as iniciais da marca da plataforma. */
+.platform-logo-image {
+  display: block;
+  object-fit: contain;
+  padding: 3px;
+  background: transparent;
+  border-radius: 0;
+}
+.platform-logo-placeholder {
+  background: transparent;
+  border: 1px solid var(--border);
+}
