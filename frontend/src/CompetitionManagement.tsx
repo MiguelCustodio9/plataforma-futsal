@@ -12,7 +12,7 @@ type Competition = {
   created_at: string;
 };
 type Club = { id: string; name: string; short_name: string | null; country: string | null; city: string | null; sport: string | null; logo_path: string | null };
-type Participant = { id: string; competition_id: string; club_id: string; team_name: string; age_group: string | null; created_at: string };
+type Participant = { id: string; competition_id: string; club_id: string; age_group: string | null; created_at: string };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"] as const;
 type Draft = { name: string; season_label: string; sport: string; other_sport: string; gender: string; age_group: string };
 const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino", age_group: "Seniores" });
@@ -31,7 +31,6 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [saving, setSaving] = useState(false);
   const [participantCompetition, setParticipantCompetition] = useState<Competition | null>(null);
   const [participantClub, setParticipantClub] = useState("");
-  const [participantTeam, setParticipantTeam] = useState("");
   const [participantAgeGroup, setParticipantAgeGroup] = useState("Seniores");
   const [participantSaving, setParticipantSaving] = useState(false);
   const [query, setQuery] = useState("");
@@ -43,7 +42,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       const [competitionResult, clubResult, participantResult] = await Promise.all([
         supabase.from("competitions").select("id,name,season_label,sport,gender,age_group,created_at").order("season_label", { ascending: false }).order("name"),
         supabase.from("clubs").select("id,name,short_name,country,city,sport,logo_path").order("name"),
-        supabase.from("competition_participants").select("id,competition_id,club_id,team_name,age_group,created_at").order("team_name")
+        supabase.from("competition_participants").select("id,competition_id,club_id,age_group,created_at").order("created_at")
       ]);
       if (competitionResult.error) throw competitionResult.error;
       if (clubResult.error) throw clubResult.error;
@@ -97,14 +96,13 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const addParticipant = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canManage || !participantCompetition) return;
-    if (!participantClub || participantTeam.trim().length < 1) return;
+    if (!participantClub) return;
     setParticipantSaving(true); setError("");
     try {
       const { error: insertError } = await supabase.from("competition_participants").insert({
-        competition_id: participantCompetition.id, club_id: participantClub, team_name: participantTeam.trim(), age_group: participantAgeGroup
+        competition_id: participantCompetition.id, club_id: participantClub, age_group: participantAgeGroup
       });
       if (insertError) throw insertError;
-      setParticipantTeam("");
       setParticipantAgeGroup(participantCompetition.age_group ?? "Seniores");
       await load();
     } catch (saveError) {
@@ -181,11 +179,10 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         {canManage && <form className="competition-participant-form" onSubmit={(event) => void addParticipant(event)}>
           <label><span>Clube</span><select required value={participantClub} onChange={(event) => setParticipantClub(event.target.value)}><option value="">Selecionar clube</option>{clubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}</select></label>
           <label><span>Escalão da equipa</span><select required value={participantAgeGroup} onChange={(event) => setParticipantAgeGroup(event.target.value)}>{AGE_GROUPS.map((ageGroup) => <option key={ageGroup} value={ageGroup}>{ageGroup}</option>)}</select></label>
-          <label><span>Designação da equipa</span><input required maxLength={100} value={participantTeam} onChange={(event) => setParticipantTeam(event.target.value)} placeholder="Ex.: Equipa A" /></label>
           <button type="submit" className="primary-button" disabled={participantSaving || clubs.length === 0}>{participantSaving ? "A adicionar…" : "Adicionar equipa"}</button>
         </form>}
         <div className="competition-participant-list">
-          {participants.filter((entry) => entry.competition_id === participantCompetition.id).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{entry.team_name} · {entry.age_group ?? "Escalão não definido"}</strong><span>{participantClubName(entry.club_id)}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
+          {participants.filter((entry) => entry.competition_id === participantCompetition.id).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{participantClubName(entry.club_id)}</strong><span>{entry.age_group ?? "Escalão não definido"}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
           {countParticipants(participantCompetition.id) === 0 && <div className="empty-state"><strong>Sem equipas inscritas.</strong><span>Adiciona os clubes e identifica a equipa de cada um.</span></div>}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
