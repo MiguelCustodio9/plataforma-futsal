@@ -308,6 +308,57 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
         {notice && <p className="demo-notice" role="status">{notice}</p>}
         <div className="trainer-profile-actions"><button type="button" className="secondary-button" onClick={() => { void loadProfile(); setSelectedPhoto(null); setRemovePhoto(false); }} disabled={saving}>Repor alterações</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : "Guardar alterações"}</button></div>
       </form>
+
+      {cropSource && (
+        <div className="trainer-crop-backdrop">
+          <section className="trainer-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="trainer-crop-title">
+            <div className="trainer-crop-heading">
+              <div><span className="eyebrow">FOTOGRAFIA DE PERFIL</span><h3 id="trainer-crop-title">Ajustar fotografia</h3></div>
+              <p>Arrasta a imagem para escolher o enquadramento e ajusta a ampliação.</p>
+            </div>
+            <div
+              ref={cropStageRef}
+              className="trainer-crop-stage"
+              onPointerDown={startCropDrag}
+              onPointerMove={moveCropDrag}
+              onPointerUp={finishCropDrag}
+              onPointerCancel={finishCropDrag}
+              onLostPointerCapture={finishCropDrag}
+              role="img"
+              aria-label="Pré-visualização do enquadramento da fotografia; arrasta para posicionar"
+            >
+              <img
+                ref={cropImageRef}
+                src={cropSource}
+                alt=""
+                draggable={false}
+                style={{ transform: `translate(${cropOffset.x}px, ${cropOffset.y}px) scale(${cropZoom})` }}
+              />
+              <span className="trainer-crop-guide" aria-hidden="true" />
+            </div>
+            <label className="trainer-crop-zoom" htmlFor="trainer-crop-zoom">
+              <span>Ampliação da fotografia</span>
+              <strong>{cropZoom.toFixed(1)}×</strong>
+              <input
+                id="trainer-crop-zoom"
+                type="range"
+                min="1"
+                max="3"
+                step="0.05"
+                value={cropZoom}
+                onChange={(event) => {
+                  setCropZoom(Number(event.target.value));
+                  setCropOffset({ x: 0, y: 0 });
+                }}
+              />
+            </label>
+            <div className="trainer-crop-actions">
+              <button type="button" className="secondary-button" onClick={closeCrop}>Cancelar</button>
+              <button type="button" className="primary-button" onClick={applyCrop}>Aplicar enquadramento</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
