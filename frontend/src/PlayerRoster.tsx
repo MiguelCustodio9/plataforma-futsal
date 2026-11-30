@@ -160,7 +160,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [guardianContacts, setGuardianContacts] = useState<GuardianContacts>(emptyGuardianContacts());
   const [careerHistory, setCareerHistory] = useState<CareerEntry[]>([]);
   const [detailGuardianContacts, setDetailGuardianContacts] = useState<GuardianContacts>(emptyGuardianContacts());
-  const [detailCareer, setDetailCareer] = useState<CareerEntry[]>([]);
   const [accountInfo,setAccountInfo]=useState<{email:string;status:string}|null>(null);
   const [accountEmail,setAccountEmail]=useState("");
   const [accountBusy,setAccountBusy]=useState(false);
@@ -287,7 +286,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       if (["dados","fisica","tecnica","tatica","estatisticas"].includes(savedTab || "")) setActiveDetailTab(savedTab!);
       void loadRelated(player.id).then(related => {
         setDetailGuardianContacts(related.guardianContacts);
-        setDetailCareer(related.career);
         requestAnimationFrame(() => window.scrollTo({ top: savedScroll, left: 0, behavior: "auto" }));
       }).catch(e => console.error("Não foi possível restaurar a ficha:", e));
     } catch (e) { console.warn("Não foi possível restaurar a posição da ficha:", e); }
@@ -459,7 +457,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     try {
       const related = await loadRelated(player.id);
       setDetailGuardianContacts(related.guardianContacts);
-      setDetailCareer(related.career);
     } catch (e) {
       console.error("Erro ao abrir gestão da conta:", e);
       setError("Não foi possível carregar a ficha da atleta.");
