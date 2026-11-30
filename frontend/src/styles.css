@@ -1327,3 +1327,67 @@ input[type="color"]::-moz-color-swatch {
 .roster-confirm-modal > p { margin:0; color:var(--muted); font-size:12px; line-height:1.65; }
 .roster-confirm-modal .modal-actions { justify-content:flex-end; }
 @media(max-width:700px) { .roster-life-grid { grid-template-columns:1fr; } .roster-club-picker { align-items:stretch; } .roster-club-picker button { flex:1 1 120px; } .roster-sport-add { flex-direction:column; } }
+
+
+/* Refinamento visual: clubes, histórico de carreira, estudos e vida profissional */
+.roster-club-modal { width:min(680px,calc(100vw - 28px)); max-width:680px; padding:26px; border:1px solid rgba(142,214,173,.24); border-radius:20px; background:linear-gradient(145deg,#102d20,#0a2117 70%); box-shadow:0 28px 90px rgba(0,0,0,.48); }
+.roster-club-modal .modal-heading { align-items:flex-start; margin-bottom:22px; }
+.roster-club-modal .modal-heading h2 { margin:7px 0 5px; font:700 23px "Space Grotesk",sans-serif; letter-spacing:-.025em; }
+.roster-club-modal .modal-heading p { max-width:480px; margin:0; color:var(--muted); font-size:11px; line-height:1.55; }
+.roster-club-modal form { display:grid; gap:17px; }
+.roster-club-modal label { display:grid; gap:7px; color:var(--text); font-size:11px; font-weight:700; }
+.roster-club-modal input:not([type=file]),.roster-club-modal select { width:100%; min-width:0; min-height:44px; padding:10px 12px; border:1px solid rgba(142,214,173,.22); border-radius:10px; outline:none; background:#091c13; color:var(--text); font:500 12px "DM Sans",sans-serif; }
+.roster-club-modal input:focus,.roster-club-modal select:focus { border-color:#79c99b; box-shadow:0 0 0 3px rgba(80,190,125,.12); }
+.roster-club-logo-field { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:15px; border:1px dashed rgba(142,214,173,.3); border-radius:12px; background:rgba(0,0,0,.12); }
+.roster-club-logo-field > div:first-child strong { display:block; font-size:12px; }
+.roster-club-logo-field > div:first-child strong small { margin-left:6px; padding:3px 7px; border-radius:20px; background:rgba(142,214,173,.12); color:#a9e3bf; font-size:9px; }
+.roster-club-logo-field p { margin:5px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
+.roster-club-logo-picker { display:inline-flex !important; align-items:center; justify-content:center; min-height:36px; padding:8px 12px; border:1px solid rgba(142,214,173,.3); border-radius:9px; background:rgba(16,117,73,.16); color:#c7f0d5 !important; cursor:pointer; white-space:nowrap; }
+.roster-club-logo-picker input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.roster-club-logo-preview { grid-column:1/-1; display:flex; align-items:center; gap:12px; padding-top:12px; border-top:1px solid var(--line); }
+.roster-club-logo-preview img { width:76px; height:76px; padding:7px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.06); object-fit:contain; }
+.roster-club-logo-preview span { color:var(--muted); font-size:10px; }
+.roster-club-logo-preview button { margin-left:auto; }
+.roster-career-section { overflow:hidden; }
+.roster-career-section .roster-club-picker { padding:17px; border-radius:14px; background:linear-gradient(120deg,rgba(20,103,67,.12),rgba(0,0,0,.08)); }
+.roster-career-section .roster-club-picker select { min-height:44px; border-radius:10px; }
+.roster-career-list { display:grid; gap:10px; margin:14px 0; }
+.roster-career-entry { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(210px,1fr) auto; align-items:center; gap:15px; padding:16px; border:1px solid var(--line); border-radius:13px; background:linear-gradient(115deg,rgba(20,75,49,.16),rgba(0,0,0,.08)); }
+.roster-career-entry-main { display:flex; align-items:center; gap:12px; min-width:0; }
+.roster-career-entry-main > img { width:48px; height:48px; flex:0 0 48px; padding:5px; border:1px solid var(--line); border-radius:11px; background:rgba(255,255,255,.06); object-fit:contain; }
+.roster-career-entry-main > div { display:grid; gap:5px; min-width:0; }
+.roster-career-entry-main strong { font:650 13px "Space Grotesk",sans-serif; }
+.roster-career-entry-main span { color:var(--muted); font-size:10px; }
+.roster-career-stats { display:flex; flex-wrap:wrap; gap:13px; }
+.roster-career-stats > span { display:grid; gap:4px; color:var(--muted); font-size:9px; }
+.roster-career-stats strong { color:var(--text); font:700 15px "Space Grotesk",sans-serif; }
+.roster-career-actions { display:flex; gap:7px; }
+.roster-career-form { padding:20px; border-radius:15px; background:linear-gradient(140deg,rgba(16,91,61,.14),rgba(0,0,0,.08)); }
+.roster-career-form-heading { display:grid; gap:5px; }
+.roster-career-form-heading h3 { font:700 17px "Space Grotesk",sans-serif; }
+.roster-career-form-heading p { margin:0; color:var(--muted); font-size:10px; }
+.roster-career-form .form-grid { gap:13px; }
+.roster-career-form label,.roster-life-grid label { gap:7px; }
+.roster-career-form label span,.roster-life-grid label span { font-size:10px; letter-spacing:.015em; }
+.roster-career-form input,.roster-career-form select,.roster-life-grid input,.roster-life-grid select { min-height:43px; border-radius:10px; background:rgba(3,17,11,.58); }
+.roster-career-form-actions { display:flex; flex-wrap:wrap; gap:8px; padding-top:3px; }
+.roster-life-grid { gap:16px; }
+.roster-life-grid > section { gap:14px; padding:19px; border-radius:15px; background:linear-gradient(145deg,rgba(17,70,46,.18),rgba(0,0,0,.08)); }
+.roster-life-grid h4,.roster-grade-manager h4,.roster-sports-editor h4 { padding-bottom:9px; border-bottom:1px solid var(--line); font:700 14px "Space Grotesk",sans-serif; }
+.roster-life-grid .roster-check-label { display:flex !important; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:rgba(0,0,0,.12); }
+.roster-grade-manager,.roster-sports-editor { padding:19px; border-radius:15px; background:linear-gradient(145deg,rgba(17,70,46,.14),rgba(0,0,0,.08)); }
+.roster-grade-row { min-height:43px; }
+.roster-grade-row > span { flex:1; }
+.roster-sport-tags > span { padding:7px 11px; border-color:rgba(142,214,173,.22); background:rgba(16,117,73,.12); }
+@media(max-width:760px) {
+ .roster-career-entry { grid-template-columns:1fr; }
+ .roster-career-stats { padding-top:10px; border-top:1px solid var(--line); }
+ .roster-career-actions { justify-content:flex-start; }
+}
+@media(max-width:560px) {
+ .roster-club-modal { padding:18px; }
+ .roster-club-logo-field { grid-template-columns:1fr; }
+ .roster-club-logo-picker { justify-self:start; }
+ .roster-career-form { padding:15px; }
+ .roster-life-grid > section,.roster-grade-manager,.roster-sports-editor { padding:15px; }
+}
