@@ -355,7 +355,15 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     void testSupabaseConnection();
   }, []);
 
-  const [activeArea, setActiveArea] = useState("Painel inicial");
+  const [activeArea, setActiveArea] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("futsal-active-area");
+      return saved && (visibleModules.includes(saved) || saved === "Painel inicial") ? saved : "Painel inicial";
+    } catch { return "Painel inicial"; }
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem("futsal-active-area", activeArea); } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+  }, [activeArea]);
   const [headerPhotoUrl, setHeaderPhotoUrl] = useState("");
 
   useEffect(() => {
