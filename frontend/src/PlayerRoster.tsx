@@ -311,9 +311,9 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:player.id,...(action==="create"?{email:emailOverride}:{})}});
       if(error||data?.error)throw new Error(data?.error||error?.message||"Não foi possível concluir a operação.");
       setAccountMessage(data?.message||"");
-      if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");}
-      else if(action==="create"){setAccountInfo({email:emailOverride,status:"convite_pendente"});setAccountStatuses(current=>({...current,[player.id]:"convite_pendente"}));await loadPlayers();}
-      else if(action==="delete"){setAccountInfo(null);setAccountStatuses(current=>({...current,[player.id]:"Sem conta"}));await loadPlayers();}
+      if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");setSelected(current=>current?.id===player.id?{...current,contact_email:data.email||null}:current);}
+      else if(action==="create"){const createdEmail=data.email||emailOverride;setAccountInfo({email:createdEmail,status:"convite_pendente"});setSelected(current=>current?.id===player.id?{...current,profile_id:data.profileId||current.profile_id,contact_email:createdEmail}:current);setAccountStatuses(current=>({...current,[player.id]:"convite_pendente"}));await loadPlayers();}
+      else if(action==="delete"){setAccountInfo(null);setSelected(current=>current?.id===player.id?{...current,profile_id:null,contact_email:null}:current);setAccountStatuses(current=>({...current,[player.id]:"Sem conta"}));await loadPlayers();}
     }catch(e){const message=e instanceof Error?e.message:"Erro inesperado.";setAccountError(message);if(!selected)setError(message);}
     finally{setAccountBusy(false);}
   };
