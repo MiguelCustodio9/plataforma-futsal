@@ -78,7 +78,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     const term = [club.name, club.short_name, club.city, club.country, club.sport].filter(Boolean).join(" ").toLocaleLowerCase("pt-PT");
     const sport = club.sport || "Por identificar";
     return term.includes(query.trim().toLocaleLowerCase("pt-PT")) &&
-      (sportFilter === "Todas" || sport === sportFilter);
+      (sportFilter === "Todas" || sport === sportFilter || (sportFilter === "Outras modalidades" && sport !== "Futsal"));
   }), [clubs, query, sportFilter]);
 
   const reset = () => {
@@ -203,11 +203,11 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
       <section className="staff-stats" aria-label="Resumo de clubes">
         <article><span>Total de clubes</span><strong>{clubs.length}</strong></article>
         <article><span>Futsal</span><strong>{clubs.filter((club) => club.sport === "Futsal").length}</strong></article>
-        <article><span>Outras modalidades</span><strong>{clubs.filter((club) => club.sport && !["Futsal", "Futebol"].includes(club.sport)).length}</strong></article>
+        <article><span>Outras modalidades</span><strong>{clubs.filter((club) => club.sport && club.sport !== "Futsal").length}</strong></article>
       </section>
       <section className="staff-toolbar" aria-label="Pesquisa e filtros de clubes">
         <label className="search-field"><span>Pesquisar clube</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, localidade ou país…" /></label>
-        <label><span>Modalidade</span><select value={sportFilter} onChange={(event) => setSportFilter(event.target.value)}><option value="Todas">Todas as modalidades</option><option value="Futsal">Futsal</option><option value="Futebol">Futebol</option>{Array.from(new Set(clubs.map((club) => club.sport).filter((sport): sport is string => sport !== null && sport !== undefined && sport !== "" && !["Futsal", "Futebol"].includes(sport)))).sort((a,b)=>a.localeCompare(b,"pt-PT")).map((sport)=><option key={sport} value={sport}>{sport}</option>)}<option value="Por identificar">Por identificar</option></select></label>
+        <label><span>Modalidade</span><select value={sportFilter} onChange={(event) => setSportFilter(event.target.value)}><option value="Todas">Todas as modalidades</option><option value="Futsal">Futsal</option><option value="Futebol">Futebol</option><option value="Outras modalidades">Outras modalidades</option>{Array.from(new Set(clubs.map((club) => club.sport).filter((sport): sport is string => sport !== null && sport !== undefined && sport !== "" && !["Futsal", "Futebol"].includes(sport)))).sort((a,b)=>a.localeCompare(b,"pt-PT")).map((sport)=><option key={sport} value={sport}>{sport}</option>)}<option value="Por identificar">Por identificar</option></select></label>
       </section>
       {notice && <p className="club-notice" role="status">{notice}</p>}
       {error && !modalOpen && <p className="form-error" role="alert">{error}</p>}
