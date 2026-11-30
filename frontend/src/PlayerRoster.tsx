@@ -356,38 +356,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       career: (cr.data ?? []).map((x) => ({...x,team_name:x.team_name ?? "",season_label:x.season_label ?? "",start_date:x.start_date ?? "",end_date:x.end_date ?? "",games_played:x.games_played?.toString() ?? "",goals:x.goals?.toString() ?? "",assists:x.assists?.toString() ?? "",goals_conceded:x.goals_conceded?.toString() ?? ""})) as CareerEntry[],
     };
   };
-  useEffect(() => {
-    if (loading || restoredSessionRef.current || players.length === 0) return;
-    restoredSessionRef.current = true;
-    try {
-      const savedPlayerId = sessionStorage.getItem("futsal-roster-player-id");
-      const savedTab = sessionStorage.getItem("futsal-roster-detail-tab");
-      const savedScroll = Number(sessionStorage.getItem("futsal-roster-scroll-y") || 0);
-      if (!savedPlayerId) return;
-      const player = players.find(item => item.id === savedPlayerId);
-      if (!player) return;
-      setSelected(player);
-      if (["dados","fisica","tecnica","tatica","medicos","estatisticas"].includes(savedTab || "")) setActiveDetailTab(savedTab!);
-      void loadRelated(player.id).then(related => {
-        setDetailGuardianContacts(related.guardianContacts);
-        requestAnimationFrame(() => window.scrollTo({ top: savedScroll, left: 0, behavior: "auto" }));
-      }).catch(e => console.error("Não foi possível restaurar a ficha:", e));
-    } catch (e) { console.warn("Não foi possível restaurar a posição da ficha:", e); }
-  }, [loading, players]);
-
-  useEffect(() => {
-    if (!selected) return;
-    try {
-      sessionStorage.setItem("futsal-roster-player-id", selected.id);
-      sessionStorage.setItem("futsal-roster-detail-tab", activeDetailTab);
-    } catch { /* O armazenamento da sessão pode estar indisponível. */ }
-    const saveScroll = () => {
-      try { sessionStorage.setItem("futsal-roster-scroll-y", String(window.scrollY)); } catch { /* Ignora indisponibilidade. */ }
-    };
-    window.addEventListener("scroll", saveScroll, { passive: true });
-    saveScroll();
-    return () => window.removeEventListener("scroll", saveScroll);
-  }, [selected?.id, activeDetailTab]);
 
   const managePlayerAccount = async (action:"get"|"create"|"delete", player: Player | null = selected, emailOverride = accountEmail) => {
     if(!player)return;
@@ -634,7 +602,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <div className="staff-heading-actions"><button className="secondary-button" onClick={() => void loadPlayers()} disabled={loading}>↻ Atualizar</button>{canManage && <button className="primary-button" onClick={openNew}>+ Adicionar jogadora</button>}</div>
     </div>
 
-    <section className="roster-leadership-panel" aria-label="Capitanias da época atual">
+    {!selected && <section className="roster-leadership-panel" aria-label="Capitanias da época atual">
       <div className="roster-leadership-heading">
         <div>
           <span className="eyebrow">LIDERANÇA DA EQUIPA · ÉPOCA 2026/2027</span>
@@ -680,6 +648,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </div>}
       {!canManage && <p className="roster-leadership-readonly">Consulta das designações da época atual.</p>}
     </section>
+    </section>}
     <section className="staff-stats roster-stats" aria-label="Resumo do Plantel">
       <article><span>Total de fichas</span><strong>{players.length}</strong></article>
       <article><span>Ativas</span><strong>{players.filter(p => p.status === "ativa").length}</strong></article>
@@ -899,7 +868,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>13</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
       <div className="roster-detail-footer">
         {canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}
-        <button className="secondary-button" onClick={() => setSelected(null)}>Voltar ao Plantel</button>
+        <button className="secondary-button" onClick={closePlayerDetails}>Voltar ao Plantel</button>
       </div>
     </section>}
     <ConfirmDialog open={confirmDeleteAccount} eyebrow="CONFIRMAÇÃO DE SEGURANÇA" title="Eliminar conta de acesso?" message="Apenas a conta de acesso será eliminada. A ficha da atleta, os dados pessoais e todo o histórico serão preservados." confirmLabel="Eliminar conta" busy={accountBusy} error={accountError} onCancel={()=>setConfirmDeleteAccount(false)} onConfirm={()=>{setConfirmDeleteAccount(false);void managePlayerAccount("delete");}}/>
