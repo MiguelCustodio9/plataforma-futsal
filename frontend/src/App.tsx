@@ -681,12 +681,16 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
                       <div className="staff-person"><span className="staff-avatar">{member.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span><div><strong>{member.name}</strong><span>{member.email}</span></div></div>
                       <div className="staff-roles">{member.roles.map((role) => <span key={role}>{role}</span>)}</div>
                       <div><span className={`status-pill status-${member.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{member.status}</span></div>
-                      {canManageStaff && <div className="staff-actions">
-                        <button onClick={() => openEditForm(member)}>Editar</button>
-                        {member.status === "Por ativar" && !member.profileId && <button onClick={() => void sendStaffInvite(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A criar…" : "Criar conta"}</button>}
-                        {member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
-                        {member.accountDeletedAt && <span className="invite-sent-label"><span className="invite-sent-copy"><strong>Conta eliminada</strong><small>{new Date(member.accountDeletedAt).toLocaleDateString("pt-PT")}</small></span></span>}
-                      </div>}
+                      {canManageStaff && member.profileId === profile.id ? (
+                        <div className="staff-actions"><span className="access-no-action">Gerido em O meu perfil</span></div>
+                      ) : canManageStaff ? (
+                        <div className="staff-actions">
+                          <button onClick={() => openEditForm(member)}>Editar</button>
+                          {member.status === "Por ativar" && !member.profileId && <button onClick={() => void sendStaffInvite(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A criar…" : "Criar conta"}</button>}
+                          {member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
+                          {member.accountDeletedAt && <span className="invite-sent-label"><span className="invite-sent-copy"><strong>Conta eliminada</strong><small>{new Date(member.accountDeletedAt).toLocaleDateString("pt-PT")}</small></span></span>}
+                        </div>
+                      ) : null}
                     </article>
                   ))}
                 </div>
@@ -797,7 +801,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
               <label><span>Email de acesso *</span><input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
               <label><span>Data de nascimento</span><input type="date" value={form.birthDate} onChange={(event) => setForm({ ...form, birthDate: event.target.value })} /></label>
             </div>
-            <fieldset className="role-picker"><legend>Funções permanentes *</legend><div>{staffRoles.map((role) => <label key={role}><input type="checkbox" checked={form.roles.includes(role)} onChange={() => toggleRole(role)} />{role}</label>)}</div></fieldset>
+            <fieldset className="role-picker"><legend>Funções permanentes *</legend><div>{staffRoles.filter((role) => role !== "Treinador Principal").map((role) => <label key={role}><input type="checkbox" checked={form.roles.includes(role)} onChange={() => toggleRole(role)} />{role}</label>)}</div><small>A função Treinador Principal é atribuída e gerida exclusivamente pelo Administrador Principal.</small></fieldset>
             {formError && <p className="form-error" role="alert">{formError}</p>}
             <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit" className="primary-button" disabled={savingStaff}>{savingStaff ? "A guardar…" : "Guardar elemento"}</button></div>
           </form>
