@@ -118,3 +118,27 @@ using (
   bucket_id = 'profile-photos'
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
+
+
+-- A função Treinador Principal é reservada à gestão do Administrador Principal.
+drop policy if exists "staff_member_roles_insert_managers" on public.staff_member_roles;
+create policy "staff_member_roles_insert_managers"
+on public.staff_member_roles for insert to authenticated
+with check (
+  public.current_user_can_manage_staff()
+  and (
+    public.current_user_has_role('administrador_principal'::public.app_role)
+    or role_name <> 'Treinador Principal'
+  )
+);
+
+drop policy if exists "staff_member_roles_delete_managers" on public.staff_member_roles;
+create policy "staff_member_roles_delete_managers"
+on public.staff_member_roles for delete to authenticated
+using (
+  public.current_user_can_manage_staff()
+  and (
+    public.current_user_has_role('administrador_principal'::public.app_role)
+    or role_name <> 'Treinador Principal'
+  )
+);
