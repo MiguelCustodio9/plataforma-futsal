@@ -40,7 +40,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [accountStatuses, setAccountStatuses] = useState<Record<string, string>>({});
-  const [accountEmailDrafts, setAccountEmailDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -131,7 +130,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       if(error||data?.error)throw new Error(data?.error||error?.message||"Não foi possível concluir a operação.");
       setAccountMessage(data?.message||"");
       if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");}
-      else if(action==="create"){setAccountInfo({email:emailOverride,status:"convite_pendente"});setAccountStatuses(current=>({...current,[player.id]:"convite_pendente"}));setAccountEmailDrafts(current=>({...current,[player.id]:""}));await loadPlayers();}
+      else if(action==="create"){setAccountInfo({email:emailOverride,status:"convite_pendente"});setAccountStatuses(current=>({...current,[player.id]:"convite_pendente"}));await loadPlayers();}
       else if(action==="delete"){setAccountInfo(null);setAccountStatuses(current=>({...current,[player.id]:"Sem conta"}));await loadPlayers();}
     }catch(e){const message=e instanceof Error?e.message:"Erro inesperado.";setAccountError(message);if(!selected)setError(message);}
     finally{setAccountBusy(false);}
