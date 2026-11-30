@@ -20,18 +20,44 @@ const categories: PhysicalCategory[] = [
   "Mobilidade e equilíbrio",
 ];
 
-function ageOnDate(birthDate: string, date: string) {
+function ageInMonthsOnDate(birthDate: string, date: string) {
   const birth = new Date(`${birthDate}T00:00:00`);
   const at = new Date(`${date}T00:00:00`);
   if (!birthDate || Number.isNaN(birth.getTime()) || Number.isNaN(at.getTime()) || at < birth) return null;
-  let age = at.getFullYear() - birth.getFullYear();
-  if (at.getMonth() < birth.getMonth() || (at.getMonth() === birth.getMonth() && at.getDate() < birth.getDate())) age--;
-  return age;
+  return (at.getFullYear() - birth.getFullYear()) * 12 + at.getMonth() - birth.getMonth() - (at.getDate() < birth.getDate() ? 1 : 0);
 }
-function bmiClassification(bmi: number, birthDate: string, date: string) {
-  const age = ageOnDate(birthDate, date);
-  if (age === null) return "Idade indisponível";
-  if (age < 20) return "Requer curva IMC/idade";
+const whoBmiBands = {
+  Feminino: [
+    [11.8,12.7,16.9,18.9],[11.7,12.7,17.0,19.2],[11.8,12.7,17.3,19.8],[11.9,12.9,17.7,20.6],[12.1,13.1,18.3,21.5],
+    [12.4,13.5,19.0,22.6],[12.7,13.9,19.9,23.7],[13.2,14.4,20.8,25.0],[13.6,14.9,21.8,26.2],[14.0,15.4,22.7,27.3],
+    [14.4,15.9,23.5,28.2],[14.6,16.2,24.1,28.9],[14.7,16.4,24.5,29.3],[14.7,16.4,24.8,29.5],[14.7,16.5,25.0,29.7]
+  ],
+  Masculino: [
+    [12.1,13.0,16.6,18.3],[12.1,13.0,16.8,18.5],[12.3,13.1,17.0,19.0],[12.4,13.3,17.4,19.7],[12.6,13.5,17.9,20.5],
+    [12.8,13.7,18.5,21.4],[13.1,14.1,19.2,22.5],[13.4,14.5,19.9,23.6],[13.8,14.9,20.8,24.8],[14.3,15.5,21.8,25.9],
+    [14.7,16.0,22.7,27.0],[15.1,16.5,23.5,27.9],[15.4,16.9,24.3,28.6],[15.7,17.3,24.9,29.2],[15.9,17.6,25.4,29.7]
+  ]
+};
+function bmiClassification(bmi: number, birthDate: string, sex: string | null, date: string) {
+  const months = ageInMonthsOnDate(birthDate, date);
+  if (months === null) return "Idade indisponível";
+  if (months < 60) return "Requer curva de crescimento (0–5 anos)";
+  if (months < 240) {
+    if (sex !== "Feminino" && sex !== "Masculino") return "Requer sexo de referência para curva OMS";
+    const ageYears = months / 12;
+    const points = whoBmiBands[sex];
+    const position = Math.max(0, Math.min(14, ageYears - 5));
+    const lowerYear = Math.floor(position);
+    const fraction = position - lowerYear;
+    const lower = points[lowerYear];
+    const upper = points[Math.min(14, lowerYear + 1)];
+    const thresholds = lower.map((value, index) => value + (upper[index] - value) * fraction);
+    if (bmi < thresholds[0]) return "Magreza grave";
+    if (bmi < thresholds[1]) return "Magreza";
+    if (bmi <= thresholds[2]) return "Intervalo saudável";
+    if (bmi <= thresholds[3]) return "Excesso de peso";
+    return "Obesidade";
+  }
   if (bmi < 16) return "Magreza grave";
   if (bmi < 17) return "Magreza moderada";
   if (bmi < 18.5) return "Magreza ligeira";
@@ -42,7 +68,7 @@ function bmiClassification(bmi: number, birthDate: string, date: string) {
   return "Obesidade grau III";
 }
 
-export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate }: { playerId: string; canManage: boolean; birthDate: string }) {
+export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex }: { playerId: string; canManage: boolean; birthDate: string; sex: string | null }) {
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [measurements, setMeasurements] = useState({ weight_kg: "", height_cm: "", abdominal_perimeter: "" });
@@ -143,7 +169,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate }: { p
         <label><span>Altura (cm)</span><input type="number" min="50" max="250" step="0.1" inputMode="decimal" placeholder="Ex.: 165" value={measurements.height_cm} onChange={event => setMeasurements(current => ({ ...current, height_cm: event.target.value }))} /></label>
         <label><span>Perímetro abdominal (cm)</span><input type="number" min="0.1" max="300" step="0.1" inputMode="decimal" placeholder="Ex.: 72" value={measurements.abdominal_perimeter} onChange={event => setMeasurements(current => ({ ...current, abdominal_perimeter: event.target.value }))} /></label>
         <div className="physical-measurement-bmi"><span>IMC calculado</span><strong>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? (Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2)).toFixed(2) : "—"}</strong>
-          <small>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? bmiClassification(Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2), birthDate, todayForBmi) : "—"}</small></div>
+          <small>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? bmiClassification(Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2), birthDate, sex, todayForBmi) : "—"}</small></div>
       </div>
     </section>}
     {canManage && <div className="physical-submit-row"><span>{categories.filter(category => scores[category]).length} de 5 categorias avaliadas</span><button type="button" className="primary-button" disabled={saving || categories.some(category => !scores[category])} onClick={() => void save()}>{saving ? "A guardar avaliação…" : "Registar avaliação completa"}</button></div>}
@@ -165,7 +191,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate }: { p
             </div>
             {(session.weight_kg !== null || session.height_cm !== null || session.abdominal_perimeter !== null) && <div className="physical-history-measurements">
               <h5>Dados físicos e antropométricos</h5>
-              <div><span>Peso<strong>{session.weight_kg !== null ? String(session.weight_kg) + " kg" : "—"}</strong></span><span>Altura<strong>{session.height_cm !== null ? String(session.height_cm) + " cm" : "—"}</strong></span><span>Perímetro abdominal<strong>{session.abdominal_perimeter !== null ? String(session.abdominal_perimeter) + " cm" : "—"}</strong></span><span>IMC<strong>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? (session.weight_kg / Math.pow(session.height_cm / 100, 2)).toFixed(2) : "—"}</strong><em>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? bmiClassification(session.weight_kg / Math.pow(session.height_cm / 100, 2), birthDate, session.date) : "—"}</em></span></div>
+              <div><span>Peso<strong>{session.weight_kg !== null ? String(session.weight_kg) + " kg" : "—"}</strong></span><span>Altura<strong>{session.height_cm !== null ? String(session.height_cm) + " cm" : "—"}</strong></span><span>Perímetro abdominal<strong>{session.abdominal_perimeter !== null ? String(session.abdominal_perimeter) + " cm" : "—"}</strong></span><span>IMC<strong>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? (session.weight_kg / Math.pow(session.height_cm / 100, 2)).toFixed(2) : "—"}</strong><em>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? bmiClassification(session.weight_kg / Math.pow(session.height_cm / 100, 2), birthDate, sex, session.date) : "—"}</em></span></div>
             </div>}
           </article>)}
         </div>
