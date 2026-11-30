@@ -2027,3 +2027,52 @@ input[type="checkbox"]:active:not(:disabled) {
   .club-form-section { padding: 16px 13px; }
   .club-editor-heading { padding-bottom: 16px; }
 }
+
+
+/* Módulo Competições — competições e equipas inscritas */
+.competition-module { min-width:0; }
+.competition-module-tabs { display:flex; gap:8px; margin:0 0 24px; padding:5px; width:max-content; max-width:100%; border:1px solid rgba(0,117,73,.24); border-radius:13px; background:rgba(0,30,18,.48); }
+.competition-module-tabs button { min-height:40px; padding:0 18px; border:0; border-radius:9px; background:transparent; color:var(--text-muted,#a8b2ad); font-weight:700; cursor:pointer; }
+.competition-module-tabs button.is-active { background:#007549; color:#fff; box-shadow:0 4px 12px rgba(0,0,0,.18); }
+.competition-stats { margin-bottom:18px; }
+.competition-list { display:flex; flex-direction:column; }
+.competition-card { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:18px 20px; border-top:1px solid var(--border-subtle,rgba(255,255,255,.08)); }
+.competition-card:first-child { border-top:0; }
+.competition-card-main { display:flex; align-items:center; gap:14px; min-width:0; }
+.competition-card-mark { display:grid; place-items:center; width:48px; height:48px; flex:0 0 48px; border:1px solid rgba(0,117,73,.3); border-radius:14px; background:rgba(0,117,73,.14); font-size:22px; }
+.competition-card-copy { min-width:0; }
+.competition-card-copy h3 { margin:0 0 7px; color:var(--text-primary,#fff); font-size:16px; }
+.competition-card-meta { display:flex; flex-wrap:wrap; gap:7px; }
+.competition-card-meta span { padding:5px 9px; border:1px solid rgba(0,117,73,.25); border-radius:999px; background:rgba(0,117,73,.09); color:#bfe8ce; font-size:11px; font-weight:700; }
+.competition-card-copy p { margin:8px 0 0; color:var(--text-muted,#a8b2ad); font-size:12px; }
+.competition-card-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.competition-editor-modal { width:min(680px,calc(100vw - 28px)); max-width:680px; }
+.competition-editor-form { display:grid; gap:17px; }
+.competition-editor-form label,.competition-participant-form label { display:grid; gap:8px; min-width:0; }
+.competition-editor-form label>span,.competition-participant-form label>span { color:#e7f4eb; font-size:12px; font-weight:700; }
+.competition-editor-form label>span b { margin-left:6px; color:#8ed6aa; font-size:9px; text-transform:uppercase; letter-spacing:.06em; }
+.competition-editor-form input,.competition-editor-form select,.competition-participant-form input,.competition-participant-form select { width:100%; min-width:0; min-height:48px; padding:0 14px; border:1px solid rgba(170,210,185,.2); border-radius:10px; outline:none; background:#09251a; color:#f1fff5; font:500 13px "DM Sans",sans-serif; }
+.competition-editor-form input:focus,.competition-editor-form select:focus,.competition-participant-form input:focus,.competition-participant-form select:focus { border-color:#299b60; box-shadow:0 0 0 3px rgba(0,117,73,.18); }
+.competition-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.competition-editor-form select,.competition-participant-form select { color-scheme:dark; }
+.competition-editor-form select option,.competition-participant-form select option { background:#09251a; color:#f1fff5; }
+.competition-participant-form { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:12px; margin:0 0 18px; padding:16px; border:1px solid rgba(0,117,73,.22); border-radius:13px; background:rgba(0,117,73,.07); }
+.competition-participant-form .primary-button { min-height:48px; white-space:nowrap; }
+.competition-participant-list { display:grid; gap:8px; }
+.competition-participant-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 15px; border:1px solid rgba(170,210,185,.12); border-radius:11px; background:rgba(255,255,255,.02); }
+.competition-participant-row>div { display:grid; gap:4px; }
+.competition-participant-row strong { color:#f0fff5; font-size:13px; }
+.competition-participant-row span { color:#9fb8a9; font-size:11px; }
+.competition-participant-row .text-danger-button { border:0; background:transparent; color:#d5a0a0; font-size:11px; cursor:pointer; }
+@media(max-width:720px) {
+ .competition-card { align-items:flex-start; flex-direction:column; padding:16px 13px; }
+ .competition-card-actions { width:100%; justify-content:flex-start; }
+ .competition-card-actions button { flex:1; }
+ .competition-participant-form { grid-template-columns:1fr; }
+ .competition-participant-form .primary-button { width:100%; }
+}
+@media(max-width:540px) {
+ .competition-form-grid { grid-template-columns:1fr; }
+ .competition-module-tabs { width:100%; }
+ .competition-module-tabs button { flex:1; padding-inline:10px; }
+}
