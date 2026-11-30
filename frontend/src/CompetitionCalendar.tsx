@@ -46,8 +46,6 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
   const [pavilionOpen, setPavilionOpen] = useState(false);
   const [historyMatch, setHistoryMatch] = useState<string | null>(null);
   const [history, setHistory] = useState<MatchHistory[]>([]);
-  const [generatePhase, setGeneratePhase] = useState("");
-  const [generateRounds, setGenerateRounds] = useState("1");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -136,42 +134,6 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
     finally { setSaving(false); }
   };
 
-  const generateLeague = async () => {
-    const phase = phases.find((entry) => entry.id === generatePhase);
-    if (!canManage || !phase || phase.phase_type !== "league") return;
-    if (matches.some((match) => match.phase_id === phase.id)) { setError("Esta fase já tem jogos. A geração automática não irá substituir nem duplicar o calendário existente."); return; }
-    const teams = ["own", ...participants.map((participant) => participant.id)];
-    if (teams.length < 2) { setError("São necessárias pelo menos duas equipas inscritas."); return; }
-    const rounds = Number(generateRounds) === 2 ? 2 : 1;
-    const rotating: (string | null)[] = [...teams];
-    if (rotating.length % 2) rotating.push(null);
-    const totalRounds = rotating.length - 1;
-    const half = rotating.length / 2;
-    const fixtures: { home: string; away: string; round: number }[] = [];
-    for (let round = 0; round < totalRounds; round++) {
-      for (let i = 0; i < half; i++) {
-        const first = rotating[i], second = rotating[rotating.length - 1 - i];
-        if (first && second) fixtures.push({ home: round % 2 === 0 ? first : second, away: round % 2 === 0 ? second : first, round: round + 1 });
-      }
-      const fixed = rotating[0]; const rest = rotating.slice(1);
-      rest.unshift(rest.pop()!); rotating.splice(0, rotating.length, fixed, ...rest);
-    }
-    const allFixtures = rounds === 2 ? [...fixtures, ...fixtures.map((item) => ({ home: item.away, away: item.home, round: item.round + totalRounds }))] : fixtures;
-    setSaving(true); setError("");
-    try {
-      const rows = allFixtures.map((item) => ({
-        competition_id: competition.id, phase_id: phase.id, round_number: item.round,
-        home_participant_id: item.home === "own" ? null : item.home, away_participant_id: item.away === "own" ? null : item.away,
-        home_is_own_team: item.home === "own", away_is_own_team: item.away === "own", status: "scheduled"
-      }));
-      const { error: insertError } = await supabase.from("competition_matches").insert(rows);
-      if (insertError) throw insertError;
-      setNotice(`Calendário gerado: ${allFixtures.length} jogos em ${totalRounds * rounds} jornadas. As datas, horas e pavilhões podem ser preenchidos e ajustados manualmente.`);
-      await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível gerar o calendário."); }
-    finally { setSaving(false); }
-  };
-
   const showHistory = async (match: Match) => {
     setHistoryMatch(match.id); setHistory([]);
     const { data, error: historyError } = await supabase.from("competition_match_history").select("id,changed_at,changed_fields,old_values,new_values").eq("match_id", match.id).order("changed_at", { ascending: false }).limit(20);
@@ -199,7 +161,7 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
   const selectedHistoryMatch = matches.find((match) => match.id === historyMatch);
 
   return <div className="competition-calendar">
-    <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Jogos, jornadas, pavilhões e resultados desta competição.</p></div><button type="button" className="secondary-button" onClick={onClose}>Voltar às competições</button></div>
+    <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, jornadas, pavilhões e resultados desta competição.</p></div><button type="button" className="secondary-button" onClick={onClose}>Voltar às competições</button></div>
     {notice && <p className="club-notice" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="competition-calendar-toolbar">
@@ -212,14 +174,8 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
       </div>
     </div>
     {view !== "list" && <div className="competition-calendar-period"><button type="button" onClick={() => moveCursor(-1)} aria-label="Período anterior">‹</button><strong>{view === "month" ? formatMonth(cursor) : `Semana de ${formatDate(new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate()-cursor.getDay()+1).toISOString().slice(0,10))}`}</strong><button type="button" onClick={() => moveCursor(1)} aria-label="Período seguinte">›</button></div>}
-    {canManage && phases.some((phase) => phase.phase_type === "league") && matches.length === 0 && <section className="competition-calendar-generator">
-      <div><span className="eyebrow">GERAÇÃO AUTOMÁTICA</span><h3>Gerar calendário de fase regular</h3><p>Cria emparelhamentos de todas as equipas inscritas, incluindo a equipa própria. Depois podes preencher e ajustar datas, horas e pavilhões.</p></div>
-      <label><span>Fase</span><select value={generatePhase} onChange={(event) => setGeneratePhase(event.target.value)}><option value="">Selecionar fase regular</option>{phases.filter((phase) => phase.phase_type === "league").map((phase) => <option key={phase.id} value={phase.id}>{phase.name}</option>)}</select></label>
-      <label><span>Voltas</span><select value={generateRounds} onChange={(event) => setGenerateRounds(event.target.value)}><option value="1">Uma volta</option><option value="2">Duas voltas</option></select></label>
-      <button type="button" className="secondary-button" onClick={() => void generateLeague()} disabled={saving || !generatePhase}>{saving ? "A gerar…" : "Gerar jogos"}</button>
-    </section>}
     {pavilionOpen && <form className="competition-pavilion-form" onSubmit={(event) => void addPavilion(event)}><strong>Adicionar pavilhão à base central</strong><label><span>Nome do pavilhão</span><input required minLength={2} value={pavilionName} onChange={(event) => setPavilionName(event.target.value)} placeholder="Nome do recinto" /></label><label><span>Localidade (opcional)</span><input value={pavilionCity} onChange={(event) => setPavilionCity(event.target.value)} placeholder="Localidade" /></label><button className="primary-button" type="submit" disabled={saving}>{saving ? "A guardar…" : "Guardar pavilhão"}</button></form>}
-    {loading ? <div className="empty-state"><strong>A carregar calendário…</strong></div> : visibleMatches.length === 0 ? <div className="empty-state"><strong>{matches.length ? "Não há jogos neste período." : "O calendário ainda não tem jogos."}</strong><span>Adiciona jogos manualmente ou gera os emparelhamentos de uma fase regular.</span></div> : <div className="competition-calendar-match-list">{monthMatches.map(([day, dayMatches]) => <section className="competition-calendar-day" key={day}><h3>{day === "sem-data" ? "Data por definir" : formatDate(day)}</h3>{dayMatches.map((match) => {
+    {loading ? <div className="empty-state"><strong>A carregar calendário…</strong></div> : visibleMatches.length === 0 ? <div className="empty-state"><strong>{matches.length ? "Não há jogos neste período." : "O calendário ainda não tem jogos."}</strong><span>Adiciona manualmente os jogos e respetivas jornadas desta competição.</span></div> : <div className="competition-calendar-match-list">{monthMatches.map(([day, dayMatches]) => <section className="competition-calendar-day" key={day}><h3>{day === "sem-data" ? "Data por definir" : formatDate(day)}</h3>{dayMatches.map((match) => {
       const phase = phases.find((entry) => entry.id === match.phase_id);
       const group = groups.find((entry) => entry.id === match.group_id);
       const pavilion = pavilions.find((entry) => entry.id === match.pavilion_id);
