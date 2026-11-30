@@ -776,7 +776,10 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
             <div className="section-heading"><div><span className="eyebrow">ACOMPANHAMENTO DESPORTIVO</span><h2>Resumo da equipa</h2></div><span className="phase-tag">PAINEL PARTILHADO</span></div>
             <section className="sports-dashboard-grid" aria-label="Indicadores desportivos">
-              <article className="sports-dashboard-card">\n                <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">◷</span><span className="sports-dashboard-status">A preparar</span></div>\n                <h3>Próximo jogo</h3><p>Adversário, competição, data, hora, pavilhão e informação de preparação.</p><small>Disponível após implementação dos módulos Jogos e Competições.</small>\n              </article>
+              <article className="sports-dashboard-card">
+                <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">◷</span><span className="sports-dashboard-status">A preparar</span></div>
+                <h3>Próximo jogo</h3><p>Adversário, competição, data, hora, pavilhão e informação de preparação.</p><small>Disponível após implementação dos módulos Jogos e Competições.</small>
+              </article>
               <article className="sports-dashboard-card">
                 <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">▣</span><span className="sports-dashboard-status">A preparar</span></div>
                 <h3>Último resultado</h3><p>Resultado final e resumo do encontro mais recente.</p><small>Não existem resultados apresentados enquanto o módulo Jogos não estiver ligado.</small>
@@ -819,19 +822,16 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
               </article>
             </section>
 
-            {profile.role !== "treinador_principal" && <>
-                          <div className="section-heading"><div><span className="eyebrow">ACESSO RÁPIDO</span><h2>Áreas de trabalho</h2></div></div>
-                          <section className="module-grid sports-dashboard-shortcuts" aria-label="Acessos rápidos às áreas desportivas">
-                            {["Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"].map((item, index) => (
-                              <button type="button" className="module-card admin-shortcut" key={item} onClick={() => setActiveArea(item)}>
-                                <span className="module-number">{String(index + 1).padStart(2, "0")}</span><h3>{item}</h3>
-                                <p>{item === "Staff" ? (canManageStaff ? "Consultar e gerir a equipa técnica." : "Consultar a equipa técnica.") : "Abrir a área de trabalho."}</p>
-                                <span className="module-state">{["Plantel", "Staff"].includes(item) ? "Disponível" : "A preparar"}</span>
-                              </button>
-                            ))}
-                          </section>
-              
-            </>}
+            <div className="section-heading"><div><span className="eyebrow">ACESSO RÁPIDO</span><h2>Áreas de trabalho</h2></div></div>
+            <section className="module-grid sports-dashboard-shortcuts" aria-label="Acessos rápidos às áreas desportivas">
+              {["Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"].map((item, index) => (
+                <button type="button" className="module-card admin-shortcut" key={item} onClick={() => setActiveArea(item)}>
+                  <span className="module-number">{String(index + 1).padStart(2, "0")}</span><h3>{item}</h3>
+                  <p>{item === "Staff" ? (canManageStaff ? "Consultar e gerir a equipa técnica." : "Consultar a equipa técnica.") : "Abrir a área de trabalho."}</p>
+                  <span className="module-state">{["Plantel", "Staff"].includes(item) ? "Disponível" : "A preparar"}</span>
+                </button>
+              ))}
+            </section>
             <p className="sports-dashboard-note">Os cartões e indicadores têm a mesma estrutura para o Treinador Principal e para o Staff. As permissões de gestão continuam a depender do perfil. Não são apresentados zeros, estimativas ou estatísticas inventadas.</p>
             <footer className="page-footer"><span>Plataforma Futsal</span><span>Painel desportivo partilhado · Dados reais à medida da implementação.</span></footer>
           </div>
