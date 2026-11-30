@@ -85,7 +85,7 @@ Deno.serve(async (request) => {
     return respond(502, { error: "Não foi possível guardar a palavra-passe. Tenta novamente." });
   }
 
-  if (profile.role === "staff") {
+  if (profile.role === "staff" || profile.role === "treinador_principal") {
     const { error: staffActivateError } = await admin.from("staff_members")
       .update({ status: "ativo" }).eq("profile_id", targetUser.id);
     if (staffActivateError) {
