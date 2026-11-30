@@ -72,8 +72,12 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
         const { data: signed, error: photoError } = await supabase.storage
           .from("profile-photos")
           .createSignedUrl(row.photo_path, 3600);
-        if (photoError) throw photoError;
-        setPhotoUrl(signed.signedUrl);
+        if (photoError) {
+          console.warn("Não foi possível carregar a fotografia do perfil:", photoError.message);
+          setPhotoUrl("");
+        } else {
+          setPhotoUrl(signed.signedUrl);
+        }
       } else {
         setPhotoUrl("");
       }
