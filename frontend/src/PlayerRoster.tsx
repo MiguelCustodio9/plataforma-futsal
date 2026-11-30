@@ -18,7 +18,7 @@ type CareerEntry = { id?: string; club_name: string; team_name: string; season_l
 const positions = ["GR", "Fixo", "Ala", "Pivot", "Universal"];
 const countries = geo.getCountries().map(country => {
   const localized = new Intl.DisplayNames(["pt-PT"], { type: "region" }).of(country.shortName);
-  return { code: country.shortName, name: localized && localized !== country.shortName ? localized : country.name, sourceName: country.name, dialCode: country.phone, emoji: country.emoji ?? "" };
+  return { code: country.shortName, name: String(localized && localized !== country.shortName ? localized : country.name ?? country.shortName), sourceName: country.name ?? country.shortName, dialCode: country.phone ?? "", emoji: country.emoji ?? "" };
 }).sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
 const countryCodeForName = (name: string | null | undefined) => countries.find(country => country.name === name || country.sourceName === name)?.code ?? "";
 const positionLabels: Record<string, string> = { GR: "Guarda-Redes", Fixo: "Fixo", Ala: "Ala", Pivot: "Pivot", Universal: "Universal" };
