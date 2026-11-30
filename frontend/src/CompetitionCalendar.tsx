@@ -79,16 +79,16 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
   useEffect(() => { void load(); }, [load]);
 
   const teamLabel = (id: string | null, own: boolean) => own ? ownTeamName : clubs.find((club) => participants.find((p) => p.id === id)?.club_id === club.id)?.name ?? "Equipa por identificar";
-  const participantLabel = (id: string) => {
+  const participantLabel = useCallback((id: string) => {
     const participant = participants.find((entry) => entry.id === id);
     if (!participant) return "Equipa não encontrada";
     const club = clubs.find((entry) => entry.id === participant.club_id)?.name ?? "Clube";
     return participant.age_group ? `${club} · ${participant.age_group}` : club;
-  };
+  }, [participants, clubs]);
   const teamOptions = useMemo(() => [
     { id: "own", label: ownTeamName + " (equipa própria)" },
     ...participants.map((participant) => ({ id: participant.id, label: participantLabel(participant.id) }))
-  ], [participants, clubs, ownTeamName]);
+  ], [participants, clubs, ownTeamName, participantLabel]);
 
   const openNew = () => {
     setEditing(null); setDraft(emptyDraft(phases[0]?.id ?? "")); setError(""); setFormOpen(true);
