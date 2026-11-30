@@ -8,12 +8,14 @@ type Competition = {
   season_label: string;
   sport: string;
   gender: string;
+  age_group: string | null;
   created_at: string;
 };
 type Club = { id: string; name: string; short_name: string | null; country: string | null; city: string | null; sport: string | null; logo_path: string | null };
-type Participant = { id: string; competition_id: string; club_id: string; team_name: string; created_at: string };
-type Draft = { name: string; season_label: string; sport: string; other_sport: string; gender: string };
-const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino" });
+type Participant = { id: string; competition_id: string; club_id: string; team_name: string; age_group: string | null; created_at: string };
+const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"] as const;
+type Draft = { name: string; season_label: string; sport: string; other_sport: string; gender: string; age_group: string };
+const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino", age_group: "Seniores" });
 
 export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [activeTab, setActiveTab] = useState<"competitions" | "clubs">("competitions");
@@ -30,6 +32,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [participantCompetition, setParticipantCompetition] = useState<Competition | null>(null);
   const [participantClub, setParticipantClub] = useState("");
   const [participantTeam, setParticipantTeam] = useState("");
+  const [participantAgeGroup, setParticipantAgeGroup] = useState("Seniores");
   const [participantSaving, setParticipantSaving] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -38,9 +41,9 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     setError("");
     try {
       const [competitionResult, clubResult, participantResult] = await Promise.all([
-        supabase.from("competitions").select("id,name,season_label,sport,gender,created_at").order("season_label", { ascending: false }).order("name"),
+        supabase.from("competitions").select("id,name,season_label,sport,gender,age_group,created_at").order("season_label", { ascending: false }).order("name"),
         supabase.from("clubs").select("id,name,short_name,country,city,sport,logo_path").order("name"),
-        supabase.from("competition_participants").select("id,competition_id,club_id,team_name,created_at").order("team_name")
+        supabase.from("competition_participants").select("id,competition_id,club_id,team_name,age_group,created_at").order("team_name")
       ]);
       if (competitionResult.error) throw competitionResult.error;
       if (clubResult.error) throw clubResult.error;
@@ -63,7 +66,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const openCreate = () => { setEditing(null); setDraft(emptyDraft()); setError(""); setModalOpen(true); };
   const openEdit = (item: Competition) => {
     setEditing(item.id);
-    setDraft({ name: item.name, season_label: item.season_label, sport: ["Futsal", "Futebol"].includes(item.sport) ? item.sport : "Outra", other_sport: ["Futsal", "Futebol"].includes(item.sport) ? "" : item.sport, gender: item.gender });
+    setDraft({ name: item.name, season_label: item.season_label, sport: ["Futsal", "Futebol"].includes(item.sport) ? item.sport : "Outra", other_sport: ["Futsal", "Futebol"].includes(item.sport) ? "" : item.sport, gender: item.gender, age_group: item.age_group ?? "Seniores" });
     setError(""); setModalOpen(true);
   };
 
@@ -76,7 +79,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     if (name.length < 2 || season.length < 4 || !sport) { setError("Preenche o nome, época e modalidade."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
-      const payload = { name, season_label: season, sport, gender: draft.gender };
+      const payload = { name, season_label: season, sport, gender: draft.gender, age_group: draft.age_group };
       const result = editing
         ? await supabase.from("competitions").update(payload).eq("id", editing)
         : await supabase.from("competitions").insert(payload);
@@ -98,10 +101,11 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     setParticipantSaving(true); setError("");
     try {
       const { error: insertError } = await supabase.from("competition_participants").insert({
-        competition_id: participantCompetition.id, club_id: participantClub, team_name: participantTeam.trim()
+        competition_id: participantCompetition.id, club_id: participantClub, team_name: participantTeam.trim(), age_group: participantAgeGroup
       });
       if (insertError) throw insertError;
       setParticipantTeam("");
+      setParticipantAgeGroup(participantCompetition.age_group ?? "Seniores");
       await load();
     } catch (saveError) {
       console.error("Erro ao adicionar participante:", saveError);
@@ -147,8 +151,8 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         : <div className="competition-list">{filtered.map((item) => {
           const entries = participants.filter((entry) => entry.competition_id === item.id);
           return <article className="competition-card" key={item.id}>
-            <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span></div><p>{entries.length} equipa(s) inscrita(s)</p></div></div>
-            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => setParticipantCompetition(item)}>Equipas participantes</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
+            <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span></div><p>{entries.length} equipa(s) inscrita(s)</p></div></div>
+            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantCompetition(item); }}>Equipas participantes</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
           </article>;
         })}</div>}
     </section>
@@ -162,6 +166,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
             <label><span>Época <b>Obrigatório</b></span><input required maxLength={20} value={draft.season_label} onChange={(event) => setDraft((current) => ({...current,season_label:event.target.value}))} placeholder="2026/2027" /></label>
             <label><span>Modalidade <b>Obrigatório</b></span><select required value={draft.sport} onChange={(event) => setDraft((current) => ({...current,sport:event.target.value,other_sport:event.target.value === "Outra" ? current.other_sport : ""}))}><option>Futsal</option><option>Futebol</option><option>Outra</option></select></label>
             <label><span>Género <b>Obrigatório</b></span><select required value={draft.gender} onChange={(event) => setDraft((current) => ({...current,gender:event.target.value}))}><option>Feminino</option><option>Masculino</option><option>Misto</option></select></label>
+            <label><span>Escalão da competição <b>Obrigatório</b></span><select required value={draft.age_group} onChange={(event) => setDraft((current) => ({...current,age_group:event.target.value}))}>{AGE_GROUPS.map((ageGroup) => <option key={ageGroup} value={ageGroup}>{ageGroup}</option>)}</select></label>
             {draft.sport === "Outra" && <label><span>Indica a modalidade <b>Obrigatório</b></span><input required value={draft.other_sport} onChange={(event) => setDraft((current) => ({...current,other_sport:event.target.value}))} placeholder="Ex.: Andebol" /> </label>}
           </div>
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModalOpen(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editing ? "Guardar alterações" : "Criar competição"}</button></div>
@@ -172,14 +177,15 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
 
     {participantCompetition && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setParticipantCompetition(null); }}>
       <section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="participants-title">
-        <div className="modal-heading"><div><span className="eyebrow">{participantCompetition.season_label} · {participantCompetition.sport} · {participantCompetition.gender}</span><h2 id="participants-title">Equipas participantes</h2><p>{participantCompetition.name}</p></div><button type="button" className="icon-button" onClick={() => setParticipantCompetition(null)} aria-label="Fechar">×</button></div>
+        <div className="modal-heading"><div><span className="eyebrow">{participantCompetition.season_label} · {participantCompetition.sport} · {participantCompetition.gender} · {participantCompetition.age_group ?? "Escalão por definir"}</span><h2 id="participants-title">Equipas participantes</h2><p>{participantCompetition.name}</p></div><button type="button" className="icon-button" onClick={() => setParticipantCompetition(null)} aria-label="Fechar">×</button></div>
         {canManage && <form className="competition-participant-form" onSubmit={(event) => void addParticipant(event)}>
           <label><span>Clube</span><select required value={participantClub} onChange={(event) => setParticipantClub(event.target.value)}><option value="">Selecionar clube</option>{clubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}</select></label>
-          <label><span>Designação da equipa</span><input required maxLength={100} value={participantTeam} onChange={(event) => setParticipantTeam(event.target.value)} placeholder="Ex.: S19 A" /></label>
+          <label><span>Escalão da equipa</span><select required value={participantAgeGroup} onChange={(event) => setParticipantAgeGroup(event.target.value)}>{AGE_GROUPS.map((ageGroup) => <option key={ageGroup} value={ageGroup}>{ageGroup}</option>)}</select></label>
+          <label><span>Designação da equipa</span><input required maxLength={100} value={participantTeam} onChange={(event) => setParticipantTeam(event.target.value)} placeholder="Ex.: Equipa A" /></label>
           <button type="submit" className="primary-button" disabled={participantSaving || clubs.length === 0}>{participantSaving ? "A adicionar…" : "Adicionar equipa"}</button>
         </form>}
         <div className="competition-participant-list">
-          {participants.filter((entry) => entry.competition_id === participantCompetition.id).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{entry.team_name}</strong><span>{participantClubName(entry.club_id)}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
+          {participants.filter((entry) => entry.competition_id === participantCompetition.id).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{entry.team_name} · {entry.age_group ?? "Escalão não definido"}</strong><span>{participantClubName(entry.club_id)}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
           {countParticipants(participantCompetition.id) === 0 && <div className="empty-state"><strong>Sem equipas inscritas.</strong><span>Adiciona os clubes e identifica a equipa de cada um.</span></div>}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
