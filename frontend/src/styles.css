@@ -1273,3 +1273,25 @@ input[type="color"]::-moz-color-swatch {
 @media(max-width:600px) {
   .roster-detail-tabs button { min-height:42px; padding:10px 13px; font-size:11.5px; }
 }
+
+
+/* Seletores internacionais da ficha da atleta */
+.roster-phone-control { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:8px; min-width:0; }
+.roster-phone-control select,.roster-phone-control input,
+.roster-editable-control select,.roster-editable-control input {
+  box-sizing:border-box; width:100%; min-width:0; min-height:40px; padding:9px 11px;
+  border:1px solid var(--line); border-radius:10px; outline:none;
+  background:var(--panel-bg); color:var(--text); font:500 12px "Inter",sans-serif;
+  transition:border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.roster-phone-control select:focus,.roster-phone-control input:focus,
+.roster-editable-control select:focus,.roster-editable-control input:focus {
+  border-color:rgba(142,214,173,.8); box-shadow:0 0 0 3px rgba(80,190,125,.13);
+}
+.roster-editable-control > input[type="search"] { margin-bottom:2px; }
+.roster-field-hint { display:block; color:var(--muted); font-size:10px; line-height:1.45; }
+.roster-position-edit { display:grid; gap:6px; min-width:0; color:var(--muted); font-size:10px; font-weight:650; }
+.roster-position-edit select { min-height:40px; }
+@media(max-width:600px) {
+  .roster-phone-control { grid-template-columns:1fr; }
+}
