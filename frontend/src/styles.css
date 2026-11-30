@@ -1058,7 +1058,7 @@ input[type="color"]::-moz-color-swatch {
 }
 .roster-directory-list > .staff-row {
   display: grid;
-  grid-template-columns: minmax(130px, 0.9fr) minmax(190px, 1.3fr) 155px minmax(210px, 1.4fr) minmax(150px, 0.9fr);
+  grid-template-columns: minmax(220px, 1.3fr) minmax(140px, .8fr) 145px 145px minmax(220px, 1fr);
   column-gap: 16px;
   align-items: center;
 }
