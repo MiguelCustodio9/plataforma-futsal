@@ -34,10 +34,6 @@ const modules = [
   "Biblioteca de vídeos",
 ];
 
-const trainerModules = [
-  "Staff", "Plantel", "Treinos", "Jogos e Competições", "Estatísticas",
-  "Calendário", "Biblioteca de vídeos", "Loja", "Mensagens",
-];
 
 const administratorModules = [
   "Gestão de acessos", "Configurações da plataforma",
@@ -342,7 +338,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       : profile.role === "jogadora"
         ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Biblioteca de vídeos"]
         : profile.role === "treinador_principal"
-          ? ["O meu perfil", ...trainerModules]
+          ? ["O meu perfil", ...modules]
           : modules;
   useEffect(() => {
     void testSupabaseConnection();
@@ -350,23 +346,6 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
   const [activeArea, setActiveArea] = useState("Painel inicial");
   const [headerPhotoUrl, setHeaderPhotoUrl] = useState("");
-  const [clubInfo, setClubInfo] = useState<{ club_name: string; team_name: string; locality: string; country: string } | null>(null);
-
-  useEffect(() => {
-    if (profile.role !== "treinador_principal") return;
-    let cancelled = false;
-    const loadClubInfo = async () => {
-      const { data, error } = await supabase.from("platform_settings")
-        .select("club_name,team_name,locality,country").eq("singleton", true).maybeSingle();
-      if (error) {
-        console.warn("Não foi possível carregar a identidade do clube no painel:", error.message);
-        return;
-      }
-      if (!cancelled && data) setClubInfo(data as { club_name: string; team_name: string; locality: string; country: string });
-    };
-    void loadClubInfo();
-    return () => { cancelled = true; };
-  }, [profile.role]);
 
   useEffect(() => {
     let cancelled = false;
@@ -676,7 +655,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         <div className="sidebar-label">{profile.role === "administrador_principal" ? "ESPAÇO DE ADMINISTRAÇÃO" : "ESPAÇO DESPORTIVO"}</div>
         <nav>
           <button className={activeArea === "Painel inicial" ? "nav-link active" : "nav-link"} onClick={() => setActiveArea("Painel inicial")}>
-            <span aria-hidden="true">◈</span> {profile.role === "treinador_principal" ? "Página Principal" : "Painel inicial"}
+            <span aria-hidden="true">◈</span> Painel inicial
           </button>
           {visibleModules.map((module) => (
             <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => setActiveArea(module)} aria-current={activeArea === module ? "page" : undefined}>
@@ -690,7 +669,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
       <section className="main-area" id="inicio">
         <header className="topbar">
-          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : profile.role === "treinador_principal" && trainerModules.includes(activeArea) ? activeArea : "Centro de controlo"}</h1></div>
+          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : "Centro de controlo"}</h1></div>
           <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
@@ -795,18 +774,9 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
               <div className="court-art" aria-hidden="true"><div className="court-line center-line" /><div className="court-circle" /><div className="court-box court-box-left" /><div className="court-box court-box-right" /></div>
             </section>
 
-            {profile.role === "treinador_principal" && <section className="trainer-club-overview" aria-label="Informação do clube">
-              <span className="eyebrow">IDENTIDADE DO CLUBE</span>
-              <h2>{clubInfo?.club_name || "Informação do clube"}</h2>
-              <div className="trainer-club-details">
-                {clubInfo?.team_name && <span><strong>Equipa:</strong> {clubInfo.team_name}</span>}
-                {(clubInfo?.locality || clubInfo?.country) && <span><strong>Localização:</strong> {[clubInfo.locality, clubInfo.country].filter(Boolean).join(", ")}</span>}
-                {!clubInfo && <span>A carregar a informação configurada pelo Administrador Principal…</span>}
-              </div>
-            </section>}
             <div className="section-heading"><div><span className="eyebrow">ACOMPANHAMENTO DESPORTIVO</span><h2>Resumo da equipa</h2></div><span className="phase-tag">PAINEL PARTILHADO</span></div>
             <section className="sports-dashboard-grid" aria-label="Indicadores desportivos">
-              {profile.role !== "treinador_principal" && <article className="sports-dashboard-card">                 <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">◷</span><span className="sports-dashboard-status">A preparar</span></div>                 <h3>Próximo jogo</h3><p>Adversário, competição, data, hora, pavilhão e informação de preparação.</p><small>Disponível após implementação dos módulos Jogos e Competições.</small>               </article>}
+              <article className="sports-dashboard-card">\n                <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">◷</span><span className="sports-dashboard-status">A preparar</span></div>\n                <h3>Próximo jogo</h3><p>Adversário, competição, data, hora, pavilhão e informação de preparação.</p><small>Disponível após implementação dos módulos Jogos e Competições.</small>\n              </article>
               <article className="sports-dashboard-card">
                 <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">▣</span><span className="sports-dashboard-status">A preparar</span></div>
                 <h3>Último resultado</h3><p>Resultado final e resumo do encontro mais recente.</p><small>Não existem resultados apresentados enquanto o módulo Jogos não estiver ligado.</small>
@@ -864,18 +834,6 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             </>}
             <p className="sports-dashboard-note">Os cartões e indicadores têm a mesma estrutura para o Treinador Principal e para o Staff. As permissões de gestão continuam a depender do perfil. Não são apresentados zeros, estimativas ou estatísticas inventadas.</p>
             <footer className="page-footer"><span>Plataforma Futsal</span><span>Painel desportivo partilhado · Dados reais à medida da implementação.</span></footer>
-          </div>
-        ) : profile.role === "treinador_principal" && trainerModules.includes(activeArea) ? (
-          <div className="content">
-            <section className="welcome-panel">
-              <div className="welcome-copy">
-                <span className="eyebrow">ÁREA DO TREINADOR PRINCIPAL</span>
-                <h2>{activeArea}</h2>
-                <p>Esta área está prevista no menu do Treinador Principal e será desenvolvida e ligada aos dados reais na respetiva etapa. Não são apresentados dados de demonstração.</p>
-                <button type="button" className="secondary-button" onClick={() => setActiveArea("Painel inicial")}>Voltar à Página Principal</button>
-              </div>
-              <div className="court-art" aria-hidden="true"><div className="court-line center-line" /><div className="court-circle" /><div className="court-box court-box-left" /><div className="court-box court-box-right" /></div>
-            </section>
           </div>
         ) : (
           <div className="content">
