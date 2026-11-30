@@ -37,7 +37,7 @@ function ScoreControl({ value, onChange, label }: { value?: number; onChange?: (
 function ProgressSummary({ count, total, title }: { count: number; total: number; title: string }) {
   const percent = Math.round((count / total) * 100);
   return <div className="evaluation-progress-card">
-    <div className="evaluation-progress-copy"><span>{title}</span><strong>{count}<small> / {total}</small></strong></div>
+    <div className="evaluation-progress-copy"><span>{title}</span><span className="evaluation-progress-count"><b>{count}</b><i>/ {total}</i></span></div>
     <div className="evaluation-progress-track" role="progressbar" aria-label="Progresso da avaliação" aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}><span style={{ width: `${percent}%` }}/></div>
     <div className="evaluation-progress-foot"><span>{percent}% concluído</span><span>{total-count===0 ? "Pronto a registar" : `Faltam ${total-count} classificações`}</span></div>
   </div>;
