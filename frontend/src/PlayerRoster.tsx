@@ -568,5 +568,5 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <button className="secondary-button" onClick={() => setSelected(null)}>Voltar ao Plantel</button>
       </div>
     </section>}
-  </main>;  </main>;
+  </main>;
 }
