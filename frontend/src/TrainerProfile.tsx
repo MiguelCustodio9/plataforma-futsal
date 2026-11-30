@@ -252,7 +252,7 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
         await supabase.storage.from("profile-photos").remove([uploadedPath]);
       }
       console.error("Erro ao guardar o perfil do Treinador Principal:", saveError);
-      setError(saveError instanceof Error ? saveError.message : "Não foi possível guardar as alterações.");
+      setError(saveError && typeof saveError === "object" && "message" in saveError && typeof saveError.message === "string" ? saveError.message : saveError instanceof Error ? saveError.message : "Não foi possível guardar as alterações.");
     } finally {
       setSaving(false);
     }
