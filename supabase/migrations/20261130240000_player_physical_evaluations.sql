@@ -11,7 +11,7 @@ create table if not exists public.player_physical_evaluations (
   )),
   score smallint not null check (score between 1 and 5),
   evaluated_at date not null default current_date,
-  created_by uuid references public.profiles(id) on delete set null,
+  created_by uuid default auth.uid() references public.profiles(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
