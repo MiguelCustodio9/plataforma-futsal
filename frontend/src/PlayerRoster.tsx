@@ -212,6 +212,15 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   ), [players, query, statusFilter]);
 
 
+  const saveBirthCountry = async (countryName: string) => {
+    if (!selected) return;
+    const { error } = await supabase.from("players").update({ birth_country: countryName || null, birth_locality: null }).eq("id", selected.id);
+    if (error) throw error;
+    const updated = { ...selected, birth_country: countryName || null, birth_locality: null };
+    setSelected(updated);
+    setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
+  };
+
   const savePlayerDetailField = async (field: keyof Player, rawValue: string) => {
     if (!selected) return;
     let value: unknown = rawValue.trim() || null;
@@ -694,16 +703,16 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <EditableDetailField label="Nome completo" value={selected.full_name} canEdit={canManage} onSave={v=>savePlayerDetailField("full_name",v)}/>
           <EditableDetailField label="Data de nascimento" value={selected.birth_date} type="date" canEdit={canManage} onSave={v=>savePlayerDetailField("birth_date",v)}/>
           <EditableDetailField label="Sexo" value={selected.sex} type="select" options={["Feminino","Masculino","Outro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("sex",v)}/>
-          <EditableDetailField label="Localidade de nascimento" value={selected.birth_locality} canEdit={canManage} onSave={v=>savePlayerDetailField("birth_locality",v)}/><EditableDetailField label="País de nascimento" value={selected.birth_country} canEdit={canManage} onSave={v=>savePlayerDetailField("birth_country",v)}/>
-          <EditableDetailField label="Nacionalidade" value={selected.nationality} canEdit={canManage} onSave={v=>savePlayerDetailField("nationality",v)}/><EditableDetailField label="Segunda nacionalidade" value={selected.second_nationality} canEdit={canManage} onSave={v=>savePlayerDetailField("second_nationality",v)}/>
+          <EditableDetailField label="País de nascimento" value={selected.birth_country} type="country" canEdit={canManage} onSave={saveBirthCountry}/><EditableDetailField label="Localidade de nascimento" value={selected.birth_locality} type="locality" countryCode={countryCodeForName(selected.birth_country)} canEdit={canManage} onSave={v=>savePlayerDetailField("birth_locality",v)}/>
+          <EditableDetailField label="Nacionalidade" value={selected.nationality} type="country" canEdit={canManage} onSave={v=>savePlayerDetailField("nationality",v)}/><EditableDetailField label="Segunda nacionalidade" value={selected.second_nationality} type="country" canEdit={canManage} onSave={v=>savePlayerDetailField("second_nationality",v)}/>
         </div>
       </section>
 
       <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>02</span><div><h3>Contactos da atleta</h3><p>Meios de contacto próprios</p></div></div>
         <div className="roster-detail-grid roster-detail-grid-compact">
-          <EditableDetailField label="Telemóvel" value={selected.contact_phone} type="tel" canEdit={canManage} onSave={v=>savePlayerDetailField("contact_phone",v)}/>
-          <EditableDetailField label="Email" value={selected.contact_email} type="email" canEdit={canManage} onSave={v=>savePlayerDetailField("contact_email",v)}/>
+          <EditableDetailField label="Telemóvel" value={selected.contact_phone} type="phone" canEdit={canManage} onSave={v=>savePlayerDetailField("contact_phone",v)}/>
+          <div className="roster-editable-field"><span>Email</span><div className="roster-editable-value"><strong>{accountInfo?.email || selected.contact_email || "Sem conta de acesso"}</strong></div><small className="roster-field-hint">Sincronizado automaticamente com o email de acesso</small></div>
         </div>
       </section>
 
@@ -722,20 +731,10 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section>
 
       <section className="roster-detail-section">
-        <div className="roster-detail-section-title"><span>04</span><div><h3>Dados físicos e antropométricos</h3><p>Indicadores físicos registados</p></div></div>
-        <div className="roster-detail-grid roster-detail-grid-compact">
-          <EditableDetailField label="Peso" value={selected.weight_kg} type="number" suffix=" kg" canEdit={canManage} onSave={v=>savePlayerDetailField("weight_kg",v)}/>
-          <EditableDetailField label="Altura" value={selected.height_cm} type="number" suffix=" cm" canEdit={canManage} onSave={v=>savePlayerDetailField("height_cm",v)}/>
-          <div><span>IMC</span><strong>{selected.bmi == null ? "—" : selected.bmi}</strong><small>Calculado automaticamente</small></div>
-          <EditableDetailField label="Perímetro abdominal" value={selected.abdominal_perimeter} type="number" suffix=" cm" canEdit={canManage} onSave={v=>savePlayerDetailField("abdominal_perimeter",v)}/>
-        </div>
-      </section>
-
-      <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>05</span><div><h3>Encarregados de Educação</h3><p>Contactos familiares associados à atleta</p></div></div>
         <div className="roster-detail-grid roster-detail-grid-compact">
-          <EditableDetailField label="Nome do pai" value={detailGuardianContacts.father_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("father_name",v)}/><EditableDetailField label="Contacto do pai" value={detailGuardianContacts.father_phone} type="tel" canEdit={canManage} onSave={v=>saveGuardianDetailField("father_phone",v)}/>
-          <EditableDetailField label="Nome da mãe" value={detailGuardianContacts.mother_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_name",v)}/><EditableDetailField label="Contacto da mãe" value={detailGuardianContacts.mother_phone} type="tel" canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_phone",v)}/>
+          <EditableDetailField label="Nome do pai" value={detailGuardianContacts.father_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("father_name",v)}/><EditableDetailField label="Contacto do pai" value={detailGuardianContacts.father_phone} type="phone" canEdit={canManage} onSave={v=>saveGuardianDetailField("father_phone",v)}/>
+          <EditableDetailField label="Nome da mãe" value={detailGuardianContacts.mother_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_name",v)}/><EditableDetailField label="Contacto da mãe" value={detailGuardianContacts.mother_phone} type="phone" canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_phone",v)}/>
           <EditableDetailField label="Email do EE" value={detailGuardianContacts.guardian_email} type="email" canEdit={canManage} onSave={v=>saveGuardianDetailField("guardian_email",v)}/>
         </div>
       </section>
@@ -765,7 +764,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section>}
 
       </>}
-      {activeDetailTab==="fisica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>08</span><div><h3>Avaliação física</h3><p>Registos numéricos de 1 a 5, datados e organizados por época</p></div></div><div className="roster-empty-history">Ainda não existem avaliações físicas registadas para esta atleta.</div></section>}
+      {activeDetailTab==="fisica" && <><section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>08</span><div><h3>Dados físicos e antropométricos</h3><p>Indicadores físicos atuais da atleta</p></div></div><div className="roster-detail-grid roster-detail-grid-compact"><EditableDetailField label="Peso" value={selected.weight_kg} type="number" suffix=" kg" canEdit={canManage} onSave={v=>savePlayerDetailField("weight_kg",v)}/><EditableDetailField label="Altura" value={selected.height_cm} type="number" suffix=" cm" canEdit={canManage} onSave={v=>savePlayerDetailField("height_cm",v)}/><div className="roster-editable-field"><span>IMC</span><div className="roster-editable-value"><strong>{selected.bmi == null ? "—" : selected.bmi}</strong></div><small className="roster-field-hint">Calculado automaticamente</small></div><EditableDetailField label="Perímetro abdominal" value={selected.abdominal_perimeter} type="number" suffix=" cm" canEdit={canManage} onSave={v=>savePlayerDetailField("abdominal_perimeter",v)}/></div></section><section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>09</span><div><h3>Avaliação física</h3><p>Registos numéricos de 1 a 5, datados e organizados por época</p></div></div><div className="roster-empty-history">Ainda não existem avaliações físicas registadas para esta atleta.</div></section></>}
       {activeDetailTab==="tecnica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>09</span><div><h3>Avaliação técnica</h3><p>Histórico de avaliações individuais, evolução e comparação com a média da equipa</p></div></div><div className="roster-empty-history">Ainda não existem avaliações técnicas registadas para esta atleta.</div></section>}
       {activeDetailTab==="tatica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>10</span><div><h3>Avaliação tática</h3><p>Histórico de avaliações individuais, evolução e comparação com a média da equipa</p></div></div><div className="roster-empty-history">Ainda não existem avaliações táticas registadas para esta atleta.</div></section>}
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>11</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
