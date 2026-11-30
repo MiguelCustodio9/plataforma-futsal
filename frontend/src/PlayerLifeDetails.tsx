@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 
-export function PlayerLifeDetails({playerId,otherSports,canManage,onSportsChange}:{playerId:string;otherSports:string|null;canManage:boolean;onSportsChange:(value:string)=>Promise<void>}) {
+export function PlayerLifeDetails({playerId,otherSports,canManage,onSportsChange,sectionNumber="06"}:{playerId:string;otherSports:string|null;canManage:boolean;onSportsChange:(value:string)=>Promise<void>;sectionNumber?:string}) {
  const [sports,setSports]=useState<string[]>([]);const [sport,setSport]=useState("");
  const [student,setStudent]=useState(false);const [school,setSchool]=useState("");const [course,setCourse]=useState("");const [favorite,setFavorite]=useState("");const [periodType,setPeriodType]=useState("periodo");const [periodCount,setPeriodCount]=useState("3");
  const [workStatus,setWorkStatus]=useState("nao_trabalha");const [job,setJob]=useState("");const [workplace,setWorkplace]=useState("");
@@ -12,7 +12,7 @@ export function PlayerLifeDetails({playerId,otherSports,canManage,onSportsChange
  const addGrade=async()=>{if(!subject.trim()||!grade.trim())return;const r=await supabase.from("player_academic_grades").insert({player_id:playerId,period_number:Number(period),subject:subject.trim(),grade:grade.trim()}).select("id,period_number,subject,grade").single();if(r.error){setError(r.error.message);return;}setGrades(v=>[...v,r.data].sort((a,b)=>a.period_number-b.period_number));setSubject("");setGrade("");};
  const deleteGrade=async(id:string)=>{const r=await supabase.from("player_academic_grades").delete().eq("id",id);if(r.error){setError(r.error.message);return;}setGrades(v=>v.filter(x=>x.id!==id));};
  return <section className="roster-detail-section roster-life-section">
-  <div className="roster-detail-section-title"><span>07</span><div><h3>Estudos e atividade profissional</h3><p>Informação escolar, percurso profissional e atividades complementares</p></div></div>
+  <div className="roster-detail-section-title"><span>{sectionNumber}</span><div><h3>Estudos e atividade profissional</h3><p>Informação escolar, percurso profissional e atividades complementares</p></div></div>
 
   <div className="roster-life-overview">
    <article className={student?"roster-life-status-card is-active":"roster-life-status-card"}>
