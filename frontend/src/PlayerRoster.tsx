@@ -39,11 +39,11 @@ const emptyCareer = (): CareerEntry => ({ club_name: "", team_name: "", season_l
 
 function formatDatePt(date: string) {
   if (!date) return "—";
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(date);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : date;
 }
 function parseDatePt(date: string) {
-  const match = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(date.trim());
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date.trim());
   if (!match) throw new Error("Indica a data no formato dd/mm/aaaa.");
   const [, day, month, year] = match;
   const parsed = new Date(Number(year), Number(month)-1, Number(day));
@@ -84,7 +84,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
   const [error, setError] = useState("");
   useEffect(() => {
     if (!editing) {
-      setDraft(value == null ? "" : String(value));
+      setDraft(value == null ? "" : type === "date" ? formatDatePt(String(value)) : String(value));
       setSecondaryPosition((String(value ?? "").split(/[·,]/)[1] ?? "").trim());
       if (type === "phone") {
         const parsed = value ? parsePhoneNumberFromString(String(value)) : undefined;
