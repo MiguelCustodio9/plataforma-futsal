@@ -43,7 +43,7 @@ function ProgressSummary({ count, total, title }: { count: number; total: number
   </div>;
 }
 
-export function PlayerTechnicalEvaluation({ playerId, canManage }: { playerId: string; canManage: boolean }) {
+export function PlayerTechnicalEvaluation({ playerId, canManage, sectionNumber = "10" }: { playerId: string; canManage: boolean; sectionNumber?: string }) {
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -96,9 +96,10 @@ export function PlayerTechnicalEvaluation({ playerId, canManage }: { playerId: s
   const scoreCount = allItems.filter(item => scores[keyOf(item)]).length;
 
   return <section className="evaluation-workspace evaluation-workspace-technical">
-    <div className="evaluation-hero">
-      <div className="evaluation-hero-main"><span className="evaluation-kicker">OBSERVAÇÃO INDIVIDUAL · FUTSAL</span><h3>Avaliação técnica</h3><p>Regista o domínio dos fundamentos e das ações técnicas. Cada sessão reúne os 32 itens e fica guardada com a sua data.</p></div>
-      <div className="evaluation-hero-stats"><div><strong>32</strong><span>itens</span></div><div><strong>04</strong><span>áreas</span></div><div><strong>1–5</strong><span>escala</span></div></div>
+    <div className="roster-detail-section-title evaluation-section-title"><span>{sectionNumber}</span><div><h3>Avaliação técnica</h3><p>Fundamentos, comportamentos e ações individuais com registo evolutivo</p></div></div>
+    <div className="evaluation-hero evaluation-hero-technical">
+      <div className="evaluation-hero-main"><span className="evaluation-kicker">OBSERVAÇÃO INDIVIDUAL · FUTSAL</span><h3>Domínio técnico</h3><p>Classifica os 32 indicadores numa única sessão. Cada registo fica associado à data e integra o histórico da atleta.</p></div>
+      <div className="evaluation-hero-stats"><div><strong>32</strong><span>indicadores</span></div><div><strong>04</strong><span>domínios</span></div><div><strong>1–5</strong><span>escala</span></div></div>
     </div>
 
     {canManage && <>
@@ -114,8 +115,11 @@ export function PlayerTechnicalEvaluation({ playerId, canManage }: { playerId: s
               <div className="evaluation-subdomain-heading"><span>{String(sectionIndex+1).padStart(2,"0")}</span><h5>{section.name}</h5></div>
               <div className="evaluation-item-list">{section.items.map(item => {
                 const key = keyOf({ group_name: group.name, subcategory: section.name, item_name: item });
+                const itemNumber = allItems.findIndex(candidate => keyOf(candidate) === key) + 1;
                 return <div className={`technical-score-row evaluation-item-row ${scores[key]?"has-score":""}`} key={key}>
-                  <span>{item}</span><ScoreControl label={item} value={scores[key]} onChange={score => setScores(current => ({...current,[key]:score}))}/>
+                  <span className="evaluation-item-number">{String(itemNumber).padStart(2,"0")}</span>
+                  <span className="evaluation-item-label">{item}</span>
+                  <ScoreControl label={item} value={scores[key]} onChange={score => setScores(current => ({...current,[key]:score}))}/>
                 </div>;
               })}</div>
             </div>)}
