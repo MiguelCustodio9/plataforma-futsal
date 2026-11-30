@@ -1295,3 +1295,35 @@ input[type="color"]::-moz-color-swatch {
 @media(max-width:600px) {
   .roster-phone-control { grid-template-columns:1fr; }
 }
+
+
+/* Clubes, carreira, estudos e atividade profissional da atleta */
+.roster-club-picker { display:flex; align-items:end; flex-wrap:wrap; gap:9px; margin:4px 0 16px; padding:14px; border:1px solid var(--line); border-radius:12px; background:rgba(0,0,0,.07); }
+.roster-club-picker label { display:grid; gap:6px; flex:1 1 260px; min-width:190px; }
+.roster-club-picker label span,.roster-career-form label span,.roster-life-grid label span { color:var(--muted); font-size:10px; font-weight:650; }
+.roster-club-picker select,.roster-career-form input,.roster-career-form select,.roster-life-grid input,.roster-life-grid select,.roster-sport-add input { box-sizing:border-box; width:100%; min-width:0; min-height:40px; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:var(--panel-bg); color:var(--text); font:500 12px "Inter",sans-serif; }
+.roster-career-entry { display:grid; gap:7px; margin:9px 0; padding:14px; border:1px solid var(--line); border-radius:11px; background:rgba(0,0,0,.07); }
+.roster-career-entry strong { color:var(--text); font-size:13px; }
+.roster-career-entry span,.roster-career-entry small { color:var(--muted); font-size:11px; }
+.roster-career-entry > div { display:flex; gap:8px; flex-wrap:wrap; }
+.roster-career-form { display:grid; gap:13px; margin-top:17px; padding:16px; border:1px solid var(--line); border-radius:12px; background:rgba(0,0,0,.06); }
+.roster-career-form h3 { margin:0; color:var(--text); font-size:13px; }
+.roster-life-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.roster-life-grid > section { display:grid; align-content:start; gap:11px; min-width:0; padding:15px; border:1px solid var(--line); border-radius:12px; background:rgba(0,0,0,.06); }
+.roster-life-grid h4,.roster-grade-manager h4,.roster-sports-editor h4 { margin:0; color:var(--text); font-size:13px; }
+.roster-life-grid label { display:grid; gap:6px; min-width:0; }
+.roster-check-label { display:flex !important; align-items:center; gap:9px; color:var(--text); font-size:12px; }
+.roster-check-label input { width:16px; min-height:16px; }
+.roster-grade-manager,.roster-sports-editor { display:grid; gap:11px; margin-top:15px; padding:15px; border:1px solid var(--line); border-radius:12px; background:rgba(0,0,0,.06); }
+.roster-grade-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); color:var(--muted); font-size:11px; }
+.roster-grade-row strong { margin-left:auto; color:var(--text); }
+.roster-sport-add { display:flex; gap:8px; }
+.roster-sport-add input { flex:1; }
+.roster-sport-tags { display:flex; flex-wrap:wrap; gap:7px; }
+.roster-sport-tags > span { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:rgba(0,0,0,.1); color:var(--text); font-size:11px; }
+.roster-sport-tags button { border:0; background:transparent; color:var(--muted); font-size:16px; cursor:pointer; }
+.roster-inline-success { color:#80d7a2; font-size:11px; }
+.roster-confirm-modal { max-width:480px; }
+.roster-confirm-modal > p { margin:0; color:var(--muted); font-size:12px; line-height:1.65; }
+.roster-confirm-modal .modal-actions { justify-content:flex-end; }
+@media(max-width:700px) { .roster-life-grid { grid-template-columns:1fr; } .roster-club-picker { align-items:stretch; } .roster-club-picker button { flex:1 1 120px; } .roster-sport-add { flex-direction:column; } }
