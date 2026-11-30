@@ -121,18 +121,12 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const participantClubName = (id: string) => clubs.find((club) => club.id === id)?.name ?? "Clube não encontrado";
   const countParticipants = (id: string) => participants.filter((entry) => entry.competition_id === id).length;
 
-  if (activeTab === "clubs") {
-    return <div className="competition-module">
-      <div className="competition-module-tabs"><button type="button" className="is-active" onClick={() => setActiveTab("competitions")}>Competições</button><button type="button" onClick={() => setActiveTab("clubs")}>Clubes</button></div>
-      <ClubManagement canManage={canManage} />
-    </div>;
-  }
-
   return <div className="content competition-module">
     <div className="competition-module-tabs" role="tablist" aria-label="Secções de competições">
       <button type="button" role="tab" aria-selected={activeTab === "competitions"} className={activeTab === "competitions" ? "is-active" : ""} onClick={() => setActiveTab("competitions")}>Competições</button>
-      <button type="button" role="tab" aria-selected={activeTab === "clubs"} onClick={() => setActiveTab("clubs")}>Clubes</button>
+      <button type="button" role="tab" aria-selected={activeTab === "clubs"} className={activeTab === "clubs" ? "is-active" : ""} onClick={() => setActiveTab("clubs")}>Clubes</button>
     </div>
+    {activeTab === "clubs" ? <ClubManagement canManage={canManage} /> : <>
     <div className="staff-heading">
       <div><span className="eyebrow">COMPETIÇÕES · ORGANIZAÇÃO DESPORTIVA</span><h2>Competições</h2><p>Regista as provas oficiais e associa as equipas participantes. Os calendários e resultados serão geridos na etapa seguinte.</p></div>
       <div className="staff-heading-actions">{canManage && <button className="primary-button" type="button" onClick={openCreate}>+ Criar competição</button>}<button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
@@ -191,5 +185,6 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         {error && <p className="form-error" role="alert">{error}</p>}
       </section>
     </div>}
+    </>}
   </div>;
 }
