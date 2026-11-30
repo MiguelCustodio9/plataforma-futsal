@@ -1050,3 +1050,42 @@ input[type="color"]::-moz-color-swatch {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Tabela do Plantel — mesma estrutura visual da tabela Staff */
+.roster-directory-list {
+  min-width: 1060px;
+}
+.roster-directory-list > .staff-row {
+  display: grid;
+  grid-template-columns: 280px 170px 85px 130px minmax(210px, 1fr);
+  column-gap: 16px;
+  align-items: center;
+}
+.roster-directory-list > .staff-row > * {
+  min-width: 0;
+}
+.roster-directory-list .staff-directory-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.roster-directory-list .staff-actions {
+  min-width: 0;
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 6px;
+}
+.roster-directory-list .staff-row:last-child {
+  border-bottom: 0;
+}
