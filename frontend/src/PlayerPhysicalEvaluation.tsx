@@ -9,8 +9,8 @@ type PhysicalCategory =
   | "Resistência física"
   | "Mobilidade e equilíbrio";
 
-type Evaluation = { id: string; evaluation_id: string; category: PhysicalCategory; score: number; evaluated_at: string };
-type EvaluationSession = { id: string; date: string; items: Evaluation[] };
+type Evaluation = { id: string; evaluation_id: string; category: PhysicalCategory; score: number; evaluated_at: string; weight_kg: number | null; height_cm: number | null; abdominal_perimeter: number | null };
+type EvaluationSession = { id: string; date: string; items: Evaluation[]; weight_kg: number | null; height_cm: number | null; abdominal_perimeter: number | null };
 
 const categories: PhysicalCategory[] = [
   "Velocidade e aceleração",
@@ -23,6 +23,7 @@ const categories: PhysicalCategory[] = [
 export function PlayerPhysicalEvaluation({ playerId, canManage }: { playerId: string; canManage: boolean }) {
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
+  const [measurements, setMeasurements] = useState({ weight_kg: "", height_cm: "", abdominal_perimeter: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -33,7 +34,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage }: { playerId: st
     const grouped = new Map<string, EvaluationSession>();
     history.forEach(item => {
       const key = item.evaluation_id || item.id;
-      const session = grouped.get(key) ?? { id: key, date: item.evaluated_at, items: [] };
+      const session = grouped.get(key) ?? { id: key, date: item.evaluated_at, items: [], weight_kg: item.weight_kg, height_cm: item.height_cm, abdominal_perimeter: item.abdominal_perimeter };
       session.items.push(item);
       grouped.set(key, session);
     });
@@ -45,7 +46,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage }: { playerId: st
     setError("");
     const { data, error: loadError } = await supabase
       .from("player_physical_evaluations")
-      .select("id,evaluation_id,category,score,evaluated_at")
+      .select("id,evaluation_id,category,score,evaluated_at,weight_kg,height_cm,abdominal_perimeter")
       .eq("player_id", playerId)
       .order("evaluated_at", { ascending: false })
       .order("created_at", { ascending: false });
@@ -70,17 +71,32 @@ export function PlayerPhysicalEvaluation({ playerId, canManage }: { playerId: st
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const evaluationId = crypto.randomUUID();
+    const parseMeasurement = (value: string) => value.trim() === "" ? null : Number(value.replace(",", "."));
+    const weight = parseMeasurement(measurements.weight_kg);
+    const height = parseMeasurement(measurements.height_cm);
+    const perimeter = parseMeasurement(measurements.abdominal_perimeter);
+    if ((weight !== null && (!Number.isFinite(weight) || weight <= 0 || weight > 300)) ||
+        (height !== null && (!Number.isFinite(height) || height < 50 || height > 250)) ||
+        (perimeter !== null && (!Number.isFinite(perimeter) || perimeter <= 0 || perimeter > 300))) {
+      setError("Confirma os valores: peso até 300 kg, altura entre 50 e 250 cm e perímetro abdominal até 300 cm.");
+      setSaving(false);
+      return;
+    }
     const rows = categories.map(category => ({
       player_id: playerId,
       evaluation_id: evaluationId,
       category,
       score: scores[category],
       evaluated_at: today,
+      weight_kg: weight,
+      height_cm: height,
+      abdominal_perimeter: perimeter,
     }));
     const { error: saveError } = await supabase.from("player_physical_evaluations").insert(rows);
     if (saveError) setError("Não foi possível guardar a avaliação completa. Confirma as permissões e se as migrations estão aplicadas.");
     else {
       setScores({});
+      setMeasurements({ weight_kg: "", height_cm: "", abdominal_perimeter: "" });
       setNotice("Avaliação completa registada com sucesso.");
       await load();
     }
