@@ -63,7 +63,8 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
     <span>{label}</span>
     {editing ? <div className="roster-editable-control">
       {type === "select" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">Por definir</option>{options.map(option => <option key={option} value={option}>{option}</option>)}</select>
-        : <input autoFocus type={type} value={draft} onChange={e => setDraft(e.target.value)} />}
+        : type === "positions" ? <><label className="roster-position-edit"><span>Posição principal</span><select autoFocus value={draft} onChange={e => { setDraft(e.target.value); if (e.target.value === "Universal") setSecondaryPosition(""); }}><option value="">Por definir</option>{options.map(option => <option key={option} value={option}>{option}</option>)}</select></label><label className="roster-position-edit"><span>Posição secundária</span><select value={secondaryPosition} disabled={!draft || draft === "Universal"} onChange={e => setSecondaryPosition(e.target.value)}><option value="">Sem posição secundária</option>{options.filter(option => option !== draft && option !== "Universal").map(option => <option key={option} value={option}>{option}</option>)}</select></label></>
+        : <input autoFocus type={type} min={type === "number" && label === "Número preferido" ? 1 : undefined} max={type === "number" && label === "Número preferido" ? 99 : undefined} step={type === "number" ? "any" : undefined} value={draft} onChange={e => setDraft(e.target.value)} />}
       <div className="roster-editable-actions">
         <button type="button" className="roster-field-save" onClick={() => void commit()} disabled={busy}>{busy ? "…" : "Guardar"}</button>
         <button type="button" className="roster-field-cancel" onClick={() => { setEditing(false); setError(""); }} disabled={busy}>Cancelar</button>
@@ -164,6 +165,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     if (["preferred_number", "practice_years", "abdominal_perimeter", "weight_kg", "height_cm"].includes(field)) {
       value = rawValue.trim() === "" ? null : Number(rawValue.replace(",", "."));
       if (value !== null && !Number.isFinite(value as number)) throw new Error("Indica um valor numérico válido.");
+      if (field === "preferred_number" && value !== null && (!Number.isInteger(value as number) || (value as number) < 1 || (value as number) > 99)) throw new Error("O número preferido tem de estar entre 1 e 99.");
     }
     if (field === "positions") value = rawValue.split(/[·,]/).map(x => x.trim()).filter(Boolean);
     const { error } = await supabase.from("players").update({ [field]: value }).eq("id", selected.id);
@@ -460,11 +462,20 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     finally{setPhotoBusy(false);}
   };
 
+  const closePlayerDetails = () => {
+    setSelected(null);
+    try {
+      sessionStorage.removeItem("futsal-roster-player-id");
+      sessionStorage.removeItem("futsal-roster-detail-tab");
+      sessionStorage.removeItem("futsal-roster-scroll-y");
+    } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+  };
+
   const archive = async (player: Player) => {
     if (!window.confirm(`Queres arquivar a ficha de ${player.name}? O registo histórico será preservado.`)) return;
     const { error: archiveError } = await supabase.from("players").update({ status: "arquivada" }).eq("id", player.id);
     if (archiveError) { setError("Não foi possível arquivar a ficha."); return; }
-    setSelected(null); await loadPlayers();
+    closePlayerDetails(); await loadPlayers();
   };
 
   return <main className="content roster-content">
@@ -581,7 +592,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section></div>}
     {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
       <div className="roster-detail-topbar">
-        <button className="secondary-button" onClick={() => setSelected(null)}>← Voltar ao Plantel</button>
+        <button className="secondary-button" onClick={closePlayerDetails}>← Voltar ao Plantel</button>
         <span className={`status-pill status-${selected.status}`}>{statusLabels[selected.status]}</span>
       </div>
 
