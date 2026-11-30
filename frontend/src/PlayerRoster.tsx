@@ -190,7 +190,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [archiveTarget,setArchiveTarget]=useState<Player|null>(null);
   const [archiveBusy,setArchiveBusy]=useState(false);
   const [activeDetailTab,setActiveDetailTab] = useState("dados");
-  const restoredSessionRef = useRef(false);
 
   const loadPlayers = useCallback(async () => {
     setLoading(true); setError("");
@@ -647,7 +646,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </button>
       </div>}
       {!canManage && <p className="roster-leadership-readonly">Consulta das designações da época atual.</p>}
-    </section>
     </section>}
     <section className="staff-stats roster-stats" aria-label="Resumo do Plantel">
       <article><span>Total de fichas</span><strong>{players.length}</strong></article>
