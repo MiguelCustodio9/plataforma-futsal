@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 type MedicalType = "injury" | "health" | "medication";
 type MedicalRecord = {
@@ -41,6 +42,8 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
   const [formOpen,setFormOpen] = useState(false);
   const [editingId,setEditingId] = useState<string|null>(null);
   const [draft,setDraft] = useState<Draft>(emptyDraft());
+  const [deleteTarget,setDeleteTarget] = useState<MedicalRecord|null>(null);
+  const [deleteBusy,setDeleteBusy] = useState(false);
 
   const load = async () => {
     setLoading(true); setError("");
@@ -88,12 +91,14 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
     else { setFormOpen(false); setDraft(emptyDraft()); setEditingId(null); setNotice("Registo médico guardado."); await load(); }
     setSaving(false);
   };
-  const remove = async (record: MedicalRecord) => {
-    if (!canManage || !window.confirm("Queres eliminar definitivamente este registo médico?")) return;
-    setError(""); setNotice("");
-    const {error:deleteError}=await supabase.from("player_medical_records").delete().eq("id",record.id).eq("player_id",playerId);
+  const remove = (record: MedicalRecord) => { if (canManage) setDeleteTarget(record); };
+  const confirmRemove = async () => {
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true); setError(""); setNotice("");
+    const {error:deleteError}=await supabase.from("player_medical_records").delete().eq("id",deleteTarget.id).eq("player_id",playerId);
     if(deleteError)setError("Não foi possível eliminar o registo médico.");
-    else {setNotice("Registo médico eliminado.");await load();}
+    else {setDeleteTarget(null);setNotice("Registo médico eliminado.");await load();}
+    setDeleteBusy(false);
   };
   const groups: {type:MedicalType; title:string; empty:string}[] = [
     {type:"injury",title:"Histórico de lesões",empty:"Não existem lesões registadas."},
@@ -133,6 +138,7 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
         </section>;
       })}
     </div>}
+    <ConfirmDialog open={Boolean(deleteTarget)} title="Eliminar registo médico?" message={deleteTarget ? `Queres eliminar definitivamente «${deleteTarget.title}»? Esta ação não pode ser anulada.` : ""} confirmLabel="Eliminar registo" busy={deleteBusy} error={error} onCancel={()=>setDeleteTarget(null)} onConfirm={()=>void confirmRemove()} />
   </section>;
 }
 
