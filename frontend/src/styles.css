@@ -946,3 +946,29 @@ input[type="color"]::-moz-color-swatch {
 .staff-photo-editor input[type="file"] { width:100%; max-width:100%; color:var(--muted); font-size:11px; }
 .staff-photo-editor>span { color:var(--muted); font-size:10px; }
 .staff-photo-editor p { margin:0; color:#ffaaa5; font-size:11px; }
+
+
+/* Tabela Staff — colunas fixas e independentes do conteúdo de cada linha */
+.staff-directory-list { min-width: 1040px; }
+.staff-directory-list > .staff-row {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.2fr) minmax(120px, .65fr) minmax(0, 1.55fr);
+}
+.staff-directory-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.staff-directory-list .staff-actions {
+  min-width: 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-content: center;
+}

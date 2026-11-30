@@ -801,14 +801,15 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <section className="staff-table-wrap" aria-label="Lista de Staff">
               <div className="table-title"><div><h3>Elementos registados</h3><span>{filteredStaff.length} resultado(s)</span></div></div>
               {staffLoading ? <div className="empty-state"><strong>A carregar elementos do Staff…</strong></div> : staffError ? <div className="empty-state"><strong>{staffError}</strong><button className="secondary-button" onClick={() => void loadStaff()}>Tentar novamente</button></div> : filteredStaff.length === 0 ? <div className="empty-state"><strong>Não foram encontrados elementos.</strong><span>Altera os filtros ou adiciona um novo elemento ao Staff.</span></div> : (
-                <div className="staff-list">
+                <div className="staff-list staff-directory-list">
+                  <div className="staff-row staff-directory-head" aria-hidden="true"><span>Elemento</span><span>Funções</span><span>Estado</span><span>Ações</span></div>
                   {filteredStaff.map((member) => (
                     <article className="staff-row" key={member.id}>
                       <div className="staff-person">{member.photoUrl ? <img className="staff-avatar staff-avatar-photo" src={member.photoUrl} alt={`Fotografia de ${member.name}`} /> : <span className="staff-avatar">{member.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{member.name}</strong><span>{member.email}</span></div></div>
                       <div className="staff-roles">{member.roles.map((role) => <span key={role}>{role}</span>)}</div>
                       <div><span className={`status-pill status-${member.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{member.status}</span></div>
                       {canManageStaff && member.profileId === profile.id ? (
-                        <div className="staff-actions"><button onClick={() => setViewingStaff(member)}>Ver ficha</button><span className="access-no-action">Gerido em O meu perfil</span></div>
+                        <div className="staff-actions"><button onClick={() => setViewingStaff(member)}>Ver ficha</button></div>
                       ) : canManageStaff ? (
                         <div className="staff-actions">
                           <button onClick={() => setViewingStaff(member)}>Ver ficha</button><button onClick={() => openEditForm(member)}>Editar</button>
