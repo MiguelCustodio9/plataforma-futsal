@@ -226,24 +226,47 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
       </section>
       {modalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) { setModalOpen(false); reset(); } }}>
         <section className="staff-modal roster-modal club-management-modal" role="dialog" aria-modal="true" aria-labelledby="club-editor-title">
-          <div className="modal-heading"><div><span className="eyebrow">BASE CENTRAL DE CLUBES</span><h2 id="club-editor-title">{editing ? "Editar clube" : "Adicionar clube"}</h2><p>Os dados ficam disponíveis para as competições e para o histórico de carreira.</p></div><button type="button" className="icon-button" onClick={() => { setModalOpen(false); reset(); }} disabled={saving} aria-label="Fechar">×</button></div>
-          <form onSubmit={(event) => void save(event)}>
-            <label><span>Nome oficial do clube *</span><input required minLength={2} maxLength={160} value={draft.name} onChange={(event) => setDraft((current) => ({...current,name:event.target.value}))} placeholder="Nome do clube" /></label>
-            <div className="form-grid">
-              <label><span>Nome abreviado</span><input maxLength={40} value={draft.short_name} onChange={(event) => setDraft((current) => ({...current,short_name:event.target.value}))} placeholder="Ex.: NSCB" /></label>
-              <label><span>Modalidade *</span><select required value={draft.sport} onChange={(event) => setDraft((current) => ({...current,sport:event.target.value,other_sport:event.target.value === "Outra" ? current.other_sport : ""}))}><option value="Futsal">Futsal</option><option value="Futebol">Futebol</option><option value="Outra">Outra</option></select></label>
-              {draft.sport === "Outra" && <label><span>Indica a modalidade *</span><input required value={draft.other_sport} onChange={(event) => setDraft((current) => ({...current,other_sport:event.target.value}))} placeholder="Ex.: Basquetebol" /></label>}
-              <label><span>País</span><input maxLength={100} value={draft.country} onChange={(event) => setDraft((current) => ({...current,country:event.target.value}))} placeholder="Portugal" /></label>
-              <label><span>Localidade</span><input maxLength={120} value={draft.city} onChange={(event) => setDraft((current) => ({...current,city:event.target.value}))} placeholder="Castelo Branco" /></label>
-              <label><span>Website</span><input type="url" maxLength={300} value={draft.website} onChange={(event) => setDraft((current) => ({...current,website:event.target.value}))} placeholder="https://" /></label>
-            </div>
-            <div className="club-logo-editor">
-              <div><strong>Emblema do clube <small>Opcional</small></strong><p>PNG, JPG ou WEBP · Máximo 5 MB.</p></div>
-              <label className="roster-club-logo-picker"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => chooseLogo(event.target.files?.[0])} />Escolher emblema</label>
-              {logoPreview && <div className="roster-club-logo-preview"><img src={logoPreview} alt="Pré-visualização do emblema" /><span>Pré-visualização</span><button type="button" className="text-danger-button" onClick={() => { setLogoFile(null); URL.revokeObjectURL(logoPreview); setLogoPreview(""); }}>Retirar</button></div>}
-            </div>
+          <div className="modal-heading club-editor-heading"><div><span className="eyebrow">BASE CENTRAL DE CLUBES</span><h2 id="club-editor-title">{editing ? "Editar clube" : "Adicionar clube"}</h2><p>Organiza a identificação, localização e imagem oficial do clube.</p></div><button type="button" className="icon-button" onClick={() => { setModalOpen(false); reset(); }} disabled={saving} aria-label="Fechar">×</button></div>
+          <form className="club-editor-form" onSubmit={(event) => void save(event)}>
+            <section className="club-form-section">
+              <div className="club-form-section-heading"><span className="club-form-step">01</span><div><h3>Identificação</h3><p>Nome pelo qual o clube será reconhecido na plataforma.</p></div></div>
+              <div className="club-form-fields club-form-fields-identity">
+                <label className="club-form-field club-form-field-wide"><span>Nome oficial do clube <i>Obrigatório</i></span><input required minLength={2} maxLength={160} value={draft.name} onChange={(event) => setDraft((current) => ({...current,name:event.target.value}))} placeholder="Ex.: Núcleo Sporting CP Castelo Branco" autoFocus /></label>
+                <label className="club-form-field"><span>Nome abreviado <small>Opcional</small></span><input maxLength={40} value={draft.short_name} onChange={(event) => setDraft((current) => ({...current,short_name:event.target.value}))} placeholder="Ex.: NSCB" /></label>
+                <label className="club-form-field"><span>Modalidade <i>Obrigatório</i></span><select required value={draft.sport} onChange={(event) => setDraft((current) => ({...current,sport:event.target.value,other_sport:event.target.value === "Outra" ? current.other_sport : ""}))}><option value="Futsal">Futsal</option><option value="Futebol">Futebol</option><option value="Outra">Outra modalidade</option></select></label>
+                {draft.sport === "Outra" && <label className="club-form-field"><span>Indica a modalidade <i>Obrigatório</i></span><input required value={draft.other_sport} onChange={(event) => setDraft((current) => ({...current,other_sport:event.target.value}))} placeholder="Ex.: Basquetebol" /></label>}
+              </div>
+            </section>
+            <section className="club-form-section">
+              <div className="club-form-section-heading"><span className="club-form-step">02</span><div><h3>Localização</h3><p>Informação geográfica para distinguir clubes com nomes semelhantes.</p></div></div>
+              <div className="club-form-fields">
+                <label className="club-form-field"><span>País <small>Opcional</small></span><input maxLength={100} value={draft.country} onChange={(event) => setDraft((current) => ({...current,country:event.target.value}))} placeholder="Portugal" /></label>
+                <label className="club-form-field"><span>Localidade <small>Opcional</small></span><input maxLength={120} value={draft.city} onChange={(event) => setDraft((current) => ({...current,city:event.target.value}))} placeholder="Castelo Branco" /></label>
+              </div>
+            </section>
+            <section className="club-form-section">
+              <div className="club-form-section-heading"><span className="club-form-step">03</span><div><h3>Presença digital</h3><p>Endereço oficial do clube, se existir.</p></div></div>
+              <div className="club-form-fields">
+                <label className="club-form-field club-form-field-wide"><span>Website <small>Opcional</small></span><input type="url" maxLength={300} value={draft.website} onChange={(event) => setDraft((current) => ({...current,website:event.target.value}))} placeholder="https://www.exemplo.pt" /></label>
+              </div>
+            </section>
+            <section className="club-form-section club-form-logo-section">
+              <div className="club-form-section-heading"><span className="club-form-step">04</span><div><h3>Emblema do clube</h3><p>Identidade visual apresentada junto ao nome do clube.</p></div></div>
+              <div className="club-logo-editor">
+                <div className="club-logo-current">
+                  {logoPreview ? <img src={logoPreview} alt="Pré-visualização do novo emblema" /> :
+                    editing && clubs.find((club) => club.id === editing)?.logo_path && logoUrls[clubs.find((club) => club.id === editing)!.logo_path!] ?
+                      <img src={logoUrls[clubs.find((club) => club.id === editing)!.logo_path!]} alt="Emblema atual do clube" /> :
+                      <span aria-hidden="true">{draft.name.trim().slice(0,1).toLocaleUpperCase("pt-PT") || "?"}</span>}
+                </div>
+                <div className="club-logo-copy"><strong>{logoPreview ? "Novo emblema selecionado" : editing && clubs.find((club) => club.id === editing)?.logo_path ? "Emblema atual" : "Sem emblema definido"}</strong><p>PNG, JPG ou WEBP · Máximo 5 MB. A imagem atual mantém-se se não escolheres outra.</p>
+                  <label className="roster-club-logo-picker"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => chooseLogo(event.target.files?.[0])} />{logoPreview || (editing && clubs.find((club) => club.id === editing)?.logo_path) ? "Substituir emblema" : "Escolher emblema"}</label>
+                  {logoPreview && <button type="button" className="text-danger-button" onClick={() => { setLogoFile(null); URL.revokeObjectURL(logoPreview); setLogoPreview(""); }}>Cancelar nova imagem</button>}
+                </div>
+              </div>
+            </section>
             {error && <p className="form-error" role="alert">{error}</p>}
-            <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => { setModalOpen(false); reset(); }} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editing ? "Guardar alterações" : "Adicionar clube"}</button></div>
+            <div className="club-form-footer"><span><i>*</i> Campos obrigatórios</span><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => { setModalOpen(false); reset(); }} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editing ? "Guardar alterações" : "Adicionar clube"}</button></div></div>
           </form>
         </section>
       </div>}
