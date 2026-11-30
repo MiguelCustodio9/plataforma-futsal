@@ -163,7 +163,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex }
       </article>)}
     </div>}
     {canManage && <section className="physical-measurements-section">
-      <div className="physical-measurements-heading"><h4>Dados físicos e antropométricos</h4><p>Regista as medições efetuadas nesta avaliação. Os campos podem ficar vazios se não forem medidos.</p></div>
+      <div className="physical-measurements-heading"><h4>Dados físicos e antropométricos</h4><p>Regista as medições efetuadas nesta avaliação. Os campos podem ficar vazios se não forem medidos. O IMC apresenta um nível indicativo: em atletas dos 5 aos 19 anos considera idade e sexo segundo as referências OMS; a partir dos 20 anos usa os limites adultos. Não é um diagnóstico e deve ser interpretado com prudência em atletas.</p></div>
       <div className="physical-measurements-grid">
         <label><span>Peso (kg)</span><input type="number" min="0.1" max="300" step="0.1" inputMode="decimal" placeholder="Ex.: 58.5" value={measurements.weight_kg} onChange={event => setMeasurements(current => ({ ...current, weight_kg: event.target.value }))} /></label>
         <label><span>Altura (cm)</span><input type="number" min="50" max="250" step="0.1" inputMode="decimal" placeholder="Ex.: 165" value={measurements.height_cm} onChange={event => setMeasurements(current => ({ ...current, height_cm: event.target.value }))} /></label>
