@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type PointerEvent } from "react";
 import { supabase } from "./lib/supabase";
 
 type TrainerProfileRow = {
@@ -39,6 +39,12 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState("");
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const [cropSource, setCropSource] = useState("");
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
+  const cropStageRef = useRef<HTMLDivElement>(null);
+  const cropImageRef = useRef<HTMLImageElement>(null);
+  const dragRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -106,9 +112,93 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
       event.target.value = "";
       return;
     }
-    setSelectedPhoto(file);
-    setRemovePhoto(false);
-    setPhotoUrl(URL.createObjectURL(file));
+    const nextSource = URL.createObjectURL(file);
+    setCropSource(nextSource);
+    setCropZoom(1);
+    setCropOffset({ x: 0, y: 0 });
+  };
+
+  const closeCrop = () => {
+    if (cropSource) URL.revokeObjectURL(cropSource);
+    setCropSource("");
+    dragRef.current = null;
+  };
+
+  const startCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (!cropStageRef.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      offsetX: cropOffset.x,
+      offsetY: cropOffset.y,
+    };
+  };
+
+  const moveCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const stage = cropStageRef.current;
+    const image = cropImageRef.current;
+    if (!stage || !image?.naturalWidth || !image.naturalHeight) return;
+    const size = stage.clientWidth;
+    const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight) * cropZoom;
+    const renderedWidth = image.naturalWidth * scale;
+    const renderedHeight = image.naturalHeight * scale;
+    const maxX = Math.max(0, (renderedWidth - size) / 2);
+    const maxY = Math.max(0, (renderedHeight - size) / 2);
+    setCropOffset({
+      x: Math.max(-maxX, Math.min(maxX, drag.offsetX + event.clientX - drag.x)),
+      y: Math.max(-maxY, Math.min(maxY, drag.offsetY + event.clientY - drag.y)),
+    });
+  };
+
+  const finishCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+  };
+
+  const applyCrop = () => {
+    const image = cropImageRef.current;
+    const stage = cropStageRef.current;
+    if (!image || !stage || !image.naturalWidth || !image.naturalHeight) {
+      setError("Não foi possível preparar a fotografia. Tenta novamente.");
+      return;
+    }
+    const size = stage.clientWidth;
+    const baseScale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+    const scale = baseScale * cropZoom;
+    const renderedWidth = image.naturalWidth * scale;
+    const renderedHeight = image.naturalHeight * scale;
+    const left = (size - renderedWidth) / 2 + cropOffset.x;
+    const top = (size - renderedHeight) / 2 + cropOffset.y;
+    const sourceX = Math.max(0, Math.min(image.naturalWidth, -left / scale));
+    const sourceY = Math.max(0, Math.min(image.naturalHeight, -top / scale));
+    const sourceSize = Math.min(size / scale, image.naturalWidth - sourceX, image.naturalHeight - sourceY);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 1024;
+    const context = canvas.getContext("2d");
+    if (!context || sourceSize <= 0) {
+      setError("Não foi possível preparar a fotografia. Tenta novamente.");
+      return;
+    }
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, sourceX, sourceY, sourceSize, sourceSize, 0, 0, 1024, 1024);
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setError("Não foi possível processar a fotografia. Tenta novamente.");
+        return;
+      }
+      const cropped = new File([blob], "fotografia-perfil.jpg", { type: "image/jpeg", lastModified: Date.now() });
+      setSelectedPhoto(cropped);
+      setRemovePhoto(false);
+      setPhotoUrl(URL.createObjectURL(blob));
+      closeCrop();
+      setError("");
+      setNotice("Enquadramento da fotografia preparado. Guarda as alterações para o aplicar.");
+    }, "image/jpeg", 0.94);
   };
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
@@ -194,7 +284,7 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
             <label className="secondary-button trainer-photo-select" htmlFor="trainer-profile-photo">Alterar fotografia</label>
             <input id="trainer-profile-photo" className="trainer-photo-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} />
             {(photoUrl || photoPath) && <button className="text-danger-button" type="button" onClick={clearPhoto}>Remover fotografia</button>}
-            <small>JPG, PNG ou WEBP · Máximo 5 MB</small>
+            <small>JPG, PNG ou WEBP · Máximo 5 MB · Enquadramento ajustável</small>
           </div>
           <div className="trainer-profile-summary">
             <span className="eyebrow">FUNÇÃO NA PLATAFORMA</span>
