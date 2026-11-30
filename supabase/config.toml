@@ -1,7 +1,4 @@
-[functions.invite-staff]
-verify_jwt = true
-
-[functions.accept-staff-invite]
+[functions.create-staff-account]
 verify_jwt = true
 
 [functions.manage-staff-account]
