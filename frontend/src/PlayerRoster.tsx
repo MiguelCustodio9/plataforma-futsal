@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { formatDatePt } from "./lib/dateFormat";
 import { PlayerCareerSection } from "./PlayerCareerSection";
 import { PlayerLifeDetails } from "./PlayerLifeDetails";
 import geo from "countrycitystatejson/client";
@@ -140,7 +141,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
       </div>
       {error && <small className="roster-field-error">{error}</small>}
     </div> : <div className="roster-editable-value">
-      <strong>{value == null || value === "" ? "—" : (type === "positions" ? String(value).split(/[·,]/).map(p=>positionLabels[p.trim()] ?? p.trim()).join(" · ") : type === "phone" && value ? (parsePhoneNumberFromString(String(value))?.formatInternational() ?? value) : type === "date" ? formatDatePt(String(value)) : String(value)) + suffix}</strong>
+      <strong>{value == null || value === "" ? "—" : (type === "positions" ? String(value).split(/[·,]/).map(p=>positionLabels[p.trim()] ?? p.trim()).join(" · ") : type === "phone" && value ? (parsePhoneNumberFromString(String(value))?.formatInternational() ?? value) : type === "date" ? formatDatePt(String(value)) : type === "select" && label === "Estado desportivo" ? (statusLabels[String(value) as PlayerStatus] ?? String(value)) : String(value)) + suffix}</strong>
       {canEdit && <button type="button" className="roster-field-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={() => setEditing(true)}>✎</button>}
     </div>}
   </div>;
