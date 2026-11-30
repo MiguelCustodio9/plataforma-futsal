@@ -84,6 +84,18 @@ const statusFromDatabase: Record<StaffDbRow["status"], StaffStatus> = {
 };
 
 
+function calculateAge(birthDate: string): number | null {
+  if (!birthDate) return null;
+  const birth = new Date(`${birthDate}T00:00:00`);
+  if (Number.isNaN(birth.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const birthdayPending = today.getMonth() < birth.getMonth() ||
+    (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate());
+  if (birthdayPending) age -= 1;
+  return age >= 0 ? age : null;
+}
+
 function mapStaffRow(row: StaffDbRow): StaffMember {
   return {
     id: row.id,
@@ -429,6 +441,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [staffError, setStaffError] = useState("");
   const [savingStaff, setSavingStaff] = useState(false);
   const [invitingStaffId, setInvitingStaffId] = useState<string | null>(null);
+  const [viewingStaff, setViewingStaff] = useState<StaffMember | null>(null);
   const [accountActionMember, setAccountActionMember] = useState<StaffMember | null>(null);
   const [accountAction, setAccountAction] = useState<"delete_account" | null>(null);
   const [accountActionBusy, setAccountActionBusy] = useState(false);
@@ -742,15 +755,17 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
                       <div className="staff-roles">{member.roles.map((role) => <span key={role}>{role}</span>)}</div>
                       <div><span className={`status-pill status-${member.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{member.status}</span></div>
                       {canManageStaff && member.profileId === profile.id ? (
-                        <div className="staff-actions"><span className="access-no-action">Gerido em O meu perfil</span></div>
+                        <div className="staff-actions"><button onClick={() => setViewingStaff(member)}>Ver ficha</button><span className="access-no-action">Gerido em O meu perfil</span></div>
                       ) : canManageStaff ? (
                         <div className="staff-actions">
-                          <button onClick={() => openEditForm(member)}>Editar</button>
+                          <button onClick={() => setViewingStaff(member)}>Ver ficha</button><button onClick={() => openEditForm(member)}>Editar</button>
                           {member.status === "Por ativar" && !member.profileId && <button onClick={() => void createStaffAccount(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A criar…" : "Criar conta"}</button>}
                           {member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
                           {member.accountDeletedAt && <span className="invite-sent-label"><span className="invite-sent-copy"><strong>Conta eliminada</strong><small>{new Date(member.accountDeletedAt).toLocaleDateString("pt-PT")}</small></span></span>}
                         </div>
-                      ) : null}
+                      ) : (
+                        <div className="staff-actions"><button onClick={() => setViewingStaff(member)}>Ver ficha</button></div>
+                      )}
                     </article>
                   ))}
                 </div>
@@ -844,6 +859,25 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         )}
       </section>
 
+      {viewingStaff && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewingStaff(null); }}>
+        <section className="staff-modal staff-profile-modal" role="dialog" aria-modal="true" aria-labelledby="staff-profile-title">
+          <div className="modal-heading"><div><span className="eyebrow">FICHA INDIVIDUAL · EQUIPA TÉCNICA</span><h2 id="staff-profile-title">{viewingStaff.name}</h2></div><button className="icon-button" onClick={() => setViewingStaff(null)} aria-label="Fechar">×</button></div>
+          <div className="staff-profile-header">
+            {viewingStaff.photoUrl ? <img className="staff-profile-photo" src={viewingStaff.photoUrl} alt={`Fotografia de ${viewingStaff.name}`} /> : <span className="staff-profile-photo staff-profile-photo-placeholder">{viewingStaff.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}
+            <div><strong>{viewingStaff.fullName || viewingStaff.name}</strong><span>{viewingStaff.roles.join(" · ") || "Sem função atribuída"}</span><span className={`status-pill status-${viewingStaff.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{viewingStaff.status}</span></div>
+          </div>
+          <div className="staff-profile-grid">
+            <div><span>Nome apresentado</span><strong>{viewingStaff.name}</strong></div>
+            <div><span>Nome completo</span><strong>{viewingStaff.fullName || "Não indicado"}</strong></div>
+            <div><span>Email de acesso</span><strong>{viewingStaff.email}</strong></div>
+            <div><span>Data de nascimento</span><strong>{viewingStaff.birthDate ? new Date(`${viewingStaff.birthDate}T00:00:00`).toLocaleDateString("pt-PT") : "Não indicada"}</strong></div>
+            <div><span>Idade</span><strong>{calculateAge(viewingStaff.birthDate) === null ? "—" : `${calculateAge(viewingStaff.birthDate)} anos`}</strong></div>
+            <div><span>Estado da conta</span><strong>{viewingStaff.profileId ? viewingStaff.status : "Sem conta associada"}</strong></div>
+            <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div>
+          </div>
+          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setViewingStaff(null)}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; setViewingStaff(null); openEditForm(selected); }}>Editar ficha</button>}</div>
+        </section>
+      </div>}
       {accountActionMember && accountAction && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !accountActionBusy) { setAccountActionMember(null); setAccountAction(null); } }}>
         <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="account-action-title">
           <div className="modal-heading"><div><span className="eyebrow">SEGURANÇA DA CONTA</span><h2 id="account-action-title">Eliminar conta de acesso</h2></div><button className="icon-button" onClick={() => { setAccountActionMember(null); setAccountAction(null); }} aria-label="Fechar" disabled={accountActionBusy}>×</button></div>
