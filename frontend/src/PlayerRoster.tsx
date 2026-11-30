@@ -6,6 +6,7 @@ import { PlayerLifeDetails } from "./PlayerLifeDetails";
 import { PlayerPhysicalEvaluation } from "./PlayerPhysicalEvaluation";
 import { PlayerTechnicalEvaluation } from "./PlayerTechnicalEvaluation";
 import { PlayerTacticalEvaluation } from "./PlayerTacticalEvaluation";
+import { PlayerMedicalData } from "./PlayerMedicalData";
 import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 
@@ -306,7 +307,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       const player = players.find(item => item.id === savedPlayerId);
       if (!player) return;
       setSelected(player);
-      if (["dados","fisica","tecnica","tatica","estatisticas"].includes(savedTab || "")) setActiveDetailTab(savedTab!);
+      if (["dados","fisica","tecnica","tatica","medicos","estatisticas"].includes(savedTab || "")) setActiveDetailTab(savedTab!);
       void loadRelated(player.id).then(related => {
         setDetailGuardianContacts(related.guardianContacts);
         requestAnimationFrame(() => window.scrollTo({ top: savedScroll, left: 0, behavior: "auto" }));
@@ -717,6 +718,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <button type="button" className={activeDetailTab==="fisica"?"active":""} onClick={()=>setActiveDetailTab("fisica")}>Avaliação física</button>
         <button type="button" className={activeDetailTab==="tecnica"?"active":""} onClick={()=>setActiveDetailTab("tecnica")}>Avaliação técnica</button>
         <button type="button" className={activeDetailTab==="tatica"?"active":""} onClick={()=>setActiveDetailTab("tatica")}>Avaliação tática</button>
+        <button type="button" className={activeDetailTab==="medicos"?"active":""} onClick={()=>setActiveDetailTab("medicos")}>Dados médicos</button>
         <button type="button" className={activeDetailTab==="estatisticas"?"active":""} onClick={()=>setActiveDetailTab("estatisticas")}>Estatísticas da época</button>
       </nav>
       {activeDetailTab==="dados" && <>
@@ -783,6 +785,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       {activeDetailTab==="fisica" && <PlayerPhysicalEvaluation playerId={selected.id} canManage={canManage} birthDate={selected.birth_date} sex={selected.sex} />}
       {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} />}
       {activeDetailTab==="tatica" && <PlayerTacticalEvaluation playerId={selected.id} canManage={canManage}/>}
+      {activeDetailTab==="medicos" && <PlayerMedicalData playerId={selected.id} canManage={canManage}/>}
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>11</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
       <div className="roster-detail-footer">
         {canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}
