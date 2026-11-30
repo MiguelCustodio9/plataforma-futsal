@@ -1850,3 +1850,70 @@ input[type="checkbox"]:active:not(:disabled) {
 .roster-leadership-actions .primary-button:hover:not(:disabled) { background:#008b57; }
 .roster-leadership-readonly { margin:12px 0 0; }
 @media (max-width:760px) { .roster-leadership-panel { padding:18px 16px; } .roster-leadership-fields { grid-template-columns:1fr; gap:12px; } .roster-leadership-actions { align-items:stretch; flex-direction:column; } .roster-leadership-actions .primary-button { width:100%; } }
+
+/* Capitanias — seletores com maior destaque e área de interação */
+.roster-leadership-fields { gap:16px; }
+.roster-leadership-fields label {
+  position:relative;
+  gap:11px;
+  padding:15px;
+  border:1px solid rgba(0,117,73,.24);
+  border-radius:14px;
+  background:linear-gradient(155deg,rgba(0,117,73,.095),rgba(255,255,255,.018));
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.roster-leadership-fields label:hover {
+  border-color:rgba(0,117,73,.52);
+  background:linear-gradient(155deg,rgba(0,117,73,.15),rgba(255,255,255,.025));
+  transform:translateY(-1px);
+}
+.roster-leadership-fields label>span { gap:10px; font-size:12px; letter-spacing:.01em; }
+.roster-leadership-fields label>span b {
+  width:29px; height:29px; border-radius:9px;
+  border-color:rgba(73,190,126,.38);
+  background:linear-gradient(145deg,rgba(0,117,73,.34),rgba(0,117,73,.12));
+  color:#c1efd2; font-size:10px;
+}
+.roster-leadership-fields select {
+  appearance:none;
+  -webkit-appearance:none;
+  min-height:52px;
+  padding:0 46px 0 15px;
+  border:1px solid rgba(150,205,172,.24);
+  border-radius:10px;
+  outline:none;
+  background-color:rgba(4,27,17,.82);
+  background-image:linear-gradient(45deg,transparent 50%,#9bd8b2 50%),linear-gradient(135deg,#9bd8b2 50%,transparent 50%);
+  background-position:calc(100% - 19px) 22px,calc(100% - 13px) 22px;
+  background-size:6px 6px,6px 6px;
+  background-repeat:no-repeat;
+  color:#f0fff5;
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:.01em;
+  cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 4px 12px rgba(0,0,0,.1);
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+.roster-leadership-fields select:hover:not(:disabled) {
+  border-color:rgba(73,190,126,.58);
+  background-color:rgba(5,38,23,.96);
+}
+.roster-leadership-fields select:focus-visible {
+  border-color:#38ad70;
+  box-shadow:0 0 0 3px rgba(0,117,73,.22),0 5px 16px rgba(0,0,0,.14);
+}
+.roster-leadership-fields select:disabled {
+  opacity:.72;
+  cursor:not-allowed;
+  filter:saturate(.7);
+}
+.roster-leadership-fields select option {
+  background:#09251a;
+  color:#f0fff5;
+}
+@media(max-width:760px) {
+  .roster-leadership-fields { gap:10px; }
+  .roster-leadership-fields label { padding:13px; }
+  .roster-leadership-fields select { min-height:49px; }
+}
