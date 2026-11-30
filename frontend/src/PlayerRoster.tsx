@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { supabase } from "./lib/supabase";
+import geo from "countrycitystatejson/client";
+import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type Player = {
@@ -14,6 +16,12 @@ type Player = {
 type GuardianContacts = { father_name: string; father_phone: string; mother_name: string; mother_phone: string; guardian_email: string };
 type CareerEntry = { id?: string; club_name: string; team_name: string; season_label: string; start_date: string; end_date: string; games_played: string; goals: string; assists: string; goals_conceded: string };
 const positions = ["GR", "Fixo", "Ala", "Pivot", "Universal"];
+const countries = geo.getCountries().map((country: { shortName: string; name: string; phone: string; emoji?: string }) => {
+  const localized = new Intl.DisplayNames(["pt-PT"], { type: "region" }).of(country.shortName);
+  return { code: country.shortName, name: localized && localized !== country.shortName ? localized : country.name, sourceName: country.name, dialCode: country.phone, emoji: country.emoji ?? "" };
+}).sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
+const countryCodeForName = (name: string | null | undefined) => countries.find(country => country.name === name || country.sourceName === name)?.code ?? "";
+const positionLabels: Record<string, string> = { GR: "Guarda-Redes", Fixo: "Fixo", Ala: "Ala", Pivot: "Pivot", Universal: "Universal" };
 const statusLabels: Record<PlayerStatus, string> = {
   ativa: "Ativa", lesionada: "Lesionada", inativa: "Inativa", arquivada: "Arquivada",
 };
@@ -41,29 +49,74 @@ type EditableDetailFieldProps = {
   label: string;
   value: string | number | null | undefined;
   canEdit: boolean;
-  type?: "text" | "date" | "number" | "email" | "tel" | "select" | "positions";
+  type?: "text" | "date" | "number" | "email" | "tel" | "select" | "positions" | "country" | "locality" | "phone";
   options?: string[];
   suffix?: string;
+  countryCode?: string;
   onSave: (value: string) => Promise<void>;
 };
-function EditableDetailField({ label, value, canEdit, type = "text", options = [], suffix = "", onSave }: EditableDetailFieldProps) {
+function EditableDetailField({ label, value, canEdit, type = "text", options = [], suffix = "", countryCode = "", onSave }: EditableDetailFieldProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value == null ? "" : String(value));
   const [secondaryPosition, setSecondaryPosition] = useState((String(value ?? "").split(/[·,]/)[1] ?? "").trim());
+  const [phoneCountry, setPhoneCountry] = useState("PT");
+  const [phoneDraft, setPhoneDraft] = useState("");
+  const [localityOptions, setLocalityOptions] = useState<string[]>([]);
+  const [localitySearch, setLocalitySearch] = useState("");
+  const [localitiesLoading, setLocalitiesLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { if (!editing) { setDraft(value == null ? "" : String(value)); setSecondaryPosition((String(value ?? "").split(/[·,]/)[1] ?? "").trim()); } }, [value, editing]);
+  useEffect(() => {
+    if (!editing) {
+      setDraft(value == null ? "" : String(value));
+      setSecondaryPosition((String(value ?? "").split(/[·,]/)[1] ?? "").trim());
+      if (type === "phone") {
+        const parsed = value ? parsePhoneNumberFromString(String(value)) : undefined;
+        setPhoneCountry(parsed?.country ?? "PT");
+        setPhoneDraft(parsed?.nationalNumber ?? "");
+      }
+    }
+  }, [value, editing, type]);
+  useEffect(() => {
+    if (!editing || type !== "locality" || !countryCode) { setLocalityOptions([]); return; }
+    let cancelled = false;
+    setLocalitiesLoading(true);
+    const load = async () => {
+      try {
+        const states = geo.getStatesByShort(countryCode) ?? [];
+        const groups = await Promise.all(states.map((state: string) => geo.getCities(countryCode, state)));
+        const names = [...new Set(groups.flatMap((cities: string[] | null) => cities ?? []))].sort((a,b) => a.localeCompare(b, "pt-PT"));
+        if (!cancelled) setLocalityOptions(names);
+      } catch (e) {
+        console.error("Não foi possível carregar as localidades:", e);
+        if (!cancelled) setLocalityOptions([]);
+      } finally { if (!cancelled) setLocalitiesLoading(false); }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [editing, type, countryCode]);
   const commit = async () => {
     setBusy(true); setError("");
-    try { await onSave(type === "positions" ? [draft, secondaryPosition].filter(Boolean).join(" · ") : draft); setEditing(false); }
+    try {
+      let nextValue = type === "positions" ? [draft, secondaryPosition].filter(Boolean).join(" · ") : draft;
+      if (type === "phone" && phoneDraft.trim()) {
+        const parsed = parsePhoneNumberFromString(phoneDraft, phoneCountry as never);
+        if (!parsed || !parsed.isValid() || parsed.country !== phoneCountry) throw new Error("Indica um número válido para o país selecionado.");
+        nextValue = parsed.number;
+      } else if (type === "phone") nextValue = "";
+      await onSave(nextValue);
+      setEditing(false);
+    }
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível guardar."); }
     finally { setBusy(false); }
   };
   return <div className="roster-editable-field">
     <span>{label}</span>
     {editing ? <div className="roster-editable-control">
-      {type === "select" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">Por definir</option>{options.map(option => <option key={option} value={option}>{option}</option>)}</select>
-        : type === "positions" ? <><label className="roster-position-edit"><span>Posição principal</span><select autoFocus value={draft} onChange={e => { setDraft(e.target.value); if (e.target.value === "Universal") setSecondaryPosition(""); }}><option value="">Por definir</option>{options.map(option => <option key={option} value={option}>{option}</option>)}</select></label><label className="roster-position-edit"><span>Posição secundária</span><select value={secondaryPosition} disabled={!draft || draft === "Universal"} onChange={e => setSecondaryPosition(e.target.value)}><option value="">Sem posição secundária</option>{options.filter(option => option !== draft && option !== "Universal").map(option => <option key={option} value={option}>{option}</option>)}</select></label></>
+      {type === "select" || type === "country" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">{type === "country" ? "Selecionar país" : "Por definir"}</option>{(type === "country" ? countries.map(c => c.name) : options).map(option => <option key={option} value={option}>{option}</option>)}</select>
+        : type === "positions" ? <><label className="roster-position-edit"><span>Posição principal</span><select autoFocus value={draft} onChange={e => { setDraft(e.target.value); if (e.target.value === "Universal") setSecondaryPosition(""); }}><option value="">Selecionar posição</option>{options.map(option => <option key={option} value={option}>{positionLabels[option] ?? option}</option>)}</select></label><label className="roster-position-edit"><span>Posição secundária</span><select value={secondaryPosition} disabled={!draft || draft === "Universal"} onChange={e => setSecondaryPosition(e.target.value)}><option value="">Sem posição secundária</option>{options.filter(option => option !== draft && option !== "Universal").map(option => <option key={option} value={option}>{positionLabels[option] ?? option}</option>)}</select></label></>
+        : type === "locality" ? <><input type="search" value={localitySearch} onChange={e=>setLocalitySearch(e.target.value)} placeholder="Pesquisar localidade…"/><select autoFocus value={draft} onChange={e=>setDraft(e.target.value)} disabled={!countryCode||localitiesLoading}><option value="">{localitiesLoading ? "A carregar localidades…" : !countryCode ? "Seleciona primeiro o país" : "Selecionar localidade"}</option>{localityOptions.filter(city=>city.toLocaleLowerCase("pt-PT").includes(localitySearch.toLocaleLowerCase("pt-PT"))).map(city=><option key={city} value={city}>{city}</option>)}</select></>
+        : type === "phone" ? <div className="roster-phone-control"><select aria-label="Indicativo telefónico" value={phoneCountry} onChange={e=>setPhoneCountry(e.target.value)}>{countries.filter(c=>c.dialCode).map(c=><option key={c.code} value={c.code}>{c.emoji} {c.name} (+{c.dialCode})</option>)}</select><input autoFocus type="tel" inputMode="tel" value={phoneDraft} onChange={e=>setPhoneDraft(e.target.value)} placeholder="Número de telemóvel"/></div>
         : <input autoFocus type={type} min={type === "number" && label === "Número preferido" ? 1 : undefined} max={type === "number" && label === "Número preferido" ? 99 : undefined} step={type === "number" ? "any" : undefined} value={draft} onChange={e => setDraft(e.target.value)} />}
       <div className="roster-editable-actions">
         <button type="button" className="roster-field-save" onClick={() => void commit()} disabled={busy}>{busy ? "…" : "Guardar"}</button>
