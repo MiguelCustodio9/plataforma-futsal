@@ -481,7 +481,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       {cropSource && <div className="trainer-crop-backdrop" role="presentation"><section className="trainer-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="player-crop-title">
         <div className="trainer-crop-heading"><div><span className="eyebrow">FOTOGRAFIA DA ATLETA</span><h3 id="player-crop-title">Ajustar enquadramento</h3></div><button type="button" className="secondary-button" onClick={closePlayerCrop}>Fechar</button></div>
         <p>Arrasta a imagem para escolher o enquadramento e ajusta o zoom. A fotografia só será guardada depois da tua confirmação.</p>
-        <div ref={cropStageRef} className="trainer-crop-stage" onPointerDown={startPlayerCropDrag} onPointerMove={movePlayerCropDrag} onPointerUp={finishPlayerCropDrag} onPointerCancel={finishPlayerCropDrag}>
+        <div ref={cropStageRef} className="trainer-crop-stage" onPointerDown={startPlayerCropDrag} onPointerMove={movePlayerCropDrag} onPointerUp={finishPlayerCropDrag} onPointerCancel={finishPlayerCropDrag} onLostPointerCapture={finishPlayerCropDrag} role="img" aria-label="Pré-visualização do enquadramento da fotografia; arrasta para posicionar">
           <img ref={cropImageRef} src={cropSource} alt="Imagem para enquadrar" style={{transform:`translate(${cropOffset.x}px,${cropOffset.y}px) scale(${cropZoom})`}}/><div className="trainer-crop-guide"/>
         </div>
         <label className="trainer-crop-zoom">Zoom · {cropZoom.toFixed(2)}×<input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={event=>setCropZoom(Number(event.target.value))}/></label>
@@ -596,7 +596,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <div><span>Estado da conta</span><strong>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="convite_pendente"?"Por ativar":accountInfo?.status||"A carregar…"}</strong></div>
           <div className="roster-account-action"><button className="danger-button" disabled={accountBusy} onClick={()=>{if(window.confirm("Eliminar apenas a conta de acesso? A ficha e o histórico serão preservados."))void managePlayerAccount("delete");}}>Eliminar conta</button></div>
         </div>}
-        {accountMessage&&<p role="status">{accountMessage}</p>}{accountError&&<p className="form-error" role="alert">{accountError}</p>}
+        {accountMessage && (accountMessage.startsWith("Conta da atleta criada") ? <div className="roster-account-success" role="status"><span className="roster-account-success-icon" aria-hidden="true">✓</span><div><strong>Conta criada com sucesso</strong><p>Já pode definir a palavra-passe no primeiro acesso.</p></div></div> : <div className="roster-account-notice" role="status">{accountMessage}</div>)}{accountError&&<p className="form-error" role="alert">{accountError}</p>}
         <small>A gestão da conta não altera o estado desportivo da atleta nem elimina a ficha ou o histórico.</small>
       </section>}
 
