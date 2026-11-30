@@ -11,7 +11,7 @@ type Player = {
   birth_date: string; birth_country: string | null; birth_locality: string | null;
   nationality: string | null; second_nationality: string | null; dominant_foot: string | null;
   preferred_number: number | null; practice_years: number | null;
-  previous_club: string | null; other_sports: string | null;
+  previous_club: string | null; previous_club_id: string | null; other_sports: string | null;
   abdominal_perimeter: number | null; weight_kg: number | null; height_cm: number | null; bmi: number | null;
   photo_path: string | null; status: PlayerStatus; contact_phone: string | null; contact_email: string | null;
 };
@@ -173,7 +173,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     setLoading(true); setError("");
     try {
       const { data, error: loadError } = await supabase.from("players")
-        .select("id,profile_id,name,full_name,sex,positions,birth_date,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,practice_years,previous_club,other_sports,abdominal_perimeter,weight_kg,height_cm,bmi,photo_path,status,contact_phone,contact_email")
+        .select("id,profile_id,name,full_name,sex,positions,birth_date,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,practice_years,previous_club,previous_club_id,other_sports,abdominal_perimeter,weight_kg,height_cm,bmi,photo_path,status,contact_phone,contact_email")
         .order("name", { ascending: true });
       if (loadError) throw loadError;
       const rows = (data ?? []) as Player[];
@@ -247,6 +247,16 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     setSelected(updated);
     setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
   };
+  const savePlayerClub = async (clubId: string | null, clubName: string) => {
+    if (!selected) return;
+    const payload = { previous_club_id: clubId, previous_club: clubName.trim() || null };
+    const { error } = await supabase.from("players").update(payload).eq("id", selected.id);
+    if (error) throw error;
+    const updated = { ...selected, ...payload };
+    setSelected(updated);
+    setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
+  };
+
   const saveGuardianDetailField = async (field: keyof GuardianContacts, value: string) => {
     if (!selected) return;
     const next = { ...detailGuardianContacts, [field]: value };
@@ -738,7 +748,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </div>
       </section>}
 
-      <PlayerCareerSection playerId={selected.id} previousClub={selected.previous_club} canManage={canManage} isGoalkeeper={selected.positions?.includes("GR") ?? false} onPreviousClubChange={name=>savePlayerDetailField("previous_club",name)}/>
+      <PlayerCareerSection playerId={selected.id} previousClub={selected.previous_club} previousClubId={selected.previous_club_id} canManage={canManage} isGoalkeeper={selected.positions?.includes("GR") ?? false} onPreviousClubChange={savePlayerClub}/>
       <PlayerLifeDetails playerId={selected.id} otherSports={selected.other_sports} canManage={canManage} onSportsChange={value=>savePlayerDetailField("other_sports",value)}/>
 
       {canManage && <section className="roster-detail-section roster-account-section">
