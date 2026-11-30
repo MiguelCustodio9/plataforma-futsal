@@ -2148,3 +2148,51 @@ input[type="checkbox"]:active:not(:disabled) {
 
 .competition-own-participant { border-color:rgba(0,117,73,.48); background:rgba(0,117,73,.12); }
 .competition-own-auto-label { flex:0 0 auto; padding:5px 8px; border-radius:999px; background:rgba(0,117,73,.2); color:#8ce2b3; font-size:9px; font-weight:800; letter-spacing:.04em; }
+
+
+/* Calendário e jornadas das competições */
+.competition-calendar-overlay{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--page-bg,#101713);padding:clamp(12px,3vw,32px)}
+.competition-calendar{width:min(1180px,100%);margin:0 auto;color:var(--text-primary,#f5f7f5)}
+.competition-calendar-heading,.competition-calendar-toolbar,.competition-calendar-actions,.competition-calendar-views,.competition-calendar-period,.competition-calendar-match-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.competition-calendar-heading{margin-bottom:22px}
+.competition-calendar-heading h2{margin:5px 0;font-size:clamp(22px,3vw,30px)}
+.competition-calendar-heading p,.competition-calendar-generator p{margin:5px 0;color:var(--text-muted,#aab6ae)}
+.competition-calendar-toolbar{padding:14px 0;border-top:1px solid var(--border,#344239);border-bottom:1px solid var(--border,#344239);flex-wrap:wrap}
+.competition-calendar-views{justify-content:flex-start;background:#17241c;padding:4px;border-radius:12px}
+.competition-calendar-views button{border:0;background:transparent;color:#c5d0c8;padding:9px 16px;border-radius:9px;font-weight:700;cursor:pointer}
+.competition-calendar-views button.is-active{background:#007549;color:#fff}
+.competition-calendar-actions{flex-wrap:wrap}
+.competition-calendar-period{justify-content:center;margin:20px auto;max-width:380px}
+.competition-calendar-period button{border:1px solid #3b5144;background:#1a2a20;color:#fff;border-radius:9px;width:38px;height:38px;font-size:22px;cursor:pointer}
+.competition-calendar-generator,.competition-pavilion-form{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,220px) minmax(120px,160px) auto;align-items:end;gap:14px;margin:18px 0;padding:18px;border:1px solid #315c45;border-radius:16px;background:linear-gradient(135deg,#14251b,#1a3023)}
+.competition-calendar-generator h3{margin:4px 0}
+.competition-calendar-generator label,.competition-pavilion-form label,.competition-match-form label{display:flex;flex-direction:column;gap:7px;min-width:0}
+.competition-calendar-generator label span,.competition-pavilion-form label span,.competition-match-form label span{font-size:12px;font-weight:700;color:#c2d0c6}
+.competition-calendar-generator select,.competition-pavilion-form input,.competition-match-form input,.competition-match-form select,.competition-match-form textarea{width:100%;min-height:43px;border:1px solid #425b4b;border-radius:9px;background:#111d16;color:#f5f7f5;padding:9px 11px}
+.competition-pavilion-form{grid-template-columns:1fr 1fr auto;align-items:end}
+.competition-pavilion-form>strong{grid-column:1/-1}
+.competition-calendar-day{margin:20px 0}
+.competition-calendar-day h3{font-size:15px;color:#b9d7c3;border-bottom:1px solid #35483c;padding-bottom:9px}
+.competition-calendar-match{padding:16px;margin:12px 0;border:1px solid #33473a;border-radius:14px;background:#17231b}
+.competition-calendar-match-meta,.competition-calendar-match-details{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:#aab8ae;font-size:12px}
+.competition-calendar-match-meta>span:first-child{color:#c6e4d1;font-weight:800}
+.competition-match-status{padding:4px 8px;border-radius:20px;background:#263a2d;color:#d8e8dd}
+.competition-match-status.status-completed{background:#155b3b;color:#fff}
+.competition-match-status.status-postponed,.competition-match-status.status-interrupted{background:#57451e;color:#ffe4a8}
+.competition-match-status.status-cancelled{background:#542c2c;color:#ffd2d2}
+.competition-calendar-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;margin:15px 0}
+.competition-calendar-score strong{font-size:15px}
+.competition-calendar-score strong:last-child{text-align:right}
+.competition-calendar-score>span{font-size:20px;font-weight:900;color:#c9e8d4;white-space:nowrap}
+.competition-calendar-match-details{margin-bottom:12px}
+.competition-calendar-match-actions{justify-content:flex-start;flex-wrap:wrap}
+.competition-calendar-match-actions .text-button{border:0;background:none;color:#b6d9c2;text-decoration:underline;cursor:pointer;padding:8px}
+.competition-match-form{display:grid;gap:14px}
+.competition-match-form .competition-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.competition-result-fields{display:flex;align-items:end;gap:12px;max-width:420px}
+.competition-result-fields label{flex:1}
+.competition-result-fields>span{padding-bottom:10px;font-weight:900}
+.competition-history-list{display:grid;gap:10px}
+.competition-history-list article{display:grid;gap:5px;padding:12px;border:1px solid #35483c;border-radius:10px}
+.competition-history-list article span{color:#b4c0b7;font-size:13px}
+@media(max-width:760px){.competition-calendar-overlay{padding:12px}.competition-calendar-heading{align-items:flex-start;flex-direction:column}.competition-calendar-toolbar{align-items:stretch;flex-direction:column}.competition-calendar-actions{display:grid;grid-template-columns:1fr 1fr}.competition-calendar-generator,.competition-pavilion-form{grid-template-columns:1fr}.competition-match-form .competition-form-grid{grid-template-columns:1fr}.competition-calendar-score{gap:8px}.competition-calendar-score strong{font-size:13px}.competition-calendar-match-actions{align-items:stretch;flex-direction:column}.competition-calendar-match-actions button{text-align:left}.competition-result-fields{max-width:none}}
