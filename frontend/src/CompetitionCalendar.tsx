@@ -31,7 +31,6 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
   const [clubs, setClubs] = useState<Club[]>([]);
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
-  const [ownClubName, setOwnClubName] = useState("Núcleo Sporting CP Castelo Branco");
   const [ownTeamName, setOwnTeamName] = useState("Equipa principal");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -60,13 +59,12 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
         supabase.from("clubs").select("id,name").order("name"),
         supabase.from("pavilions").select("id,name,city,address,is_active").eq("is_active", true).order("name"),
         supabase.from("competition_matches").select("*").eq("competition_id", competition.id).order("match_date", { ascending: true, nullsFirst: false }).order("kickoff_time", { ascending: true, nullsFirst: false }).order("round_number"),
-        supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
+        supabase.from("platform_settings").select("team_name").eq("singleton", true).maybeSingle()
       ]);
       for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,matchRes]) if (result.error) throw result.error;
       setPhases((phaseRes.data ?? []) as Phase[]); setGroups((groupRes.data ?? []) as Group[]);
       setParticipants((participantRes.data ?? []) as Participant[]); setClubs((clubRes.data ?? []) as Club[]);
       setPavilions((pavilionRes.data ?? []) as Pavilion[]); setMatches((matchRes.data ?? []) as Match[]);
-      setOwnClubName(String(settingsRes.data?.club_name || "Núcleo Sporting CP Castelo Branco"));
       setOwnTeamName(String(settingsRes.data?.team_name || "Equipa principal"));
     } catch (e) {
       console.error("Erro ao carregar calendário:", e);
@@ -85,7 +83,7 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
   const teamOptions = useMemo(() => [
     { id: "own", label: ownTeamName + " (equipa própria)" },
     ...participants.map((participant) => ({ id: participant.id, label: participantLabel(participant.id) }))
-  ], [participants, clubs, ownTeamName, participantLabel]);
+  ], [ownTeamName, participantLabel]);
 
   const openNew = () => {
     setEditing(null); setDraft(emptyDraft(phases[0]?.id ?? "")); setError(""); setFormOpen(true);
