@@ -205,7 +205,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
       </section>
       <section className="staff-toolbar" aria-label="Pesquisa e filtros de clubes">
         <label className="search-field"><span>Pesquisar clube</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, localidade ou país…" /></label>
-        <label><span>Modalidade</span><select value={sportFilter} onChange={(event) => setSportFilter(event.target.value)}><option value="Todas">Todas as modalidades</option><option value="Futsal">Futsal</option><option value="Futebol">Futebol</option>{Array.from(new Set(clubs.map((club) => club.sport).filter((sport): sport is string => Boolean(sport) && !["Futsal", "Futebol"].includes(sport)))).sort((a,b)=>a.localeCompare(b,"pt-PT")).map((sport)=><option key={sport} value={sport}>{sport}</option>)}<option value="Por identificar">Por identificar</option></select></label>
+        <label><span>Modalidade</span><select value={sportFilter} onChange={(event) => setSportFilter(event.target.value)}><option value="Todas">Todas as modalidades</option><option value="Futsal">Futsal</option><option value="Futebol">Futebol</option>{Array.from(new Set(clubs.map((club) => club.sport).filter((sport): sport is string => sport !== null && sport !== undefined && sport !== "" && !["Futsal", "Futebol"].includes(sport)))).sort((a,b)=>a.localeCompare(b,"pt-PT")).map((sport)=><option key={sport} value={sport}>{sport}</option>)}<option value="Por identificar">Por identificar</option></select></label>
       </section>
       {notice && <p className="club-notice" role="status">{notice}</p>}
       {error && !modalOpen && <p className="form-error" role="alert">{error}</p>}
