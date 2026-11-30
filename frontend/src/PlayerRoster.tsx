@@ -5,6 +5,7 @@ import { PlayerCareerSection } from "./PlayerCareerSection";
 import { PlayerLifeDetails } from "./PlayerLifeDetails";
 import { PlayerPhysicalEvaluation } from "./PlayerPhysicalEvaluation";
 import { PlayerTechnicalEvaluation } from "./PlayerTechnicalEvaluation";
+import { PlayerTacticalEvaluation } from "./PlayerTacticalEvaluation";
 import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 
@@ -760,11 +761,11 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </div>
       </section>}
 
-      <PlayerCareerSection playerId={selected.id} previousClub={selected.previous_club} previousClubId={selected.previous_club_id} canManage={canManage} isGoalkeeper={selected.positions?.includes("GR") ?? false} onPreviousClubChange={savePlayerClub}/>
-      <PlayerLifeDetails playerId={selected.id} otherSports={selected.other_sports} canManage={canManage} onSportsChange={value=>savePlayerDetailField("other_sports",value)}/>
+      <PlayerCareerSection playerId={selected.id} previousClub={selected.previous_club} previousClubId={selected.previous_club_id} canManage={canManage} isGoalkeeper={selected.positions?.includes("GR") ?? false} onPreviousClubChange={savePlayerClub} sectionNumber={Number(ageFromDate(selected.birth_date))<18?"05":"04"}/>
+      <PlayerLifeDetails playerId={selected.id} otherSports={selected.other_sports} canManage={canManage} onSportsChange={value=>savePlayerDetailField("other_sports",value)} sectionNumber={Number(ageFromDate(selected.birth_date))<18?"06":"05"}/>
 
       {canManage && <section className="roster-detail-section roster-account-section">
-        <div className="roster-detail-section-title"><span>06</span><div><h3>Conta de acesso</h3><p>Gestão das credenciais da atleta na plataforma</p></div></div>
+        <div className="roster-detail-section-title"><span>{Number(ageFromDate(selected.birth_date))<18?"07":"06"}</span><div><h3>Conta de acesso</h3><p>Gestão das credenciais da atleta na plataforma</p></div></div>
         {!selected.profile_id ? <div className="roster-account-create">
           <p>Esta atleta ainda não tem conta de acesso.</p>
           <label><span>Email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} placeholder="atleta@exemplo.pt"/></label>
@@ -781,7 +782,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </>}
       {activeDetailTab==="fisica" && <PlayerPhysicalEvaluation playerId={selected.id} canManage={canManage} birthDate={selected.birth_date} sex={selected.sex} />}
       {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} />}
-      {activeDetailTab==="tatica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>10</span><div><h3>Avaliação tática</h3><p>Histórico de avaliações individuais, evolução e comparação com a média da equipa</p></div></div><div className="roster-empty-history">Ainda não existem avaliações táticas registadas para esta atleta.</div></section>}
+      {activeDetailTab==="tatica" && <PlayerTacticalEvaluation playerId={selected.id} canManage={canManage}/>}
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>11</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
       <div className="roster-detail-footer">
         {canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}
