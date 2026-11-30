@@ -99,7 +99,7 @@ Deno.serve(async (request) => {
   const { error: profileActivateError } = await admin.from("profiles")
     .update({ status: "ativo" }).eq("id", targetUser.id).eq("status", "suspenso");
   if (profileActivateError) {
-    if (profile.role === "staff") {
+    if (profile.role === "staff" || profile.role === "treinador_principal") {
       await admin.from("staff_members").update({ status: "pendente" }).eq("profile_id", targetUser.id);
     }
     await admin.from("profiles").update({ status: "convite_pendente" })
