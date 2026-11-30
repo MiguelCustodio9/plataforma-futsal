@@ -457,6 +457,12 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       if (staffPhotoPreview?.url) URL.revokeObjectURL(staffPhotoPreview.url);
     };
   }, [staffPhotoPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (staffCropSource) URL.revokeObjectURL(staffCropSource);
+    };
+  }, [staffCropSource]);
   const [accountActionMember, setAccountActionMember] = useState<StaffMember | null>(null);
   const [accountAction, setAccountAction] = useState<"delete_account" | null>(null);
   const [accountActionBusy, setAccountActionBusy] = useState(false);
@@ -696,6 +702,12 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       closeStaffCrop();
       setStaffPhotoError("");
     }, "image/jpeg", 0.94);
+  };
+
+  const closeViewingStaff = () => {
+    closeStaffCrop();
+    setStaffPhotoPreview(null);
+    setViewingStaff(null);
   };
 
   const saveStaffPhoto = async () => {
@@ -1067,9 +1079,9 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         </div>
       )}
 
-      {viewingStaff && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewingStaff(null); }}>
+      {viewingStaff && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeViewingStaff(); }}>
         <section className="staff-modal staff-profile-modal" role="dialog" aria-modal="true" aria-labelledby="staff-profile-title">
-          <div className="modal-heading"><div><span className="eyebrow">FICHA INDIVIDUAL · EQUIPA TÉCNICA</span><h2 id="staff-profile-title">{viewingStaff.name}</h2></div><button className="icon-button" onClick={() => setViewingStaff(null)} aria-label="Fechar">×</button></div>
+          <div className="modal-heading"><div><span className="eyebrow">FICHA INDIVIDUAL · EQUIPA TÉCNICA</span><h2 id="staff-profile-title">{viewingStaff.name}</h2></div><button className="icon-button" onClick={closeViewingStaff} aria-label="Fechar">×</button></div>
           <div className="staff-profile-header">
             {viewingStaff.photoUrl ? <img className="staff-profile-photo" src={viewingStaff.photoUrl} alt={`Fotografia de ${viewingStaff.name}`} /> : <span className="staff-profile-photo staff-profile-photo-placeholder">{viewingStaff.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}
             <div><strong>{viewingStaff.fullName || viewingStaff.name}</strong><span>{viewingStaff.roles.join(" · ") || "Sem função atribuída"}</span><span className={`status-pill status-${viewingStaff.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{viewingStaff.status}</span></div>
@@ -1102,7 +1114,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <div><span>Estado da conta</span><strong>{viewingStaff.profileId ? viewingStaff.status : "Sem conta associada"}</strong></div>
             <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div>
           </div>
-          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setViewingStaff(null)}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; setViewingStaff(null); openEditForm(selected); }}>Editar ficha</button>}</div>
+          <div className="modal-actions"><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
         </section>
       </div>}
       {accountActionMember && accountAction && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !accountActionBusy) { setAccountActionMember(null); setAccountAction(null); } }}>
