@@ -603,7 +603,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <div className={`roster-form-section ${!editingId ? "roster-create-section" : ""}`}><h3>Identificação</h3><div className={`form-grid ${!editingId ? "roster-create-grid" : ""}`}>
             <label><span>Nome *</span><input value={form.name} onChange={e => setForm({...form,name:e.target.value})} required maxLength={120}/></label>
             <label><span>Nome completo *</span><input value={form.full_name} onChange={e => setForm({...form,full_name:e.target.value})} required maxLength={200}/></label>
-            <label><span>Data de nascimento *</span><input type="date" value={form.birth_date} onChange={e => setForm({...form,birth_date:e.target.value})} required/></label>
+            <label><span>Data de nascimento *</span><input type="date" lang="pt-PT" value={form.birth_date} onChange={e => setForm({...form,birth_date:e.target.value})} required/></label>
             {!editingId && <label><span>Email de acesso *</span><input type="email" value={creationEmail} onChange={e => setCreationEmail(e.target.value)} required maxLength={254}/></label>}
             {editingId && <>
             <label><span>Sexo *</span><select value={form.sex} onChange={e => setForm({...form,sex:e.target.value})}><option value="">Por definir</option><option>Feminino</option><option>Masculino</option><option>Outro</option></select></label>
@@ -650,8 +650,8 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
               <label><span>Clube *</span><input value={h.club_name} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,club_name:e.target.value}:x))}/></label>
               <label><span>Equipa</span><input value={h.team_name} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,team_name:e.target.value}:x))}/></label>
               <label><span>Época</span><input value={h.season_label} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,season_label:e.target.value}:x))} placeholder="2024/2025"/></label>
-              <label><span>Data de início</span><input type="date" value={h.start_date} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,start_date:e.target.value}:x))}/></label>
-              <label><span>Data de fim</span><input type="date" value={h.end_date} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,end_date:e.target.value}:x))}/></label>
+              <label><span>Data de início</span><input type="date" lang="pt-PT" value={h.start_date} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,start_date:e.target.value}:x))}/></label>
+              <label><span>Data de fim</span><input type="date" lang="pt-PT" value={h.end_date} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,end_date:e.target.value}:x))}/></label>
               <label><span>Jogos realizados</span><input type="number" min="0" step="1" value={h.games_played} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,games_played:e.target.value}:x))}/></label>
               <label><span>Golos</span><input type="number" min="0" step="1" value={h.goals} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,goals:e.target.value}:x))}/></label>
               <label><span>Assistências</span><input type="number" min="0" step="1" value={h.assists} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,assists:e.target.value}:x))}/></label>\n              {form.positions.includes("GR") && <label><span>Golos sofridos</span><input type="number" min="0" step="1" value={h.goals_conceded} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,goals_conceded:e.target.value}:x))}/></label>}
@@ -722,7 +722,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <div className="roster-detail-grid">
           <EditableDetailField label="Nome" value={selected.name} canEdit={canManage} onSave={v=>savePlayerDetailField("name",v)}/>
           <EditableDetailField label="Nome completo" value={selected.full_name} canEdit={canManage} onSave={v=>savePlayerDetailField("full_name",v)}/>
-          <EditableDetailField label="Data de nascimento" value={selected.birth_date} type="date" canEdit={canManage} onSave={v=>savePlayerDetailField("birth_date",v)}/>
+          <EditableDetailField label="Data de nascimento" value={selected.birth_date} type="date" lang="pt-PT" canEdit={canManage} onSave={v=>savePlayerDetailField("birth_date",v)}/>
           <EditableDetailField label="Sexo" value={selected.sex} type="select" options={["Feminino","Masculino","Outro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("sex",v)}/>
           <EditableDetailField label="País de nascimento" value={selected.birth_country} type="country" canEdit={canManage} onSave={saveBirthCountry}/><EditableDetailField label="Localidade de nascimento" value={selected.birth_locality} type="locality" countryCode={countryCodeForName(selected.birth_country)} canEdit={canManage} onSave={v=>savePlayerDetailField("birth_locality",v)}/>
           <EditableDetailField label="Nacionalidade" value={selected.nationality} type="country" canEdit={canManage} onSave={v=>savePlayerDetailField("nationality",v)}/><EditableDetailField label="Segunda nacionalidade" value={selected.second_nationality} type="country" canEdit={canManage} onSave={v=>savePlayerDetailField("second_nationality",v)}/>
