@@ -779,7 +779,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section>}
 
       </>}
-      {activeDetailTab==="fisica" && <PlayerPhysicalEvaluation playerId={selected.id} canManage={canManage} birthDate={selected.birth_date} sex={selected.sex} />}
+      {activeDetailTab==="fisica" && <PlayerPhysicalEvaluation playerId={selected.id} canManage={canManage} birthDate={selected.birth_date} />}
       {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} />}
       {activeDetailTab==="tatica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>10</span><div><h3>Avaliação tática</h3><p>Histórico de avaliações individuais, evolução e comparação com a média da equipa</p></div></div><div className="roster-empty-history">Ainda não existem avaliações táticas registadas para esta atleta.</div></section>}
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>11</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
