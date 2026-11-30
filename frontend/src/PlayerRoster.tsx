@@ -73,7 +73,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
       if (type === "phone") {
         const parsed = value ? parsePhoneNumberFromString(String(value)) : undefined;
         setPhoneCountry(parsed?.country ?? "PT");
-        setPhoneDraft(parsed?.nationalNumber ?? "");
+        setPhoneDraft(parsed?.nationalNumber ?? String(value ?? ""));
       }
     }
   }, [value, editing, type]);
