@@ -1418,3 +1418,71 @@ input[type="number"]:focus-visible::-webkit-inner-spin-button,
 input[type="number"]:focus-visible::-webkit-outer-spin-button {
   filter: brightness(0) saturate(100%) invert(90%) sepia(24%) saturate(704%) hue-rotate(89deg) brightness(105%) contrast(95%);
 }
+
+
+/* Checkboxes — controlo uniforme com a identidade visual da plataforma */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0 8px 0 0;
+  display: inline-grid;
+  place-content: center;
+  vertical-align: middle;
+  border: 1px solid rgba(141, 224, 177, .48);
+  border-radius: 5px;
+  background: #0b2a1d;
+  color: #061b13;
+  accent-color: #159765;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .12s ease;
+}
+
+input[type="checkbox"]::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: solid #f2fff8;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg) scale(0);
+  transform-origin: center;
+  transition: transform .12s ease;
+}
+
+input[type="checkbox"]:checked {
+  border-color: #36a875;
+  background: #159765;
+  box-shadow: 0 0 0 2px rgba(21, 151, 101, .12);
+}
+
+input[type="checkbox"]:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+
+input[type="checkbox"]:hover:not(:disabled) {
+  border-color: #8de0b1;
+  background-color: #123d2a;
+}
+
+input[type="checkbox"]:checked:hover:not(:disabled) {
+  background-color: #1b8052;
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid #8de0b1;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(21, 151, 101, .16);
+}
+
+input[type="checkbox"]:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+input[type="checkbox"]:active:not(:disabled) {
+  transform: scale(.94);
+}
