@@ -1486,3 +1486,70 @@ input[type="checkbox"]:disabled {
 input[type="checkbox"]:active:not(:disabled) {
   transform: scale(.94);
 }
+
+
+/* Estudos, notas e trabalho — hierarquia visual e composição renovadas */
+.roster-life-section { display:grid; gap:18px; }
+.roster-life-overview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.roster-life-status-card { display:flex; align-items:center; gap:13px; min-width:0; padding:15px 17px; border:1px solid var(--line); border-radius:14px; background:linear-gradient(120deg,rgba(0,0,0,.12),rgba(0,0,0,.04)); }
+.roster-life-status-card.is-active { border-color:rgba(104,199,143,.34); background:linear-gradient(120deg,rgba(20,117,73,.18),rgba(0,0,0,.05)); }
+.roster-life-status-icon { display:grid; place-items:center; flex:0 0 39px; width:39px; height:39px; border:1px solid rgba(142,214,173,.22); border-radius:11px; background:rgba(21,151,101,.12); color:#a9e3bf; font-size:18px; }
+.roster-life-status-card > div:last-child { display:grid; gap:3px; min-width:0; }
+.roster-life-status-card > div:last-child > span,.roster-life-kicker { color:var(--muted); font-size:9px; font-weight:750; letter-spacing:.11em; }
+.roster-life-status-card strong { color:var(--text); font:700 14px "Space Grotesk",sans-serif; }
+.roster-life-status-card small { overflow:hidden; color:var(--muted); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.roster-life-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(260px,.85fr); gap:14px; align-items:start; }
+.roster-life-grid > .roster-life-card { display:grid; align-content:start; gap:16px; min-width:0; padding:19px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg,rgba(17,70,46,.13),rgba(0,0,0,.08)); }
+.roster-life-card-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.roster-life-card-heading > div { display:grid; gap:4px; }
+.roster-life-card-heading h4 { margin:0; color:var(--text); font:700 17px "Space Grotesk",sans-serif; }
+.roster-life-toggle { display:inline-flex !important; align-items:center; gap:8px !important; padding:7px 10px; border:1px solid var(--line); border-radius:999px; background:rgba(0,0,0,.12); color:var(--text); font-size:10px; font-weight:650; white-space:nowrap; }
+.roster-life-toggle input { flex:0 0 17px; margin:0; }
+.roster-life-card-symbol { display:grid; place-items:center; width:36px; height:36px; border:1px solid rgba(142,214,173,.22); border-radius:10px; background:rgba(21,151,101,.12); color:#a9e3bf; }
+.roster-life-fields { gap:12px; }
+.roster-life-fields label,.roster-life-full-field { display:grid; align-content:start; gap:6px; min-width:0; }
+.roster-life-fields label > span,.roster-life-full-field > span,.roster-grade-composer label > span { color:var(--muted); font-size:10px; font-weight:650; }
+.roster-life-fields input,.roster-life-fields select,.roster-life-full-field select,.roster-grade-composer input,.roster-grade-composer select { box-sizing:border-box; width:100%; min-width:0; min-height:42px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:rgba(3,17,11,.48); color:var(--text); font:500 12px "Inter",sans-serif; }
+.roster-life-fields input:focus,.roster-life-fields select:focus,.roster-life-full-field select:focus,.roster-grade-composer input:focus,.roster-grade-composer select:focus { outline:none; border-color:rgba(142,214,173,.75); box-shadow:0 0 0 3px rgba(80,190,125,.12); }
+.roster-grade-manager-embedded { display:grid; gap:12px; margin:0; padding:14px; border:1px solid rgba(142,214,173,.16); border-radius:13px; background:rgba(0,0,0,.13); }
+.roster-life-subheading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.roster-life-subheading > div { display:grid; gap:3px; }
+.roster-life-subheading h5 { margin:0; color:var(--text); font:700 13px "Space Grotesk",sans-serif; }
+.roster-grade-count { padding:4px 8px; border-radius:999px; background:rgba(21,151,101,.13); color:#a9e3bf; font-size:9px; font-weight:700; white-space:nowrap; }
+.roster-grade-composer { display:grid; grid-template-columns:minmax(80px,.55fr) minmax(130px,1.4fr) minmax(75px,.55fr) auto; align-items:end; gap:8px; }
+.roster-grade-composer label { display:grid; gap:5px; min-width:0; }
+.roster-grade-composer input,.roster-grade-composer select { min-height:39px; padding:8px 9px; font-size:11px; }
+.roster-grade-composer .primary-button { min-height:39px; padding:8px 12px; white-space:nowrap; }
+.roster-grade-list { display:grid; }
+.roster-grade-row { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 2px; border-top:1px solid var(--line); }
+.roster-grade-period { flex:0 0 35px; color:var(--muted); font-size:10px; font-weight:650; }
+.roster-grade-subject-name { flex:1; min-width:0; color:var(--text); font-size:11px; overflow-wrap:anywhere; }
+.roster-grade-row > strong { min-width:42px; padding:5px 8px; border:1px solid rgba(142,214,173,.22); border-radius:8px; background:rgba(21,151,101,.13); color:#b9e8ca; font:700 12px "Space Grotesk",sans-serif; text-align:center; }
+.roster-grade-row .text-danger-button { font-size:10px; }
+.roster-grade-empty,.roster-life-empty { display:grid; gap:4px; padding:15px; border:1px dashed var(--line); border-radius:11px; background:rgba(0,0,0,.08); }
+.roster-grade-empty strong,.roster-life-empty strong { color:var(--text); font-size:11px; }
+.roster-grade-empty span,.roster-life-empty span { color:var(--muted); font-size:10px; line-height:1.55; }
+.roster-life-full-field { gap:7px; }
+.roster-work-empty { margin-top:1px; }
+.roster-life-save { display:flex; justify-content:flex-start; padding-top:2px; }
+.roster-sports-editor.roster-life-card { gap:12px; margin:0; padding:18px 19px; border-radius:15px; background:linear-gradient(120deg,rgba(17,70,46,.12),rgba(0,0,0,.07)); }
+.roster-sports-editor > p { margin:-5px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
+.roster-sports-editor .roster-sport-add { max-width:620px; }
+.roster-sports-editor .roster-sport-add input { min-height:42px; border-radius:10px; background:rgba(3,17,11,.48); }
+.roster-sports-editor .roster-sport-add button { white-space:nowrap; }
+.roster-sports-editor .roster-sport-tags { min-height:8px; }
+@media(max-width:850px) {
+ .roster-life-grid { grid-template-columns:1fr; }
+ .roster-grade-composer { grid-template-columns:minmax(75px,.55fr) minmax(120px,1.4fr) minmax(70px,.55fr); }
+ .roster-grade-composer .primary-button { grid-column:1/-1; justify-self:start; }
+}
+@media(max-width:560px) {
+ .roster-life-overview { grid-template-columns:1fr; }
+ .roster-life-grid > .roster-life-card,.roster-sports-editor.roster-life-card { padding:14px; }
+ .roster-grade-composer { grid-template-columns:1fr 1fr; }
+ .roster-grade-composer .roster-grade-subject { grid-column:1/-1; grid-row:1; }
+ .roster-grade-composer .primary-button { grid-column:1/-1; width:100%; }
+ .roster-life-toggle { padding:6px 8px; font-size:9px; }
+ .roster-grade-row { gap:7px; }
+ .roster-grade-row .text-danger-button { padding:4px 6px; }
+}
