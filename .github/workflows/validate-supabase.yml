@@ -35,9 +35,12 @@ jobs:
 
       - name: Verificar Edge Functions
         run: |
+          deno check supabase/functions/accept-staff-invite/index.ts
           deno check supabase/functions/bootstrap-first-admin/index.ts
           deno check supabase/functions/complete-first-access/index.ts
           deno check supabase/functions/create-staff-account/index.ts
-          deno check supabase/functions/manage-staff-account/index.ts
+          deno check supabase/functions/invite-staff/index.ts
           deno check supabase/functions/manage-platform-access/index.ts
           deno check supabase/functions/manage-player-account/index.ts
+          deno check supabase/functions/manage-staff-account/index.ts
+          deno check supabase/functions/monitor-platform-usage/index.ts
