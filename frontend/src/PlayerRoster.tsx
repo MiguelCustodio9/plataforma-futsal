@@ -902,13 +902,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <button className="secondary-button" onClick={() => setSelected(null)}>Voltar ao Plantel</button>
       </div>
     </section>}
-    {confirmDeleteAccount && <div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!accountBusy)setConfirmDeleteAccount(false);}}>
-      <section className="staff-modal roster-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-player-account-title" aria-describedby="delete-player-account-description">
-        <div className="modal-heading"><div><span className="eyebrow">CONFIRMAÇÃO DE SEGURANÇA</span><h2 id="delete-player-account-title">Eliminar conta de acesso?</h2></div><button type="button" className="icon-button" disabled={accountBusy} onClick={()=>setConfirmDeleteAccount(false)} aria-label="Fechar">×</button></div>
-        <p id="delete-player-account-description">Apenas a conta de acesso será eliminada. A ficha da atleta, os dados pessoais e todo o histórico serão preservados.</p>
-        <div className="modal-actions"><button type="button" className="secondary-button" disabled={accountBusy} onClick={()=>setConfirmDeleteAccount(false)}>Cancelar</button><button type="button" className="danger-button" disabled={accountBusy} onClick={()=>{setConfirmDeleteAccount(false);void managePlayerAccount("delete");}}>{accountBusy?"A eliminar…":"Eliminar conta"}</button></div>
-      </section>
-    </div>}
+    <ConfirmDialog open={confirmDeleteAccount} eyebrow="CONFIRMAÇÃO DE SEGURANÇA" title="Eliminar conta de acesso?" message="Apenas a conta de acesso será eliminada. A ficha da atleta, os dados pessoais e todo o histórico serão preservados." confirmLabel="Eliminar conta" busy={accountBusy} error={accountError} onCancel={()=>setConfirmDeleteAccount(false)} onConfirm={()=>{setConfirmDeleteAccount(false);void managePlayerAccount("delete");}}/>
     <ConfirmDialog open={Boolean(archiveTarget)} title="Arquivar ficha da atleta?" message={archiveTarget ? `Queres arquivar a ficha de ${archiveTarget.name}? O registo histórico será preservado.` : ""} confirmLabel="Arquivar ficha" busy={archiveBusy} error={error} onCancel={()=>setArchiveTarget(null)} onConfirm={()=>void confirmArchive()}/>
   </main>;
 }
