@@ -339,12 +339,14 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   };
 
   const openDetails = async (player: Player) => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     setSelected(player);
     try { const related=await loadRelated(player.id);setDetailGuardianContacts(related.guardianContacts);setDetailCareer(related.career); }
     catch(e){console.error("Erro ao carregar detalhe:",e);setError("Não foi possível carregar todos os dados da ficha.");}
   };
 
   const createAccountFromRow = async (player: Player) => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     setError("");
     setAccountEmail("");
     setAccountMessage("");
