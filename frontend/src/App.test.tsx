@@ -304,7 +304,7 @@ describe("plataforma de futsal", () => {
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(await screen.findByText("Nova treinadora")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
-    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("invite-staff", {
+    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("create-staff-account", {
       body: { staffMemberId: "staff-invite-1" },
     }));
   });
