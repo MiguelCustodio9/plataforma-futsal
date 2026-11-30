@@ -861,7 +861,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
               <label><span>Email de acesso *</span><input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
               <label><span>Data de nascimento</span><input type="date" value={form.birthDate} onChange={(event) => setForm({ ...form, birthDate: event.target.value })} /></label>
             </div>
-            <fieldset className="role-picker"><legend>Funções permanentes *</legend><div>{staffRoles.filter((role) => role !== "Treinador Principal").map((role) => <label key={role}><input type="checkbox" checked={form.roles.includes(role)} onChange={() => toggleRole(role)} />{role}</label>)}</div><small>A função Treinador Principal é atribuída e gerida exclusivamente pelo Administrador Principal.</small></fieldset>
+            <fieldset className="role-picker"><legend>Funções permanentes *</legend><div>{staffRoles.filter((role) => role !== "Treinador Principal").map((role) => <label key={role}><input type="checkbox" checked={form.roles.includes(role)} onChange={() => toggleRole(role)} />{role}</label>)}</div></fieldset>
             {formError && <p className="form-error" role="alert">{formError}</p>}
             <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit" className="primary-button" disabled={savingStaff}>{savingStaff ? "A guardar…" : "Guardar elemento"}</button></div>
           </form>
