@@ -29,6 +29,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [phases, setPhases] = useState<CompetitionPhase[]>([]);
   const [groups, setGroups] = useState<CompetitionGroup[]>([]);
   const [ownClubName, setOwnClubName] = useState("");
+  const [ownTeamName, setOwnTeamName] = useState("");
   const [structureCompetition, setStructureCompetition] = useState<Competition | null>(null);
   const [phaseName, setPhaseName] = useState("");
   const [phaseType, setPhaseType] = useState<CompetitionPhase["phase_type"]>("league");
@@ -59,7 +60,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         supabase.from("competition_participants").select("id,competition_id,club_id,age_group,created_at").order("created_at"),
         supabase.from("competition_phases").select("id,competition_id,name,phase_type,order_index,created_at").order("order_index"),
         supabase.from("competition_groups").select("id,phase_id,name,order_index,created_at").order("order_index"),
-        supabase.from("platform_settings").select("club_name").eq("singleton", true).maybeSingle()
+        supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
       ]);
       if (competitionResult.error) throw competitionResult.error;
       if (clubResult.error) throw clubResult.error;
@@ -72,6 +73,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       setPhases((phaseResult.data ?? []) as CompetitionPhase[]);
       setGroups((groupResult.data ?? []) as CompetitionGroup[]);
       setOwnClubName(String(settingsResult.data?.club_name ?? "Núcleo Sporting CP Castelo Branco").trim());
+      setOwnTeamName(String(settingsResult.data?.team_name ?? "").trim());
     } catch (loadError) {
       console.error("Erro ao carregar competições:", loadError);
       setError("Não foi possível carregar as competições. Confirma se a migration do módulo foi aplicada e tenta novamente.");
@@ -214,7 +216,8 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const normalizedClubName = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLocaleLowerCase("pt-PT");
   const availableClubs = clubs.filter((club) => !ownClubName || normalizedClubName(club.name) !== normalizedClubName(ownClubName));
   const openStructure = (item: Competition) => { setStructureCompetition(item); setPhaseName(""); setPhaseType("league"); setError(""); };
-  const countParticipants = (id: string) => participants.filter((entry) => entry.competition_id === id).length;
+  const ownClubId = clubs.find((club) => normalizedClubName(club.name) === normalizedClubName(ownClubName))?.id ?? "";
+  const countParticipants = (id: string) => participants.filter((entry) => entry.competition_id === id && entry.club_id !== ownClubId).length + 1;
 
   return <div className="content competition-module">
     <div className="competition-module-tabs" role="tablist" aria-label="Secções de competições">
@@ -240,9 +243,9 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         : error && competitions.length === 0 ? <div className="empty-state"><strong>{error}</strong><button className="secondary-button" onClick={() => void load()}>Tentar novamente</button></div>
         : filtered.length === 0 ? <div className="empty-state"><strong>Ainda não existem competições.</strong><span>Cria a primeira competição para começar a organizar as equipas participantes.</span></div>
         : <div className="competition-list">{filtered.map((item) => {
-          const entries = participants.filter((entry) => entry.competition_id === item.id);
+          const entries = participants.filter((entry) => entry.competition_id === item.id && entry.club_id !== ownClubId);
           return <article className="competition-card" key={item.id}>
-            <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span></div><p>{entries.length} equipa(s) inscrita(s)</p></div></div>
+            <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span></div><p>{entries.length + 1} equipa(s) inscrita(s)</p></div></div>
             <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantCompetition(item); }}>Equipas participantes</button><button type="button" className="secondary-button" onClick={() => openStructure(item)}>Fases e grupos</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
           </article>;
         })}</div>}
@@ -275,8 +278,9 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
           <button type="submit" className="primary-button" disabled={participantSaving || availableClubs.length === 0}>{participantSaving ? "A adicionar…" : "Adicionar equipa"}</button>
         </form>}
         <div className="competition-participant-list">
-          {participants.filter((entry) => entry.competition_id === participantCompetition.id).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{participantClubName(entry.club_id)}</strong><span>{entry.age_group ?? "Escalão não definido"}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
-          {countParticipants(participantCompetition.id) === 0 && <div className="empty-state"><strong>Sem equipas inscritas.</strong><span>Adiciona os clubes adversários e seleciona o escalão correspondente.</span></div>}
+          <div className="competition-participant-row competition-own-participant"><div><strong>{ownClubName}</strong><span>{ownTeamName || "Equipa principal"} · {participantCompetition.age_group ?? "Escalão por definir"}</span></div><span className="competition-own-auto-label">Participação automática</span></div>
+          {participants.filter((entry) => entry.competition_id === participantCompetition.id && entry.club_id !== ownClubId).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{participantClubName(entry.club_id)}</strong><span>{entry.age_group ?? "Escalão não definido"}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
+          {participants.filter((entry) => entry.competition_id === participantCompetition.id && entry.club_id !== ownClubId).length === 0 && <div className="competition-own-club-note">A tua equipa já está incluída automaticamente. Ainda não foram adicionadas equipas adversárias.</div>}
           {availableClubs.length === 0 && canManage && <p className="competition-own-club-note">Não existem clubes disponíveis para inscrição além do teu próprio clube.</p>}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
