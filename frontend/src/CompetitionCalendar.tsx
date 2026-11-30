@@ -161,7 +161,7 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
   const selectedHistoryMatch = matches.find((match) => match.id === historyMatch);
 
   return <div className="competition-calendar">
-    <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, jornadas, pavilhões e resultados desta competição.</p></div><button type="button" className="secondary-button" onClick={onClose}>Voltar às competições</button></div>
+    <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, jornadas, pavilhões e resultados desta competição.</p></div><button type="button" className="secondary-button" onClick={onClose}>Voltar a Fases e grupos</button></div>
     {notice && <p className="club-notice" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="competition-calendar-toolbar">
