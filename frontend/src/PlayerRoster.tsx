@@ -4,6 +4,7 @@ import { formatDatePt } from "./lib/dateFormat";
 import { PlayerCareerSection } from "./PlayerCareerSection";
 import { PlayerLifeDetails } from "./PlayerLifeDetails";
 import { PlayerPhysicalEvaluation } from "./PlayerPhysicalEvaluation";
+import { PlayerTechnicalEvaluation } from "./PlayerTechnicalEvaluation";
 import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 
@@ -779,7 +780,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
 
       </>}
       {activeDetailTab==="fisica" && <PlayerPhysicalEvaluation playerId={selected.id} canManage={canManage} />}
-      {activeDetailTab==="tecnica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>09</span><div><h3>Avaliação técnica</h3><p>Histórico de avaliações individuais, evolução e comparação com a média da equipa</p></div></div><div className="roster-empty-history">Ainda não existem avaliações técnicas registadas para esta atleta.</div></section>}
+      {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} />}
       {activeDetailTab==="tatica" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>10</span><div><h3>Avaliação tática</h3><p>Histórico de avaliações individuais, evolução e comparação com a média da equipa</p></div></div><div className="roster-empty-history">Ainda não existem avaliações táticas registadas para esta atleta.</div></section>}
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>11</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
       <div className="roster-detail-footer">
