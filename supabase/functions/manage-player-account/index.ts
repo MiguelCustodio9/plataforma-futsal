@@ -52,7 +52,7 @@ Deno.serve(async (request) => {
     if(linkError){await admin.from("profiles").delete().eq("id",uid);await admin.auth.admin.deleteUser(uid);return respond(500,{error:"Não foi possível associar a conta à atleta. O convite foi invalidado."});}
     const ae=await audit(uid,"player_account_created","convite_pendente",{email});
     if(ae){await admin.from("players").update({profile_id:null,contact_email:player.contact_email??null}).eq("id",player.id);await admin.from("profiles").delete().eq("id",uid);await admin.auth.admin.deleteUser(uid);return respond(500,{error:"Falhou o registo de auditoria. O convite foi revertido."});}
-    return respond(200,{message:"Conta da atleta criada. Já pode definir a palavra-passe no primeiro acesso."});
+    return respond(200,{message:"Conta da atleta criada. Já pode definir a palavra-passe no primeiro acesso.",profileId:uid,email});
   }
   if(p.action==="resend_invite"||p.action==="set_status"||p.action==="update_email"){
     return respond(410,{error:"Esta operação foi desativada. O estado da conta é apenas de consulta."});
