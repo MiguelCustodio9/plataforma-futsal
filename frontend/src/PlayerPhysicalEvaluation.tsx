@@ -76,7 +76,8 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [historyOpen, setHistoryOpen] = useState(false);\n  const todayForBmi = new Date().toISOString().slice(0, 10);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const todayForBmi = new Date().toISOString().slice(0, 10);
 
   const sessions = useMemo(() => {
     const grouped = new Map<string, EvaluationSession>();
