@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { supabase } from "./lib/supabase";
 import { ClubManagement } from "./ClubManagement";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { CompetitionCalendar } from "./CompetitionCalendar";
 
 type Competition = {
   id: string;
@@ -31,6 +32,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [ownClubName, setOwnClubName] = useState("");
   const [ownTeamName, setOwnTeamName] = useState("");
   const [structureCompetition, setStructureCompetition] = useState<Competition | null>(null);
+  const [calendarCompetition, setCalendarCompetition] = useState<Competition | null>(null);
   const [phaseName, setPhaseName] = useState("");
   const [phaseType, setPhaseType] = useState<CompetitionPhase["phase_type"]>("league");
   const [groupDrafts, setGroupDrafts] = useState<Record<string, string>>({});
@@ -249,7 +251,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
           const entries = participants.filter((entry) => entry.competition_id === item.id && entry.club_id !== ownClubId);
           return <article className="competition-card" key={item.id}>
             <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span></div><p>{entries.length + 1} equipa(s) inscrita(s)</p></div></div>
-            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantClub(""); setParticipantCompetition(item); }}>Equipas participantes</button><button type="button" className="secondary-button" onClick={() => openStructure(item)}>Fases e grupos</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
+            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantClub(""); setParticipantCompetition(item); }}>Equipas participantes</button><button type="button" className="secondary-button" onClick={() => openStructure(item)}>Fases e grupos</button><button type="button" className="secondary-button" onClick={() => setCalendarCompetition(item)}>Calendário e jornadas</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
           </article>;
         })}</div>}
     </section>
@@ -290,6 +292,8 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       </section>
     </div>}
     </>}
+
+    {calendarCompetition && <div className="competition-calendar-overlay"><CompetitionCalendar competition={calendarCompetition} canManage={canManage} onClose={() => setCalendarCompetition(null)} /></div>}
 
     {structureCompetition && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !structureSaving) setStructureCompetition(null); }}>
       <section className="staff-modal roster-modal competition-editor-modal competition-structure-modal" role="dialog" aria-modal="true" aria-labelledby="competition-structure-title">
