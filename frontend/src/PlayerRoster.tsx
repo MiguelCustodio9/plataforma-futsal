@@ -9,6 +9,7 @@ import { PlayerTacticalEvaluation } from "./PlayerTacticalEvaluation";
 import { PlayerMedicalData } from "./PlayerMedicalData";
 import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type Player = {
@@ -186,6 +187,8 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [accountMessage,setAccountMessage]=useState("");
   const [accountError,setAccountError]=useState("");
   const [confirmDeleteAccount,setConfirmDeleteAccount]=useState(false);
+  const [archiveTarget,setArchiveTarget]=useState<Player|null>(null);
+  const [archiveBusy,setArchiveBusy]=useState(false);
   const [activeDetailTab,setActiveDetailTab] = useState("dados");
   const restoredSessionRef = useRef(false);
 
@@ -615,11 +618,14 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     } catch { /* O armazenamento da sessão pode estar indisponível. */ }
   };
 
-  const archive = async (player: Player) => {
-    if (!window.confirm(`Queres arquivar a ficha de ${player.name}? O registo histórico será preservado.`)) return;
-    const { error: archiveError } = await supabase.from("players").update({ status: "arquivada" }).eq("id", player.id);
-    if (archiveError) { setError("Não foi possível arquivar a ficha."); return; }
-    closePlayerDetails(); await loadPlayers();
+  const archive = (player: Player) => setArchiveTarget(player);
+  const confirmArchive = async () => {
+    if (!archiveTarget || archiveBusy) return;
+    setArchiveBusy(true);
+    const { error: archiveError } = await supabase.from("players").update({ status: "arquivada" }).eq("id", archiveTarget.id);
+    if (archiveError) setError("Não foi possível arquivar a ficha.");
+    else { setArchiveTarget(null); closePlayerDetails(); await loadPlayers(); }
+    setArchiveBusy(false);
   };
 
   return <main className="content roster-content">
@@ -903,5 +909,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <div className="modal-actions"><button type="button" className="secondary-button" disabled={accountBusy} onClick={()=>setConfirmDeleteAccount(false)}>Cancelar</button><button type="button" className="danger-button" disabled={accountBusy} onClick={()=>{setConfirmDeleteAccount(false);void managePlayerAccount("delete");}}>{accountBusy?"A eliminar…":"Eliminar conta"}</button></div>
       </section>
     </div>}
+    <ConfirmDialog open={Boolean(archiveTarget)} title="Arquivar ficha da atleta?" message={archiveTarget ? `Queres arquivar a ficha de ${archiveTarget.name}? O registo histórico será preservado.` : ""} confirmLabel="Arquivar ficha" busy={archiveBusy} error={error} onCancel={()=>setArchiveTarget(null)} onConfirm={()=>void confirmArchive()}/>
   </main>;
 }
