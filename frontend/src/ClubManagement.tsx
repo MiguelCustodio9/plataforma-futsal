@@ -8,7 +8,6 @@ type Club = {
   country: string | null;
   city: string | null;
   sport: string | null;
-  website: string | null;
   logo_path: string | null;
 };
 
@@ -19,12 +18,11 @@ type ClubDraft = {
   city: string;
   sport: string;
   other_sport: string;
-  website: string;
 };
 
 const emptyDraft = (): ClubDraft => ({
   name: "", short_name: "", country: "Portugal", city: "",
-  sport: "Futsal", other_sport: "", website: "",
+  sport: "Futsal", other_sport: "",
 });
 
 export function ClubManagement({ canManage }: { canManage: boolean }) {
@@ -48,7 +46,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     try {
       const { data, error: loadError } = await supabase
         .from("clubs")
-        .select("id,name,short_name,country,city,sport,website,logo_path")
+        .select("id,name,short_name,country,city,sport,logo_path")
         .order("name", { ascending: true });
       if (loadError) throw loadError;
       const rows = (data ?? []) as Club[];
@@ -102,7 +100,6 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
       city: club.city ?? "",
       sport: ["Futsal", "Futebol"].includes(club.sport ?? "") ? club.sport! : club.sport ? "Outra" : "Futsal",
       other_sport: club.sport && !["Futsal", "Futebol"].includes(club.sport) ? club.sport : "",
-      website: club.website ?? "",
     });
     setError("");
     setNotice("");
@@ -149,7 +146,6 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
         country: draft.country.trim() || null,
         city: draft.city.trim() || null,
         sport,
-        website: draft.website.trim() || null,
       };
       let clubId = editing;
       if (editing) {
@@ -244,14 +240,9 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
                 <label className="club-form-field"><span>Localidade <small>Opcional</small></span><input maxLength={120} value={draft.city} onChange={(event) => setDraft((current) => ({...current,city:event.target.value}))} placeholder="Castelo Branco" /></label>
               </div>
             </section>
-            <section className="club-form-section">
-              <div className="club-form-section-heading"><span className="club-form-step">03</span><div><h3>Presença digital</h3><p>Endereço oficial do clube, se existir.</p></div></div>
-              <div className="club-form-fields">
-                <label className="club-form-field club-form-field-wide"><span>Website <small>Opcional</small></span><input type="url" maxLength={300} value={draft.website} onChange={(event) => setDraft((current) => ({...current,website:event.target.value}))} placeholder="https://www.exemplo.pt" /></label>
-              </div>
-            </section>
+
             <section className="club-form-section club-form-logo-section">
-              <div className="club-form-section-heading"><span className="club-form-step">04</span><div><h3>Emblema do clube</h3><p>Identidade visual apresentada junto ao nome do clube.</p></div></div>
+              <div className="club-form-section-heading"><span className="club-form-step">03</span><div><h3>Emblema do clube</h3><p>Identidade visual apresentada junto ao nome do clube.</p></div></div>
               <div className="club-logo-editor">
                 <div className="club-logo-current">
                   {logoPreview ? <img src={logoPreview} alt="Pré-visualização do novo emblema" /> :
