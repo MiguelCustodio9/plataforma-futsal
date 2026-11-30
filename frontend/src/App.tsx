@@ -5,6 +5,7 @@ import { PlatformSettings } from "./PlatformSettings";
 import { SecurityActivity } from "./SecurityActivity";
 import { UsageLimits } from "./UsageLimits";
 import { PlayerRoster } from "./PlayerRoster";
+import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { TrainerProfile } from "./TrainerProfile";
 
 function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
@@ -902,6 +903,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
               <div className="court-art" aria-hidden="true"><div className="court-line center-line" /><div className="court-circle" /><div className="court-box court-box-left" /><div className="court-box court-box-right" /></div>
             </section>
           </div>
+        ) : profile.role === "jogadora" && activeArea === "O meu perfil" ? (
+          <PlayerMedicalProfile profileId={profile.id ?? ""} />
         ) : activeArea === "Staff" ? (
           <div className="content staff-content">
             <div className="staff-heading">
