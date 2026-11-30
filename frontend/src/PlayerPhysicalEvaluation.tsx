@@ -49,11 +49,13 @@ export function PlayerPhysicalEvaluation({ playerId, canManage }: { playerId: st
     setSaving(category);
     setError("");
     setNotice("");
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const { error: saveError } = await supabase.from("player_physical_evaluations").insert({
       player_id: playerId,
       category,
       score,
-      evaluated_at: new Date().toISOString().slice(0, 10),
+      evaluated_at: today,
     });
     if (saveError) setError("Não foi possível guardar a avaliação. Confirma as permissões e se a migration foi aplicada.");
     else {
