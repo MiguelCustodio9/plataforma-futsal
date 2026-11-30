@@ -130,9 +130,12 @@ describe("plataforma de futsal", () => {
     render(<App />);
     await screen.findByRole("heading", { name: "Centro de controlo" });
     const navigation = within(screen.getByRole("navigation"));
-    for (const item of ["O meu perfil", "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"]) {
+    for (const item of ["O meu perfil", "Staff", "Plantel", "Treinos", "Jogos e Competições", "Estatísticas", "Calendário", "Biblioteca de vídeos", "Loja", "Mensagens"]) {
       expect(navigation.getByRole("button", { name: new RegExp(item) })).toBeInTheDocument();
     }
+    const trainerNavLabels = Array.from(navigation.querySelectorAll("button")).map((button) => button.textContent ?? "");
+    expect(trainerNavLabels.findIndex((label) => label.includes("Staff"))).toBeLessThan(trainerNavLabels.findIndex((label) => label.includes("Plantel")));
+    expect(navigation.getByRole("button", { name: /Página Principal/ })).toBeInTheDocument();
     expect(navigation.queryByRole("button", { name: /Gestão de acessos/ })).not.toBeInTheDocument();
   });
 
@@ -173,7 +176,8 @@ describe("plataforma de futsal", () => {
     mockProfile.role = "treinador_principal";
     render(<App />);
     expect(await screen.findByRole("heading", { level: 2, name: "Resumo da equipa" })).toBeInTheDocument();
-    expect(screen.getByText("Próximo jogo")).toBeInTheDocument();
+    expect(screen.queryByText("Próximo jogo")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Informação do clube" })).toBeInTheDocument();
     expect(screen.getByText("Último resultado")).toBeInTheDocument();
     expect(screen.getByText("Próximos treinos")).toBeInTheDocument();
     expect(screen.getByText("Classificações")).toBeInTheDocument();
