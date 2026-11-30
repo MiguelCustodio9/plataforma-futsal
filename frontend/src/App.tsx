@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { supabase, testSupabaseConnection } from "./lib/supabase";
+import { formatDatePt, formatDateTimePt } from "./lib/dateFormat";
 import { PlatformSettings } from "./PlatformSettings";
 import { SecurityActivity } from "./SecurityActivity";
 import { UsageLimits } from "./UsageLimits";
@@ -316,7 +317,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
                 <div className="staff-person"><span className="staff-avatar">{account.display_name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span><div><strong>{account.display_name}{account.id === currentProfileId ? " (tu)" : ""}</strong><span>{account.email || "Email indisponível"}</span></div></div>
                 <div className="staff-roles"><span>{roleLabels[account.role]}</span></div>
                 <div><span className={`status-pill status-${statusLabel(account.status).toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{statusLabel(account.status)}</span></div>
-                <div className="access-last-seen">{account.last_sign_in_at ? new Date(account.last_sign_in_at).toLocaleString("pt-PT") : "Ainda sem sessão"}</div>
+                <div className="access-last-seen">{account.last_sign_in_at ? formatDateTimePt(account.last_sign_in_at) : "Ainda sem sessão"}</div>
                 <div className="staff-actions access-actions">
                   {account.id !== currentProfileId && ((["treinador_principal", "staff"].includes(account.role) && account.staff_member_id) || account.role === "jogadora") && <button className="danger-button" onClick={() => setDeleteTarget(account)}>Eliminar conta</button>}
                   {!((account.id !== currentProfileId && ((["treinador_principal", "staff"].includes(account.role) && Boolean(account.staff_member_id)) || account.role === "jogadora"))) && <span className="access-no-action">—</span>}
@@ -938,7 +939,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
                           <button onClick={() => setViewingStaff(member)}>Ver ficha</button><button onClick={() => openEditForm(member)}>Editar</button>
                           {member.status === "Por ativar" && !member.profileId && <button onClick={() => void createStaffAccount(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A criar…" : "Criar conta"}</button>}
                           {member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
-                          {member.accountDeletedAt && <span className="invite-sent-label"><span className="invite-sent-copy"><strong>Conta eliminada</strong><small>{new Date(member.accountDeletedAt).toLocaleDateString("pt-PT")}</small></span></span>}
+                          {member.accountDeletedAt && <span className="invite-sent-label"><span className="invite-sent-copy"><strong>Conta eliminada</strong><small>{formatDatePt(member.accountDeletedAt)}</small></span></span>}
                         </div>
                       ) : (
                         <div className="staff-actions"><button onClick={() => setViewingStaff(member)}>Ver ficha</button></div>
@@ -1117,7 +1118,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <div><span>Nome apresentado</span><strong>{viewingStaff.name}</strong></div>
             <div><span>Nome completo</span><strong>{viewingStaff.fullName || "Não indicado"}</strong></div>
             <div><span>Email de acesso</span><strong>{viewingStaff.email}</strong></div>
-            <div><span>Data de nascimento</span><strong>{viewingStaff.birthDate ? new Date(`${viewingStaff.birthDate}T00:00:00`).toLocaleDateString("pt-PT") : "Não indicada"}</strong></div>
+            <div><span>Data de nascimento</span><strong>{viewingStaff.birthDate ? formatDatePt(viewingStaff.birthDate) : "Não indicada"}</strong></div>
             <div><span>Idade</span><strong>{calculateAge(viewingStaff.birthDate) === null ? "—" : `${calculateAge(viewingStaff.birthDate)} anos`}</strong></div>
             <div><span>Estado da conta</span><strong>{viewingStaff.profileId ? viewingStaff.status : "Sem conta associada"}</strong></div>
             <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div>
