@@ -16,7 +16,7 @@ type Player = {
 type GuardianContacts = { father_name: string; father_phone: string; mother_name: string; mother_phone: string; guardian_email: string };
 type CareerEntry = { id?: string; club_name: string; team_name: string; season_label: string; start_date: string; end_date: string; games_played: string; goals: string; assists: string; goals_conceded: string };
 const positions = ["GR", "Fixo", "Ala", "Pivot", "Universal"];
-const countries = geo.getCountries().map((country: { shortName: string; name: string; phone: string; emoji?: string }) => {
+const countries = geo.getCountries().map(country => {
   const localized = new Intl.DisplayNames(["pt-PT"], { type: "region" }).of(country.shortName);
   return { code: country.shortName, name: localized && localized !== country.shortName ? localized : country.name, sourceName: country.name, dialCode: country.phone, emoji: country.emoji ?? "" };
 }).sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
@@ -113,7 +113,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
   return <div className="roster-editable-field">
     <span>{label}</span>
     {editing ? <div className="roster-editable-control">
-      {type === "select" || type === "country" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">{type === "country" ? "Selecionar país" : "Por definir"}</option>{(type === "country" ? countries.map(c => c.name) : options).map(option => <option key={option} value={option}>{option}</option>)}</select>
+      {type === "select" || type === "country" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">{type === "country" ? "Selecionar país" : "Por definir"}</option>{type === "country" && draft && !countries.some(c => c.name === draft) && <option value={draft}>{draft}</option>}{(type === "country" ? countries.map(c => c.name) : options).map(option => <option key={option} value={option}>{option}</option>)}</select>
         : type === "positions" ? <><label className="roster-position-edit"><span>Posição principal</span><select autoFocus value={draft} onChange={e => { setDraft(e.target.value); if (e.target.value === "Universal") setSecondaryPosition(""); }}><option value="">Selecionar posição</option>{options.map(option => <option key={option} value={option}>{positionLabels[option] ?? option}</option>)}</select></label><label className="roster-position-edit"><span>Posição secundária</span><select value={secondaryPosition} disabled={!draft || draft === "Universal"} onChange={e => setSecondaryPosition(e.target.value)}><option value="">Sem posição secundária</option>{options.filter(option => option !== draft && option !== "Universal").map(option => <option key={option} value={option}>{positionLabels[option] ?? option}</option>)}</select></label></>
         : type === "locality" ? <><input type="search" value={localitySearch} onChange={e=>setLocalitySearch(e.target.value)} placeholder="Pesquisar localidade…"/><select autoFocus value={draft} onChange={e=>setDraft(e.target.value)} disabled={!countryCode||localitiesLoading}><option value="">{localitiesLoading ? "A carregar localidades…" : !countryCode ? "Seleciona primeiro o país" : "Selecionar localidade"}</option>{localityOptions.filter(city=>city.toLocaleLowerCase("pt-PT").includes(localitySearch.toLocaleLowerCase("pt-PT"))).map(city=><option key={city} value={city}>{city}</option>)}</select></>
         : type === "phone" ? <div className="roster-phone-control"><select aria-label="Indicativo telefónico" value={phoneCountry} onChange={e=>setPhoneCountry(e.target.value)}>{countries.filter(c=>c.dialCode).map(c=><option key={c.code} value={c.code}>{c.emoji} {c.name} (+{c.dialCode})</option>)}</select><input autoFocus type="tel" inputMode="tel" value={phoneDraft} onChange={e=>setPhoneDraft(e.target.value)} placeholder="Número de telemóvel"/></div>
@@ -124,7 +124,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
       </div>
       {error && <small className="roster-field-error">{error}</small>}
     </div> : <div className="roster-editable-value">
-      <strong>{value == null || value === "" ? "—" : `${value}${suffix}`}</strong>
+      <strong>{value == null || value === "" ? "—" : (type === "positions" ? String(value).split(/[·,]/).map(p=>positionLabels[p.trim()] ?? p.trim()).join(" · ") : type === "phone" && value ? (parsePhoneNumberFromString(String(value))?.formatInternational() ?? value) : String(value)) + suffix}</strong>
       {canEdit && <button type="button" className="roster-field-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={() => setEditing(true)}>✎</button>}
     </div>}
   </div>;
@@ -681,7 +681,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <p className="roster-profile-fullname">{selected.full_name}</p>
           <div className="roster-profile-quickfacts">
             <span><small>Idade</small><strong>{ageFromDate(selected.birth_date)} anos</strong></span>
-            <span><small>Posição</small><strong>{selected.positions?.join(" · ") || "Por definir"}</strong></span>
+            <span><small>Posição</small><strong>{selected.positions?.map(p=>positionLabels[p] ?? p).join(" · ") || "Por definir"}</strong></span>
             <span><small>N.º preferido</small><strong>{selected.preferred_number ?? "—"}</strong></span>
           </div>
           
