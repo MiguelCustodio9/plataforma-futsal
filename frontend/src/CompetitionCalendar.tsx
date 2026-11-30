@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
-import { ConfirmDialog } from "./ConfirmDialog";
 
 type Competition = { id: string; name: string; season_label: string; age_group: string | null };
 type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; order_index: number };
@@ -48,8 +47,6 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
   const [pavilionOpen, setPavilionOpen] = useState(false);
   const [historyMatch, setHistoryMatch] = useState<string | null>(null);
   const [history, setHistory] = useState<MatchHistory[]>([]);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [confirmBusy, setConfirmBusy] = useState(false);
   const [generatePhase, setGeneratePhase] = useState("");
   const [generateRounds, setGenerateRounds] = useState("1");
 
