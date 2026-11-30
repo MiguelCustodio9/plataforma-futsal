@@ -41,7 +41,7 @@ type EditableDetailFieldProps = {
   label: string;
   value: string | number | null | undefined;
   canEdit: boolean;
-  type?: "text" | "date" | "number" | "email" | "tel" | "select";
+  type?: "text" | "date" | "number" | "email" | "tel" | "select" | "positions";
   options?: string[];
   suffix?: string;
   onSave: (value: string) => Promise<void>;
@@ -49,12 +49,13 @@ type EditableDetailFieldProps = {
 function EditableDetailField({ label, value, canEdit, type = "text", options = [], suffix = "", onSave }: EditableDetailFieldProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value == null ? "" : String(value));
+  const [secondaryPosition, setSecondaryPosition] = useState((String(value ?? "").split(/[·,]/)[1] ?? "").trim());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { if (!editing) setDraft(value == null ? "" : String(value)); }, [value, editing]);
+  useEffect(() => { if (!editing) { setDraft(value == null ? "" : String(value)); setSecondaryPosition((String(value ?? "").split(/[·,]/)[1] ?? "").trim()); } }, [value, editing]);
   const commit = async () => {
     setBusy(true); setError("");
-    try { await onSave(draft); setEditing(false); }
+    try { await onSave(type === "positions" ? [draft, secondaryPosition].filter(Boolean).join(" · ") : draft); setEditing(false); }
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível guardar."); }
     finally { setBusy(false); }
   };
@@ -110,6 +111,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [accountMessage,setAccountMessage]=useState("");
   const [accountError,setAccountError]=useState("");
   const [activeDetailTab,setActiveDetailTab] = useState("dados");
+  const restoredSessionRef = useRef(false);
 
   const loadPlayers = useCallback(async () => {
     setLoading(true); setError("");
@@ -203,6 +205,40 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       career: (cr.data ?? []).map((x) => ({...x,team_name:x.team_name ?? "",season_label:x.season_label ?? "",start_date:x.start_date ?? "",end_date:x.end_date ?? "",games_played:x.games_played?.toString() ?? "",goals:x.goals?.toString() ?? "",assists:x.assists?.toString() ?? "",goals_conceded:x.goals_conceded?.toString() ?? ""})) as CareerEntry[],
     };
   };
+  useEffect(() => {
+    if (loading || restoredSessionRef.current || players.length === 0) return;
+    restoredSessionRef.current = true;
+    try {
+      const savedPlayerId = sessionStorage.getItem("futsal-roster-player-id");
+      const savedTab = sessionStorage.getItem("futsal-roster-detail-tab");
+      const savedScroll = Number(sessionStorage.getItem("futsal-roster-scroll-y") || 0);
+      if (!savedPlayerId) return;
+      const player = players.find(item => item.id === savedPlayerId);
+      if (!player) return;
+      setSelected(player);
+      if (["dados","fisica","tecnica","tatica","estatisticas"].includes(savedTab || "")) setActiveDetailTab(savedTab!);
+      void loadRelated(player.id).then(related => {
+        setDetailGuardianContacts(related.guardianContacts);
+        setDetailCareer(related.career);
+        requestAnimationFrame(() => window.scrollTo({ top: savedScroll, left: 0, behavior: "auto" }));
+      }).catch(e => console.error("Não foi possível restaurar a ficha:", e));
+    } catch (e) { console.warn("Não foi possível restaurar a posição da ficha:", e); }
+  }, [loading, players]);
+
+  useEffect(() => {
+    if (!selected) return;
+    try {
+      sessionStorage.setItem("futsal-roster-player-id", selected.id);
+      sessionStorage.setItem("futsal-roster-detail-tab", activeDetailTab);
+    } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+    const saveScroll = () => {
+      try { sessionStorage.setItem("futsal-roster-scroll-y", String(window.scrollY)); } catch { /* Ignora indisponibilidade. */ }
+    };
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    saveScroll();
+    return () => window.removeEventListener("scroll", saveScroll);
+  }, [selected?.id, activeDetailTab]);
+
   const managePlayerAccount = async (action:"get"|"create"|"delete", player: Player | null = selected, emailOverride = accountEmail) => {
     if(!player)return;
     setAccountBusy(true);setAccountError("");setAccountMessage("");
@@ -610,7 +646,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>03</span><div><h3>Dados desportivos</h3><p>Posicionamento, experiência e percurso na modalidade</p></div></div>
         <div className="roster-detail-grid">
-          <EditableDetailField label="Posições (principal · secundária)" value={selected.positions?.join(" · ") ?? ""} canEdit={canManage} onSave={v=>savePlayerDetailField("positions",v)}/>
+          <EditableDetailField label="Posição" value={selected.positions?.join(" · ") ?? ""} type="positions" options={positions} canEdit={canManage} onSave={v=>savePlayerDetailField("positions",v)}/>
           
           <EditableDetailField label="Pé dominante" value={selected.dominant_foot} type="select" options={["Direito","Esquerdo","Ambidestro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("dominant_foot",v)}/>
           <EditableDetailField label="Número preferido" value={selected.preferred_number} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("preferred_number",v)}/>
