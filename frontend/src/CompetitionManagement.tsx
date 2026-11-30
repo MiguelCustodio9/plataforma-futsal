@@ -217,7 +217,6 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const availableClubs = clubs.filter((club) => !ownClubName || normalizedClubName(club.name) !== normalizedClubName(ownClubName));
   const openStructure = (item: Competition) => { setStructureCompetition(item); setPhaseName(""); setPhaseType("league"); setError(""); };
   const ownClubId = clubs.find((club) => normalizedClubName(club.name) === normalizedClubName(ownClubName))?.id ?? "";
-  const countParticipants = (id: string) => participants.filter((entry) => entry.competition_id === id && entry.club_id !== ownClubId).length + 1;
 
   return <div className="content competition-module">
     <div className="competition-module-tabs" role="tablist" aria-label="Secções de competições">
