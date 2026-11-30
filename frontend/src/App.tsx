@@ -4,6 +4,7 @@ import { PlatformSettings } from "./PlatformSettings";
 import { SecurityActivity } from "./SecurityActivity";
 import { UsageLimits } from "./UsageLimits";
 import { PlayerRoster } from "./PlayerRoster";
+import { TrainerProfile } from "./TrainerProfile";
 
 const modules = [
   "Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos",
@@ -299,7 +300,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
   );
 }
 
-function Dashboard({ profile }: { profile: UserProfile }) {
+function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProfileUpdated: (name: string) => void }) {
   const canManageStaff = profile.role === "treinador_principal";
   const visibleModules = profile.role === "administrador_principal"
     ? administratorModules
@@ -307,7 +308,9 @@ function Dashboard({ profile }: { profile: UserProfile }) {
       ? modules.filter((module) => module !== "Perfil da jogadora")
       : profile.role === "jogadora"
         ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Biblioteca de vídeos"]
-        : modules;
+        : profile.role === "treinador_principal"
+          ? ["O meu perfil", ...modules]
+          : modules;
   useEffect(() => {
     void testSupabaseConnection();
   }, []);
@@ -605,7 +608,7 @@ function Dashboard({ profile }: { profile: UserProfile }) {
 
       <section className="main-area" id="inicio">
         <header className="topbar">
-          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : "Centro de controlo"}</h1></div>
+          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : "Centro de controlo"}</h1></div>
           <div className="topbar-meta"><div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
@@ -691,6 +694,8 @@ function Dashboard({ profile }: { profile: UserProfile }) {
             </section>
             {canManageStaff ? <p className="demo-notice">As contas Staff são criadas pelo Treinador Principal. Cada pessoa define a sua palavra-passe no primeiro acesso.</p> : <p className="demo-notice">O estado da conta é apenas informativo. Apenas o Treinador Principal pode criar ou remover acessos Staff.</p>}{staffError && !staffLoading && <p className="form-error" role="alert">{staffError}</p>}
           </div>
+        ) : profile.role === "treinador_principal" && activeArea === "O meu perfil" ? (
+          <TrainerProfile profileId={profile.id ?? ""} displayName={profile.displayName} onProfileUpdated={onProfileUpdated} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
           <PlayerRoster canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
@@ -1210,7 +1215,7 @@ function AuthGate() {
     );
   }
 
-  if (session && profile) return <Dashboard profile={profile} />;
+  if (session && profile) return <Dashboard profile={profile} onProfileUpdated={(name) => setProfile((current) => current ? { ...current, displayName: name } : current)} />;
 
   return (
     <main className="auth-page">
