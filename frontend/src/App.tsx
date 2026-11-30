@@ -34,6 +34,10 @@ const modules = [
   "Biblioteca de vídeos",
 ];
 
+const staffModules = [
+  "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos",
+  "Biblioteca de vídeos",
+];
 
 const administratorModules = [
   "Gestão de acessos", "Configurações da plataforma",
@@ -334,7 +338,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const visibleModules = profile.role === "administrador_principal"
     ? administratorModules
     : profile.role === "staff"
-      ? modules.filter((module) => module !== "Perfil da jogadora")
+      ? staffModules
       : profile.role === "jogadora"
         ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Biblioteca de vídeos"]
         : profile.role === "treinador_principal"
