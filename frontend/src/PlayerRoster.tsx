@@ -47,6 +47,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [creationEmail, setCreationEmail] = useState("");
+  const [pendingCreatedPlayerId, setPendingCreatedPlayerId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Player | null>(null);
@@ -127,7 +128,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   };
   useEffect(()=>{if(selected?.profile_id)void managePlayerAccount("get");else{setAccountInfo(null);setAccountEmail("");setAccountMessage("");setAccountError("");}},[selected?.id,selected?.profile_id]);
   const openNew = () => {
-    setEditingId(null); setForm(emptyForm); setCreationEmail(""); setGuardianContacts(emptyGuardianContacts()); setCareerHistory([]);
+    setEditingId(null); setForm(emptyForm); setCreationEmail(""); setPendingCreatedPlayerId(null); setGuardianContacts(emptyGuardianContacts()); setCareerHistory([]);
     setFormError(""); setShowForm(true);
   };
   const openEdit = async (player: Player) => {
@@ -164,24 +165,24 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       }
       setSaving(true);
       try {
-        const createdPlayer = await supabase.from("players").insert({
-          name: form.name.trim(),
-          full_name: form.full_name.trim(),
-          birth_date: form.birth_date,
-        }).select("id").single();
-        if (createdPlayer.error) throw createdPlayer.error;
-        const playerId = createdPlayer.data.id;
+        let playerId = pendingCreatedPlayerId;
+        if (!playerId) {
+          const createdPlayer = await supabase.from("players").insert({
+            name: form.name.trim(),
+            full_name: form.full_name.trim(),
+            birth_date: form.birth_date,
+          }).select("id").single();
+          if (createdPlayer.error) throw createdPlayer.error;
+          playerId = createdPlayer.data.id;
+          setPendingCreatedPlayerId(playerId);
+        }
         const { data, error: accountError } = await supabase.functions.invoke("manage-player-account", {
           body: { action: "create", playerId, email },
         });
         if (accountError || data?.error) {
-          const reason = data?.error || accountError?.message || "Não foi possível criar a conta de acesso.";
-          const cleanup = await supabase.from("players").delete().eq("id", playerId);
-          if (cleanup.error) {
-            throw new Error("A ficha foi criada, mas a conta não pôde ser criada e a ficha não foi removida automaticamente. " + reason);
-          }
-          throw new Error(reason);
+          throw new Error(data?.error || accountError?.message || "A ficha foi criada, mas não foi possível criar a conta. Corrige o email ou tenta novamente.");
         }
+        setPendingCreatedPlayerId(null);
         await loadPlayers();
         setShowForm(false);
       } catch (saveError) {
@@ -312,7 +313,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
             {!editingId && <label><span>Email de acesso *</span><input type="email" value={creationEmail} onChange={e => setCreationEmail(e.target.value)} required maxLength={254}/></label>}
             {editingId && <>
             <label><span>Sexo *</span><select value={form.sex} onChange={e => setForm({...form,sex:e.target.value})}><option value="">Por definir</option><option>Feminino</option><option>Masculino</option><option>Outro</option></select></label>
-            <label><span>Data de nascimento *</span><input type="date" value={form.birth_date} onChange={e => setForm({...form,birth_date:e.target.value})} required/><small>Idade calculada automaticamente.</small></label>
             <label><span>País de nascimento</span><input value={form.birth_country} onChange={e => setForm({...form,birth_country:e.target.value})}/></label>
             <label><span>Localidade de nascimento</span><input value={form.birth_locality} onChange={e => setForm({...form,birth_locality:e.target.value})}/></label>
             <label><span>Nacionalidade *</span><input value={form.nationality} onChange={e => setForm({...form,nationality:e.target.value})} required/></label>
