@@ -1600,3 +1600,23 @@ input[type="checkbox"]:active:not(:disabled) {
 .physical-session-item>em { color:var(--muted); font-size:10px; font-style:normal; }
 .physical-history-modal>footer { display:flex; justify-content:flex-end; padding:14px 22px 18px; border-top:1px solid var(--line); }
 @media(max-width:520px) { .physical-submit-row,.physical-session-preview>div { align-items:flex-start; flex-direction:column; } .physical-modal-backdrop { padding:10px; } .physical-history-modal { max-height:92vh; border-radius:12px; } .physical-history-modal>header { padding:17px; } .physical-history-modal-content { padding:12px; } .physical-session-item { align-items:flex-start; flex-direction:column; gap:7px; } }
+
+
+/* Medições antropométricas integradas em cada sessão de avaliação física */
+.physical-measurements-section { margin-top:22px; padding:17px; border:1px solid var(--line); border-radius:11px; background:rgba(255,255,255,.018); }
+.physical-measurements-heading h4 { margin:0 0 5px; color:var(--text); font:600 13px "Space Grotesk",sans-serif; }
+.physical-measurements-heading p { margin:0; color:var(--muted); font-size:10px; line-height:1.5; }
+.physical-measurements-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; margin-top:14px; }
+.physical-measurements-grid label { display:grid; gap:7px; min-width:0; }
+.physical-measurements-grid label>span,.physical-measurement-bmi>span { color:var(--muted); font-size:10px; }
+.physical-measurements-grid input { box-sizing:border-box; width:100%; min-width:0; height:40px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--input,rgba(3,18,12,.55)); color:var(--text); font:500 12px "Space Grotesk",sans-serif; }
+.physical-measurements-grid input:focus { outline:2px solid rgba(49,189,128,.3); border-color:#31bd80; }
+.physical-measurement-bmi { display:grid; align-content:center; gap:6px; min-width:0; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:rgba(0,117,73,.08); }
+.physical-measurement-bmi strong { color:var(--text); font:700 16px "Space Grotesk",sans-serif; }
+.physical-history-measurements { margin-top:14px; padding:13px; border:1px solid rgba(49,189,128,.2); border-radius:9px; background:rgba(0,117,73,.07); }
+.physical-history-measurements h5 { margin:0 0 11px; color:#a9e5c1; font:600 11px "Space Grotesk",sans-serif; }
+.physical-history-measurements>div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.physical-history-measurements>div>span { display:grid; gap:5px; color:var(--muted); font-size:9px; }
+.physical-history-measurements strong { color:var(--text); font:600 12px "Space Grotesk",sans-serif; }
+@media(max-width:700px) { .physical-measurements-grid,.physical-history-measurements>div { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:420px) { .physical-measurements-section { padding:13px; } .physical-measurements-grid { grid-template-columns:1fr; } }
