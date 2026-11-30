@@ -38,6 +38,7 @@ function ageFromDate(date: string) {
 
 export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -65,7 +66,21 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         .select("id,profile_id,name,full_name,sex,positions,birth_date,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,practice_years,previous_club,other_sports,abdominal_perimeter,weight_kg,height_cm,bmi,photo_path,status,contact_phone,contact_email")
         .order("name", { ascending: true });
       if (loadError) throw loadError;
-      setPlayers((data ?? []) as Player[]);
+      const rows = (data ?? []) as Player[];
+      const photoPaths = [...new Set(rows.flatMap((player) => player.photo_path ? [player.photo_path] : []))];
+      const photoUrlByPath = new Map<string, string>();
+      if (photoPaths.length) {
+        const { data: signedPhotos, error: photoError } = await supabase.storage.from("profile-photos").createSignedUrls(photoPaths, 3600);
+        if (photoError) console.warn("Não foi possível carregar as fotografias do Plantel:", photoError.message);
+        for (const photo of signedPhotos ?? []) {
+          if (photo.path && photo.signedUrl) photoUrlByPath.set(photo.path, photo.signedUrl);
+        }
+      }
+      setPhotoUrls(Object.fromEntries(rows.flatMap((player) => {
+        const url = player.photo_path ? photoUrlByPath.get(player.photo_path) : undefined;
+        return url ? [[player.id, url]] : [];
+      })));
+      setPlayers(rows);
     } catch (loadError) {
       console.error("Erro ao carregar Plantel:", loadError);
       setError("Não foi possível carregar o Plantel. Confirma se a migration do módulo foi aplicada e se tens permissões.");
@@ -238,7 +253,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <section className="staff-list roster-list" aria-label="Lista de jogadoras">
         <div className="staff-row roster-row roster-table-head"><span>Jogadora</span><span>Posição</span><span>Idade</span><span>Estado</span><span>Ações</span></div>
         {filtered.map(player => <article className="staff-row roster-row" key={player.id}>
-          <div className="staff-person"><span className="staff-avatar">{player.name.split(" ").map(p => p[0]).slice(0,2).join("").toLocaleUpperCase("pt-PT")}</span><div><strong>{player.name}</strong><span>{player.nationality} · #{player.preferred_number ?? "—"}</span></div></div>
+          <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(p => p[0]).slice(0,2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.nationality} · #{player.preferred_number ?? "—"}</span></div></div>
           <div className="staff-roles"><span>{player.positions.join(" / ")}</span></div><div>{ageFromDate(player.birth_date)}</div>
           <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
           <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Consultar</button>{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
