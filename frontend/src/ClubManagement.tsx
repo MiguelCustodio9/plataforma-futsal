@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import geo from "countrycitystatejson/client";
 
 type Club = {
   id: string;
@@ -20,8 +21,13 @@ type ClubDraft = {
   other_sport: string;
 };
 
+const countries = geo.getCountries().map((country) => {
+  const localized = new Intl.DisplayNames(["pt-PT"], { type: "region" }).of(country.shortName);
+  return { code: country.shortName, name: String(localized && localized !== country.shortName ? localized : country.name ?? country.shortName) };
+}).sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
+
 const emptyDraft = (): ClubDraft => ({
-  name: "", short_name: "", country: "Portugal", city: "",
+  name: "", short_name: "", country: "PT", city: "",
   sport: "Futsal", other_sport: "",
 });
 
@@ -96,7 +102,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     setDraft({
       name: club.name,
       short_name: club.short_name ?? "",
-      country: club.country ?? "",
+      country: countries.find((country) => country.name === club.country || country.code === club.country)?.code ?? "",
       city: club.city ?? "",
       sport: ["Futsal", "Futebol"].includes(club.sport ?? "") ? club.sport! : club.sport ? "Outra" : "Futsal",
       other_sport: club.sport && !["Futsal", "Futebol"].includes(club.sport) ? club.sport : "",
@@ -143,7 +149,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
       const payload = {
         name,
         short_name: draft.short_name.trim() || null,
-        country: draft.country.trim() || null,
+        country: countries.find((country) => country.code === draft.country)?.name ?? null,
         city: draft.city.trim() || null,
         sport,
       };
@@ -236,8 +242,8 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
             <section className="club-form-section">
               <div className="club-form-section-heading"><span className="club-form-step">02</span><div><h3>Localização</h3><p>Informação geográfica para distinguir clubes com nomes semelhantes.</p></div></div>
               <div className="club-form-fields">
-                <label className="club-form-field"><span>País <small>Opcional</small></span><input maxLength={100} value={draft.country} onChange={(event) => setDraft((current) => ({...current,country:event.target.value}))} placeholder="Portugal" /></label>
-                <label className="club-form-field"><span>Localidade <small>Opcional</small></span><input maxLength={120} value={draft.city} onChange={(event) => setDraft((current) => ({...current,city:event.target.value}))} placeholder="Castelo Branco" /></label>
+                <label className="club-form-field"><span>País <small>Opcional</small></span><select value={draft.country} onChange={(event) => setDraft((current) => ({...current,country:event.target.value}))}><option value="">Selecionar país</option>{countries.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}</select></label>
+                <label className="club-form-field"><span>Localidade <small>Opcional</small></span><input maxLength={120} value={draft.city} onChange={(event) => setDraft((current) => ({...current,city:event.target.value}))} placeholder="Ex.: Castelo Branco" /></label>
               </div>
             </section>
 
