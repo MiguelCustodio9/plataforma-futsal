@@ -26,6 +26,22 @@ const groups: { name: string; sections: { name: string; items: string[] }[] }[] 
 ];
 const allItems: TechnicalItem[] = groups.flatMap(group => group.sections.flatMap(section => section.items.map(item => ({ group_name: group.name, subcategory: section.name, item_name: item }))));
 const keyOf = (item: TechnicalItem) => [item.group_name, item.subcategory, item.item_name].join("::");
+const scoreOptions = [1, 2, 3, 4, 5];
+
+function ScoreControl({ value, onChange, label }: { value?: number; onChange?: (score: number) => void; label: string }) {
+  return <div className="evaluation-score-control" role="group" aria-label={`Classificação de ${label}`}>
+    {scoreOptions.map(score => <button type="button" key={score} className={value === score ? "is-selected" : ""} aria-pressed={value === score} aria-label={`${score} em 5`} onClick={() => onChange?.(score)} disabled={!onChange}>{score}</button>)}
+  </div>;
+}
+
+function ProgressSummary({ count, total, title }: { count: number; total: number; title: string }) {
+  const percent = Math.round((count / total) * 100);
+  return <div className="evaluation-progress-card">
+    <div className="evaluation-progress-copy"><span>{title}</span><strong>{count}<small> / {total}</small></strong></div>
+    <div className="evaluation-progress-track" role="progressbar" aria-label="Progresso da avaliação" aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}><span style={{ width: `${percent}%` }}/></div>
+    <div className="evaluation-progress-foot"><span>{percent}% concluído</span><span>{total-count===0 ? "Pronto a registar" : `Faltam ${total-count} classificações`}</span></div>
+  </div>;
+}
 
 export function PlayerTechnicalEvaluation({ playerId, canManage }: { playerId: string; canManage: boolean }) {
   const [history, setHistory] = useState<Evaluation[]>([]);
@@ -48,8 +64,7 @@ export function PlayerTechnicalEvaluation({ playerId, canManage }: { playerId: s
   }, [history]);
 
   const load = async () => {
-    setLoading(true);
-    setError("");
+    setLoading(true); setError("");
     const { data, error: loadError } = await supabase.from("player_technical_evaluations")
       .select("id,evaluation_id,group_name,subcategory,item_name,score,evaluated_at")
       .eq("player_id", playerId).order("evaluated_at", { ascending: false }).order("created_at", { ascending: false });
@@ -57,7 +72,6 @@ export function PlayerTechnicalEvaluation({ playerId, canManage }: { playerId: s
     else setHistory((data ?? []) as Evaluation[]);
     setLoading(false);
   };
-
   useEffect(() => { void load(); }, [playerId]);
   useEffect(() => {
     if (!historyOpen) return;
@@ -75,43 +89,55 @@ export function PlayerTechnicalEvaluation({ playerId, canManage }: { playerId: s
     const rows = allItems.map(item => ({ player_id: playerId, evaluation_id: evaluationId, ...item, score: scores[keyOf(item)], evaluated_at: today }));
     const { error: saveError } = await supabase.from("player_technical_evaluations").insert(rows);
     if (saveError) setError("Não foi possível guardar a avaliação técnica. Confirma se a migration das avaliações técnicas já foi aplicada.");
-    else {
-      setScores({});
-      setNotice("Avaliação técnica completa registada com sucesso.");
-      await load();
-    }
+    else { setScores({}); setNotice("Avaliação técnica completa registada com sucesso."); await load(); }
     setSaving(false);
   };
 
   const scoreCount = allItems.filter(item => scores[keyOf(item)]).length;
 
-  return <section className="physical-evaluation-panel">
-    <div className="physical-evaluation-intro"><div><h3>Lista de fundamentos e ações a trabalhar</h3><p>Classifica cada item de 1 a 5. Todos os itens integram uma única avaliação, guardada com a respetiva data.</p></div><span className="physical-evaluation-scale">ESCALA 1–5</span></div>
-    {canManage && <div className="technical-groups">
-      {groups.map((group, groupIndex) => <section className="technical-group" key={group.name}>
-        <header><span>{String(groupIndex+1).padStart(2,"0")}</span><h4>{group.name}</h4></header>
-        {group.sections.map(section => <div className="technical-subgroup" key={section.name}>
-          <h5>{section.name}</h5>
-          {section.items.map(item => {
-            const key = keyOf({ group_name: group.name, subcategory: section.name, item_name: item });
-            return <div className="technical-score-row" key={key}><span>{item}</span><div role="group" aria-label={`Classificação de ${item}`} className="physical-score-picker">{[1,2,3,4,5].map(score => <button type="button" key={score} className={scores[key]===score ? "selected" : ""} aria-pressed={scores[key]===score} onClick={() => setScores(current => ({...current,[key]:score}))}>{score}</button>)}</div></div>;
-          })}
-        </div>)}
-      </section>)}
-    </div>}
-    {canManage && <div className="physical-submit-row"><span>{scoreCount} de {allItems.length} itens avaliados</span><button type="button" className="primary-button" disabled={saving || scoreCount!==allItems.length} onClick={() => void save()}>{saving ? "A guardar avaliação…" : "Registar avaliação técnica completa"}</button></div>}
+  return <section className="evaluation-workspace evaluation-workspace-technical">
+    <div className="evaluation-hero">
+      <div className="evaluation-hero-main"><span className="evaluation-kicker">OBSERVAÇÃO INDIVIDUAL · FUTSAL</span><h3>Avaliação técnica</h3><p>Regista o domínio dos fundamentos e das ações técnicas. Cada sessão reúne os 32 itens e fica guardada com a sua data.</p></div>
+      <div className="evaluation-hero-stats"><div><strong>32</strong><span>itens</span></div><div><strong>04</strong><span>áreas</span></div><div><strong>1–5</strong><span>escala</span></div></div>
+    </div>
+
+    {canManage && <>
+      <ProgressSummary count={scoreCount} total={allItems.length} title="Progresso desta avaliação"/>
+      <div className="evaluation-scale-guide"><span className="evaluation-scale-dot"/> Seleciona uma classificação para cada item <strong>1 a 5</strong>. Todos são obrigatórios para guardar a sessão.</div>
+      <div className="technical-groups evaluation-groups">
+        {groups.map((group, groupIndex) => {
+          const groupItems = group.sections.flatMap(section => section.items.map(item => keyOf({ group_name: group.name, subcategory: section.name, item_name: item })));
+          const groupCount = groupItems.filter(key => scores[key]).length;
+          return <section className="technical-group evaluation-domain-card" key={group.name}>
+            <header className="evaluation-domain-heading"><span className="evaluation-domain-number">{String(groupIndex+1).padStart(2,"0")}</span><div><h4>{group.name}</h4><p>{group.sections.length} {group.sections.length===1?"subcategoria":"subcategorias"} · {groupCount}/{groupItems.length} classificados</p></div><span className={groupCount===groupItems.length?"evaluation-domain-status is-complete":"evaluation-domain-status"}>{groupCount===groupItems.length?"Completo":`${groupCount}/${groupItems.length}`}</span></header>
+            {group.sections.map((section, sectionIndex) => <div className="technical-subgroup evaluation-subdomain" key={section.name}>
+              <div className="evaluation-subdomain-heading"><span>{String(sectionIndex+1).padStart(2,"0")}</span><h5>{section.name}</h5></div>
+              <div className="evaluation-item-list">{section.items.map(item => {
+                const key = keyOf({ group_name: group.name, subcategory: section.name, item_name: item });
+                return <div className={`technical-score-row evaluation-item-row ${scores[key]?"has-score":""}`} key={key}>
+                  <span>{item}</span><ScoreControl label={item} value={scores[key]} onChange={score => setScores(current => ({...current,[key]:score}))}/>
+                </div>;
+              })}</div>
+            </div>)}
+          </section>;
+        })}
+      </div>
+      <div className="evaluation-save-bar"><div><strong>{scoreCount===allItems.length?"Avaliação completa":`${allItems.length-scoreCount} itens por classificar`}</strong><span>{scoreCount} de {allItems.length} classificações preenchidas</span></div><button type="button" className="primary-button" disabled={saving || scoreCount!==allItems.length} onClick={() => void save()}>{saving?"A guardar…":"Guardar avaliação técnica"}</button></div>
+    </>}
+
     {notice && <p className="physical-evaluation-notice" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="physical-history-heading"><div><h4>Histórico de avaliações</h4><p>Consulta cada avaliação técnica completa</p></div><button type="button" className="physical-history-open" onClick={() => setHistoryOpen(true)} disabled={loading || sessions.length===0}>Ver avaliações <span>{sessions.length}</span></button></div>
-    {loading ? <div className="roster-empty-history">A carregar avaliações…</div> : sessions.length===0 ? <div className="roster-empty-history">Ainda não existem avaliações técnicas registadas para esta atleta.</div> : <div className="physical-session-preview">{sessions.slice(0,2).map(session => <div key={session.id}><strong>{formatDatePt(session.date)}</strong><span>{session.items.length}/{allItems.length} itens registados</span></div>)}</div>}
-    {historyOpen && <div className="physical-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target===event.currentTarget) setHistoryOpen(false); }}>
-      <section className="physical-history-modal" role="dialog" aria-modal="true" aria-labelledby="technical-history-title">
-        <header><div><span>HISTÓRICO</span><h3 id="technical-history-title">Avaliações técnicas</h3><p>{sessions.length} {sessions.length===1 ? "avaliação registada" : "avaliações registadas"}</p></div><button type="button" aria-label="Fechar" onClick={() => setHistoryOpen(false)}>×</button></header>
-        <div className="physical-history-modal-content">{sessions.map((session,index) => <article className="physical-session-card" key={session.id}>
-          <div className="physical-session-title"><div><span>AVALIAÇÃO {String(sessions.length-index).padStart(2,"0")}</span><h4>{formatDatePt(session.date)}</h4></div><b>{session.items.length}/{allItems.length}</b></div>
-          {groups.map(group => <section className="technical-history-group" key={group.name}><h4>{group.name}</h4>{group.sections.map(section => <div className="technical-history-subgroup" key={section.name}><h5>{section.name}</h5>{section.items.map(item => { const entry=session.items.find(row => row.group_name===group.name && row.subcategory===section.name && row.item_name===item); return <div className="physical-session-item" key={item}><span>{item}</span>{entry ? <div className="physical-history-score" aria-label={`Classificação ${entry.score} em 5`}>{[1,2,3,4,5].map(n=><i key={n} className={n<=entry.score ? "filled" : ""}/>)}<b>{entry.score}/5</b></div> : <em>Sem registo</em>}</div>; })}</div>)}</section>)}
-        </article>)}</div>
-        <footer><button type="button" className="primary-button" onClick={() => setHistoryOpen(false)}>Fechar</button></footer>
+    <div className="evaluation-history-panel"><div className="evaluation-history-heading"><div><span className="evaluation-kicker">REGISTOS ANTERIORES</span><h4>Histórico técnico</h4><p>Consulta as classificações de cada sessão.</p></div><button type="button" className="physical-history-open" onClick={() => setHistoryOpen(true)} disabled={loading || sessions.length===0}>Ver histórico <span>{sessions.length}</span></button></div>
+      {loading ? <div className="roster-empty-history">A carregar avaliações…</div> : sessions.length===0 ? <div className="evaluation-empty-state"><span>—</span><strong>Sem avaliações registadas</strong><p>Quando existir uma sessão, ficará disponível aqui para consulta.</p></div> : <div className="evaluation-history-list">{sessions.slice(0,3).map(session => <div className="evaluation-history-row" key={session.id}><div><strong>{formatDatePt(session.date)}</strong><span>{session.items.length}/{allItems.length} itens registados</span></div><span className="evaluation-history-complete">{session.items.length===allItems.length?"Completa":"Incompleta"}</span></div>)}</div>}
+    </div>
+
+    {historyOpen && <div className="physical-modal-backdrop evaluation-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target===event.currentTarget) setHistoryOpen(false); }}>
+      <section className="physical-history-modal evaluation-history-modal" role="dialog" aria-modal="true" aria-labelledby="technical-history-title">
+        <header><div><span className="evaluation-kicker">REGISTOS ANTERIORES</span><h3 id="technical-history-title">Histórico técnico</h3><p>{sessions.length} {sessions.length===1?"sessão registada":"sessões registadas"}</p></div><button type="button" aria-label="Fechar" onClick={() => setHistoryOpen(false)}>×</button></header>
+        <div className="physical-history-modal-content">{sessions.map((session,index) => <article className="physical-session-card evaluation-session-card" key={session.id}>
+          <div className="physical-session-title"><div><span>SESSÃO {String(sessions.length-index).padStart(2,"0")}</span><h4>{formatDatePt(session.date)}</h4></div><b>{session.items.length}/{allItems.length}</b></div>
+          {groups.map(group => <section className="technical-history-group" key={group.name}><h4>{group.name}</h4>{group.sections.map(section => <div className="technical-history-subgroup" key={section.name}><h5>{section.name}</h5>{section.items.map(item => { const entry=session.items.find(row => row.group_name===group.name && row.subcategory===section.name && row.item_name===item); return <div className="physical-session-item evaluation-history-item" key={item}><span>{item}</span>{entry?<ScoreControl label={item} value={entry.score}/>:<em>Sem registo</em>}</div>; })}</div>)}</section>)}
+        </article>)}</div><footer><button type="button" className="primary-button" onClick={() => setHistoryOpen(false)}>Fechar histórico</button></footer>
       </section>
     </div>}
   </section>;
