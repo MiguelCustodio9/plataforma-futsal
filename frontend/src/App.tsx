@@ -6,6 +6,29 @@ import { UsageLimits } from "./UsageLimits";
 import { PlayerRoster } from "./PlayerRoster";
 import { TrainerProfile } from "./TrainerProfile";
 
+function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
+  const [logoUrl, setLogoUrl] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    const loadLogo = async () => {
+      try {
+        const { data, error } = await supabase.rpc("get_platform_club_emblem_path");
+        if (error) throw error;
+        if (!data) return;
+        const { data: publicUrl } = supabase.storage.from("platform-branding").getPublicUrl(data);
+        if (!cancelled) setLogoUrl(publicUrl.publicUrl);
+      } catch (error) {
+        console.warn("Não foi possível carregar o emblema do clube:", error);
+      }
+    };
+    void loadLogo();
+    return () => { cancelled = true; };
+  }, []);
+  return logoUrl
+    ? <img className={`${className} platform-logo-image`} src={logoUrl} alt="Emblema do Núcleo" />
+    : <span className={`${className} platform-logo-placeholder`} aria-label="Emblema do Núcleo" />;
+}
+
 const modules = [
   "Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos",
   "Biblioteca de vídeos", "Perfil da jogadora",
@@ -625,7 +648,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     <main className="app-shell">
       <aside className="sidebar" aria-label="Navegação principal">
         <a className="brand" href="#inicio" aria-label="Plataforma Futsal, início" onClick={() => setActiveArea("Painel inicial")}>
-          <span className="brand-mark">PF</span>
+          <PlatformLogo />
           <span><strong>PLATAFORMA</strong><small>FUTSAL</small></span>
         </a>
         <div className="sidebar-label">{profile.role === "administrador_principal" ? "ESPAÇO DE ADMINISTRAÇÃO" : "ESPAÇO DESPORTIVO"}</div>
