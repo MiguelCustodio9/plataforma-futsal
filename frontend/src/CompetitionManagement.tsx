@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { ClubManagement } from "./ClubManagement";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 type Competition = {
   id: string;
@@ -308,13 +309,6 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       </section>
     </div>}
 
-    {confirmDialog && <div className="modal-backdrop confirm-dialog-backdrop" role="presentation">
-      <section className="staff-modal roster-confirm-modal platform-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="platform-confirm-title" aria-describedby="platform-confirm-message">
-        <div className="modal-heading"><div><span className="eyebrow">CONFIRMAÇÃO DE AÇÃO</span><h2 id="platform-confirm-title">{confirmDialog.title}</h2></div><button type="button" className="icon-button" onClick={() => setConfirmDialog(null)} disabled={confirmBusy} aria-label="Fechar">×</button></div>
-        <p id="platform-confirm-message">{confirmDialog.message}</p>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setConfirmDialog(null)} disabled={confirmBusy}>Cancelar</button><button type="button" className="danger-button" onClick={() => void runConfirmation()} disabled={confirmBusy}>{confirmBusy ? "A processar…" : confirmDialog.confirmLabel}</button></div>
-      </section>
-    </div>}
+    <ConfirmDialog open={Boolean(confirmDialog)} title={confirmDialog?.title ?? ""} message={confirmDialog?.message ?? ""} confirmLabel={confirmDialog?.confirmLabel ?? "Confirmar"} busy={confirmBusy} error={error} onCancel={()=>setConfirmDialog(null)} onConfirm={()=>void runConfirmation()}/>
   </div>;
 }
