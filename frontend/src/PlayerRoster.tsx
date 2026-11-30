@@ -187,7 +187,10 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         setShowForm(false);
       } catch (saveError) {
         console.error("Erro ao criar jogadora e conta:", saveError);
-        setFormError(saveError instanceof Error ? saveError.message : "Não foi possível criar a jogadora e a respetiva conta.");
+        const message = saveError && typeof saveError === "object" && "message" in saveError && typeof saveError.message === "string"
+          ? saveError.message
+          : "Erro inesperado ao criar a ficha ou a conta de acesso.";
+        setFormError(message);
       } finally {
         setSaving(false);
       }
