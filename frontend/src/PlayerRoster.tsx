@@ -39,6 +39,8 @@ function ageFromDate(date: string) {
 export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const [accountStatuses, setAccountStatuses] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -297,6 +299,46 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     }
   };
 
+  const uploadPlayerPhoto = async (file: File) => {
+    if (!selected || !canManage) return;
+    setPhotoError("");
+    if (!file.type.startsWith("image/") || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setPhotoError("Escolhe uma imagem JPG, PNG ou WEBP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError("A fotografia não pode ultrapassar 5 MB.");
+      return;
+    }
+    setPhotoBusy(true);
+    try {
+      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const path = `players/${selected.id}/${crypto.randomUUID()}.${extension}`;
+      const uploaded = await supabase.storage.from("profile-photos").upload(path, file, { contentType: file.type, upsert: false });
+      if (uploaded.error) throw uploaded.error;
+      const updated = await supabase.from("players").update({ photo_path: path }).eq("id", selected.id);
+      if (updated.error) {
+        await supabase.storage.from("profile-photos").remove([path]);
+        throw updated.error;
+      }
+      const signed = await supabase.storage.from("profile-photos").createSignedUrl(path, 3600);
+      if (signed.error || !signed.data?.signedUrl) throw signed.error ?? new Error("Não foi possível apresentar a fotografia.");
+      const previousPath = selected.photo_path;
+      setSelected({ ...selected, photo_path: path });
+      setPlayers(current => current.map(player => player.id === selected.id ? { ...player, photo_path: path } : player));
+      setPhotoUrls(current => ({ ...current, [selected.id]: signed.data.signedUrl }));
+      if (previousPath && previousPath !== path) {
+        const removed = await supabase.storage.from("profile-photos").remove([previousPath]);
+        if (removed.error) console.warn("A fotografia anterior não foi removida:", removed.error.message);
+      }
+    } catch (uploadError) {
+      console.error("Erro ao guardar fotografia da atleta:", uploadError);
+      setPhotoError(uploadError instanceof Error ? uploadError.message : "Não foi possível guardar a fotografia.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   const archive = async (player: Player) => {
     if (!window.confirm(`Queres arquivar a ficha de ${player.name}? O registo histórico será preservado.`)) return;
     const { error: archiveError } = await supabase.from("players").update({ status: "arquivada" }).eq("id", player.id);
@@ -408,38 +450,123 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section>
     </div>}
     {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
-        <div className="modal-heading"><div><button className="secondary-button" onClick={() => setSelected(null)}>← Voltar ao Plantel</button><span className="eyebrow">FICHA DESPORTIVA INDIVIDUAL</span><h2 id="player-detail-title">{selected.name}</h2><p>{selected.full_name} · {ageFromDate(selected.birth_date)} anos</p></div><div className="staff-heading-actions">{canManage && <button className="primary-button" onClick={() => void openEdit(selected)}>Editar ficha</button>}</div></div>
+      <div className="roster-detail-topbar">
+        <button className="secondary-button" onClick={() => setSelected(null)}>← Voltar ao Plantel</button>
+        <span className={`status-pill status-${selected.status}`}>{statusLabels[selected.status]}</span>
+      </div>
+
+      <header className="roster-profile-hero">
+        <div className="roster-profile-photo-column">
+          <div className="roster-profile-photo-frame">
+            {photoUrls[selected.id]
+              ? <img src={photoUrls[selected.id]} alt={`Fotografia de ${selected.name}`} />
+              : <div className="roster-profile-photo-empty"><span>{selected.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span><small>Sem fotografia</small></div>}
+          </div>
+          {canManage && <label className="roster-photo-upload">
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              if (file) void uploadPlayerPhoto(file);
+              event.currentTarget.value = "";
+            }} />
+            <span>{photoBusy ? "A carregar fotografia…" : selected.photo_path ? "Alterar fotografia" : "＋ Adicionar fotografia"}</span>
+          </label>}
+          {canManage && <small className="roster-photo-hint">JPG, PNG ou WEBP · Máximo 5 MB</small>}
+          {photoError && <p className="form-error" role="alert">{photoError}</p>}
+        </div>
+        <div className="roster-profile-intro">
+          <span className="eyebrow">FICHA DESPORTIVA INDIVIDUAL</span>
+          <h2 id="player-detail-title">{selected.name}</h2>
+          <p className="roster-profile-fullname">{selected.full_name}</p>
+          <div className="roster-profile-quickfacts">
+            <span><small>Idade</small><strong>{ageFromDate(selected.birth_date)} anos</strong></span>
+            <span><small>Posição</small><strong>{selected.positions?.join(" · ") || "Por definir"}</strong></span>
+            <span><small>N.º preferido</small><strong>{selected.preferred_number ?? "—"}</strong></span>
+          </div>
+          {canManage && <button className="primary-button roster-edit-profile" onClick={() => void openEdit(selected)}>Editar ficha</button>}
+        </div>
+      </header>
+
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>01</span><div><h3>Identificação</h3><p>Dados pessoais e identificação da atleta</p></div></div>
         <div className="roster-detail-grid">
-          <div><span>Nome completo</span><strong>{selected.full_name}</strong></div><div><span>Idade</span><strong>{ageFromDate(selected.birth_date)}</strong></div>
-          <div><span>Sexo</span><strong>{selected.sex || "—"}</strong></div><div><span>Data de nascimento</span><strong>{new Date(selected.birth_date+"T00:00:00").toLocaleDateString("pt-PT")}</strong></div>
+          <div><span>Nome</span><strong>{selected.name}</strong></div>
+          <div><span>Nome completo</span><strong>{selected.full_name}</strong></div>
+          <div><span>Data de nascimento</span><strong>{new Date(selected.birth_date+"T00:00:00").toLocaleDateString("pt-PT")}</strong></div>
+          <div><span>Sexo</span><strong>{selected.sex || "Por definir"}</strong></div>
           <div><span>Naturalidade</span><strong>{[selected.birth_locality,selected.birth_country].filter(Boolean).join(", ") || "—"}</strong></div>
-          <div><span>Nacionalidade</span><strong>{[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")}</strong></div>
-          <div><span>Contactos da atleta</span><strong>{[selected.contact_phone,selected.contact_email].filter(Boolean).join(" · ") || "—"}</strong></div>
-          <div><span>Posição principal</span><strong>{selected.positions[0] ?? "—"}</strong></div><div><span>Posição secundária</span><strong>{selected.positions[1] ?? "—"}</strong></div><div><span>Pé dominante</span><strong>{selected.dominant_foot || "—"}</strong></div>
-          <div><span>Número preferido</span><strong>{selected.preferred_number ?? "—"}</strong></div><div><span>Anos de prática</span><strong>{selected.practice_years ?? "—"}</strong></div>
-          <div><span>Clube anterior</span><strong>{selected.previous_club || "—"}</strong></div><div><span>Outros desportos/atividades</span><strong>{selected.other_sports || "—"}</strong></div>
-          <div><span>Estado</span><strong>{statusLabels[selected.status]}</strong></div>
+          <div><span>Nacionalidade</span><strong>{[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ") || "—"}</strong></div>
         </div>
-        <div className="roster-detail-related"><h3>Dados antropométricos</h3>
-          <div><strong>Peso</strong><span>{selected.weight_kg == null ? "—" : `${selected.weight_kg} kg`}</span></div>
-          <div><strong>Altura</strong><span>{selected.height_cm == null ? "—" : `${selected.height_cm} cm`}</span></div>
-          <div><strong>IMC</strong><span>{selected.bmi == null ? "—" : selected.bmi}</span></div>
-          <div><strong>Perímetro abdominal</strong><span>{selected.abdominal_perimeter == null ? "—" : `${selected.abdominal_perimeter} cm`}</span></div>
+      </section>
+
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>02</span><div><h3>Contactos da atleta</h3><p>Meios de contacto próprios</p></div></div>
+        <div className="roster-detail-grid roster-detail-grid-compact">
+          <div><span>Telemóvel</span><strong>{selected.contact_phone || "—"}</strong></div>
+          <div><span>Email</span><strong>{selected.contact_email || "—"}</strong></div>
         </div>
-        <div className="roster-detail-related"><h3>Encarregados de Educação</h3>
-          <div><strong>Pai</strong><span>{[detailGuardianContacts.father_name,detailGuardianContacts.father_phone].filter(Boolean).join(" · ") || "—"}</span></div>
-          <div><strong>Mãe</strong><span>{[detailGuardianContacts.mother_name,detailGuardianContacts.mother_phone].filter(Boolean).join(" · ") || "—"}</span></div>
-          <div><strong>Email do EE</strong><span>{detailGuardianContacts.guardian_email || "—"}</span></div>
+      </section>
+
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>03</span><div><h3>Dados desportivos</h3><p>Posicionamento, experiência e percurso na modalidade</p></div></div>
+        <div className="roster-detail-grid">
+          <div><span>Posição principal</span><strong>{selected.positions?.[0] ?? "—"}</strong></div>
+          <div><span>Posição secundária</span><strong>{selected.positions?.[1] ?? "—"}</strong></div>
+          <div><span>Pé dominante</span><strong>{selected.dominant_foot || "—"}</strong></div>
+          <div><span>Número preferido</span><strong>{selected.preferred_number ?? "—"}</strong></div>
+          <div><span>Anos de prática</span><strong>{selected.practice_years ?? "—"}</strong></div>
+          <div><span>Clube anterior</span><strong>{selected.previous_club || "—"}</strong></div>
+          <div><span>Outros desportos/atividades</span><strong>{selected.other_sports || "—"}</strong></div>
+          <div><span>Estado desportivo</span><strong>{statusLabels[selected.status]}</strong></div>
         </div>
-        {canManage && <div className="roster-detail-related roster-account-management"><h3>Conta de acesso da atleta</h3>
-          {!selected.profile_id ? <><p>Esta atleta ainda não tem conta de acesso.</p><label><span>Email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} placeholder="atleta@exemplo.pt"/></label><button className="primary-button" disabled={accountBusy||!accountEmail.trim()} onClick={()=>void managePlayerAccount("create")}>{accountBusy?"A criar…":"Criar conta"}</button></>
-          : <><div><strong>Email de acesso</strong><span>{accountInfo?.email||"A carregar…"}</span></div><div><strong>Estado da conta</strong><span>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="convite_pendente"||accountInfo?.status==="suspenso"?"Por ativar":accountInfo?.status||"A carregar…"}</span></div>
-          <div className="modal-actions"><button className="danger-button" disabled={accountBusy} onClick={()=>{if(window.confirm("Eliminar apenas a conta de acesso? A ficha e o histórico serão preservados."))void managePlayerAccount("delete");}}>Eliminar conta</button></div></>}
-          {accountMessage&&<p role="status">{accountMessage}</p>}{accountError&&<p className="form-error" role="alert">{accountError}</p>}
-          <small>A gestão da conta não altera o estado desportivo da atleta nem elimina a ficha ou o histórico.</small>
+      </section>
+
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>04</span><div><h3>Dados físicos e antropométricos</h3><p>Indicadores físicos registados</p></div></div>
+        <div className="roster-detail-grid roster-detail-grid-compact">
+          <div><span>Peso</span><strong>{selected.weight_kg == null ? "—" : `${selected.weight_kg} kg`}</strong></div>
+          <div><span>Altura</span><strong>{selected.height_cm == null ? "—" : `${selected.height_cm} cm`}</strong></div>
+          <div><span>IMC</span><strong>{selected.bmi == null ? "—" : selected.bmi}</strong></div>
+          <div><span>Perímetro abdominal</span><strong>{selected.abdominal_perimeter == null ? "—" : `${selected.abdominal_perimeter} cm`}</strong></div>
+        </div>
+      </section>
+
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>05</span><div><h3>Encarregados de Educação</h3><p>Contactos familiares associados à atleta</p></div></div>
+        <div className="roster-detail-grid roster-detail-grid-compact">
+          <div><span>Pai</span><strong>{detailGuardianContacts.father_name || "—"}</strong><small>{detailGuardianContacts.father_phone || "Sem contacto"}</small></div>
+          <div><span>Mãe</span><strong>{detailGuardianContacts.mother_name || "—"}</strong><small>{detailGuardianContacts.mother_phone || "Sem contacto"}</small></div>
+          <div><span>Email do EE</span><strong>{detailGuardianContacts.guardian_email || "—"}</strong></div>
+        </div>
+      </section>
+
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>06</span><div><h3>Histórico de carreira</h3><p>Clubes, equipas, épocas e registo competitivo</p></div></div>
+        {detailCareer.length ? <div className="roster-career-list">{detailCareer.map(h => <article key={h.id}>
+          <div className="roster-career-season"><strong>{h.season_label || "Época não indicada"}</strong><span>{[h.start_date,h.end_date].filter(Boolean).join(" — ") || "Datas não indicadas"}</span></div>
+          <div className="roster-career-main"><h4>{h.club_name}</h4><p>{h.team_name || "Equipa não indicada"}</p></div>
+          <div className="roster-career-stats"><span><strong>{h.games_played || "—"}</strong>Jogos</span><span><strong>{h.goals || "—"}</strong>Golos</span><span><strong>{h.assists || "—"}</strong>Assistências</span>{selected.positions?.includes("GR") && <span><strong>{h.goals_conceded || "—"}</strong>Golos sofridos</span>}</div>
+        </article>)}</div> : <div className="roster-empty-history">Ainda não existe histórico de carreira registado.</div>}
+      </section>
+
+      {canManage && <section className="roster-detail-section roster-account-section">
+        <div className="roster-detail-section-title"><span>07</span><div><h3>Conta de acesso</h3><p>Gestão das credenciais da atleta na plataforma</p></div></div>
+        {!selected.profile_id ? <div className="roster-account-create">
+          <p>Esta atleta ainda não tem conta de acesso.</p>
+          <label><span>Email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} placeholder="atleta@exemplo.pt"/></label>
+          <button className="primary-button" disabled={accountBusy||!accountEmail.trim()} onClick={()=>void managePlayerAccount("create")}>{accountBusy?"A criar…":"Criar conta"}</button>
+        </div> : <div className="roster-detail-grid roster-detail-grid-compact">
+          <div><span>Email de acesso</span><strong>{accountInfo?.email||"A carregar…"}</strong></div>
+          <div><span>Estado da conta</span><strong>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="convite_pendente"?"Por ativar":accountInfo?.status||"A carregar…"}</strong></div>
+          <div className="roster-account-action"><button className="danger-button" disabled={accountBusy} onClick={()=>{if(window.confirm("Eliminar apenas a conta de acesso? A ficha e o histórico serão preservados."))void managePlayerAccount("delete");}}>Eliminar conta</button></div>
         </div>}
-        <div className="roster-detail-related"><h3>Histórico de carreira</h3>{detailCareer.length ? detailCareer.map(h=><div key={h.id}><strong>{h.club_name}</strong><span>{[h.team_name,h.season_label,[h.start_date,h.end_date].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}</span><span>Jogos: {h.games_played || "—"} · Golos: {h.goals || "—"} · Assistências: {h.assists || "—"}{selected.positions.includes("GR") ? ` · Golos sofridos: ${h.goals_conceded || "—"}` : ""}</span></div>) : <p>Sem histórico de carreira registado.</p>}</div>
-        <div className="modal-actions">{canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}<button className="secondary-button" onClick={() => setSelected(null)}>Fechar</button></div>
+        {accountMessage&&<p role="status">{accountMessage}</p>}{accountError&&<p className="form-error" role="alert">{accountError}</p>}
+        <small>A gestão da conta não altera o estado desportivo da atleta nem elimina a ficha ou o histórico.</small>
+      </section>}
+
+      <div className="roster-detail-footer">
+        {canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}
+        <button className="secondary-button" onClick={() => setSelected(null)}>Voltar ao Plantel</button>
+      </div>
     </section>}
-  </main>;
+  </main>;  </main>;
 }
