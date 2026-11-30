@@ -1241,3 +1241,15 @@ input[type="color"]::-moz-color-swatch {
 .roster-field-save { border:1px solid rgba(64,190,126,.45); background:rgba(25,135,84,.2); color:#b9e8ca; }
 .roster-field-cancel { border:1px solid var(--line); background:transparent; color:var(--muted); }
 .roster-field-error { color:#ffaaa5; font-size:10px; }
+
+
+/* Conta de acesso: email, estado e ação alinhados na mesma linha */
+.roster-account-section .roster-detail-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(150px,.8fr) auto; align-items:stretch; gap:12px; }
+.roster-account-section .roster-detail-grid > div { min-width:0; }
+.roster-account-section .roster-account-action { align-items:center !important; justify-content:flex-end; padding:10px 0 !important; border:0 !important; background:transparent !important; }
+.roster-account-section .roster-account-action .danger-button { white-space:nowrap; }
+@media(max-width:600px) {
+  .roster-account-section .roster-detail-grid { grid-template-columns:minmax(0,1fr) auto; }
+  .roster-account-section .roster-detail-grid > div:first-child { grid-column:1/-1; }
+  .roster-account-section .roster-account-action { justify-content:flex-start; padding:0 !important; }
+}
