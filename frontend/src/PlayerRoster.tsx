@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { PlayerCareerSection } from "./PlayerCareerSection";
+import { PlayerLifeDetails } from "./PlayerLifeDetails";
 import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 
@@ -164,6 +166,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [accountBusy,setAccountBusy]=useState(false);
   const [accountMessage,setAccountMessage]=useState("");
   const [accountError,setAccountError]=useState("");
+  const [confirmDeleteAccount,setConfirmDeleteAccount]=useState(false);
   const [activeDetailTab,setActiveDetailTab] = useState("dados");
   const restoredSessionRef = useRef(false);
 
@@ -725,29 +728,21 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <EditableDetailField label="Pé dominante" value={selected.dominant_foot} type="select" options={["Direito","Esquerdo","Ambidestro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("dominant_foot",v)}/>
           <EditableDetailField label="Número preferido" value={selected.preferred_number} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("preferred_number",v)}/>
           <EditableDetailField label="Anos de prática" value={selected.practice_years} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("practice_years",v)}/>
-          <EditableDetailField label="Clube anterior" value={selected.previous_club} canEdit={canManage} onSave={v=>savePlayerDetailField("previous_club",v)}/>
-          <EditableDetailField label="Outros desportos/atividades" value={selected.other_sports} canEdit={canManage} onSave={v=>savePlayerDetailField("other_sports",v)}/>
           <EditableDetailField label="Estado desportivo" value={selected.status} type="select" options={["ativa","lesionada","inativa","arquivada"]} canEdit={canManage} onSave={v=>savePlayerDetailField("status",v)}/>
         </div>
       </section>
 
-      <section className="roster-detail-section">
+      {Number(ageFromDate(selected.birth_date)) < 18 && <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>04</span><div><h3>Encarregados de Educação</h3><p>Contactos familiares associados à atleta</p></div></div>
         <div className="roster-detail-grid roster-detail-grid-compact">
           <EditableDetailField label="Nome do pai" value={detailGuardianContacts.father_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("father_name",v)}/><EditableDetailField label="Contacto do pai" value={detailGuardianContacts.father_phone} type="phone" canEdit={canManage} onSave={v=>saveGuardianDetailField("father_phone",v)}/>
           <EditableDetailField label="Nome da mãe" value={detailGuardianContacts.mother_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_name",v)}/><EditableDetailField label="Contacto da mãe" value={detailGuardianContacts.mother_phone} type="phone" canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_phone",v)}/>
           <EditableDetailField label="Email do EE" value={detailGuardianContacts.guardian_email} type="email" canEdit={canManage} onSave={v=>saveGuardianDetailField("guardian_email",v)}/>
         </div>
-      </section>
+      </section>}
 
-      <section className="roster-detail-section">
-        <div className="roster-detail-section-title"><span>05</span><div><h3>Histórico de carreira</h3><p>Clubes, equipas, épocas e registo competitivo</p></div></div>
-        {detailCareer.length ? <div className="roster-career-list">{detailCareer.map(h => <article key={h.id}>
-          <div className="roster-career-season"><strong>{h.season_label || "Época não indicada"}</strong><span>{[h.start_date,h.end_date].filter(Boolean).join(" — ") || "Datas não indicadas"}</span></div>
-          <div className="roster-career-main"><h4>{h.club_name}</h4><p>{h.team_name || "Equipa não indicada"}</p></div>
-          <div className="roster-career-stats"><span><strong>{h.games_played || "—"}</strong>Jogos</span><span><strong>{h.goals || "—"}</strong>Golos</span><span><strong>{h.assists || "—"}</strong>Assistências</span>{selected.positions?.includes("GR") && <span><strong>{h.goals_conceded || "—"}</strong>Golos sofridos</span>}</div>
-        </article>)}</div> : <div className="roster-empty-history">Ainda não existe histórico de carreira registado.</div>}
-      </section>
+      <PlayerCareerSection playerId={selected.id} previousClub={selected.previous_club} canManage={canManage} isGoalkeeper={selected.positions?.includes("GR") ?? false} onPreviousClubChange={name=>savePlayerDetailField("previous_club",name)}/>
+      <PlayerLifeDetails playerId={selected.id} otherSports={selected.other_sports} canManage={canManage} onSportsChange={value=>savePlayerDetailField("other_sports",value)}/>
 
       {canManage && <section className="roster-detail-section roster-account-section">
         <div className="roster-detail-section-title"><span>06</span><div><h3>Conta de acesso</h3><p>Gestão das credenciais da atleta na plataforma</p></div></div>
@@ -758,7 +753,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         </div> : <div className="roster-detail-grid roster-detail-grid-compact">
           <div><span>Email de acesso</span><strong>{accountInfo?.email||"A carregar…"}</strong></div>
           <div><span>Estado da conta</span><strong>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="convite_pendente"?"Por ativar":accountInfo?.status||"A carregar…"}</strong></div>
-          <div className="roster-account-action"><button className="danger-button" disabled={accountBusy} onClick={()=>{if(window.confirm("Eliminar apenas a conta de acesso? A ficha e o histórico serão preservados."))void managePlayerAccount("delete");}}>Eliminar conta</button></div>
+          <div className="roster-account-action"><button className="danger-button" disabled={accountBusy} onClick={()=>setConfirmDeleteAccount(true)}>Eliminar conta</button></div>
         </div>}
         {accountMessage && (accountMessage.startsWith("Conta da atleta criada") ? <div className="roster-account-success" role="status"><span className="roster-account-success-icon" aria-hidden="true">✓</span><div><strong>Conta criada com sucesso</strong><p>Já pode definir a palavra-passe no primeiro acesso.</p></div></div> : <div className="roster-account-notice" role="status">{accountMessage}</div>)}{accountError&&<p className="form-error" role="alert">{accountError}</p>}
         <small>A gestão da conta não altera o estado desportivo da atleta nem elimina a ficha ou o histórico.</small>
@@ -774,5 +769,12 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <button className="secondary-button" onClick={() => setSelected(null)}>Voltar ao Plantel</button>
       </div>
     </section>}
+    {confirmDeleteAccount && <div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!accountBusy)setConfirmDeleteAccount(false);}}>
+      <section className="staff-modal roster-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-player-account-title" aria-describedby="delete-player-account-description">
+        <div className="modal-heading"><div><span className="eyebrow">CONFIRMAÇÃO DE SEGURANÇA</span><h2 id="delete-player-account-title">Eliminar conta de acesso?</h2></div><button type="button" className="icon-button" disabled={accountBusy} onClick={()=>setConfirmDeleteAccount(false)} aria-label="Fechar">×</button></div>
+        <p id="delete-player-account-description">Apenas a conta de acesso será eliminada. A ficha da atleta, os dados pessoais e todo o histórico serão preservados.</p>
+        <div className="modal-actions"><button type="button" className="secondary-button" disabled={accountBusy} onClick={()=>setConfirmDeleteAccount(false)}>Cancelar</button><button type="button" className="danger-button" disabled={accountBusy} onClick={()=>{setConfirmDeleteAccount(false);void managePlayerAccount("delete");}}>{accountBusy?"A eliminar…":"Eliminar conta"}</button></div>
+      </section>
+    </div>}
   </main>;
 }
