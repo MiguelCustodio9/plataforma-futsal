@@ -66,6 +66,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       if (participantResult.error) throw participantResult.error;
       if (phaseResult.error) throw phaseResult.error;
       if (groupResult.error) throw groupResult.error;
+      if (settingsResult.error) throw settingsResult.error;
       setCompetitions((competitionResult.data ?? []) as Competition[]);
       setClubs((clubResult.data ?? []) as Club[]);
       setParticipants((participantResult.data ?? []) as Participant[]);
