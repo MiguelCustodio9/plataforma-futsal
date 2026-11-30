@@ -32,7 +32,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [ownClubName, setOwnClubName] = useState("");
   const [ownTeamName, setOwnTeamName] = useState("");
   const [structureCompetition, setStructureCompetition] = useState<Competition | null>(null);
-  const [calendarCompetition, setCalendarCompetition] = useState<Competition | null>(null);
+  const [structureTab, setStructureTab] = useState<"structure" | "calendar">("structure");
   const [phaseName, setPhaseName] = useState("");
   const [phaseType, setPhaseType] = useState<CompetitionPhase["phase_type"]>("league");
   const [groupDrafts, setGroupDrafts] = useState<Record<string, string>>({});
@@ -251,7 +251,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
           const entries = participants.filter((entry) => entry.competition_id === item.id && entry.club_id !== ownClubId);
           return <article className="competition-card" key={item.id}>
             <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span></div><p>{entries.length + 1} equipa(s) inscrita(s)</p></div></div>
-            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantClub(""); setParticipantCompetition(item); }}>Equipas participantes</button><button type="button" className="secondary-button" onClick={() => openStructure(item)}>Fases e grupos</button><button type="button" className="secondary-button" onClick={() => setCalendarCompetition(item)}>Calendário e jornadas</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
+            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantClub(""); setParticipantCompetition(item); }}>Equipas participantes</button><button type="button" className="secondary-button" onClick={() => { openStructure(item); setStructureTab("structure"); }}>Fases e grupos</button><button type="button" className="secondary-button" onClick={() => { openStructure(item); setStructureTab("calendar"); }}>Calendário e jornadas</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
           </article>;
         })}</div>}
     </section>
@@ -293,11 +293,14 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     </div>}
     </>}
 
-    {calendarCompetition && <div className="competition-calendar-overlay"><CompetitionCalendar competition={calendarCompetition} canManage={canManage} onClose={() => setCalendarCompetition(null)} /></div>}
-
     {structureCompetition && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !structureSaving) setStructureCompetition(null); }}>
       <section className="staff-modal roster-modal competition-editor-modal competition-structure-modal" role="dialog" aria-modal="true" aria-labelledby="competition-structure-title">
-        <div className="modal-heading"><div><span className="eyebrow">{structureCompetition.season_label} · {structureCompetition.sport} · {structureCompetition.age_group ?? "Escalão por definir"}</span><h2 id="competition-structure-title">Fases e grupos</h2><p>{structureCompetition.name}</p></div><button type="button" className="icon-button" onClick={() => setStructureCompetition(null)} disabled={structureSaving} aria-label="Fechar">×</button></div>
+        <div className="modal-heading"><div><span className="eyebrow">{structureCompetition.season_label} · {structureCompetition.sport} · {structureCompetition.age_group ?? "Escalão por definir"}</span><h2 id="competition-structure-title">{structureTab === "structure" ? "Fases e grupos" : "Calendário e jornadas"}</h2><p>{structureCompetition.name}</p></div><button type="button" className="icon-button" onClick={() => setStructureCompetition(null)} disabled={structureSaving} aria-label="Fechar">×</button></div>
+        <div className="competition-workspace-tabs" role="tablist" aria-label="Gestão da competição">
+          <button type="button" role="tab" aria-selected={structureTab === "structure"} className={structureTab === "structure" ? "is-active" : ""} onClick={() => setStructureTab("structure")}>Fases e grupos</button>
+          <button type="button" role="tab" aria-selected={structureTab === "calendar"} className={structureTab === "calendar" ? "is-active" : ""} onClick={() => setStructureTab("calendar")}>Calendário e jornadas</button>
+        </div>
+        {structureTab === "calendar" ? <CompetitionCalendar competition={structureCompetition} canManage={canManage} onClose={() => setStructureTab("structure")} /> : <>
         {canManage && <form className="competition-phase-form" onSubmit={(event) => void addPhase(event)}>
           <label><span>Nome da fase</span><input required maxLength={120} value={phaseName} onChange={(event) => setPhaseName(event.target.value)} placeholder="Ex.: Fase regular, Série de apuramento…" /></label>
           <label><span>Tipo de fase</span><select value={phaseType} onChange={(event) => setPhaseType(event.target.value as CompetitionPhase["phase_type"])}><option value="league">Fase regular</option><option value="groups">Fase de grupos/séries</option><option value="knockout">Eliminatórias</option></select></label>
@@ -317,6 +320,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
           {phases.filter((phase) => phase.competition_id === structureCompetition.id).length === 0 && <div className="empty-state"><strong>A estrutura ainda não foi definida.</strong><span>Adiciona as fases pela ordem em que a competição decorre.</span></div>}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
+        </>}
       </section>
     </div>}
 
