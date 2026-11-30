@@ -1826,3 +1826,27 @@ input[type="checkbox"]:active:not(:disabled) {
 .tactical-parameter-score>span { color:#b8d7c4; }
 .tactical-parameter-score>span small { color:#88a996; }
 .evaluation-history-item .evaluation-score-control { border-color:rgba(0,117,73,.3); }
+
+
+/* Capitanias da época atual — Plantel */
+.roster-leadership-panel { margin: 0 0 24px; padding: 22px 24px; border: 1px solid rgba(0,117,73,.28); border-radius: 18px; background: linear-gradient(135deg, rgba(0,117,73,.13), rgba(255,255,255,.025)); box-shadow: 0 12px 30px rgba(0,0,0,.12); }
+.roster-leadership-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:20px; }
+.roster-leadership-heading .eyebrow { color:#83c9a2; letter-spacing:.12em; }
+.roster-leadership-heading h3 { margin:5px 0 4px; color:var(--text-primary,#f3f8f4); font-size:20px; }
+.roster-leadership-heading p { margin:0; color:var(--text-muted,#9eafa5); font-size:13px; }
+.roster-leadership-season { flex:0 0 auto; padding:7px 11px; border:1px solid rgba(0,117,73,.38); border-radius:999px; background:rgba(0,117,73,.16); color:#bce7ce; font-size:12px; font-weight:700; }
+.roster-leadership-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.roster-leadership-fields label { display:grid; gap:8px; min-width:0; }
+.roster-leadership-fields label>span { display:flex; align-items:center; gap:9px; color:var(--text-primary,#eaf3ed); font-size:13px; font-weight:700; }
+.roster-leadership-fields label>span b { display:inline-grid; place-items:center; width:25px; height:25px; border:1px solid rgba(0,117,73,.38); border-radius:8px; background:rgba(0,117,73,.2); color:#9cdbb5; font-size:10px; }
+.roster-leadership-fields select { width:100%; min-height:44px; padding:0 12px; border:1px solid rgba(0,117,73,.3); border-radius:10px; background:var(--surface-2,#111b15); color:var(--text-primary,#edf5ef); }
+.roster-leadership-fields select:disabled { opacity:.8; cursor:not-allowed; }
+.roster-leadership-feedback { margin:12px 0 0; color:#a9cdb7; font-size:12px; }
+.roster-leadership-feedback.is-error { color:#e49a9a; }
+.roster-leadership-feedback.is-success { color:#83d6a5; }
+.roster-leadership-actions { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:18px; padding-top:16px; border-top:1px solid rgba(0,117,73,.2); }
+.roster-leadership-actions>span,.roster-leadership-readonly { color:var(--text-muted,#98a99e); font-size:12px; }
+.roster-leadership-actions .primary-button { background:#007549; border-color:#007549; }
+.roster-leadership-actions .primary-button:hover:not(:disabled) { background:#008b57; }
+.roster-leadership-readonly { margin:12px 0 0; }
+@media (max-width:760px) { .roster-leadership-panel { padding:18px 16px; } .roster-leadership-fields { grid-template-columns:1fr; gap:12px; } .roster-leadership-actions { align-items:stretch; flex-direction:column; } .roster-leadership-actions .primary-button { width:100%; } }
