@@ -34,6 +34,11 @@ const modules = [
   "Biblioteca de vídeos",
 ];
 
+const trainerModules = [
+  "Staff", "Plantel", "Treinos", "Jogos e Competições", "Estatísticas",
+  "Calendário", "Biblioteca de vídeos", "Loja", "Mensagens",
+];
+
 const administratorModules = [
   "Gestão de acessos", "Configurações da plataforma",
   "Segurança e atividade", "Utilização e limites",
@@ -337,7 +342,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       : profile.role === "jogadora"
         ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Biblioteca de vídeos"]
         : profile.role === "treinador_principal"
-          ? ["O meu perfil", ...modules]
+          ? ["O meu perfil", ...trainerModules]
           : modules;
   useEffect(() => {
     void testSupabaseConnection();
@@ -345,6 +350,23 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
   const [activeArea, setActiveArea] = useState("Painel inicial");
   const [headerPhotoUrl, setHeaderPhotoUrl] = useState("");
+  const [clubInfo, setClubInfo] = useState<{ club_name: string; team_name: string; locality: string; country: string } | null>(null);
+
+  useEffect(() => {
+    if (profile.role !== "treinador_principal") return;
+    let cancelled = false;
+    const loadClubInfo = async () => {
+      const { data, error } = await supabase.from("platform_settings")
+        .select("club_name,team_name,locality,country").eq("singleton", true).maybeSingle();
+      if (error) {
+        console.warn("Não foi possível carregar a identidade do clube no painel:", error.message);
+        return;
+      }
+      if (!cancelled && data) setClubInfo(data as { club_name: string; team_name: string; locality: string; country: string });
+    };
+    void loadClubInfo();
+    return () => { cancelled = true; };
+  }, [profile.role]);
 
   useEffect(() => {
     let cancelled = false;
@@ -654,7 +676,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         <div className="sidebar-label">{profile.role === "administrador_principal" ? "ESPAÇO DE ADMINISTRAÇÃO" : "ESPAÇO DESPORTIVO"}</div>
         <nav>
           <button className={activeArea === "Painel inicial" ? "nav-link active" : "nav-link"} onClick={() => setActiveArea("Painel inicial")}>
-            <span aria-hidden="true">◈</span> Painel inicial
+            <span aria-hidden="true">◈</span> {profile.role === "treinador_principal" ? "Página Principal" : "Painel inicial"}
           </button>
           {visibleModules.map((module) => (
             <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => setActiveArea(module)} aria-current={activeArea === module ? "page" : undefined}>
@@ -773,12 +795,18 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
               <div className="court-art" aria-hidden="true"><div className="court-line center-line" /><div className="court-circle" /><div className="court-box court-box-left" /><div className="court-box court-box-right" /></div>
             </section>
 
+            {profile.role === "treinador_principal" && <section className="trainer-club-overview" aria-label="Informação do clube">
+              <span className="eyebrow">IDENTIDADE DO CLUBE</span>
+              <h2>{clubInfo?.club_name || "Informação do clube"}</h2>
+              <div className="trainer-club-details">
+                {clubInfo?.team_name && <span><strong>Equipa:</strong> {clubInfo.team_name}</span>}
+                {(clubInfo?.locality || clubInfo?.country) && <span><strong>Localização:</strong> {[clubInfo.locality, clubInfo.country].filter(Boolean).join(", ")}</span>}
+                {!clubInfo && <span>A carregar a informação configurada pelo Administrador Principal…</span>}
+              </div>
+            </section>}
             <div className="section-heading"><div><span className="eyebrow">ACOMPANHAMENTO DESPORTIVO</span><h2>Resumo da equipa</h2></div><span className="phase-tag">PAINEL PARTILHADO</span></div>
             <section className="sports-dashboard-grid" aria-label="Indicadores desportivos">
-              <article className="sports-dashboard-card">
-                <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">◷</span><span className="sports-dashboard-status">A preparar</span></div>
-                <h3>Próximo jogo</h3><p>Adversário, competição, data, hora, pavilhão e informação de preparação.</p><small>Disponível após implementação dos módulos Jogos e Competições.</small>
-              </article>
+              {profile.role !== "treinador_principal" && <article className="sports-dashboard-card">                 <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">◷</span><span className="sports-dashboard-status">A preparar</span></div>                 <h3>Próximo jogo</h3><p>Adversário, competição, data, hora, pavilhão e informação de preparação.</p><small>Disponível após implementação dos módulos Jogos e Competições.</small>               </article>}
               <article className="sports-dashboard-card">
                 <div className="sports-dashboard-card-top"><span className="sports-dashboard-icon" aria-hidden="true">▣</span><span className="sports-dashboard-status">A preparar</span></div>
                 <h3>Último resultado</h3><p>Resultado final e resumo do encontro mais recente.</p><small>Não existem resultados apresentados enquanto o módulo Jogos não estiver ligado.</small>
@@ -821,16 +849,19 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
               </article>
             </section>
 
-            <div className="section-heading"><div><span className="eyebrow">ACESSO RÁPIDO</span><h2>Áreas de trabalho</h2></div></div>
-            <section className="module-grid sports-dashboard-shortcuts" aria-label="Acessos rápidos às áreas desportivas">
-              {["Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"].map((item, index) => (
-                <button type="button" className="module-card admin-shortcut" key={item} onClick={() => setActiveArea(item)}>
-                  <span className="module-number">{String(index + 1).padStart(2, "0")}</span><h3>{item}</h3>
-                  <p>{item === "Staff" ? (canManageStaff ? "Consultar e gerir a equipa técnica." : "Consultar a equipa técnica.") : "Abrir a área de trabalho."}</p>
-                  <span className="module-state">{["Plantel", "Staff"].includes(item) ? "Disponível" : "A preparar"}</span>
-                </button>
-              ))}
-            </section>
+            {profile.role !== "treinador_principal" && <>
+                          <div className="section-heading"><div><span className="eyebrow">ACESSO RÁPIDO</span><h2>Áreas de trabalho</h2></div></div>
+                          <section className="module-grid sports-dashboard-shortcuts" aria-label="Acessos rápidos às áreas desportivas">
+                            {["Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"].map((item, index) => (
+                              <button type="button" className="module-card admin-shortcut" key={item} onClick={() => setActiveArea(item)}>
+                                <span className="module-number">{String(index + 1).padStart(2, "0")}</span><h3>{item}</h3>
+                                <p>{item === "Staff" ? (canManageStaff ? "Consultar e gerir a equipa técnica." : "Consultar a equipa técnica.") : "Abrir a área de trabalho."}</p>
+                                <span className="module-state">{["Plantel", "Staff"].includes(item) ? "Disponível" : "A preparar"}</span>
+                              </button>
+                            ))}
+                          </section>
+              
+            </>}
             <p className="sports-dashboard-note">Os cartões e indicadores têm a mesma estrutura para o Treinador Principal e para o Staff. As permissões de gestão continuam a depender do perfil. Não são apresentados zeros, estimativas ou estatísticas inventadas.</p>
             <footer className="page-footer"><span>Plataforma Futsal</span><span>Painel desportivo partilhado · Dados reais à medida da implementação.</span></footer>
           </div>
