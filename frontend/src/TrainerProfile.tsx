@@ -166,7 +166,6 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
   const clearPhoto = () => {
     setSelectedPhoto(null);
     setRemovePhoto(true);
-    setPhotoPath(null);
     setPhotoUrl("");
   };
 
