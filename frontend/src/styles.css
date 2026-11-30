@@ -1668,7 +1668,7 @@ input[type="checkbox"]:active:not(:disabled) {
 .medical-form-heading h4 { margin:0; color:var(--text); font:600 13px "Space Grotesk",sans-serif; }
 .medical-record-form>label,.medical-form-grid>label { display:grid; gap:6px; min-width:0; }
 .medical-record-form label>span { color:var(--muted); font-size:10px; }
-.medical-record-form input:not([type=checkbox]),.medical-record-form select,.medical-record-form textarea { box-sizing:border-box; width:100%; min-width:0; padding:10px 11px; border:1px solid var(--line); border-radius:8px; background:var(--input,rgba(3,18,12,.55)); color:var(--text); font:11px inherit; }
+.medical-record-form input:not([type=checkbox]),.medical-record-form select,.medical-record-form textarea { box-sizing:border-box; width:100%; min-width:0; padding:10px 11px; border:1px solid var(--line); border-radius:8px; background:var(--input,rgba(3,18,12,.55)); color:var(--text); font:inherit; font-size:11px; }
 .medical-record-form input:focus,.medical-record-form select:focus,.medical-record-form textarea:focus { outline:2px solid rgba(49,189,128,.25); border-color:#31bd80; }
 .medical-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .medical-current-toggle { display:flex; align-items:center; gap:8px; color:var(--text); font-size:10px; }
