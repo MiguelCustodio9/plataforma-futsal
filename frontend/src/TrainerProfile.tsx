@@ -175,9 +175,10 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
     const sourceX = Math.max(0, Math.min(image.naturalWidth, -left / scale));
     const sourceY = Math.max(0, Math.min(image.naturalHeight, -top / scale));
     const sourceSize = Math.min(size / scale, image.naturalWidth - sourceX, image.naturalHeight - sourceY);
+    const outputSize = Math.max(1, Math.min(1024, Math.round(sourceSize)));
     const canvas = document.createElement("canvas");
-    canvas.width = 1024;
-    canvas.height = 1024;
+    canvas.width = outputSize;
+    canvas.height = outputSize;
     const context = canvas.getContext("2d");
     if (!context || sourceSize <= 0) {
       setError("Não foi possível preparar a fotografia. Tenta novamente.");
@@ -185,7 +186,7 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
     }
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
-    context.drawImage(image, sourceX, sourceY, sourceSize, sourceSize, 0, 0, 1024, 1024);
+    context.drawImage(image, sourceX, sourceY, sourceSize, sourceSize, 0, 0, outputSize, outputSize);
     canvas.toBlob((blob) => {
       if (!blob) {
         setError("Não foi possível processar a fotografia. Tenta novamente.");
