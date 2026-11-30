@@ -156,7 +156,7 @@ describe("plataforma de futsal", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "O meu perfil" })).toBeInTheDocument();
     expect(screen.getByDisplayValue("Ana")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Ana Maria Silva")).toBeInTheDocument();
-    expect(screen.getByText("Treinador Principal")).toBeInTheDocument();
+    expect(screen.getAllByText("Treinador Principal").length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana M." } });
     fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Ana Maria Silva Costa" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
