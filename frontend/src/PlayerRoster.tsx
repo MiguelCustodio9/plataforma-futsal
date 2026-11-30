@@ -214,6 +214,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
 
   const saveBirthCountry = async (countryName: string) => {
     if (!selected) return;
+    if ((countryName || null) === selected.birth_country) return;
     const { error } = await supabase.from("players").update({ birth_country: countryName || null, birth_locality: null }).eq("id", selected.id);
     if (error) throw error;
     const updated = { ...selected, birth_country: countryName || null, birth_locality: null };
