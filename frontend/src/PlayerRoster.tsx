@@ -38,7 +38,8 @@ function ageFromDate(date: string) {
 
 export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
-  const [accountEmails, setAccountEmails] = useState<Record<string, string>>({});
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [accountStatuses, setAccountStatuses] = useState<Record<string, string>>({});
   const [accountEmailDrafts, setAccountEmailDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -70,14 +71,28 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         .order("name", { ascending: true });
       if (loadError) throw loadError;
       const rows = (data ?? []) as Player[];
+      const photoPaths = [...new Set(rows.flatMap((player) => player.photo_path ? [player.photo_path] : []))];
+      const photoUrlByPath = new Map<string, string>();
+      if (photoPaths.length) {
+        const { data: signedPhotos, error: photoError } = await supabase.storage.from("profile-photos").createSignedUrls(photoPaths, 3600);
+        if (photoError) console.warn("Não foi possível carregar as fotografias do Plantel:", photoError.message);
+        for (const photo of signedPhotos ?? []) if (photo.path && photo.signedUrl) photoUrlByPath.set(photo.path, photo.signedUrl);
+      }
+      setPhotoUrls(Object.fromEntries(rows.flatMap((player) => {
+        const url = player.photo_path ? photoUrlByPath.get(player.photo_path) : undefined;
+        return url ? [[player.id, url]] : [];
+      })));
       setPlayers(rows);
-      const emailEntries = await Promise.all(rows.map(async (player) => {
-        if (!player.profile_id) return [player.id, ""] as const;
+      const statusEntries = await Promise.all(rows.map(async (player) => {
+        if (!player.profile_id) return [player.id, "Sem conta"] as const;
         const { data: account, error: accountError } = await supabase.functions.invoke("manage-player-account", { body: { action: "get", playerId: player.id } });
-        if (accountError || account?.error) { console.warn("Não foi possível carregar o email de acesso:", accountError?.message ?? account?.error); return [player.id, ""] as const; }
-        return [player.id, typeof account?.email === "string" ? account.email : ""] as const;
+        if (accountError || account?.error) {
+          console.warn("Não foi possível carregar o estado da conta:", accountError?.message ?? account?.error);
+          return [player.id, "Indisponível"] as const;
+        }
+        return [player.id, typeof account?.status === "string" ? account.status : "Indisponível"] as const;
       }));
-      setAccountEmails(Object.fromEntries(emailEntries));
+      setAccountStatuses(Object.fromEntries(statusEntries));
     } catch (loadError) {
       console.error("Erro ao carregar Plantel:", loadError);
       setError("Não foi possível carregar o Plantel. Confirma se a migration do módulo foi aplicada e se tens permissões.");
@@ -87,10 +102,10 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   useEffect(() => { void loadPlayers(); }, [loadPlayers]);
 
   const filtered = useMemo(() => players.filter((player) =>
-    [player.name, player.full_name, accountEmails[player.id] ?? ""].join(" ").toLocaleLowerCase("pt-PT")
+    [player.name, player.full_name, ...(player.positions ?? [])].join(" ").toLocaleLowerCase("pt-PT")
       .includes(query.toLocaleLowerCase("pt-PT")) &&
     (statusFilter === "Todas" || player.status === statusFilter)
-  ), [players, accountEmails, query, statusFilter]);
+  ), [players, query, statusFilter]);
 
   const loadRelated = async (playerId: string) => {
     const [gc, cr] = await Promise.all([
@@ -116,8 +131,8 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       if(error||data?.error)throw new Error(data?.error||error?.message||"Não foi possível concluir a operação.");
       setAccountMessage(data?.message||"");
       if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");}
-      else if(action==="create"){setAccountInfo({email:emailOverride,status:"convite_pendente"});setAccountEmails(current=>({...current,[player.id]:emailOverride}));setAccountEmailDrafts(current=>({...current,[player.id]:""}));await loadPlayers();}
-      else if(action==="delete"){setAccountInfo(null);setAccountEmails(current=>({...current,[player.id]:""}));await loadPlayers();}
+      else if(action==="create"){setAccountInfo({email:emailOverride,status:"convite_pendente"});setAccountStatuses(current=>({...current,[player.id]:"convite_pendente"}));setAccountEmailDrafts(current=>({...current,[player.id]:""}));await loadPlayers();}
+      else if(action==="delete"){setAccountInfo(null);setAccountStatuses(current=>({...current,[player.id]:"Sem conta"}));await loadPlayers();}
     }catch(e){const message=e instanceof Error?e.message:"Erro inesperado.";setAccountError(message);if(!selected)setError(message);}
     finally{setAccountBusy(false);}
   };
@@ -300,14 +315,19 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <section className="staff-table-wrap" aria-label="Lista de jogadoras">
         <div className="table-title"><div><h3>Jogadoras registadas</h3><span>{filtered.length} resultado(s)</span></div></div>
         <div className="staff-list staff-directory-list roster-directory-list">
-          <div className="staff-row staff-directory-head" aria-hidden="true"><span>Nome</span><span>Nome completo</span><span>Data de nascimento</span><span>Email de acesso</span><span>Ações</span></div>
-          {filtered.map(player => <article className="staff-row" key={player.id}>
-          <div className="staff-person"><div><strong>{player.name}</strong></div></div>
-          <div>{player.full_name || "—"}</div>
-          <div>{new Date(player.birth_date + "T00:00:00").toLocaleDateString("pt-PT")}</div>
-          <div>{player.profile_id ? (accountEmails[player.id] || "A carregar…") : canManage ? <input aria-label={`Email de acesso de ${player.name}`} type="email" placeholder="Email para criar conta" value={accountEmailDrafts[player.id] ?? ""} onChange={e=>setAccountEmailDrafts(v=>({...v,[player.id]:e.target.value}))}/> : "Sem conta"}</div>
-          <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
-        </article>)}
+          <div className="staff-row staff-directory-head" aria-hidden="true"><span>Jogadora</span><span>Posição</span><span>Estado desportivo</span><span>Estado da conta</span><span>Ações</span></div>
+          {filtered.map(player => {
+            const accountStatus = accountStatuses[player.id] ?? (player.profile_id ? "A carregar…" : "Sem conta");
+            const accountStatusLabel: Record<string, string> = { ativo: "Ativa", convite_pendente: "Por ativar", suspenso: "Suspensa", arquivado: "Arquivada", "Sem conta": "Sem conta", "Indisponível": "Indisponível", "A carregar…": "A carregar…" };
+            const accountStatusClass = accountStatus.toLocaleLowerCase("pt-PT").replaceAll(" ", "-").replaceAll("…", "");
+            return <article className="staff-row" key={player.id}>
+              <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.full_name || "Nome completo por preencher"}</span></div></div>
+              <div className="staff-roles">{player.positions?.length ? player.positions.map(position => <span key={position}>{position}</span>) : <span>Por definir</span>}</div>
+              <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
+              <div><span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span></div>
+              <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
+            </article>;
+          })}
         </div>
       </section>}
     {!canManage && <p className="demo-notice">O Staff pode consultar as fichas. Apenas o Treinador Principal pode criar, editar ou alterar o estado das jogadoras.</p>}
