@@ -231,7 +231,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     </div>
     {activeTab === "clubs" ? <ClubManagement canManage={canManage} /> : <>
     <div className="staff-heading">
-      <div><span className="eyebrow">COMPETIÇÕES · ORGANIZAÇÃO DESPORTIVA</span><h2>Competições</h2><p>Regista as provas oficiais e associa as equipas participantes. Os calendários e resultados serão geridos na etapa seguinte.</p></div>
+      <div><span className="eyebrow">COMPETIÇÕES · ORGANIZAÇÃO DESPORTIVA</span><h2>Competições</h2><p>Regista as provas oficiais, associa as equipas e organiza fases, grupos, jornadas, calendário e resultados.</p></div>
       <div className="staff-heading-actions">{canManage && <button className="primary-button" type="button" onClick={openCreate}>+ Criar competição</button>}<button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
     </div>
     <section className="staff-stats competition-stats" aria-label="Resumo de competições">
@@ -314,8 +314,8 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
               <div className="competition-group-tags">{groups.filter((group) => group.phase_id === phase.id).map((group) => <span key={group.id}>{group.name}{canManage && <button type="button" onClick={() => confirmDeleteGroup(group)} aria-label={`Eliminar ${group.name}`}>×</button>}</span>)}</div>
               {canManage && <div className="competition-group-add"><input value={groupDrafts[phase.id] ?? ""} onChange={(event) => setGroupDrafts((value) => ({ ...value, [phase.id]: event.target.value }))} placeholder="Nome da série/grupo" maxLength={80} /><button type="button" className="secondary-button" disabled={structureSaving || !(groupDrafts[phase.id] ?? "").trim()} onClick={() => void addGroup(phase)}>Adicionar grupo</button></div>}
             </div>}
-            {phase.phase_type === "knockout" && <p className="competition-phase-description">Fase de eliminatórias. A definição de emparelhamentos e resultados será feita na etapa de calendarização.</p>}
-            {phase.phase_type === "league" && <p className="competition-phase-description">Fase regular com classificação geral. A calendarização e os resultados serão definidos na etapa seguinte.</p>}
+            {phase.phase_type === "knockout" && <p className="competition-phase-description">Fase de eliminatórias. Regista manualmente cada jogo, ronda e resultado no separador Calendário e jornadas.</p>}
+            {phase.phase_type === "league" && <p className="competition-phase-description">Fase regular com classificação geral. Os jogos e resultados são registados manualmente no separador Calendário e jornadas.</p>}
           </article>)}
           {phases.filter((phase) => phase.competition_id === structureCompetition.id).length === 0 && <div className="empty-state"><strong>A estrutura ainda não foi definida.</strong><span>Adiciona as fases pela ordem em que a competição decorre.</span></div>}
         </div>
