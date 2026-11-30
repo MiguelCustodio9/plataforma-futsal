@@ -1205,3 +1205,19 @@ input[type="color"]::-moz-color-swatch {
 .roster-account-success p { margin:0; color:var(--muted); font-size:11px; line-height:1.5; }
 .roster-account-notice { margin:14px 0 8px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:rgba(0,0,0,.08); color:var(--text); font-size:11px; line-height:1.55; }
 @media(max-width:520px) { .roster-account-success { align-items:flex-start; padding:13px; } }
+
+
+/* Edição integrada e separadores da ficha individual */
+.roster-edit-inline { width:100%; margin:22px 0; }
+.roster-edit-inline-panel { width:100%; padding:24px; border:1px solid var(--line); border-radius:16px; background:var(--panel-bg); box-shadow:0 12px 32px rgba(0,0,0,.12); }
+.roster-edit-inline-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+.roster-edit-inline-heading h2 { margin:5px 0 0; color:var(--text); font:700 22px "Space Grotesk",sans-serif; }
+.roster-edit-inline-panel .roster-form-section { margin:0 0 18px; padding:18px; border:1px solid var(--line); border-radius:12px; background:rgba(0,0,0,.07); }
+.roster-edit-inline-panel .modal-actions { position:sticky; bottom:0; z-index:2; margin:18px -24px -24px; padding:15px 24px; border-top:1px solid var(--line); border-radius:0 0 16px 16px; background:var(--panel-bg); }
+.roster-detail-page:has(.roster-edit-inline) > .roster-detail-section,.roster-detail-page:has(.roster-edit-inline) > .roster-detail-tabs,.roster-detail-page:has(.roster-edit-inline) > .roster-detail-footer { display:none; }
+.roster-detail-tabs { display:flex; gap:7px; margin:22px 0 16px; padding:7px; overflow-x:auto; border:1px solid var(--line); border-radius:13px; background:rgba(0,0,0,.10); scrollbar-width:thin; }
+.roster-detail-tabs button { flex:0 0 auto; min-height:39px; padding:9px 14px; border:1px solid transparent; border-radius:9px; background:transparent; color:var(--muted); font:650 10px inherit; white-space:nowrap; cursor:pointer; }
+.roster-detail-tabs button:hover { color:var(--text); background:rgba(255,255,255,.045); }
+.roster-detail-tabs button.active { border-color:rgba(142,214,173,.28); background:rgba(42,145,91,.18); color:var(--text); }
+.roster-evaluation-panel { min-height:240px; }
+@media(max-width:600px) { .roster-edit-inline-panel { padding:15px; } .roster-edit-inline-panel .modal-actions { margin:16px -15px -15px; padding:12px 15px; } .roster-detail-tabs { margin:16px -2px 12px; } }
