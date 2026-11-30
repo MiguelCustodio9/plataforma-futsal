@@ -295,14 +295,17 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <label><span>Estado</span><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="Todas">Todos os estados</option>{Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     </section>
     {loading ? <div className="empty-state"><strong>A carregar Plantel…</strong></div> : error && players.length === 0 ? <div className="empty-state"><strong>{error}</strong><button className="secondary-button" onClick={() => void loadPlayers()}>Tentar novamente</button></div> : filtered.length === 0 ? <div className="empty-state"><strong>Não existem jogadoras para apresentar.</strong><span>{canManage ? "Adiciona a primeira ficha ou altera os filtros." : "As fichas serão apresentadas quando forem criadas pelo Treinador Principal."}</span></div> :
-      <section className="staff-list roster-list" aria-label="Lista de jogadoras">
-        <div className="staff-row roster-row roster-table-head"><span>Jogadora</span><span>Posição</span><span>Idade</span><span>Estado</span><span>Ações</span></div>
-        {filtered.map(player => <article className="staff-row roster-row" key={player.id}>
+      <section className="staff-table-wrap" aria-label="Lista de jogadoras">
+        <div className="table-title"><div><h3>Jogadoras registadas</h3><span>{filtered.length} resultado(s)</span></div></div>
+        <div className="staff-list staff-directory-list roster-directory-list">
+          <div className="staff-row staff-directory-head" aria-hidden="true"><span>Jogadora</span><span>Posições</span><span>Idade</span><span>Estado</span><span>Ações</span></div>
+          {filtered.map(player => <article className="staff-row" key={player.id}>
           <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(p => p[0]).slice(0,2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.nationality || "—"} · #{player.preferred_number ?? "—"}</span></div></div>
           <div className="staff-roles"><span>{player.positions.join(" / ")}</span></div><div>{ageFromDate(player.birth_date)}</div>
           <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
           <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Consultar</button>{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
         </article>)}
+        </div>
       </section>}
     {!canManage && <p className="demo-notice">O Staff pode consultar as fichas. Apenas o Treinador Principal pode criar, editar ou alterar o estado das jogadoras.</p>}
     {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !saving) setShowForm(false); }}>
