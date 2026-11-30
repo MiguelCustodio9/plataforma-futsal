@@ -46,6 +46,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [creationEmail, setCreationEmail] = useState("");
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Player | null>(null);
@@ -126,7 +127,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   };
   useEffect(()=>{if(selected?.profile_id)void managePlayerAccount("get");else{setAccountInfo(null);setAccountEmail("");setAccountMessage("");setAccountError("");}},[selected?.id,selected?.profile_id]);
   const openNew = () => {
-    setEditingId(null); setForm(emptyForm); setGuardianContacts(emptyGuardianContacts()); setCareerHistory([]);
+    setEditingId(null); setForm(emptyForm); setCreationEmail(""); setGuardianContacts(emptyGuardianContacts()); setCareerHistory([]);
     setFormError(""); setShowForm(true);
   };
   const openEdit = async (player: Player) => {
@@ -151,6 +152,46 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setFormError("");
+    if (!editingId) {
+      const email = creationEmail.trim().toLowerCase();
+      if (!form.name.trim() || !form.full_name.trim() || !form.birth_date || !email) {
+        setFormError("Preenche o nome, nome completo, data de nascimento e email.");
+        return;
+      }
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+        setFormError("Indica um endereço de email válido.");
+        return;
+      }
+      setSaving(true);
+      try {
+        const createdPlayer = await supabase.from("players").insert({
+          name: form.name.trim(),
+          full_name: form.full_name.trim(),
+          birth_date: form.birth_date,
+        }).select("id").single();
+        if (createdPlayer.error) throw createdPlayer.error;
+        const playerId = createdPlayer.data.id;
+        const { data, error: accountError } = await supabase.functions.invoke("manage-player-account", {
+          body: { action: "create", playerId, email },
+        });
+        if (accountError || data?.error) {
+          const reason = data?.error || accountError?.message || "Não foi possível criar a conta de acesso.";
+          const cleanup = await supabase.from("players").delete().eq("id", playerId);
+          if (cleanup.error) {
+            throw new Error("A ficha foi criada, mas a conta não pôde ser criada e a ficha não foi removida automaticamente. " + reason);
+          }
+          throw new Error(reason);
+        }
+        await loadPlayers();
+        setShowForm(false);
+      } catch (saveError) {
+        console.error("Erro ao criar jogadora e conta:", saveError);
+        setFormError(saveError instanceof Error ? saveError.message : "Não foi possível criar a jogadora e a respetiva conta.");
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     if (!form.name.trim() || !form.full_name.trim() || !form.birth_date || !form.nationality.trim() || !form.positions.length) {
       setFormError("Preenche o nome apresentado, nome completo, data de nascimento, nacionalidade e pelo menos uma posição."); return;
     }
@@ -253,7 +294,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <section className="staff-list roster-list" aria-label="Lista de jogadoras">
         <div className="staff-row roster-row roster-table-head"><span>Jogadora</span><span>Posição</span><span>Idade</span><span>Estado</span><span>Ações</span></div>
         {filtered.map(player => <article className="staff-row roster-row" key={player.id}>
-          <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(p => p[0]).slice(0,2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.nationality} · #{player.preferred_number ?? "—"}</span></div></div>
+          <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(p => p[0]).slice(0,2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.nationality || "—"} · #{player.preferred_number ?? "—"}</span></div></div>
           <div className="staff-roles"><span>{player.positions.join(" / ")}</span></div><div>{ageFromDate(player.birth_date)}</div>
           <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
           <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Consultar</button>{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
@@ -265,6 +306,10 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <div className="modal-heading"><div><span className="eyebrow">FICHA DESPORTIVA PERMANENTE</span><h2 id="player-form-title">{editingId ? "Editar jogadora" : "Adicionar jogadora"}</h2></div><button className="icon-button" onClick={() => setShowForm(false)} aria-label="Fechar" disabled={saving}>×</button></div>
         <form onSubmit={save}>
           <div className="roster-form-section"><h3>Identificação</h3><div className="form-grid">
+            <label><span>Nome *</span><input value={form.name} onChange={e => setForm({...form,name:e.target.value})} required maxLength={120}/></label>
+            <label><span>Nome completo *</span><input value={form.full_name} onChange={e => setForm({...form,full_name:e.target.value})} required maxLength={200}/></label>
+            {!editingId && <label><span>Email de acesso *</span><input type="email" value={creationEmail} onChange={e => setCreationEmail(e.target.value)} required maxLength={254}/></label>}
+            {editingId && <>
             <label><span>Nome apresentado *</span><input value={form.name} onChange={e => setForm({...form,name:e.target.value})} required maxLength={120}/></label>
             <label><span>Nome completo *</span><input value={form.full_name} onChange={e => setForm({...form,full_name:e.target.value})} required maxLength={200}/></label>
             <label><span>Sexo *</span><select value={form.sex} onChange={e => setForm({...form,sex:e.target.value})}><option>Feminino</option><option>Masculino</option><option>Outro</option></select></label>
@@ -273,7 +318,9 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
             <label><span>Localidade de nascimento</span><input value={form.birth_locality} onChange={e => setForm({...form,birth_locality:e.target.value})}/></label>
             <label><span>Nacionalidade *</span><input value={form.nationality} onChange={e => setForm({...form,nationality:e.target.value})} required/></label>
             <label><span>Segunda nacionalidade</span><input value={form.second_nationality} onChange={e => setForm({...form,second_nationality:e.target.value})}/></label>
+            </>}
           </div></div>
+          {editingId && <>
           <div className="roster-form-section"><h3>Contactos da atleta</h3><div className="form-grid">
             <label><span>Telemóvel</span><input type="tel" value={form.contact_phone} onChange={e=>setForm({...form,contact_phone:e.target.value})} maxLength={40}/></label>
             <label><span>Email</span><input type="email" value={form.contact_email} onChange={e=>setForm({...form,contact_email:e.target.value})} maxLength={254}/></label>
@@ -318,8 +365,9 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
             </div><button type="button" className="text-danger-button" onClick={()=>setCareerHistory(v=>v.filter((_,j)=>j!==i))}>Remover registo</button></div>)}
           </div>
           <div className="roster-form-section"><h3>Estado desportivo</h3><label className="roster-status-field"><span>Estado</span><select value={form.status} onChange={e => setForm({...form,status:e.target.value as PlayerStatus})}>{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>
+          </>}
           {formError && <p className="form-error" role="alert">{formError}</p>}
-          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : "Guardar ficha"}</button></div>
+          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editingId ? "Guardar alterações" : "Criar jogadora e conta"}</button></div>
         </form>
       </section>
     </div>}
@@ -328,11 +376,11 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <div className="modal-heading"><div><span className="eyebrow">FICHA DESPORTIVA</span><h2 id="player-detail-title">{selected.name}</h2></div><button className="icon-button" onClick={() => setSelected(null)} aria-label="Fechar">×</button></div>
         <div className="roster-detail-grid">
           <div><span>Nome completo</span><strong>{selected.full_name}</strong></div><div><span>Idade</span><strong>{ageFromDate(selected.birth_date)}</strong></div>
-          <div><span>Sexo</span><strong>{selected.sex}</strong></div><div><span>Data de nascimento</span><strong>{new Date(selected.birth_date+"T00:00:00").toLocaleDateString("pt-PT")}</strong></div>
+          <div><span>Sexo</span><strong>{selected.sex || "—"}</strong></div><div><span>Data de nascimento</span><strong>{new Date(selected.birth_date+"T00:00:00").toLocaleDateString("pt-PT")}</strong></div>
           <div><span>Naturalidade</span><strong>{[selected.birth_locality,selected.birth_country].filter(Boolean).join(", ") || "—"}</strong></div>
           <div><span>Nacionalidade</span><strong>{[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")}</strong></div>
           <div><span>Contactos da atleta</span><strong>{[selected.contact_phone,selected.contact_email].filter(Boolean).join(" · ") || "—"}</strong></div>
-          <div><span>Posição principal</span><strong>{selected.positions[0] ?? "—"}</strong></div><div><span>Posição secundária</span><strong>{selected.positions[1] ?? "—"}</strong></div><div><span>Pé dominante</span><strong>{selected.dominant_foot}</strong></div>
+          <div><span>Posição principal</span><strong>{selected.positions[0] ?? "—"}</strong></div><div><span>Posição secundária</span><strong>{selected.positions[1] ?? "—"}</strong></div><div><span>Pé dominante</span><strong>{selected.dominant_foot || "—"}</strong></div>
           <div><span>Número preferido</span><strong>{selected.preferred_number ?? "—"}</strong></div><div><span>Anos de prática</span><strong>{selected.practice_years ?? "—"}</strong></div>
           <div><span>Clube anterior</span><strong>{selected.previous_club || "—"}</strong></div><div><span>Outros desportos/atividades</span><strong>{selected.other_sports || "—"}</strong></div>
           <div><span>Estado</span><strong>{statusLabels[selected.status]}</strong></div>
