@@ -21,7 +21,7 @@ Deno.serve(async (request) => {
   let p:{action?:unknown;playerId?:unknown;email?:unknown;displayName?:unknown;status?:unknown};
   try{p=await request.json();}catch{return respond(400,{error:"Pedido inválido."});}
   if(!isUuid(p.playerId))return respond(400,{error:"Ficha de atleta inválida."});
-  const {data:player,error:playerError}=await admin.from("players").select("id,name,full_name,profile_id").eq("id",p.playerId).maybeSingle();
+  const {data:player,error:playerError}=await admin.from("players").select("id,name,full_name,profile_id,contact_email").eq("id",p.playerId).maybeSingle();
   if(playerError||!player)return respond(404,{error:"Ficha de atleta não encontrada."});
   const audit=async(profileId:string|null,event:string,newStatus:"ativo"|"convite_pendente"|"suspenso"|"arquivado",details:Record<string,unknown>={})=>{
     const {error}=await admin.from("platform_access_audit").insert({
@@ -48,10 +48,10 @@ Deno.serve(async (request) => {
     const uid=created.user.id;
     const {error:profileError}=await admin.from("profiles").insert({id:uid,display_name:displayName,role:"jogadora",status:"convite_pendente"});
     if(profileError){await admin.auth.admin.deleteUser(uid);return respond(500,{error:"O convite não pôde ser associado ao perfil. Foi invalidado."});}
-    const {error:linkError}=await admin.from("players").update({profile_id:uid}).eq("id",player.id);
+    const {error:linkError}=await admin.from("players").update({profile_id:uid,contact_email:email}).eq("id",player.id);
     if(linkError){await admin.from("profiles").delete().eq("id",uid);await admin.auth.admin.deleteUser(uid);return respond(500,{error:"Não foi possível associar a conta à atleta. O convite foi invalidado."});}
     const ae=await audit(uid,"player_account_created","convite_pendente",{email});
-    if(ae){await admin.from("players").update({profile_id:null}).eq("id",player.id);await admin.from("profiles").delete().eq("id",uid);await admin.auth.admin.deleteUser(uid);return respond(500,{error:"Falhou o registo de auditoria. O convite foi revertido."});}
+    if(ae){await admin.from("players").update({profile_id:null,contact_email:player.contact_email??null}).eq("id",player.id);await admin.from("profiles").delete().eq("id",uid);await admin.auth.admin.deleteUser(uid);return respond(500,{error:"Falhou o registo de auditoria. O convite foi revertido."});}
     return respond(200,{message:"Conta da atleta criada. Já pode definir a palavra-passe no primeiro acesso."});
   }
   if(p.action==="resend_invite"||p.action==="set_status"||p.action==="update_email"){
@@ -62,7 +62,12 @@ Deno.serve(async (request) => {
     const {data:profile,error:profileError}=await admin.from("profiles").select("role,status").eq("id",player.profile_id).maybeSingle();
     const {data:user,error:userError}=await admin.auth.admin.getUserById(player.profile_id);
     if(profileError||userError||!profile||!user.user||profile.role!=="jogadora")return respond(409,{error:"Não foi possível consultar a conta associada."});
-    return respond(200,{email:user.user.email??"",status:profile.status});
+    const accessEmail=user.user.email??"";
+    if(player.contact_email!==accessEmail){
+      const {error:syncError}=await admin.from("players").update({contact_email:accessEmail}).eq("id",player.id);
+      if(syncError)return respond(500,{error:"Não foi possível sincronizar o email de acesso com a ficha da atleta."});
+    }
+    return respond(200,{email:accessEmail,status:profile.status});
   }
   if(!player.profile_id)return respond(409,{error:"Esta atleta não tem uma conta associada."});
   const uid=player.profile_id;
