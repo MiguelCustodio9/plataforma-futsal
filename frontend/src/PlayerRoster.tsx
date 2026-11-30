@@ -731,7 +731,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section>
 
       <section className="roster-detail-section">
-        <div className="roster-detail-section-title"><span>05</span><div><h3>Encarregados de Educação</h3><p>Contactos familiares associados à atleta</p></div></div>
+        <div className="roster-detail-section-title"><span>04</span><div><h3>Encarregados de Educação</h3><p>Contactos familiares associados à atleta</p></div></div>
         <div className="roster-detail-grid roster-detail-grid-compact">
           <EditableDetailField label="Nome do pai" value={detailGuardianContacts.father_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("father_name",v)}/><EditableDetailField label="Contacto do pai" value={detailGuardianContacts.father_phone} type="phone" canEdit={canManage} onSave={v=>saveGuardianDetailField("father_phone",v)}/>
           <EditableDetailField label="Nome da mãe" value={detailGuardianContacts.mother_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_name",v)}/><EditableDetailField label="Contacto da mãe" value={detailGuardianContacts.mother_phone} type="phone" canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_phone",v)}/>
@@ -740,7 +740,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section>
 
       <section className="roster-detail-section">
-        <div className="roster-detail-section-title"><span>06</span><div><h3>Histórico de carreira</h3><p>Clubes, equipas, épocas e registo competitivo</p></div></div>
+        <div className="roster-detail-section-title"><span>05</span><div><h3>Histórico de carreira</h3><p>Clubes, equipas, épocas e registo competitivo</p></div></div>
         {detailCareer.length ? <div className="roster-career-list">{detailCareer.map(h => <article key={h.id}>
           <div className="roster-career-season"><strong>{h.season_label || "Época não indicada"}</strong><span>{[h.start_date,h.end_date].filter(Boolean).join(" — ") || "Datas não indicadas"}</span></div>
           <div className="roster-career-main"><h4>{h.club_name}</h4><p>{h.team_name || "Equipa não indicada"}</p></div>
@@ -749,7 +749,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       </section>
 
       {canManage && <section className="roster-detail-section roster-account-section">
-        <div className="roster-detail-section-title"><span>07</span><div><h3>Conta de acesso</h3><p>Gestão das credenciais da atleta na plataforma</p></div></div>
+        <div className="roster-detail-section-title"><span>06</span><div><h3>Conta de acesso</h3><p>Gestão das credenciais da atleta na plataforma</p></div></div>
         {!selected.profile_id ? <div className="roster-account-create">
           <p>Esta atleta ainda não tem conta de acesso.</p>
           <label><span>Email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} placeholder="atleta@exemplo.pt"/></label>
