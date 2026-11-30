@@ -58,7 +58,7 @@ Deno.serve(async (request) => {
     return respond(410,{error:"Esta operação foi desativada. O estado da conta é apenas de consulta."});
   }
   if(p.action==="get"){
-    if(!player.profile_id)return respond(200,{email:"",status:""});
+    if(!player.profile_id){if(player.contact_email){const {error:clearError}=await admin.from("players").update({contact_email:null}).eq("id",player.id);if(clearError)return respond(500,{error:"Não foi possível limpar o email sem conta associada."});}return respond(200,{email:"",status:""});}
     const {data:profile,error:profileError}=await admin.from("profiles").select("role,status").eq("id",player.profile_id).maybeSingle();
     const {data:user,error:userError}=await admin.auth.admin.getUserById(player.profile_id);
     if(profileError||userError||!profile||!user.user||profile.role!=="jogadora")return respond(409,{error:"Não foi possível consultar a conta associada."});
