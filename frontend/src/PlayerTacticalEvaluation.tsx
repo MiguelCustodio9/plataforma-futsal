@@ -12,7 +12,7 @@ function TacticalScore({value,onChange,label}:{value?:number;onChange?:(score:nu
 }
 function TacticalProgress({count}:{count:number}) {
  const percent=Math.round(count/items.length*100);
- return <div className="evaluation-progress-card"><div className="evaluation-progress-copy"><span>Progresso desta avaliação</span><strong>{count}<small> / {items.length}</small></strong></div><div className="evaluation-progress-track" role="progressbar" aria-label="Progresso da avaliação" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={count}><span style={{width:`${percent}%`}}/></div><div className="evaluation-progress-foot"><span>{percent}% concluído</span><span>{count===items.length?"Pronto a registar":`Faltam ${items.length-count} classificações`}</span></div></div>;
+ return <div className="evaluation-progress-card"><div className="evaluation-progress-copy"><span>Progresso desta avaliação</span><span className="evaluation-progress-count"><b>{count}</b><i>/ {items.length}</i></span></div><div className="evaluation-progress-track" role="progressbar" aria-label="Progresso da avaliação" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={count}><span style={{width:`${percent}%`}}/></div><div className="evaluation-progress-foot"><span>{percent}% concluído</span><span>{count===items.length?"Pronto a registar":`Faltam ${items.length-count} classificações`}</span></div></div>;
 }
 
 export function PlayerTacticalEvaluation({playerId,canManage,sectionNumber="11"}:{playerId:string;canManage:boolean;sectionNumber?:string}) {
