@@ -98,6 +98,15 @@ export function PlayerPhysicalEvaluation({ playerId, canManage }: { playerId: st
         <div className="physical-evaluation-card-footer"><span>{scores[category] ? `Classificação: ${scores[category]}/5` : "Seleciona uma classificação"}</span></div>
       </article>)}
     </div>}
+    {canManage && <section className="physical-measurements-section">
+      <div className="physical-measurements-heading"><h4>Dados físicos e antropométricos</h4><p>Regista as medições efetuadas nesta avaliação. Os campos podem ficar vazios se não forem medidos.</p></div>
+      <div className="physical-measurements-grid">
+        <label><span>Peso (kg)</span><input type="number" min="0.1" max="300" step="0.1" inputMode="decimal" placeholder="Ex.: 58,5" value={measurements.weight_kg} onChange={event => setMeasurements(current => ({ ...current, weight_kg: event.target.value }))} /></label>
+        <label><span>Altura (cm)</span><input type="number" min="50" max="250" step="0.1" inputMode="decimal" placeholder="Ex.: 165" value={measurements.height_cm} onChange={event => setMeasurements(current => ({ ...current, height_cm: event.target.value }))} /></label>
+        <label><span>Perímetro abdominal (cm)</span><input type="number" min="0.1" max="300" step="0.1" inputMode="decimal" placeholder="Ex.: 72" value={measurements.abdominal_perimeter} onChange={event => setMeasurements(current => ({ ...current, abdominal_perimeter: event.target.value }))} /></label>
+        <div className="physical-measurement-bmi"><span>IMC calculado</span><strong>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? (Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2)).toFixed(2) : "—"}</strong></div>
+      </div>
+    </section>}
     {canManage && <div className="physical-submit-row"><span>{categories.filter(category => scores[category]).length} de 5 categorias avaliadas</span><button type="button" className="primary-button" disabled={saving || categories.some(category => !scores[category])} onClick={() => void save()}>{saving ? "A guardar avaliação…" : "Registar avaliação completa"}</button></div>}
     {notice && <p className="physical-evaluation-notice" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -115,6 +124,10 @@ export function PlayerPhysicalEvaluation({ playerId, canManage }: { playerId: st
                 return <div className="physical-session-item" key={category}><span>{category}</span>{item ? <div className="physical-history-score" aria-label={`Classificação ${item.score} em 5`}>{[1,2,3,4,5].map(n=><i key={n} className={n <= item.score ? "filled" : ""}/>)}<b>{item.score}/5</b></div> : <em>Sem registo</em>}</div>;
               })}
             </div>
+            {(session.weight_kg !== null || session.height_cm !== null || session.abdominal_perimeter !== null) && <div className="physical-history-measurements">
+              <h5>Dados físicos e antropométricos</h5>
+              <div><span>Peso<strong>{session.weight_kg !== null ? String(session.weight_kg) + " kg" : "—"}</strong></span><span>Altura<strong>{session.height_cm !== null ? String(session.height_cm) + " cm" : "—"}</strong></span><span>Perímetro abdominal<strong>{session.abdominal_perimeter !== null ? String(session.abdominal_perimeter) + " cm" : "—"}</strong></span><span>IMC<strong>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? (session.weight_kg / Math.pow(session.height_cm / 100, 2)).toFixed(2) : "—"}</strong></span></div>
+            </div>}
           </article>)}
         </div>
         <footer><button type="button" className="primary-button" onClick={() => setHistoryOpen(false)}>Fechar</button></footer>
