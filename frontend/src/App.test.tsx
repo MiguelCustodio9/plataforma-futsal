@@ -272,15 +272,15 @@ describe("plataforma de futsal", () => {
     fireEvent.click(screen.getByRole("button", { name: /Adicionar elemento/ }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByLabelText("Treinador Adjunto")).not.toBeChecked();
-    expect(within(dialog).getByLabelText("Treinador Principal")).not.toBeChecked();
+    expect(within(dialog).queryByLabelText("Treinador Principal")).not.toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText("Nome apresentado *"), { target: { value: "Nova treinadora" } });
     fireEvent.change(within(dialog).getByLabelText("Email de acesso *"), { target: { value: "nova@exemplo.pt" } });
-    fireEvent.click(within(dialog).getByLabelText("Treinador Principal"));
+    fireEvent.click(within(dialog).getByLabelText("Treinador Adjunto"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Guardar elemento" }));
     await waitForDialogToClose();
     expect(mockStaffInsert).toHaveBeenCalled();
     expect(mockRoleInsert).toHaveBeenCalledWith([
-      { staff_member_id: "staff-123", role_name: "Treinador Principal" },
+      { staff_member_id: "staff-123", role_name: "Treinador Adjunto" },
     ]);
   });
 
