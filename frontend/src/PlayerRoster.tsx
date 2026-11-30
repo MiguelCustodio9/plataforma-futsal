@@ -36,6 +36,45 @@ function ageFromDate(date: string) {
   return age >= 0 ? String(age) : "—";
 }
 
+
+type EditableDetailFieldProps = {
+  label: string;
+  value: string | number | null | undefined;
+  canEdit: boolean;
+  type?: "text" | "date" | "number" | "email" | "tel" | "select";
+  options?: string[];
+  suffix?: string;
+  onSave: (value: string) => Promise<void>;
+};
+function EditableDetailField({ label, value, canEdit, type = "text", options = [], suffix = "", onSave }: EditableDetailFieldProps) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value == null ? "" : String(value));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => { if (!editing) setDraft(value == null ? "" : String(value)); }, [value, editing]);
+  const commit = async () => {
+    setBusy(true); setError("");
+    try { await onSave(draft); setEditing(false); }
+    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível guardar."); }
+    finally { setBusy(false); }
+  };
+  return <div className="roster-editable-field">
+    <span>{label}</span>
+    {editing ? <div className="roster-editable-control">
+      {type === "select" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">Por definir</option>{options.map(option => <option key={option} value={option}>{option}</option>)}</select>
+        : <input autoFocus type={type} value={draft} onChange={e => setDraft(e.target.value)} />}
+      <div className="roster-editable-actions">
+        <button type="button" className="roster-field-save" onClick={() => void commit()} disabled={busy}>{busy ? "…" : "Guardar"}</button>
+        <button type="button" className="roster-field-cancel" onClick={() => { setEditing(false); setError(""); }} disabled={busy}>Cancelar</button>
+      </div>
+      {error && <small className="roster-field-error">{error}</small>}
+    </div> : <div className="roster-editable-value">
+      <strong>{value == null || value === "" ? "—" : `${value}${suffix}`}</strong>
+      {canEdit && <button type="button" className="roster-field-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={() => setEditing(true)}>✎</button>}
+    </div>}
+  </div>;
+}
+
 export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
@@ -116,6 +155,38 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     (statusFilter === "Todas" || player.status === statusFilter)
   ), [players, query, statusFilter]);
 
+
+  const savePlayerDetailField = async (field: keyof Player, rawValue: string) => {
+    if (!selected) return;
+    let value: unknown = rawValue.trim() || null;
+    if (["preferred_number", "practice_years", "abdominal_perimeter", "weight_kg", "height_cm"].includes(field)) {
+      value = rawValue.trim() === "" ? null : Number(rawValue.replace(",", "."));
+      if (value !== null && !Number.isFinite(value as number)) throw new Error("Indica um valor numérico válido.");
+    }
+    if (field === "positions") value = rawValue.split(/[·,]/).map(x => x.trim()).filter(Boolean);
+    const { error } = await supabase.from("players").update({ [field]: value }).eq("id", selected.id);
+    if (error) throw error;
+    const updated = { ...selected, [field]: value } as Player;
+    if (field === "weight_kg" || field === "height_cm") {
+      const weight = field === "weight_kg" ? value as number | null : selected.weight_kg;
+      const height = field === "height_cm" ? value as number | null : selected.height_cm;
+      const bmi = weight && height ? Number((weight / Math.pow(height / 100, 2)).toFixed(2)) : null;
+      const bmiResult = await supabase.from("players").update({ bmi }).eq("id", selected.id);
+      if (bmiResult.error) throw bmiResult.error;
+      updated.bmi = bmi;
+    }
+    setSelected(updated);
+    setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
+  };
+  const saveGuardianDetailField = async (field: keyof GuardianContacts, value: string) => {
+    if (!selected) return;
+    const next = { ...detailGuardianContacts, [field]: value };
+    const payload = { player_id: selected.id, father_name: next.father_name.trim() || null, father_phone: next.father_phone.trim() || null, mother_name: next.mother_name.trim() || null, mother_phone: next.mother_phone.trim() || null, guardian_email: next.guardian_email.trim() || null };
+    const { error } = await supabase.from("player_guardian_contacts").upsert(payload, { onConflict: "player_id" });
+    if (error) throw error;
+    setDetailGuardianContacts(next);
+  };
+
   const loadRelated = async (playerId: string) => {
     const [gc, cr] = await Promise.all([
       supabase.from("player_guardian_contacts").select("father_name,father_phone,mother_name,mother_phone,guardian_email").eq("player_id", playerId).maybeSingle(),
@@ -150,26 +221,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     setEditingId(null); setForm(emptyForm); setCreationEmail(""); setPendingCreatedPlayerId(null); setGuardianContacts(emptyGuardianContacts()); setCareerHistory([]);
     setFormError(""); setShowForm(true);
   };
-  const openEdit = async (player: Player) => {
-    setSelected(player); setActiveDetailTab("dados");
-    setEditingId(player.id);
-    try {
-      const related = await loadRelated(player.id);
-      setGuardianContacts(related.guardianContacts);
-      setCareerHistory(related.career);
-      setForm({...emptyForm,name:player.name,full_name:player.full_name,sex:player.sex ?? "",positions:player.positions ?? [],
-        birth_date:player.birth_date,birth_country:player.birth_country ?? "",birth_locality:player.birth_locality ?? "",
-        nationality:player.nationality ?? "",second_nationality:player.second_nationality ?? "",dominant_foot:player.dominant_foot ?? "",
-        preferred_number:player.preferred_number?.toString() ?? "",practice_years:player.practice_years?.toString() ?? "",
-        previous_club:player.previous_club ?? "",other_sports:player.other_sports ?? "",
-        abdominal_perimeter:player.abdominal_perimeter?.toString() ?? "",weight_kg:player.weight_kg?.toString() ?? "",height_cm:player.height_cm?.toString() ?? "",status:player.status,
-        contact_phone:player.contact_phone ?? "",contact_email:player.contact_email ?? ""});
-      setFormError(""); setShowForm(true);
-    } catch (e) {
-      console.error("Erro ao carregar contactos e percurso:",e);
-      setError("Não foi possível carregar os contactos e o histórico da jogadora.");
-    }
-  };
+
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setFormError("");
@@ -406,7 +458,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
               <div className="staff-roles">{player.positions?.length ? player.positions.map(position => <span key={position}>{position}</span>) : <span>Por definir</span>}</div>
               <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
               <div><span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span></div>
-              <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
+              <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}</div>
             </article>;
           })}
         </div>
@@ -521,7 +573,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
             <span><small>Posição</small><strong>{selected.positions?.join(" · ") || "Por definir"}</strong></span>
             <span><small>N.º preferido</small><strong>{selected.preferred_number ?? "—"}</strong></span>
           </div>
-          {canManage && <button className="primary-button roster-edit-profile" onClick={() => void openEdit(selected)}>Editar ficha</button>}
+          
         </div>
       </header>
 
@@ -536,53 +588,53 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>01</span><div><h3>Identificação</h3><p>Dados pessoais e identificação da atleta</p></div></div>
         <div className="roster-detail-grid">
-          <div><span>Nome</span><strong>{selected.name}</strong></div>
-          <div><span>Nome completo</span><strong>{selected.full_name}</strong></div>
-          <div><span>Data de nascimento</span><strong>{new Date(selected.birth_date+"T00:00:00").toLocaleDateString("pt-PT")}</strong></div>
-          <div><span>Sexo</span><strong>{selected.sex || "Por definir"}</strong></div>
-          <div><span>Naturalidade</span><strong>{[selected.birth_locality,selected.birth_country].filter(Boolean).join(", ") || "—"}</strong></div>
-          <div><span>Nacionalidade</span><strong>{[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ") || "—"}</strong></div>
+          <EditableDetailField label="Nome" value={selected.name} canEdit={canManage} onSave={v=>savePlayerDetailField("name",v)}/>
+          <EditableDetailField label="Nome completo" value={selected.full_name} canEdit={canManage} onSave={v=>savePlayerDetailField("full_name",v)}/>
+          <EditableDetailField label="Data de nascimento" value={selected.birth_date} type="date" canEdit={canManage} onSave={v=>savePlayerDetailField("birth_date",v)}/>
+          <EditableDetailField label="Sexo" value={selected.sex} type="select" options={["Feminino","Masculino","Outro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("sex",v)}/>
+          <EditableDetailField label="Localidade de nascimento" value={selected.birth_locality} canEdit={canManage} onSave={v=>savePlayerDetailField("birth_locality",v)}/><EditableDetailField label="País de nascimento" value={selected.birth_country} canEdit={canManage} onSave={v=>savePlayerDetailField("birth_country",v)}/>
+          <EditableDetailField label="Nacionalidade" value={selected.nationality} canEdit={canManage} onSave={v=>savePlayerDetailField("nationality",v)}/><EditableDetailField label="Segunda nacionalidade" value={selected.second_nationality} canEdit={canManage} onSave={v=>savePlayerDetailField("second_nationality",v)}/>
         </div>
       </section>
 
       <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>02</span><div><h3>Contactos da atleta</h3><p>Meios de contacto próprios</p></div></div>
         <div className="roster-detail-grid roster-detail-grid-compact">
-          <div><span>Telemóvel</span><strong>{selected.contact_phone || "—"}</strong></div>
-          <div><span>Email</span><strong>{selected.contact_email || "—"}</strong></div>
+          <EditableDetailField label="Telemóvel" value={selected.contact_phone} type="tel" canEdit={canManage} onSave={v=>savePlayerDetailField("contact_phone",v)}/>
+          <EditableDetailField label="Email" value={selected.contact_email} type="email" canEdit={canManage} onSave={v=>savePlayerDetailField("contact_email",v)}/>
         </div>
       </section>
 
       <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>03</span><div><h3>Dados desportivos</h3><p>Posicionamento, experiência e percurso na modalidade</p></div></div>
         <div className="roster-detail-grid">
-          <div><span>Posição principal</span><strong>{selected.positions?.[0] ?? "—"}</strong></div>
-          <div><span>Posição secundária</span><strong>{selected.positions?.[1] ?? "—"}</strong></div>
-          <div><span>Pé dominante</span><strong>{selected.dominant_foot || "—"}</strong></div>
-          <div><span>Número preferido</span><strong>{selected.preferred_number ?? "—"}</strong></div>
-          <div><span>Anos de prática</span><strong>{selected.practice_years ?? "—"}</strong></div>
-          <div><span>Clube anterior</span><strong>{selected.previous_club || "—"}</strong></div>
-          <div><span>Outros desportos/atividades</span><strong>{selected.other_sports || "—"}</strong></div>
-          <div><span>Estado desportivo</span><strong>{statusLabels[selected.status]}</strong></div>
+          <EditableDetailField label="Posições (principal · secundária)" value={selected.positions?.join(" · ") ?? ""} canEdit={canManage} onSave={v=>savePlayerDetailField("positions",v)}/>
+          
+          <EditableDetailField label="Pé dominante" value={selected.dominant_foot} type="select" options={["Direito","Esquerdo","Ambidestro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("dominant_foot",v)}/>
+          <EditableDetailField label="Número preferido" value={selected.preferred_number} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("preferred_number",v)}/>
+          <EditableDetailField label="Anos de prática" value={selected.practice_years} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("practice_years",v)}/>
+          <EditableDetailField label="Clube anterior" value={selected.previous_club} canEdit={canManage} onSave={v=>savePlayerDetailField("previous_club",v)}/>
+          <EditableDetailField label="Outros desportos/atividades" value={selected.other_sports} canEdit={canManage} onSave={v=>savePlayerDetailField("other_sports",v)}/>
+          <EditableDetailField label="Estado desportivo" value={selected.status} type="select" options={["ativa","lesionada","inativa","arquivada"]} canEdit={canManage} onSave={v=>savePlayerDetailField("status",v)}/>
         </div>
       </section>
 
       <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>04</span><div><h3>Dados físicos e antropométricos</h3><p>Indicadores físicos registados</p></div></div>
         <div className="roster-detail-grid roster-detail-grid-compact">
-          <div><span>Peso</span><strong>{selected.weight_kg == null ? "—" : `${selected.weight_kg} kg`}</strong></div>
-          <div><span>Altura</span><strong>{selected.height_cm == null ? "—" : `${selected.height_cm} cm`}</strong></div>
-          <div><span>IMC</span><strong>{selected.bmi == null ? "—" : selected.bmi}</strong></div>
-          <div><span>Perímetro abdominal</span><strong>{selected.abdominal_perimeter == null ? "—" : `${selected.abdominal_perimeter} cm`}</strong></div>
+          <EditableDetailField label="Peso" value={selected.weight_kg} type="number" suffix=" kg" canEdit={canManage} onSave={v=>savePlayerDetailField("weight_kg",v)}/>
+          <EditableDetailField label="Altura" value={selected.height_cm} type="number" suffix=" cm" canEdit={canManage} onSave={v=>savePlayerDetailField("height_cm",v)}/>
+          <div><span>IMC</span><strong>{selected.bmi == null ? "—" : selected.bmi}</strong><small>Calculado automaticamente</small></div>
+          <EditableDetailField label="Perímetro abdominal" value={selected.abdominal_perimeter} type="number" suffix=" cm" canEdit={canManage} onSave={v=>savePlayerDetailField("abdominal_perimeter",v)}/>
         </div>
       </section>
 
       <section className="roster-detail-section">
         <div className="roster-detail-section-title"><span>05</span><div><h3>Encarregados de Educação</h3><p>Contactos familiares associados à atleta</p></div></div>
         <div className="roster-detail-grid roster-detail-grid-compact">
-          <div><span>Pai</span><strong>{detailGuardianContacts.father_name || "—"}</strong><small>{detailGuardianContacts.father_phone || "Sem contacto"}</small></div>
-          <div><span>Mãe</span><strong>{detailGuardianContacts.mother_name || "—"}</strong><small>{detailGuardianContacts.mother_phone || "Sem contacto"}</small></div>
-          <div><span>Email do EE</span><strong>{detailGuardianContacts.guardian_email || "—"}</strong></div>
+          <EditableDetailField label="Nome do pai" value={detailGuardianContacts.father_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("father_name",v)}/><EditableDetailField label="Contacto do pai" value={detailGuardianContacts.father_phone} type="tel" canEdit={canManage} onSave={v=>saveGuardianDetailField("father_phone",v)}/>
+          <EditableDetailField label="Nome da mãe" value={detailGuardianContacts.mother_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_name",v)}/><EditableDetailField label="Contacto da mãe" value={detailGuardianContacts.mother_phone} type="tel" canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_phone",v)}/>
+          <EditableDetailField label="Email do EE" value={detailGuardianContacts.guardian_email} type="email" canEdit={canManage} onSave={v=>saveGuardianDetailField("guardian_email",v)}/>
         </div>
       </section>
 
