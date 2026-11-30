@@ -132,7 +132,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");}
       else if(action==="create"){setAccountInfo({email:emailOverride,status:"convite_pendente"});setAccountEmails(current=>({...current,[player.id]:emailOverride}));setAccountEmailDrafts(current=>({...current,[player.id]:""}));await loadPlayers();}
       else if(action==="delete"){setAccountInfo(null);setAccountEmails(current=>({...current,[player.id]:""}));await loadPlayers();}
-    }catch(e){setAccountError(e instanceof Error?e.message:"Erro inesperado.");}
+    }catch(e){const message=e instanceof Error?e.message:"Erro inesperado.";setAccountError(message);if(!selected)setError(message);}
     finally{setAccountBusy(false);}
   };
   useEffect(()=>{if(selected?.profile_id)void managePlayerAccount("get");else{setAccountInfo(null);setAccountEmail("");setAccountMessage("");setAccountError("");}},[selected?.id,selected?.profile_id]);
@@ -320,7 +320,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
           <div>{player.full_name || "—"}</div>
           <div>{new Date(player.birth_date + "T00:00:00").toLocaleDateString("pt-PT")}</div>
           <div>{player.profile_id ? (accountEmails[player.id] || "A carregar…") : canManage ? <input aria-label={`Email de acesso de ${player.name}`} type="email" placeholder="Email para criar conta" value={accountEmailDrafts[player.id] ?? ""} onChange={e=>setAccountEmailDrafts(v=>({...v,[player.id]:e.target.value}))}/> : "Sem conta"}</div>
-          <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)}>Criar conta</button>{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
+          <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>{canManage && <button onClick={() => openEdit(player)}>Editar</button>}</div>
         </article>)}
         </div>
       </section>}
