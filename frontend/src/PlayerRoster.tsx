@@ -38,7 +38,6 @@ function ageFromDate(date: string) {
 
 export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
-  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [accountEmails, setAccountEmails] = useState<Record<string, string>>({});
   const [accountEmailDrafts, setAccountEmailDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -71,19 +70,6 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         .order("name", { ascending: true });
       if (loadError) throw loadError;
       const rows = (data ?? []) as Player[];
-      const photoPaths = [...new Set(rows.flatMap((player) => player.photo_path ? [player.photo_path] : []))];
-      const photoUrlByPath = new Map<string, string>();
-      if (photoPaths.length) {
-        const { data: signedPhotos, error: photoError } = await supabase.storage.from("profile-photos").createSignedUrls(photoPaths, 3600);
-        if (photoError) console.warn("Não foi possível carregar as fotografias do Plantel:", photoError.message);
-        for (const photo of signedPhotos ?? []) {
-          if (photo.path && photo.signedUrl) photoUrlByPath.set(photo.path, photo.signedUrl);
-        }
-      }
-      setPhotoUrls(Object.fromEntries(rows.flatMap((player) => {
-        const url = player.photo_path ? photoUrlByPath.get(player.photo_path) : undefined;
-        return url ? [[player.id, url]] : [];
-      })));
       setPlayers(rows);
       const emailEntries = await Promise.all(rows.map(async (player) => {
         if (!player.profile_id) return [player.id, ""] as const;
