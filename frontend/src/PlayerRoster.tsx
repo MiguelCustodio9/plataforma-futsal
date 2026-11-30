@@ -38,11 +38,6 @@ const emptyForm = {
 const emptyGuardianContacts = (): GuardianContacts => ({ father_name: "", father_phone: "", mother_name: "", mother_phone: "", guardian_email: "" });
 const emptyCareer = (): CareerEntry => ({ club_name: "", team_name: "", season_label: "", start_date: "", end_date: "", games_played: "", goals: "", assists: "", goals_conceded: "" });
 
-function formatDatePt(date: string) {
-  if (!date) return "—";
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : date;
-}
 function parseDatePt(date: string) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date.trim());
   if (!match) throw new Error("Indica a data no formato dd/mm/aaaa.");
