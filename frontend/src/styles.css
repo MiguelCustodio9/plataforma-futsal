@@ -2145,3 +2145,6 @@ input[type="checkbox"]:active:not(:disabled) {
   .competition-group-add { flex-direction:column; }
   .competition-phase-card > header { align-items:flex-start; }
 }
+
+.competition-own-participant { border-color:rgba(0,117,73,.48); background:rgba(0,117,73,.12); }
+.competition-own-auto-label { flex:0 0 auto; padding:5px 8px; border-radius:999px; background:rgba(0,117,73,.2); color:#8ce2b3; font-size:9px; font-weight:800; letter-spacing:.04em; }
