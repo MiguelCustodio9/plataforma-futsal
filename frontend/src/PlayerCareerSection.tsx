@@ -3,8 +3,8 @@ import { supabase } from "./lib/supabase";
 
 type Club = {id:string;name:string;city:string|null};
 type Career = {id:string;club_id:string|null;club_name:string;team_name:string|null;season_label:string|null;start_date:string|null;end_date:string|null;games_played:number|null;goals:number|null;assists:number|null;goals_conceded:number|null};
-const formatDatePt=(date:string|null)=>{if(!date)return "";const m=/^(\\d{4})-(\\d{2})-(\\d{2})/.exec(date);return m?`${m[3]}/${m[2]}/${m[1]}`:date;};
-const parseDatePt=(date:string)=>{if(!date.trim())return null;const m=/^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(date.trim());if(!m)throw new Error("Indica a data no formato dd/mm/aaaa.");const [,day,month,year]=m;const parsed=new Date(Number(year),Number(month)-1,Number(day));if(parsed.getFullYear()!==Number(year)||parsed.getMonth()!==Number(month)-1||parsed.getDate()!==Number(day))throw new Error("Indica uma data válida.");return `${year}-${month}-${day}`;};
+const formatDatePt=(date:string|null)=>{if(!date)return "";const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(date);return m?`${m[3]}/${m[2]}/${m[1]}`:date;};
+const parseDatePt=(date:string)=>{if(!date.trim())return null;const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date.trim());if(!m)throw new Error("Indica a data no formato dd/mm/aaaa.");const [,day,month,year]=m;const parsed=new Date(Number(year),Number(month)-1,Number(day));if(parsed.getFullYear()!==Number(year)||parsed.getMonth()!==Number(month)-1||parsed.getDate()!==Number(day))throw new Error("Indica uma data válida.");return `${year}-${month}-${day}`;};
 const empty = () => ({club_id:"",team_name:"",season_label:"",start_date:"",end_date:"",games_played:"",goals:"",assists:"",goals_conceded:""});
 
 export function PlayerCareerSection({playerId,previousClub,previousClubId,canManage,isGoalkeeper,onPreviousClubChange}:{playerId:string;previousClub:string|null;previousClubId:string|null;canManage:boolean;isGoalkeeper:boolean;onPreviousClubChange:(id:string|null,name:string)=>Promise<void>}) {
