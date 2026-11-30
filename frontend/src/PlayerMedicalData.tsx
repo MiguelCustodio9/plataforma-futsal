@@ -32,7 +32,7 @@ const emptyDraft = (): Draft => ({ record_type: "injury", title: "", details: ""
 const typeLabels: Record<MedicalType,string> = { injury: "Lesão", health: "Problema de saúde", medication: "Medicação" };
 const dateLabel = (record: MedicalRecord) => record.record_type === "medication" ? record.start_date : record.event_date;
 
-export function PlayerMedicalData({ playerId, canManage }: { playerId: string; canManage: boolean }) {
+export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }: { playerId: string; canManage: boolean; sectionNumber?: string }) {
   const [records,setRecords] = useState<MedicalRecord[]>([]);
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
@@ -102,7 +102,7 @@ export function PlayerMedicalData({ playerId, canManage }: { playerId: string; c
   ];
 
   return <section className="roster-detail-section medical-data-panel">
-    <div className="roster-detail-section-title"><span>01</span><div><h3>Dados médicos</h3><p>Registos de saúde associados à ficha da atleta</p></div></div>
+    <div className="roster-detail-section-title"><span>{sectionNumber}</span><div><h3>Dados médicos</h3><p>Registos de saúde associados à ficha da atleta</p></div></div>
     <div className="medical-privacy-note"><strong>Informação confidencial</strong><span>A atleta pode consultar os seus próprios registos. A criação, alteração e eliminação estão reservadas ao staff autorizado.</span></div>
     {canManage && <div className="medical-toolbar"><button type="button" className="primary-button" onClick={openNew}>Adicionar registo médico</button></div>}
     {notice && <p className="physical-evaluation-notice" role="status">{notice}</p>}
