@@ -178,6 +178,13 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Player | null>(null);
+  useEffect(() => () => {
+    try {
+      sessionStorage.removeItem("futsal-roster-player-id");
+      sessionStorage.removeItem("futsal-roster-detail-tab");
+      sessionStorage.removeItem("futsal-roster-scroll-y");
+    } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+  }, []);
   const [guardianContacts, setGuardianContacts] = useState<GuardianContacts>(emptyGuardianContacts());
   const [careerHistory, setCareerHistory] = useState<CareerEntry[]>([]);
   const [detailGuardianContacts, setDetailGuardianContacts] = useState<GuardianContacts>(emptyGuardianContacts());
