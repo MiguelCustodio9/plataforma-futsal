@@ -340,7 +340,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const loadRelated = async (playerId: string) => {
     const [gc, cr] = await Promise.all([
       supabase.from("player_guardian_contacts").select("father_name,father_phone,mother_name,mother_phone,guardian_email").eq("player_id", playerId).maybeSingle(),
-      supabase.from("player_career_history").select("id,club_name,team_name,season_label,start_date,end_date,games_played,goals,assists,goals_conceded").eq("player_id", playerId).order("start_date", { ascending: true }),
+      supabase.from("player_career_history").select("id,club_name,team_name,season_label,start_date,end_date,games_played,goals,assists,goals_conceded").eq("player_id", playerId).order("season_label", { ascending: false }).order("start_date", { ascending: false }),
     ]);
     if (gc.error) throw gc.error;
     if (cr.error) throw cr.error;
