@@ -571,11 +571,11 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     }
   };
 
-  const sendStaffInvite = async (member: StaffMember) => {
+  const createStaffAccount = async (member: StaffMember) => {
     setInvitingStaffId(member.id);
     setStaffError("");
     try {
-      const { error } = await supabase.functions.invoke("invite-staff", {
+      const { error } = await supabase.functions.invoke("create-staff-account", {
         body: { staffMemberId: member.id },
       });
       if (error) throw error;
@@ -746,7 +746,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
                       ) : canManageStaff ? (
                         <div className="staff-actions">
                           <button onClick={() => openEditForm(member)}>Editar</button>
-                          {member.status === "Por ativar" && !member.profileId && <button onClick={() => void sendStaffInvite(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A criar…" : "Criar conta"}</button>}
+                          {member.status === "Por ativar" && !member.profileId && <button onClick={() => void createStaffAccount(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A criar…" : "Criar conta"}</button>}
                           {member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
                           {member.accountDeletedAt && <span className="invite-sent-label"><span className="invite-sent-copy"><strong>Conta eliminada</strong><small>{new Date(member.accountDeletedAt).toLocaleDateString("pt-PT")}</small></span></span>}
                         </div>
@@ -756,7 +756,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
                 </div>
               )}
             </section>
-            {canManageStaff ? <p className="demo-notice">As contas Staff são criadas pelo Treinador Principal. Cada pessoa define a sua palavra-passe no primeiro acesso.</p> : <p className="demo-notice">O estado da conta é apenas informativo. Apenas o Treinador Principal pode criar ou remover acessos Staff.</p>}{staffError && !staffLoading && <p className="form-error" role="alert">{staffError}</p>}
+            {canManageStaff ? <p className="demo-notice">As contas Staff são criadas diretamente a partir da ficha existente. Cada pessoa define a sua palavra-passe no primeiro acesso.</p> : <p className="demo-notice">O estado da conta é apenas informativo. Apenas o Treinador Principal pode criar ou remover acessos Staff.</p>}{staffError && !staffLoading && <p className="form-error" role="alert">{staffError}</p>}
           </div>
         ) : profile.role === "treinador_principal" && activeArea === "O meu perfil" ? (
           <TrainerProfile profileId={profile.id ?? ""} displayName={profile.displayName} onProfileUpdated={onProfileUpdated} />
