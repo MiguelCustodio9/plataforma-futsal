@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const { mockProfile, mockStaffOrder, mockStaffInsert, mockRoleInsert, mockStaffUpdate, mockFunctionInvoke, mockAccessAccounts, mockUserMetadata, mockTrainerProfile } = vi.hoisted(() => ({
@@ -85,6 +85,10 @@ vi.mock("./lib/supabase", () => ({
 
 import App from "./App";
 import { supabase } from "./lib/supabase";
+
+beforeEach(() => {
+  sessionStorage.clear();
+});
 
 afterEach(() => {
   cleanup();
