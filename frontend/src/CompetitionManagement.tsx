@@ -66,13 +66,12 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       if (participantResult.error) throw participantResult.error;
       if (phaseResult.error) throw phaseResult.error;
       if (groupResult.error) throw groupResult.error;
-      if (settingsResult.error) throw settingsResult.error;
       setCompetitions((competitionResult.data ?? []) as Competition[]);
       setClubs((clubResult.data ?? []) as Club[]);
       setParticipants((participantResult.data ?? []) as Participant[]);
       setPhases((phaseResult.data ?? []) as CompetitionPhase[]);
       setGroups((groupResult.data ?? []) as CompetitionGroup[]);
-      setOwnClubName(String(settingsResult.data?.club_name ?? "").trim());
+      setOwnClubName(String(settingsResult.data?.club_name ?? "Núcleo Sporting CP Castelo Branco").trim());
     } catch (loadError) {
       console.error("Erro ao carregar competições:", loadError);
       setError("Não foi possível carregar as competições. Confirma se a migration do módulo foi aplicada e tenta novamente.");
