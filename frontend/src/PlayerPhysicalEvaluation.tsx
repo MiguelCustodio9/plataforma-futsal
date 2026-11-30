@@ -42,7 +42,7 @@ function bmiClassification(bmi: number, birthDate: string, date: string) {
   return "Obesidade grau III";
 }
 
-export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex }: { playerId: string; canManage: boolean; birthDate: string; sex: string | null }) {
+export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate }: { playerId: string; canManage: boolean; birthDate: string }) {
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [measurements, setMeasurements] = useState({ weight_kg: "", height_cm: "", abdominal_perimeter: "" });
