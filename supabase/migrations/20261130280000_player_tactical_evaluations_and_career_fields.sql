@@ -38,4 +38,6 @@ comment on table public.player_tactical_evaluations is 'Histórico ilimitado de 
 alter table public.player_career_history add column if not exists team_hierarchy text;
 alter table public.player_career_history add column if not exists sport text;
 alter table public.player_career_history add column if not exists other_sport text;
-alter table public.player_career_history add constraint player_career_history_team_hierarchy_check check (team_hierarchy is null or team_hierarchy ~ '^[A-Z]$');
+alter table public.player_career_history drop constraint if exists player_career_history_team_hierarchy_check;
+alter table public.player_career_history add constraint player_career_history_team_hierarchy_check check (team_hierarchy is null or team_hierarchy ~ '^[A-Z]
+);
