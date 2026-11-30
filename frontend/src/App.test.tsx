@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-const { mockProfile, mockStaffOrder, mockStaffInsert, mockRoleInsert, mockStaffUpdate, mockFunctionInvoke, mockAccessAccounts, mockUserMetadata } = vi.hoisted(() => ({
+const { mockProfile, mockStaffOrder, mockStaffInsert, mockRoleInsert, mockStaffUpdate, mockFunctionInvoke, mockAccessAccounts, mockUserMetadata, mockTrainerProfile } = vi.hoisted(() => ({
   mockProfile: { role: "administrador_principal", status: "ativo" },
   mockUserMetadata: {} as Record<string, string>,
+  mockTrainerProfile: { id: "trainer-staff-1", name: "Ana", full_name: "Ana Maria Silva", birth_date: "1985-04-12", photo_path: null, staff_member_roles: [{ role_name: "Treinador Principal" }] },
   mockAccessAccounts: [] as Array<{ id: string; display_name: string; email: string; role: string; status: string; staff_member_id?: string | null; created_at: string; last_sign_in_at: string }>,
   mockStaffOrder: vi.fn().mockResolvedValue({ data: [], error: null }),
   mockStaffInsert: vi.fn().mockResolvedValue({ data: { id: "staff-123" }, error: null }),
@@ -39,7 +40,10 @@ vi.mock("./lib/supabase", () => ({
       }
       if (table === "staff_members") {
         return {
-          select: vi.fn(() => ({ order: mockStaffOrder })),
+          select: vi.fn(() => ({
+            order: mockStaffOrder,
+            eq: vi.fn(() => ({ maybeSingle: vi.fn().mockResolvedValue({ data: mockTrainerProfile, error: null }) })),
+          })),
           insert: vi.fn(() => ({
             select: vi.fn(() => ({
               single: mockStaffInsert,
@@ -70,6 +74,11 @@ vi.mock("./lib/supabase", () => ({
       invoke: mockFunctionInvoke,
     },
     rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+    storage: { from: vi.fn(() => ({
+      createSignedUrl: vi.fn().mockResolvedValue({ data: { signedUrl: "https://example.test/profile.jpg" }, error: null }),
+      upload: vi.fn().mockResolvedValue({ error: null }),
+      remove: vi.fn().mockResolvedValue({ error: null }),
+    })) },
   },
   testSupabaseConnection: vi.fn().mockResolvedValue(true),
 }));
@@ -89,6 +98,7 @@ afterEach(() => {
   mockStaffInsert.mockResolvedValue({ data: { id: "staff-123" }, error: null });
   mockRoleInsert.mockResolvedValue({ error: null });
   mockStaffUpdate.mockResolvedValue({ error: null });
+  Object.assign(mockTrainerProfile, { id: "trainer-staff-1", name: "Ana", full_name: "Ana Maria Silva", birth_date: "1985-04-12", photo_path: null, staff_member_roles: [{ role_name: "Treinador Principal" }] });
   mockFunctionInvoke.mockImplementation(async (name: string, options?: { body?: { action?: string; status?: string } }) => {
     if (name === "accept-staff-invite") mockProfile.status = "ativo";
     if (name === "manage-platform-access" && options?.body?.action === "list") {
@@ -108,7 +118,7 @@ describe("plataforma de futsal", () => {
     for (const item of ["Gestão de acessos", "Configurações da plataforma", "Segurança e atividade", "Utilização e limites"]) {
       expect(navigation.getByRole("button", { name: new RegExp(item) })).toBeInTheDocument();
     }
-    for (const item of ["Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos", "Perfil da jogadora"]) {
+    for (const item of ["O meu perfil", "Plantel", "Staff", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos", "Perfil da jogadora"]) {
       expect(navigation.queryByRole("button", { name: new RegExp(item) })).not.toBeInTheDocument();
     }
     expect(screen.queryByRole("heading", { name: "Áreas do projeto" })).not.toBeInTheDocument();
@@ -136,6 +146,27 @@ describe("plataforma de futsal", () => {
     }
     expect(navigation.queryByRole("button", { name: /Perfil da jogadora/ })).not.toBeInTheDocument();
     expect(navigation.queryByRole("button", { name: /Gestão de acessos/ })).not.toBeInTheDocument();
+  });
+
+  it("permite ao Treinador Principal consultar e editar apenas os dados pessoais do próprio perfil", async () => {
+    mockProfile.role = "treinador_principal";
+    render(<App />);
+    await screen.findByRole("heading", { name: "Centro de controlo" });
+    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /O meu perfil/ }));
+    expect(await screen.findByRole("heading", { level: 2, name: "O meu perfil" })).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Ana")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Ana Maria Silva")).toBeInTheDocument();
+    expect(screen.getByText("Treinador Principal")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana M." } });
+    fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Ana Maria Silva Costa" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
+    await waitFor(() => expect(supabase.rpc).toHaveBeenCalledWith("update_own_trainer_profile", {
+      p_name: "Ana M.",
+      p_full_name: "Ana Maria Silva Costa",
+      p_birth_date: "1985-04-12",
+      p_photo_path: null,
+    }));
+    expect(screen.getByText("Ana M.")).toBeInTheDocument();
   });
 
   it("apresenta o painel desportivo partilhado ao Treinador Principal, sem dados fictícios", async () => {
