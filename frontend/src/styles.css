@@ -2102,3 +2102,11 @@ input[type="checkbox"]:active:not(:disabled) {
   background: #0d2b1e;
   border-top: 1px solid rgba(0,117,73,.22);
 }
+
+
+/* Alinha a aba Clubes pela mesma largura útil da aba Competições */
+.competition-module > .club-management { width:100%; max-width:100%; margin:0; padding:0; box-sizing:border-box; }
+.competition-module > .club-management > * { min-width:0; }
+.competition-participant-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.competition-participant-form > button { grid-column:1/-1; justify-self:end; }
+@media(max-width:720px) { .competition-participant-form { grid-template-columns:1fr; } .competition-participant-form > button { grid-column:auto; justify-self:stretch; } }
