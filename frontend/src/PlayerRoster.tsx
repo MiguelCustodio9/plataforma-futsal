@@ -22,6 +22,7 @@ type Player = {
 };
 type GuardianContacts = { father_name: string; father_phone: string; mother_name: string; mother_phone: string; guardian_email: string };
 type CareerEntry = { id?: string; club_name: string; team_name: string; season_label: string; start_date: string; end_date: string; games_played: string; goals: string; assists: string; goals_conceded: string };
+const CURRENT_SEASON_LABEL = "2026/2027";
 const positions = ["GR", "Fixo", "Ala", "Pivot", "Universal"];
 const countries = geo.getCountries().map(country => {
   const localized = new Intl.DisplayNames(["pt-PT"], { type: "region" }).of(country.shortName);
@@ -148,6 +149,11 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
 
 export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [players, setPlayers] = useState<Player[]>([]);
+  const [teamLeadership, setTeamLeadership] = useState({ captain_player_id: "", vice_captain_player_id: "", third_captain_player_id: "" });
+  const [leadershipLoading, setLeadershipLoading] = useState(true);
+  const [leadershipSaving, setLeadershipSaving] = useState(false);
+  const [leadershipError, setLeadershipError] = useState("");
+  const [leadershipMessage, setLeadershipMessage] = useState("");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -203,6 +209,24 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         return url ? [[player.id, url]] : [];
       })));
       setPlayers(rows);
+      setLeadershipLoading(true);
+      const leadershipResult = await supabase.from("team_season_leadership")
+        .select("captain_player_id,vice_captain_player_id,third_captain_player_id")
+        .eq("season_label", CURRENT_SEASON_LABEL)
+        .maybeSingle();
+      if (leadershipResult.error) {
+        console.error("Não foi possível carregar as capitanias:", leadershipResult.error);
+        setLeadershipError("Não foi possível carregar as capitanias. Confirma se a migration das capitanias foi aplicada.");
+        setTeamLeadership({ captain_player_id: "", vice_captain_player_id: "", third_captain_player_id: "" });
+      } else {
+        setLeadershipError("");
+        setTeamLeadership({
+          captain_player_id: leadershipResult.data?.captain_player_id ?? "",
+          vice_captain_player_id: leadershipResult.data?.vice_captain_player_id ?? "",
+          third_captain_player_id: leadershipResult.data?.third_captain_player_id ?? "",
+        });
+      }
+      setLeadershipLoading(false);
       const statusEntries = await Promise.all(rows.map(async (player) => {
         if (!player.profile_id) return [player.id, "Sem conta"] as const;
         const { data: account, error: accountError } = await supabase.functions.invoke("manage-player-account", { body: { action: "get", playerId: player.id } });
@@ -220,6 +244,39 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   }, []);
 
   useEffect(() => { void loadPlayers(); }, [loadPlayers]);
+
+
+  const saveTeamLeadership = async () => {
+    if (!canManage) return;
+    const assigned = [teamLeadership.captain_player_id, teamLeadership.vice_captain_player_id, teamLeadership.third_captain_player_id].filter(Boolean);
+    if (new Set(assigned).size !== assigned.length) {
+      setLeadershipError("Cada função deve ser atribuída a uma jogadora diferente.");
+      return;
+    }
+    const validPlayerIds = new Set(players.map(player => player.id));
+    if (assigned.some(playerId => !validPlayerIds.has(playerId))) {
+      setLeadershipError("Seleciona jogadoras que pertençam ao plantel.");
+      return;
+    }
+    setLeadershipSaving(true);
+    setLeadershipError("");
+    setLeadershipMessage("");
+    try {
+      const { error: saveError } = await supabase.from("team_season_leadership").upsert({
+        season_label: CURRENT_SEASON_LABEL,
+        captain_player_id: teamLeadership.captain_player_id || null,
+        vice_captain_player_id: teamLeadership.vice_captain_player_id || null,
+        third_captain_player_id: teamLeadership.third_captain_player_id || null,
+      }, { onConflict: "season_label" });
+      if (saveError) throw saveError;
+      setLeadershipMessage("Capitanias guardadas para a época " + CURRENT_SEASON_LABEL + ".");
+    } catch (saveError) {
+      console.error("Erro ao guardar capitanias:", saveError);
+      setLeadershipError(saveError instanceof Error ? saveError.message : "Não foi possível guardar as capitanias.");
+    } finally {
+      setLeadershipSaving(false);
+    }
+  };
 
   const filtered = useMemo(() => players.filter((player) =>
     [player.name, player.full_name, ...(player.positions ?? [])].join(" ").toLocaleLowerCase("pt-PT")
@@ -570,6 +627,53 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       <div><span className="eyebrow">GESTÃO DESPORTIVA · JOGADORAS</span><h2>Plantel</h2><p>Fichas desportivas permanentes, com consulta pela equipa técnica e gestão exclusiva do Treinador Principal.</p></div>
       <div className="staff-heading-actions"><button className="secondary-button" onClick={() => void loadPlayers()} disabled={loading}>↻ Atualizar</button>{canManage && <button className="primary-button" onClick={openNew}>+ Adicionar jogadora</button>}</div>
     </div>
+
+    <section className="roster-leadership-panel" aria-label="Capitanias da época atual">
+      <div className="roster-leadership-heading">
+        <div>
+          <span className="eyebrow">LIDERANÇA DA EQUIPA · ÉPOCA 2026/2027</span>
+          <h3>Capitãs</h3>
+          <p>Define três jogadoras diferentes para representar a equipa durante esta época.</p>
+        </div>
+        <span className="roster-leadership-season">2026/2027</span>
+      </div>
+      <div className="roster-leadership-fields">
+        <label>
+          <span><b>01</b> Capitã</span>
+          <select value={teamLeadership.captain_player_id} disabled={!canManage || leadershipLoading || leadershipSaving}
+            onChange={event => { setTeamLeadership(current => ({ ...current, captain_player_id: event.target.value })); setLeadershipMessage(""); }}>
+            <option value="">Por definir</option>
+            {players.map(player => <option key={player.id} value={player.id} disabled={player.id !== teamLeadership.captain_player_id && [teamLeadership.vice_captain_player_id, teamLeadership.third_captain_player_id].includes(player.id)}>{player.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span><b>02</b> Vice-capitã</span>
+          <select value={teamLeadership.vice_captain_player_id} disabled={!canManage || leadershipLoading || leadershipSaving}
+            onChange={event => { setTeamLeadership(current => ({ ...current, vice_captain_player_id: event.target.value })); setLeadershipMessage(""); }}>
+            <option value="">Por definir</option>
+            {players.map(player => <option key={player.id} value={player.id} disabled={player.id !== teamLeadership.vice_captain_player_id && [teamLeadership.captain_player_id, teamLeadership.third_captain_player_id].includes(player.id)}>{player.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span><b>03</b> 3.ª capitã</span>
+          <select value={teamLeadership.third_captain_player_id} disabled={!canManage || leadershipLoading || leadershipSaving}
+            onChange={event => { setTeamLeadership(current => ({ ...current, third_captain_player_id: event.target.value })); setLeadershipMessage(""); }}>
+            <option value="">Por definir</option>
+            {players.map(player => <option key={player.id} value={player.id} disabled={player.id !== teamLeadership.third_captain_player_id && [teamLeadership.captain_player_id, teamLeadership.vice_captain_player_id].includes(player.id)}>{player.name}</option>)}
+          </select>
+        </label>
+      </div>
+      {leadershipLoading && <p className="roster-leadership-feedback">A carregar capitanias…</p>}
+      {leadershipError && <p className="roster-leadership-feedback is-error" role="alert">{leadershipError}</p>}
+      {leadershipMessage && <p className="roster-leadership-feedback is-success" role="status">{leadershipMessage}</p>}
+      {canManage && <div className="roster-leadership-actions">
+        <span>As designações ficam guardadas no histórico da época.</span>
+        <button type="button" className="primary-button" onClick={() => void saveTeamLeadership()} disabled={leadershipLoading || leadershipSaving}>
+          {leadershipSaving ? "A guardar…" : "Guardar capitanias"}
+        </button>
+      </div>}
+      {!canManage && <p className="roster-leadership-readonly">Consulta das designações da época atual.</p>}
+    </section>
     <section className="staff-stats roster-stats" aria-label="Resumo do Plantel">
       <article><span>Total de fichas</span><strong>{players.length}</strong></article>
       <article><span>Ativas</span><strong>{players.filter(p => p.status === "ativa").length}</strong></article>
