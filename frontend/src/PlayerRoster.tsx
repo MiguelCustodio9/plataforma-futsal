@@ -37,6 +37,20 @@ const emptyForm = {
 const emptyGuardianContacts = (): GuardianContacts => ({ father_name: "", father_phone: "", mother_name: "", mother_phone: "", guardian_email: "" });
 const emptyCareer = (): CareerEntry => ({ club_name: "", team_name: "", season_label: "", start_date: "", end_date: "", games_played: "", goals: "", assists: "", goals_conceded: "" });
 
+function formatDatePt(date: string) {
+  if (!date) return "—";
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(date);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : date;
+}
+function parseDatePt(date: string) {
+  const match = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(date.trim());
+  if (!match) throw new Error("Indica a data no formato dd/mm/aaaa.");
+  const [, day, month, year] = match;
+  const parsed = new Date(Number(year), Number(month)-1, Number(day));
+  if (parsed.getFullYear() !== Number(year) || parsed.getMonth() !== Number(month)-1 || parsed.getDate() !== Number(day)) throw new Error("Indica uma data válida.");
+  return `${year}-${month}-${day}`;
+}
+
 function ageFromDate(date: string) {
   if (!date) return "—";
   const birth = new Date(`${date}T00:00:00`);
@@ -100,7 +114,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
   const commit = async () => {
     setBusy(true); setError("");
     try {
-      let nextValue = type === "positions" ? [draft, secondaryPosition].filter(Boolean).join(" · ") : draft;
+      let nextValue = type === "positions" ? [draft, secondaryPosition].filter(Boolean).join(" · ") : type === "date" ? (draft.trim() ? parseDatePt(draft) : "") : draft;
       if (type === "phone" && phoneDraft.trim()) {
         const parsed = parsePhoneNumberFromString(phoneDraft, phoneCountry as never);
         if (!parsed || !parsed.isValid() || parsed.country !== phoneCountry) throw new Error("Indica um número válido para o país selecionado.");
@@ -115,18 +129,18 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
   return <div className="roster-editable-field">
     <span>{label}</span>
     {editing ? <div className="roster-editable-control">
-      {type === "select" || type === "country" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">{type === "country" ? (label === "Segunda nacionalidade" ? "Sem segunda nacionalidade" : "Selecionar país") : "Por definir"}</option>{type === "country" && draft && !countries.some(c => c.name === draft) && <option value={draft}>{draft}</option>}{(type === "country" ? countries.map(c => c.name) : options).map(option => <option key={option} value={option}>{option}</option>)}</select>
+      {type === "select" || type === "country" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">{type === "country" ? (label === "Segunda nacionalidade" ? "Sem segunda nacionalidade" : "Selecionar país") : "Por definir"}</option>{type === "country" && draft && !countries.some(c => c.name === draft) && <option value={draft}>{draft}</option>}{(type === "country" ? countries.map(c => c.name) : options).map(option => <option key={option} value={option}>{type === "select" && label === "Estado desportivo" ? statusLabels[option as PlayerStatus] : option}</option>)}</select>
         : type === "positions" ? <><label className="roster-position-edit"><span>Posição principal</span><select autoFocus value={draft} onChange={e => { setDraft(e.target.value); if (e.target.value === "Universal") setSecondaryPosition(""); }}><option value="">Selecionar posição</option>{options.map(option => <option key={option} value={option}>{positionLabels[option] ?? option}</option>)}</select></label><label className="roster-position-edit"><span>Posição secundária</span><select value={secondaryPosition} disabled={!draft || draft === "Universal"} onChange={e => setSecondaryPosition(e.target.value)}><option value="">Sem posição secundária</option>{options.filter(option => option !== draft && option !== "Universal").map(option => <option key={option} value={option}>{positionLabels[option] ?? option}</option>)}</select></label></>
         : type === "locality" ? <><input type="search" value={localitySearch} onChange={e=>setLocalitySearch(e.target.value)} placeholder="Pesquisar localidade…"/><select autoFocus value={draft} onChange={e=>setDraft(e.target.value)} disabled={!countryCode||localitiesLoading}><option value="">{localitiesLoading ? "A carregar localidades…" : !countryCode ? "Seleciona primeiro o país" : "Selecionar localidade"}</option>{localityOptions.filter(city=>city.toLocaleLowerCase("pt-PT").includes(localitySearch.toLocaleLowerCase("pt-PT"))).map(city=><option key={city} value={city}>{city}</option>)}</select></>
         : type === "phone" ? <div className="roster-phone-control"><select aria-label="Indicativo telefónico" value={phoneCountry} onChange={e=>setPhoneCountry(e.target.value)}>{countries.filter(c=>c.dialCode).map(c=><option key={c.code} value={c.code}>{c.emoji} {c.name} (+{c.dialCode})</option>)}</select><input autoFocus type="tel" inputMode="tel" value={phoneDraft} onChange={e=>setPhoneDraft(e.target.value)} placeholder="Número de telemóvel"/></div>
-        : <input autoFocus type={type} min={type === "number" && label === "Número preferido" ? 1 : undefined} max={type === "number" && label === "Número preferido" ? 99 : undefined} step={type === "number" ? "any" : undefined} value={draft} onChange={e => setDraft(e.target.value)} />}
+        : <input autoFocus type={type === "date" ? "text" : type} inputMode={type === "date" ? "numeric" : undefined} placeholder={type === "date" ? "dd/mm/aaaa" : undefined} min={type === "number" && label === "Número preferido" ? 1 : undefined} max={type === "number" && label === "Número preferido" ? 99 : undefined} step={type === "number" ? "any" : undefined} value={draft} onChange={e => setDraft(e.target.value)} />}
       <div className="roster-editable-actions">
         <button type="button" className="roster-field-save" onClick={() => void commit()} disabled={busy}>{busy ? "…" : "Guardar"}</button>
         <button type="button" className="roster-field-cancel" onClick={() => { setEditing(false); setError(""); }} disabled={busy}>Cancelar</button>
       </div>
       {error && <small className="roster-field-error">{error}</small>}
     </div> : <div className="roster-editable-value">
-      <strong>{value == null || value === "" ? "—" : (type === "positions" ? String(value).split(/[·,]/).map(p=>positionLabels[p.trim()] ?? p.trim()).join(" · ") : type === "phone" && value ? (parsePhoneNumberFromString(String(value))?.formatInternational() ?? value) : String(value)) + suffix}</strong>
+      <strong>{value == null || value === "" ? "—" : (type === "positions" ? String(value).split(/[·,]/).map(p=>positionLabels[p.trim()] ?? p.trim()).join(" · ") : type === "phone" && value ? (parsePhoneNumberFromString(String(value))?.formatInternational() ?? value) : type === "date" ? formatDatePt(String(value)) : String(value)) + suffix}</strong>
       {canEdit && <button type="button" className="roster-field-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={() => setEditing(true)}>✎</button>}
     </div>}
   </div>;
