@@ -722,7 +722,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <div className="roster-detail-grid">
           <EditableDetailField label="Nome" value={selected.name} canEdit={canManage} onSave={v=>savePlayerDetailField("name",v)}/>
           <EditableDetailField label="Nome completo" value={selected.full_name} canEdit={canManage} onSave={v=>savePlayerDetailField("full_name",v)}/>
-          <EditableDetailField label="Data de nascimento" value={selected.birth_date} type="date" lang="pt-PT" canEdit={canManage} onSave={v=>savePlayerDetailField("birth_date",v)}/>
+          <EditableDetailField label="Data de nascimento" value={selected.birth_date} type="date" canEdit={canManage} onSave={v=>savePlayerDetailField("birth_date",v)}/>
           <EditableDetailField label="Sexo" value={selected.sex} type="select" options={["Feminino","Masculino","Outro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("sex",v)}/>
           <EditableDetailField label="País de nascimento" value={selected.birth_country} type="country" canEdit={canManage} onSave={saveBirthCountry}/><EditableDetailField label="Localidade de nascimento" value={selected.birth_locality} type="locality" countryCode={countryCodeForName(selected.birth_country)} canEdit={canManage} onSave={v=>savePlayerDetailField("birth_locality",v)}/>
           <EditableDetailField label="Nacionalidade" value={selected.nationality} type="country" canEdit={canManage} onSave={v=>savePlayerDetailField("nationality",v)}/><EditableDetailField label="Segunda nacionalidade" value={selected.second_nationality} type="country" canEdit={canManage} onSave={v=>savePlayerDetailField("second_nationality",v)}/>
