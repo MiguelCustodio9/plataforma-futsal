@@ -442,6 +442,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [savingStaff, setSavingStaff] = useState(false);
   const [invitingStaffId, setInvitingStaffId] = useState<string | null>(null);
   const [viewingStaff, setViewingStaff] = useState<StaffMember | null>(null);
+  const [staffPhotoUploading, setStaffPhotoUploading] = useState(false);
+  const [staffPhotoError, setStaffPhotoError] = useState("");
   const [accountActionMember, setAccountActionMember] = useState<StaffMember | null>(null);
   const [accountAction, setAccountAction] = useState<"delete_account" | null>(null);
   const [accountActionBusy, setAccountActionBusy] = useState(false);
@@ -581,6 +583,57 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       setFormError("Não foi possível guardar as alterações. Confirma se o email já existe e se tens permissões para gerir o Staff.");
     } finally {
       setSavingStaff(false);
+    }
+  };
+
+  const uploadStaffPhoto = async (file: File) => {
+    if (!viewingStaff || !canManageStaff || viewingStaff.profileId === profile.id) return;
+    setStaffPhotoError("");
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      setStaffPhotoError("Escolhe uma imagem JPG, PNG ou WEBP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setStaffPhotoError("A imagem não pode ultrapassar 5 MB.");
+      return;
+    }
+
+    setStaffPhotoUploading(true);
+    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const photoPath = `staff/${viewingStaff.id}/${crypto.randomUUID()}.${extension}`;
+    try {
+      const { error: uploadError } = await supabase.storage.from("profile-photos").upload(photoPath, file, {
+        cacheControl: "3600",
+        contentType: file.type,
+        upsert: false,
+      });
+      if (uploadError) throw uploadError;
+
+      const { error: updateError } = await supabase.from("staff_members")
+        .update({ photo_path: photoPath }).eq("id", viewingStaff.id);
+      if (updateError) {
+        await supabase.storage.from("profile-photos").remove([photoPath]);
+        throw updateError;
+      }
+
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("profile-photos").createSignedUrl(photoPath, 3600);
+      if (signedError) throw signedError;
+
+      const updatedMember = { ...viewingStaff, photoPath, photoUrl: signed.signedUrl };
+      setViewingStaff(updatedMember);
+      setStaff((current) => current.map((member) => member.id === updatedMember.id ? updatedMember : member));
+
+      if (viewingStaff.photoPath?.startsWith(`staff/${viewingStaff.id}/`)) {
+        const { error: removeError } = await supabase.storage.from("profile-photos").remove([viewingStaff.photoPath]);
+        if (removeError) console.warn("Não foi possível remover a fotografia anterior:", removeError.message);
+      }
+    } catch (error) {
+      console.error("Erro ao atualizar fotografia Staff:", error);
+      setStaffPhotoError("Não foi possível guardar a fotografia. Confirma as permissões e tenta novamente.");
+    } finally {
+      setStaffPhotoUploading(false);
     }
   };
 
@@ -866,6 +919,17 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             {viewingStaff.photoUrl ? <img className="staff-profile-photo" src={viewingStaff.photoUrl} alt={`Fotografia de ${viewingStaff.name}`} /> : <span className="staff-profile-photo staff-profile-photo-placeholder">{viewingStaff.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}
             <div><strong>{viewingStaff.fullName || viewingStaff.name}</strong><span>{viewingStaff.roles.join(" · ") || "Sem função atribuída"}</span><span className={`status-pill status-${viewingStaff.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{viewingStaff.status}</span></div>
           </div>
+          {canManageStaff && viewingStaff.profileId !== profile.id && <div className="staff-photo-editor">
+            <label htmlFor="staff-profile-photo-upload">{viewingStaff.photoPath ? "Substituir fotografia" : "Adicionar fotografia"}</label>
+            <input id="staff-profile-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={staffPhotoUploading} onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) void uploadStaffPhoto(file);
+              event.currentTarget.value = "";
+            }} />
+            <span>JPG, PNG ou WEBP · máximo 5 MB</span>
+            {staffPhotoUploading && <span role="status">A guardar fotografia…</span>}
+            {staffPhotoError && <p role="alert">{staffPhotoError}</p>}
+          </div>}
           <div className="staff-profile-grid">
             <div><span>Nome apresentado</span><strong>{viewingStaff.name}</strong></div>
             <div><span>Nome completo</span><strong>{viewingStaff.fullName || "Não indicado"}</strong></div>

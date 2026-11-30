@@ -938,3 +938,11 @@ input[type="color"]::-moz-color-swatch {
   background: transparent;
   border: 1px solid var(--border);
 }
+
+
+/* Gestão da fotografia na ficha individual Staff */
+.staff-photo-editor { display:grid; justify-items:start; gap:7px; margin:16px 0 20px; padding:13px; border:1px solid var(--line); border-radius:9px; background:rgba(255,255,255,.025); }
+.staff-photo-editor label { color:#dff5e7; font-size:12px; font-weight:700; }
+.staff-photo-editor input[type="file"] { width:100%; max-width:100%; color:var(--muted); font-size:11px; }
+.staff-photo-editor>span { color:var(--muted); font-size:10px; }
+.staff-photo-editor p { margin:0; color:#ffaaa5; font-size:11px; }
