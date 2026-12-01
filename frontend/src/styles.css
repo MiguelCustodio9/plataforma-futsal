@@ -3685,3 +3685,47 @@ input[type="checkbox"]:active:not(:disabled) {
 .match-squad-starter-row select{width:140px;max-width:45%}
 .match-squad-content .form-error,.match-squad-content .club-notice{margin:0}
 @media(max-width:640px){.match-squad-content{padding:16px;gap:18px}.match-squad-player-list,.match-squad-starters{grid-template-columns:1fr}.match-squad-player-row{gap:7px;padding:8px}.match-squad-leadership select{width:96px}.match-squad-modal{width:calc(100vw - 16px);max-height:calc(100vh - 16px)}}
+
+
+/* Ficha individual do jogo */
+.match-open-detail{margin-left:auto;white-space:nowrap}
+.match-detail-page{display:grid;gap:18px}
+.match-detail-back{justify-self:start}
+.match-detail-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px;border:1px solid var(--border,rgba(130,160,140,.2));border-radius:18px;background:var(--surface-1,rgba(255,255,255,.025))}
+.match-detail-header h2{margin:8px 0;font:750 clamp(22px,3vw,32px) "Space Grotesk",sans-serif;color:var(--text-primary,inherit)}
+.match-detail-header h2 span{color:var(--text-secondary,#888)}
+.match-detail-header p{margin:4px 0;color:var(--text-secondary,#929e95);font-size:13px}
+.match-detail-score{display:grid;justify-items:end;gap:7px;flex-shrink:0}
+.match-detail-score strong{font:800 30px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.match-detail-score span{padding:5px 10px;border:1px solid var(--border,rgba(130,160,140,.2));border-radius:20px;font-size:12px}
+.match-detail-tabs{display:flex;gap:6px;overflow-x:auto;padding:5px;border:1px solid var(--border,rgba(130,160,140,.2));border-radius:13px;background:var(--surface-1,rgba(255,255,255,.025))}
+.match-detail-tabs button{flex:0 0 auto;padding:10px 14px;border:0;border-radius:9px;background:transparent;color:var(--text-secondary,#929e95);font:650 12px "DM Sans",sans-serif;cursor:pointer}
+.match-detail-tabs button.is-active{background:var(--surface-muted,rgba(127,127,127,.13));color:var(--text-primary,inherit)}
+.match-detail-panel{display:grid;gap:18px;padding:22px;border:1px solid var(--border,rgba(130,160,140,.2));border-radius:16px;background:var(--surface-1,rgba(255,255,255,.02))}
+.match-detail-panel h3{margin:0;font:750 19px "Space Grotesk",sans-serif}
+.match-detail-panel p{margin:0;color:var(--text-secondary,#929e95);font-size:13px;line-height:1.55}
+.match-detail-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.match-detail-facts article{display:grid;gap:6px;padding:14px;border:1px solid var(--border,rgba(130,160,140,.16));border-radius:12px}
+.match-detail-facts article span{color:var(--text-secondary,#929e95);font-size:11px}
+.match-detail-facts article strong{font-size:13px;overflow-wrap:anywhere}
+.match-detail-notes{padding:14px;border-radius:12px;background:var(--surface-muted,rgba(127,127,127,.08))}
+.match-detail-notes h4{margin:0 0 7px;font-size:13px}
+.match-detail-shortcuts{display:flex;gap:10px;flex-wrap:wrap}
+.match-detail-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.match-detail-panel-heading>div{display:grid;gap:5px}
+.match-detail-panel .match-squad-section h4{margin:0;font-size:14px}
+.match-detail-coming{padding:20px;border:1px dashed var(--border,rgba(130,160,140,.28));border-radius:12px;color:var(--text-secondary,#929e95);font-size:13px;line-height:1.5}
+.match-detail-panel .match-evaluation-player{max-width:420px}
+.match-detail-panel .match-evaluation-criteria{margin-top:5px}
+@media(max-width:700px){
+ .match-management .match-open-detail{width:100%;margin:8px 0 0}
+ .match-detail-header{align-items:flex-start;flex-direction:column;padding:17px}
+ .match-detail-score{justify-items:start}
+ .match-detail-score strong{font-size:25px}
+ .match-detail-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .match-detail-panel{padding:16px}
+ .match-detail-panel-heading{align-items:flex-start;flex-direction:column}
+ .match-detail-panel-heading>.primary-button{width:100%}
+ .match-detail-shortcuts{display:grid}
+ .match-detail-shortcuts button{width:100%}
+}
