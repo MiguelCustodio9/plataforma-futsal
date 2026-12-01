@@ -269,14 +269,14 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       supabase.from("match_player_evaluations").select("id,match_id,player_id,criterion,score").eq("match_id",match.id),
       supabase.from("match_lineups").select("player_id,is_starting").eq("match_id",match.id),
       supabase.from("match_substitutions").select("player_in_id").eq("match_id",match.id),
-      supabase.from("match_squad").select("player_id").eq("match_id",match.id)
+      supabase.from("match_squad").select("player_id,status").eq("match_id",match.id)
     ]);
     if (evaluationRes.error) { setEvaluationError("Não foi possível carregar as avaliações. Confirma se a migration das avaliações individuais foi aplicada."); return; }
     if (lineupRes.error || substitutionRes.error || squadRes.error) {
       setEvaluationError("Não foi possível identificar as jogadoras que participaram no jogo. Confirma se a migration das estatísticas ao vivo foi aplicada e se o alinhamento e as substituições estão registados.");
       return;
     }
-    const calledUp = new Set((squadRes.data ?? []).map((entry) => entry.player_id));
+    const calledUp = new Set((squadRes.data ?? []).filter((entry) => entry.status === "called_up").map((entry) => entry.player_id));
     const appeared = new Set<string>();
     for (const entry of lineupRes.data ?? []) if (entry.is_starting) appeared.add(entry.player_id);
     for (const entry of substitutionRes.data ?? []) appeared.add(entry.player_in_id);
