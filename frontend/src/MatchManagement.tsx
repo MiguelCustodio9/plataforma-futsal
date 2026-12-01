@@ -13,11 +13,11 @@ type Match = {
   status: string; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
   opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null;
 };
-type Draft = {
+type Player = { id: string; name: string; full_name: string; status: string };\ntype PlayerEvaluation = { id: string; match_id: string; player_id: string; criterion: string; score: number };\ntype Draft = {
   opponent_club_id: string; opponent_age_group: string; friendly_type: string; own_team_location: "home" | "away";
   match_date: string; kickoff_time: string; pavilion_id: string; own_score: string; opponent_score: string; notes: string; administrative_loser: "" | "own" | "opponent";
 };
-const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"];
+const EVALUATION_CRITERIA = ["Posicionamento","Inteligência tática","Comunicação","Atitude e compromisso","Cumprimento das indicações","Contributo coletivo"] as const;\nconst AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"];
 const FRIENDLY_TYPES = [["preparation","Preparação"],["presentation","Apresentação"],["tournament","Torneio"],["commemorative","Comemorativo"],["other","Outro"]] as const;
 const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed:"Concluído", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
 const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", notes:"", administrative_loser:"" });
@@ -29,7 +29,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [ownClubLogoUrl,setOwnClubLogoUrl] = useState("");
   const [participants,setParticipants] = useState<Participant[]>([]);
   const [competitions,setCompetitions] = useState<Competition[]>([]);
-  const [pavilions,setPavilions] = useState<Pavilion[]>([]);
+  const [pavilions,setPavilions] = useState<Pavilion[]>([]);\n  const [players,setPlayers] = useState<Player[]>([]);\n  const [evaluationRows,setEvaluationRows] = useState<PlayerEvaluation[]>([]);\n  const [evaluationMatch,setEvaluationMatch] = useState<Match|null>(null);\n  const [evaluationPlayerId,setEvaluationPlayerId] = useState("");\n  const [evaluationDraft,setEvaluationDraft] = useState<Record<string,string>>({});\n  const [evaluationSaving,setEvaluationSaving] = useState<string|null>(null);\n  const [evaluationError,setEvaluationError] = useState("");\n  const [evaluationNotice,setEvaluationNotice] = useState("");
   const [ownClubId,setOwnClubId] = useState("");
   const [ownTeamName,setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
   const [loading,setLoading] = useState(true);
@@ -43,15 +43,15 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,settingsRes] = await Promise.all([
+      const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,settingsRes,playerRes] = await Promise.all([
         supabase.from("competition_matches").select("*").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}).order("kickoff_time",{ascending:false,nullsFirst:false}),
         supabase.from("clubs").select("id,name,short_name,city,logo_path").order("name"),
         supabase.from("competition_participants").select("id,club_id,age_group"),
         supabase.from("competitions").select("id,name,season_label").order("season_label",{ascending:false}),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
-        supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle()
+        supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle(),\n        supabase.from("players").select("id,name,full_name,status").order("name")
       ]);
-      for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes]) if (result.error) throw result.error;
+      for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,playerRes]) if (result.error) throw result.error;
       const clubRows = (clubRes.data ?? []) as Club[];
       setMatches((matchRes.data ?? []) as Match[]); setClubs(clubRows);
       const logoEntries = await Promise.all(clubRows.filter((club) => club.logo_path).map(async (club) => {
@@ -61,7 +61,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string,string] => entry !== null)));
       setParticipants((participantRes.data ?? []) as Participant[]);
       setCompetitions((competitionRes.data ?? []) as Competition[]);
-      setPavilions((pavilionRes.data ?? []) as Pavilion[]);
+      setPavilions((pavilionRes.data ?? []) as Pavilion[]);\n      setPlayers((playerRes.data ?? []) as Player[]);
       const configured = String(settingsRes.data?.club_name ?? "Núcleo Sporting CP Castelo Branco").trim();
       const own = clubRows.find((club) => club.name.trim().toLocaleLowerCase("pt-PT") === configured.toLocaleLowerCase("pt-PT"));
       setOwnClubId(own?.id ?? "");
@@ -144,7 +144,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     } finally { setSaving(false); }
   };
 
-  const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
+  const openEvaluation = async (match: Match) => {\n    if (!canManage || match.status !== "completed") return;\n    setEvaluationMatch(match); setEvaluationPlayerId(""); setEvaluationDraft({}); setEvaluationError(""); setEvaluationNotice("");\n    const { data, error: queryError } = await supabase.from("match_player_evaluations").select("id,match_id,player_id,criterion,score").eq("match_id",match.id);\n    if (queryError) { setEvaluationError("Não foi possível carregar as avaliações. Confirma se a migration das avaliações individuais foi aplicada."); return; }\n    setEvaluationRows((data ?? []) as PlayerEvaluation[]);\n  };\n  const chooseEvaluationPlayer = (playerId: string) => {\n    setEvaluationPlayerId(playerId);\n    const values = Object.fromEntries(evaluationRows.filter((row) => row.player_id === playerId).map((row) => [row.criterion,String(row.score)]));\n    setEvaluationDraft(values); setEvaluationError(""); setEvaluationNotice("");\n  };\n  const saveEvaluationCriterion = async (criterion: string) => {\n    if (!evaluationMatch || !evaluationPlayerId || evaluationMatch.status !== "completed" || !canManage) return;\n    const raw = evaluationDraft[criterion];\n    if (raw === undefined || raw === "" || !Number.isInteger(Number(raw)) || Number(raw) < 0 || Number(raw) > 10) { setEvaluationError("Seleciona uma classificação entre 0 e 10."); return; }\n    setEvaluationSaving(criterion); setEvaluationError(""); setEvaluationNotice("");\n    const { data: authData } = await supabase.auth.getUser();\n    const payload = { match_id:evaluationMatch.id, player_id:evaluationPlayerId, criterion, score:Number(raw), created_by:authData.user?.id };\n    const { data, error: saveError } = await supabase.from("match_player_evaluations").upsert(payload,{onConflict:"match_id,player_id,criterion"}).select("id,match_id,player_id,criterion,score").single();\n    if (saveError) setEvaluationError(saveError.message);\n    else { setEvaluationRows((current) => [...current.filter((row) => !(row.player_id === evaluationPlayerId && row.criterion === criterion)),data as PlayerEvaluation]); setEvaluationNotice("Critério guardado."); }\n    setEvaluationSaving(null);\n  };\n\n  const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
 
   return <div className="content match-management">
     <div className="staff-heading">
@@ -188,7 +188,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               {friendlyLabel && <span className="match-management-card-type">{friendlyLabel}</span>}
               {match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}
               {competition && <span className="match-management-card-competition">{competition.name} · {competition.season_label}</span>}
-              <span className={"competition-match-status status-" + match.status}>{STATUS_LABELS[match.status] ?? match.status}</span>
+              <span className={"competition-match-status status-" + match.status}>{STATUS_LABELS[match.status] ?? match.status}</span>\n              {canManage && match.status === "completed" && <button type="button" className="secondary-button match-evaluation-open" onClick={() => void openEvaluation(match)}>Avaliação individual</button>}
             </div>
             <div className="match-management-card-score">
               <div className="match-management-team">
@@ -213,7 +213,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
           </article>;
         })}
       </div>}
-    {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {if(event.target===event.currentTarget&&!saving)setFormOpen(false);}}>
+    {evaluationMatch && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {if(event.target===event.currentTarget&&!evaluationSaving)setEvaluationMatch(null);}}>\n      <section className="staff-modal roster-modal match-evaluation-modal" role="dialog" aria-modal="true" aria-labelledby="match-evaluation-title">\n        <div className="modal-heading"><div><span className="eyebrow">JOGOS · AVALIAÇÃO PÓS-JOGO</span><h2 id="match-evaluation-title">Avaliação individual</h2><p>{formatDate(evaluationMatch.match_date)} · {sideLabel(evaluationMatch,"home")} – {sideLabel(evaluationMatch,"away")}</p></div><button type="button" className="icon-button" onClick={() => setEvaluationMatch(null)} disabled={!!evaluationSaving} aria-label="Fechar">×</button></div>\n        <div className="match-evaluation-content">\n          <label className="match-evaluation-player"><span>Jogadora</span><select value={evaluationPlayerId} onChange={(event) => chooseEvaluationPlayer(event.target.value)}><option value="">Selecionar jogadora</option>{players.filter((player) => player.status !== "arquivada").map((player) => <option key={player.id} value={player.id}>{player.name}{player.full_name && player.full_name !== player.name ? " · " + player.full_name : ""}</option>)}</select></label>\n          {evaluationPlayerId && <div className="match-evaluation-criteria">{EVALUATION_CRITERIA.map((criterion) => { const saved = evaluationRows.find((row) => row.player_id === evaluationPlayerId && row.criterion === criterion); return <div className="match-evaluation-criterion" key={criterion}><div><strong>{criterion}</strong><small>{saved ? "Guardado" : "Por preencher"}</small></div><select aria-label={criterion} value={evaluationDraft[criterion] ?? ""} onChange={(event) => setEvaluationDraft((current) => ({...current,[criterion]:event.target.value}))}><option value="">Selecionar (0–10)</option>{Array.from({length:11},(_,score) => <option key={score} value={String(score)}>{score}</option>)}</select><button type="button" className="secondary-button" onClick={() => void saveEvaluationCriterion(criterion)} disabled={evaluationSaving !== null || evaluationDraft[criterion] === undefined || evaluationDraft[criterion] === ""}>{evaluationSaving === criterion ? "A guardar…" : "Guardar"}</button></div>; })}</div>}\n          {evaluationPlayerId && <div className="match-evaluation-summary"><span>Critérios preenchidos</span><strong>{evaluationRows.filter((row) => row.player_id === evaluationPlayerId && EVALUATION_CRITERIA.includes(row.criterion as typeof EVALUATION_CRITERIA[number])).length} / 6</strong>{evaluationRows.filter((row) => row.player_id === evaluationPlayerId && EVALUATION_CRITERIA.includes(row.criterion as typeof EVALUATION_CRITERIA[number])).length === 6 && <><span>Média da avaliação manual</span><strong>{(evaluationRows.filter((row) => row.player_id === evaluationPlayerId && EVALUATION_CRITERIA.includes(row.criterion as typeof EVALUATION_CRITERIA[number])).reduce((sum,row) => sum + row.score,0)/6).toFixed(2).replace(".",",")} / 10</strong></>}</div>}\n          {evaluationNotice && <p className="club-notice" role="status">{evaluationNotice}</p>}\n          {evaluationError && <p className="form-error" role="alert">{evaluationError}</p>}\n        </div>\n        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEvaluationMatch(null)} disabled={!!evaluationSaving}>Fechar</button></div>\n      </section>\n    </div>}\n    {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {if(event.target===event.currentTarget&&!saving)setFormOpen(false);}}>
       <section className="staff-modal roster-modal match-friendly-modal" role="dialog" aria-modal="true" aria-labelledby="friendly-match-title">
         <div className="modal-heading"><div><span className="eyebrow">JOGOS · NOVO REGISTO</span><h2 id="friendly-match-title">Registar jogo amigável</h2><p>O amigável fica integrado na lista de Jogos e identificado como tal.</p></div><button type="button" className="icon-button" onClick={() => setFormOpen(false)} disabled={saving} aria-label="Fechar">×</button></div>
         <form className="match-friendly-form" onSubmit={(event) => void createFriendly(event)}>
