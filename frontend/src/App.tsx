@@ -8,6 +8,7 @@ import { PlayerRoster } from "./PlayerRoster";
 import { CompetitionManagement } from "./CompetitionManagement";
 import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { TrainerProfile } from "./TrainerProfile";
+import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 
 function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
   const [logoUrl, setLogoUrl] = useState("");
@@ -19,7 +20,7 @@ function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
         if (error) throw error;
         if (!data) return;
         const { data: publicUrl } = supabase.storage.from("platform-branding").getPublicUrl(data);
-        if (!cancelled) setLogoUrl(publicUrl.publicUrl);
+        if (!cancelled) setLogoUrl(await removeWhiteBackgroundFromImageUrl(publicUrl.publicUrl));
       } catch (error) {
         console.warn("Não foi possível carregar o emblema do clube:", error);
       }
