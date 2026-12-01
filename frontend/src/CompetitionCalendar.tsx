@@ -124,7 +124,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     if (!canManage) return;
     if (!draft.phase_id || !draft.home_team || !draft.away_team || draft.home_team === draft.away_team) { setError("Seleciona a fase e duas equipas diferentes."); return; }
     const selectedPhase = phases.find((phase) => phase.id === draft.phase_id);
-    const isCupKnockout = competition.competition_format === "cup" && selectedPhase?.phase_type === "knockout";
+    const isCupKnockout = competition.competition_format === "cup";
     const maxNumber = isCupKnockout ? selectedPhase.legs_per_tie : Number.MAX_SAFE_INTEGER;
     if (Number(draft.round_number) < 1 || Number(draft.round_number) > maxNumber) { setError(isCupKnockout ? "A mão indicada não existe nesta fase." : "Indica um número válido."); return; }
     setSaving(true); setError(""); setNotice("");
@@ -196,7 +196,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         <article className="match-management-card">
           <div className="match-management-card-meta">
             <span className="match-kind">Oficial</span>
-            <span className="match-management-card-type">{competition.competition_format === "cup" && phase?.phase_type === "knockout" ? `${match.round_number}.ª mão` : `Jornada ${match.round_number}`}</span>
+            <span className="match-management-card-type">{competition.competition_format === "cup" ? `${match.round_number}.ª mão` : `Jornada ${match.round_number}`}</span>
             <span className="match-management-card-type">{phase?.name ?? "Fase"}</span>
             {group && <span className="match-management-card-type">{group.name}</span>}
             {match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}
@@ -233,7 +233,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
           <div className="competition-form-grid competition-match-identification">
             <label><span>Fase</span><select required value={draft.phase_id} onChange={(event) => setDraft((d) => ({...d,phase_id:event.target.value,group_id:"",round_number:"1"}))}><option value="">Selecionar fase</option>{phases.map((phase) => <option key={phase.id} value={phase.id}>{phase.name}</option>)}</select></label>
             <label><span>Grupo / série <small>Opcional</small></span><select value={draft.group_id} onChange={(event) => setDraft((d) => ({...d,group_id:event.target.value}))}><option value="">Sem grupo</option>{groups.filter((group) => group.phase_id === draft.phase_id).map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
-            <label><span>{competition.competition_format === "cup" && phases.find((phase) => phase.id === draft.phase_id)?.phase_type === "knockout" ? "Mão" : "Jornada"}</span><input required type="number" min="1" max={competition.competition_format === "cup" && phases.find((phase) => phase.id === draft.phase_id)?.phase_type === "knockout" ? phases.find((phase) => phase.id === draft.phase_id)?.legs_per_tie ?? 1 : undefined} value={draft.round_number} onChange={(event) => setDraft((d) => ({...d,round_number:event.target.value}))}/></label>
+            <label><span>{competition.competition_format === "cup" ? "Mão" : "Jornada"}</span><input required type="number" min="1" max={competition.competition_format === "cup" ? phases.find((phase) => phase.id === draft.phase_id)?.legs_per_tie ?? 1 : undefined} value={draft.round_number} onChange={(event) => setDraft((d) => ({...d,round_number:event.target.value}))}/></label>
             <label><span>Estado do jogo</span><select value={draft.status} onChange={(event) => setDraft((d) => ({...d,status:event.target.value}))}>{STATUS_OPTIONS.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </div>
         </section>
