@@ -6,7 +6,6 @@ type Club = { id: string; name: string; short_name: string | null; city: string 
 type Participant = { id: string; club_id: string; age_group: string | null };
 type Competition = { id: string; name: string; season_label: string };
 type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
-type PavilionClub = { pavilion_id: string; club_id: string };
 type Match = {
   id: string; competition_id: string | null; match_date: string | null; kickoff_time: string | null;
   pavilion_id: string | null; home_participant_id: string | null; away_participant_id: string | null;
@@ -31,7 +30,6 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [participants,setParticipants] = useState<Participant[]>([]);
   const [competitions,setCompetitions] = useState<Competition[]>([]);
   const [pavilions,setPavilions] = useState<Pavilion[]>([]);
-  const [pavilionClubs,setPavilionClubs] = useState<PavilionClub[]>([]);
   const [ownClubId,setOwnClubId] = useState("");
   const [ownTeamName,setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
   const [loading,setLoading] = useState(true);
@@ -45,16 +43,15 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,associationRes,settingsRes] = await Promise.all([
+      const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,settingsRes] = await Promise.all([
         supabase.from("competition_matches").select("*").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}).order("kickoff_time",{ascending:false,nullsFirst:false}),
         supabase.from("clubs").select("id,name,short_name,city,logo_path").order("name"),
         supabase.from("competition_participants").select("id,club_id,age_group"),
         supabase.from("competitions").select("id,name,season_label").order("season_label",{ascending:false}),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
-        supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle()
       ]);
-      for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,associationRes]) if (result.error) throw result.error;
+      for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes]) if (result.error) throw result.error;
       const clubRows = (clubRes.data ?? []) as Club[];
       setMatches((matchRes.data ?? []) as Match[]); setClubs(clubRows);
       const logoEntries = await Promise.all(clubRows.filter((club) => club.logo_path).map(async (club) => {
@@ -65,7 +62,6 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       setParticipants((participantRes.data ?? []) as Participant[]);
       setCompetitions((competitionRes.data ?? []) as Competition[]);
       setPavilions((pavilionRes.data ?? []) as Pavilion[]);
-      setPavilionClubs((associationRes.data ?? []) as PavilionClub[]);
       const configured = String(settingsRes.data?.club_name ?? "Núcleo Sporting CP Castelo Branco").trim();
       const own = clubRows.find((club) => club.name.trim().toLocaleLowerCase("pt-PT") === configured.toLocaleLowerCase("pt-PT"));
       setOwnClubId(own?.id ?? "");
@@ -110,9 +106,8 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const club = participant ? clubById.get(participant.club_id) : undefined;
     return club?.short_name || club?.name || "Adversário";
   };
-  const availablePavilions = useMemo(() => pavilions.filter((pavilion) =>
-    pavilionClubs.some((association) => association.pavilion_id === pavilion.id && (association.club_id === ownClubId || association.club_id === draft.opponent_club_id))
-  ),[pavilions,pavilionClubs,ownClubId,draft.opponent_club_id]);
+  // O calendário central disponibiliza todos os pavilhões ativos para registo manual de jogos.
+  const availablePavilions = pavilions;
 
   const createFriendly = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
