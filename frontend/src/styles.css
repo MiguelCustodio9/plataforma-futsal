@@ -4141,9 +4141,10 @@ input[type="checkbox"]:active:not(:disabled) {
 @media(max-width:620px){.match-squad-roles{grid-template-columns:1fr}.match-squad-role-keeper{grid-column:auto}.match-squad-roles>label.match-squad-role-card{padding:13px}}
 
 
-/* Mantém o botão no fundo, sem espaço entre o Staff e o rodapé. */
+/* Mantém espaço após o Staff e fixa a ação no fundo sem faixa escura. */
 .match-detail-panel .match-squad-footer{
-  margin-top:-18px;
+  margin-top:32px;
   position:sticky;
   bottom:0;
+  background:transparent;
 }
