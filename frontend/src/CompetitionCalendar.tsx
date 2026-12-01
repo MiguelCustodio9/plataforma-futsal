@@ -180,7 +180,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       </div>
     </div>
     {view !== "list" && <div className="competition-calendar-period"><button type="button" onClick={() => moveCursor(-1)} aria-label="Período anterior">‹</button><strong>{view === "month" ? formatMonth(cursor) : `Semana de ${formatDate(new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate()-cursor.getDay()+1).toISOString().slice(0,10))}`}</strong><button type="button" onClick={() => moveCursor(1)} aria-label="Período seguinte">›</button></div>}
-    {loading ? <div className="empty-state"><strong>A carregar calendário…</strong></div> : visibleMatches.length === 0 ? <div className="empty-state"><strong>{matches.length ? "Não há jogos neste período." : "O calendário ainda não tem jogos."}</strong><span>Adiciona manualmente os jogos e respetivas jornadas desta competição.</span></div> : <div className="competition-calendar-match-list">{monthMatches.map(([day, dayMatches]) => <section className="competition-calendar-day" key={day}><h3>{day === "sem-data" ? "Data por definir" : formatDate(day)}</h3>{dayMatches.map((match) => {
+    {loading ? <div className="empty-state"><strong>A carregar calendário…</strong></div> : visibleMatches.length === 0 ? <div className="empty-state"><strong>{matches.length ? "Não há jogos neste período." : "O calendário ainda não tem jogos."}</strong><span>Adiciona manualmente os jogos e respetivas jornadas desta competição.</span></div> : <div className="competition-calendar-match-list match-management">{monthMatches.map(([day, dayMatches]) => <section className="competition-calendar-day" key={day}><h3>{day === "sem-data" ? "Data por definir" : formatDate(day)}</h3><div className="match-management-list">{dayMatches.map((match) => {
       const phase = phases.find((entry) => entry.id === match.phase_id);
       const group = groups.find((entry) => entry.id === match.group_id);
       const pavilion = pavilions.find((entry) => entry.id === match.pavilion_id);
@@ -188,23 +188,42 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       const away = match.away_is_own_team ? ownTeamName : participantLabel(match.away_participant_id ?? "");
       const homeClub = participantClub(match.home_participant_id, match.home_is_own_team);
       const awayClub = participantClub(match.away_participant_id, match.away_is_own_team);
-      return <article className="competition-calendar-match" key={match.id}>
-        <div className="competition-calendar-match-meta"><span>JORNADA {match.round_number}</span><span>{phase?.name ?? "Fase"}</span>{group && <span>{group.name}</span>}<span className={`competition-match-status status-${match.status}`}>{STATUS_LABELS[match.status] ?? match.status}</span>{match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}</div>
-        <div className="competition-calendar-score competition-calendar-score-branded">
-          <div className="competition-calendar-team">
-            <span className="competition-calendar-club-crest">{match.home_is_own_team && ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : homeClub?.logo_path && clubLogoUrls[homeClub.id] ? <img src={clubLogoUrls[homeClub.id]} alt={"Emblema " + homeClub.name} /> : <span>{(homeClub?.short_name || homeClub?.name || home).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
-            <strong>{home}</strong>
+      const homeLogo = match.home_is_own_team && ownTeamLogoUrl ? ownTeamLogoUrl : homeClub?.logo_path ? clubLogoUrls[homeClub.id] ?? "" : "";
+      const awayLogo = match.away_is_own_team && ownTeamLogoUrl ? ownTeamLogoUrl : awayClub?.logo_path ? clubLogoUrls[awayClub.id] ?? "" : "";
+      const scoreAvailable = match.home_score !== null && match.away_score !== null;
+      return <div key={match.id}>
+        <article className="match-management-card">
+          <div className="match-management-card-meta">
+            <span className="match-kind">Oficial</span>
+            <span className="match-management-card-type">Jornada {match.round_number}</span>
+            <span className="match-management-card-type">{phase?.name ?? "Fase"}</span>
+            {group && <span className="match-management-card-type">{group.name}</span>}
+            {match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}
+            <span className="match-management-card-competition">{competition.name} · {competition.season_label}</span>
+            <span className={"competition-match-status status-" + match.status}>{STATUS_LABELS[match.status] ?? match.status}</span>
           </div>
-          <span className="competition-calendar-score-value">{match.home_score !== null && match.away_score !== null ? match.home_score + " – " + match.away_score : "VS"}</span>
-          <div className="competition-calendar-team">
-            <span className="competition-calendar-club-crest">{match.away_is_own_team && ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : awayClub?.logo_path && clubLogoUrls[awayClub.id] ? <img src={clubLogoUrls[awayClub.id]} alt={"Emblema " + awayClub.name} /> : <span>{(awayClub?.short_name || awayClub?.name || away).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
-            <strong>{away}</strong>
+          <div className="match-management-card-score">
+            <div className="match-management-team">
+              <span className="match-management-team-crest">{homeLogo ? <img src={homeLogo} alt={home + " — logótipo"} loading="lazy"/> : <b>{(homeClub?.short_name || homeClub?.name || home).slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+              <strong>{home}</strong>
+            </div>
+            <div className="match-management-score-block">
+              <b>{scoreAvailable ? match.home_score + " – " + match.away_score : "VS"}</b>
+              <small>{scoreAvailable ? "RESULTADO" : "PRÓXIMO JOGO"}</small>
+            </div>
+            <div className="match-management-team">
+              <span className="match-management-team-crest">{awayLogo ? <img src={awayLogo} alt={away + " — logótipo"} loading="lazy"/> : <b>{(awayClub?.short_name || awayClub?.name || away).slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+              <strong>{away}</strong>
+            </div>
           </div>
-        </div>
-        <div className="competition-calendar-match-details"><span>{match.kickoff_time ? match.kickoff_time.slice(0,5) : "Hora por definir"}</span><span>{pavilion ? `${pavilion.name}${pavilion.city ? " · " + pavilion.city : ""}` : "Pavilhão por definir"}</span>{match.notes && <span>{match.notes}</span>}</div>
+          <div className="match-management-card-footer">
+            <span><i aria-hidden="true">◷</i>{formatDate(match.match_date)}{match.kickoff_time ? " · " + match.kickoff_time.slice(0,5) : ""}</span>
+            <span><i aria-hidden="true">⌖</i>{pavilion ? pavilion.name + (pavilion.city ? " · " + pavilion.city : "") : "Pavilhão por definir"}</span>
+          </div>
+        </article>
         {canManage && <div className="competition-calendar-match-actions"><button type="button" className="secondary-button" onClick={() => openEdit(match)}>Editar jogo / resultado</button></div>}
-      </article>;
-    })}</section>)}</div>}
+      </div>;
+    })}</div></section>)}</div>}
     {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setFormOpen(false); }}><section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-match-title">
       <div className="modal-heading"><div><span className="eyebrow">CALENDÁRIO · JORNADA</span><h2 id="calendar-match-title">{editing ? "Editar jogo" : "Adicionar jogo"}</h2></div><button type="button" className="icon-button" onClick={() => setFormOpen(false)} disabled={saving} aria-label="Fechar">×</button></div>
       <form className="competition-match-form" onSubmit={(event) => void saveMatch(event)}>
