@@ -3937,3 +3937,65 @@ input[type="checkbox"]:active:not(:disabled) {
 
 .match-live-team-summary{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border-color,#e8ece9)}
 .match-live-team-summary>strong{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted,#68746c)}
+
+/* Convocatória — tabela, controlos de estado e seleção de Staff */
+.match-squad-table{border:1px solid var(--border-color,#dfe5e1);border-radius:16px;overflow:hidden;background:var(--surface,#fff)}
+.match-squad-table-head,.match-squad-table-row{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(390px,1.2fr);align-items:center;gap:18px;padding:12px 16px}
+.match-squad-table-head{background:var(--surface-subtle,#f5f7f5);border-bottom:1px solid var(--border-color,#e4e9e5);font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted,#69766e)}
+.match-squad-table-row{min-height:66px;border-bottom:1px solid var(--border-color,#edf0ed);transition:background .15s}
+.match-squad-table-row:last-of-type{border-bottom:0}
+.match-squad-table-row:hover{background:var(--surface-hover,#f8faf8)}
+.match-squad-status-player{display:flex;align-items:center;gap:12px;min-width:0}
+.match-squad-status-player strong{font-size:13px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match-squad-status-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.match-squad-status-option{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:7px 10px;border:1px solid var(--border-color,#e0e6e1);border-radius:11px;background:var(--surface-subtle,#fafbfa);font-size:11px;font-weight:750;transition:all .15s}
+.match-squad-status-option input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.match-squad-status-option:focus-within{outline:3px solid color-mix(in srgb,var(--primary-color,#16834a) 25%,transparent);outline-offset:2px}
+.match-squad-status-symbol{width:20px;height:20px;border:1.5px solid currentColor;border-radius:6px;display:grid;place-items:center;font-size:12px;line-height:1;font-weight:900}
+.match-squad-status-option.status-called_up.is-active{background:var(--primary-soft,#e9f5ed);border-color:var(--primary-color,#16834a);color:var(--primary-color,#16834a)}
+.match-squad-status-option.status-called_up.is-active .match-squad-status-symbol{background:var(--primary-color,#16834a);color:#fff;border-color:var(--primary-color,#16834a)}
+.match-squad-status-option.status-not_called.is-active{background:#f0f2f1;border-color:#aab4ad;color:#536058}
+.match-squad-status-option.status-injured.is-active{background:#fff5e9;border-color:#d99a4b;color:#95550d}
+.match-squad-staff-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.match-squad-staff-option{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;border:1px solid var(--border-color,#e1e6e2);border-radius:12px;background:var(--surface-subtle,#fafbfa);cursor:pointer;transition:all .15s}
+.match-squad-staff-option.is-selected{border-color:var(--primary-color,#16834a);background:var(--primary-soft,#edf7f0)}
+.match-squad-staff-option input{position:absolute;opacity:0;width:1px;height:1px}
+.match-squad-staff-option:focus-within{outline:3px solid color-mix(in srgb,var(--primary-color,#16834a) 25%,transparent);outline-offset:2px}
+.match-squad-staff-check{width:22px;height:22px;border:1.5px solid #a7b0aa;border-radius:7px;background:var(--surface,#fff);display:grid;place-items:center;flex:none;font-weight:900;color:#fff}
+.match-squad-staff-option.is-selected .match-squad-staff-check{background:var(--primary-color,#16834a);border-color:var(--primary-color,#16834a)}
+.match-squad-staff-person{display:grid;gap:3px;min-width:0}
+.match-squad-staff-person strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match-squad-staff-person small{font-size:10px;color:var(--text-muted,#778179);line-height:1.35}
+.match-squad-roles select{appearance:none;padding:12px 42px 12px 13px;border-radius:12px;font-weight:650;box-shadow:0 1px 2px #17211b08;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23727d75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+.match-squad-roles select:focus{outline:3px solid color-mix(in srgb,var(--primary-color,#16834a) 22%,transparent);border-color:var(--primary-color,#16834a)}
+@media(max-width:760px){.match-squad-table-head{display:none}.match-squad-table-row{grid-template-columns:1fr;gap:10px;padding:13px}.match-squad-status-options{gap:6px}.match-squad-status-option{font-size:10px;padding:7px 4px;gap:5px}.match-squad-staff-list{grid-template-columns:1fr}}
+@media(max-width:430px){.match-squad-status-options{grid-template-columns:1fr}.match-squad-status-option{justify-content:flex-start;padding:8px 11px}.match-squad-staff-option{padding:10px}}
+
+/* Centro de jogo — identidade visual de mesa estatística de futsal */
+.match-live-pro{background:#eef2ef;gap:14px;padding:clamp(10px,2vw,24px)}
+.match-live-topbar{width:min(1440px,100%);min-height:34px}
+.match-live-scoreboard-pro{width:min(1440px,100%);background:linear-gradient(112deg,#14251d 0%,#203d30 58%,#294b39 100%);border:0;color:#fff;border-radius:16px;padding:20px 28px;box-shadow:0 14px 32px #10221924}
+.match-live-scoreboard-pro .match-live-team-label{color:#a9c1b2}
+.match-live-scoreboard-pro .match-live-score span{color:#c0d0c6}
+.match-live-scoreboard-pro .match-live-score strong{font-size:clamp(42px,5.5vw,68px);color:#fff}
+.match-live-scoreboard-pro .match-live-score small{color:#a9c1b2}
+.match-live-clock-panel{width:min(1440px,100%);grid-template-columns:minmax(180px,.55fr) minmax(0,1.45fr);padding:16px 22px;border-radius:16px;gap:18px;background:#172b21;box-shadow:0 10px 24px #172b211a}
+.match-live-clock-main strong{font-size:clamp(48px,6vw,72px)}
+.match-live-clock-controls{align-items:center}
+.match-live-main-grid{width:min(1440px,100%);grid-template-columns:minmax(0,1.2fr) minmax(340px,.8fr);gap:14px}
+.match-live-actions-panel,.match-live-goalkeeper-panel,.match-live-goal-panel,.match-live-statistics-panel,.match-live-history-panel{border-radius:15px;box-shadow:0 4px 16px #17211b08;gap:13px}
+.match-live-panel-heading h2{font-size:20px}
+.match-live-action-tabs{border-bottom:1px solid var(--border-color,#e6ebe7)}
+.match-live-action-tabs button{border-radius:8px 8px 0 0;border-bottom:2px solid transparent}
+.match-live-action-tabs button.is-active{background:#e8f3ec;border-color:var(--primary-color,#16834a);border-bottom-color:var(--primary-color,#16834a)}
+.match-live-action-grid button,.match-live-gk-grid button{min-height:53px;border-radius:10px;background:#f6f8f6;font-size:12px}
+.match-live-action-grid button:active,.match-live-gk-grid button:active{transform:scale(.985)}
+.match-live-possession{padding-top:10px}
+.match-live-possession button{min-height:38px;border-radius:8px}
+.match-live-statistics-panel .match-live-stat-grid article{background:#fafcfb}
+.match-live-statistics-panel .match-live-stat-grid article strong{font-size:30px}
+.match-live-history-panel{max-height:460px;overflow:auto}
+.match-live-history-row{padding:12px 4px}
+.match-live-notice{width:min(1440px,100%)}
+@media(max-width:900px){.match-live-main-grid{grid-template-columns:1fr}.match-live-clock-panel{grid-template-columns:1fr}}
+@media(max-width:560px){.match-live-scoreboard-pro{padding:15px 11px}.match-live-clock-panel{padding:15px}.match-live-main-grid{gap:10px}.match-live-actions-panel,.match-live-goalkeeper-panel,.match-live-goal-panel,.match-live-statistics-panel,.match-live-history-panel{padding:14px;border-radius:13px}}
