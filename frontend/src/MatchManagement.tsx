@@ -99,14 +99,19 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       setPavilions((pavilionRes.data ?? []) as Pavilion[]);
       const playerRows = (playerRes.data ?? []) as Player[];
       setPlayers(playerRows);
+      setPlayerPhotoUrls({});
       const photoPaths = [...new Set(playerRows.flatMap(player => player.photo_path ? [player.photo_path] : []))];
       if (photoPaths.length) {
-        const { data: signedPhotos, error: signedPhotosError } = await supabase.storage.from("profile-photos").createSignedUrls(photoPaths, 3600);
-        if (signedPhotosError) console.warn("Não foi possível carregar as fotografias das atletas na convocatória:", signedPhotosError.message);
-        const urlByPath = new Map((signedPhotos ?? []).flatMap(photo => photo.path && photo.signedUrl ? [[photo.path, photo.signedUrl]] : []));
-        setPlayerPhotoUrls(Object.fromEntries(playerRows.flatMap(player => player.photo_path && urlByPath.has(player.photo_path) ? [[player.id, urlByPath.get(player.photo_path)]] : [])));
-      } else {
-        setPlayerPhotoUrls({});
+        const signedEntries = await Promise.all(photoPaths.map(async path => {
+          const { data, error: photoError } = await supabase.storage.from("profile-photos").createSignedUrl(path, 3600);
+          if (photoError || !data?.signedUrl) {
+            console.warn("Não foi possível carregar uma fotografia da convocatória:", photoError?.message ?? path);
+            return null;
+          }
+          return [path, data.signedUrl] as const;
+        }));
+        const urlByPath = new Map(signedEntries.filter((entry): entry is readonly [string,string] => entry !== null));
+        setPlayerPhotoUrls(Object.fromEntries(playerRows.flatMap(player => player.photo_path && urlByPath.has(player.photo_path) ? [[player.id, urlByPath.get(player.photo_path)!]] : [])));
       }
       setStaffMembers((staffRes.data ?? []) as GameStaffMember[]);
       const configured = String(settingsRes.data?.club_name ?? "Núcleo Sporting CP Castelo Branco").trim();
@@ -126,6 +131,12 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     } finally { setLoading(false); }
   },[]);
   useEffect(() => { void load(); },[load]);
+  useEffect(() => {
+    if (!selectedMatch || detailTab !== "squad") return;
+    const previousTitle = document.title;
+    document.title = "Convocatória";
+    return () => { document.title = previousTitle; };
+  },[selectedMatch,detailTab]);
 
   const clubById = useMemo(() => new Map(clubs.map((club) => [club.id,club])),[clubs]);
   const participantById = useMemo(() => new Map(participants.map((participant) => [participant.id,participant])),[participants]);
@@ -363,7 +374,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
             <div className="match-squad-table" role="table" aria-label="Estado das atletas para o jogo">
               <div className="match-squad-table-head" role="row"><span role="columnheader">Atleta</span><span role="columnheader">Convocação para este jogo</span></div>
               {players.filter(player=>player.status!=="arquivada").map(player=><div className="match-squad-table-row" role="row" key={player.id}>
-                <div className="match-squad-status-player" role="cell">{playerPhotoUrls[player.id] ? <img className="match-squad-pick-avatar match-squad-pick-photo" src={playerPhotoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span>}<strong>{player.name}</strong></div>
+                <div className="match-squad-status-player" role="cell">{playerPhotoUrls[player.id] ? <img className="match-squad-pick-avatar match-squad-pick-photo" src={playerPhotoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="match-squad-pick-avatar match-squad-pick-placeholder" aria-label="Sem fotografia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.5 3.2-5.3 7-5.3s6.3 1.8 7 5.3"/></svg></span>}<strong>{player.name}</strong></div>
                 <div className="match-squad-status-options" role="radiogroup" aria-label={"Situação de "+player.name}>
                   {([{value:"called_up",label:"Convocada",symbol:"✓"},{value:"not_called",label:"Não convocada",symbol:"–"},{value:"injured",label:"Lesionada",symbol:"+"}] as const).map(option=><label className={"match-squad-status-option status-"+option.value+(squadStatuses[player.id]===option.value?" is-active":"")} key={option.value}><input type="radio" name={"squad-status-"+player.id} value={option.value} checked={(squadStatuses[player.id]??"not_called")===option.value} disabled={!canManage} onChange={()=>{
                     setSquadStatuses(current=>({...current,[player.id]:option.value}));

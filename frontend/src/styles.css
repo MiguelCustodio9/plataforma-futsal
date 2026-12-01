@@ -4082,3 +4082,30 @@ input[type="checkbox"]:active:not(:disabled) {
   background:#123927;
   border:1px solid rgba(211,255,230,.2);
 }
+
+
+/* Convocatória — estado Não convocada claramente identificado */
+.match-squad-status-option.status-not_called.is-active{
+  background:rgba(48,105,132,.34);
+  border-color:#4c91b0;
+  color:#c5eaff;
+  box-shadow:inset 0 0 0 1px rgba(104,184,218,.12);
+}
+.match-squad-status-option.status-not_called.is-active .match-squad-status-symbol{
+  background:#356f8c;
+  border-color:#5ca5c7;
+  color:#fff;
+}
+.match-squad-pick-avatar.match-squad-pick-placeholder{
+  color:#a9c7b6;
+  background:#123927;
+}
+.match-squad-pick-placeholder svg{
+  width:19px;
+  height:19px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
