@@ -6,6 +6,7 @@ import { SecurityActivity } from "./SecurityActivity";
 import { UsageLimits } from "./UsageLimits";
 import { PlayerRoster } from "./PlayerRoster";
 import { CompetitionManagement } from "./CompetitionManagement";
+import { MatchManagement } from "./MatchManagement";
 import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
@@ -852,7 +853,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           {visibleModules.map((module) => (
             <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => setActiveArea(module)} aria-current={activeArea === module ? "page" : undefined}>
               <span aria-hidden="true">◇</span> {module}
-              {module !== "Competições" && module !== "Plantel" && module !== "Staff" && module !== "Gestão de acessos" && module !== "Configurações da plataforma" && module !== "Segurança e atividade" && module !== "Utilização e limites" && module !== "O meu perfil" && <span className="soon">A preparar</span>}
+              {module !== "Competições" && module !== "Jogos" && module !== "Plantel" && module !== "Staff" && module !== "Gestão de acessos" && module !== "Configurações da plataforma" && module !== "Segurança e atividade" && module !== "Utilização e limites" && module !== "O meu perfil" && <span className="soon">A preparar</span>}
             </button>
           ))}
         </nav>
@@ -861,7 +862,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
       <section className="main-area" id="inicio">
         <header className="topbar">
-          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : "Centro de controlo"}</h1></div>
+          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Jogos" ? "Jogos" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : "Centro de controlo"}</h1></div>
           <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
@@ -960,6 +961,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <TrainerProfile profileId={profile.id ?? ""} displayName={profile.displayName} onProfileUpdated={onProfileUpdated} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Competições" ? (
           <CompetitionManagement canManage={profile.role === "treinador_principal"} />
+        ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Jogos" ? (
+          <MatchManagement canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
           <PlayerRoster canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
