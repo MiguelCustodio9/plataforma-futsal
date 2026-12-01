@@ -15,7 +15,6 @@ type Match = {
   home_is_own_team: boolean; away_is_own_team: boolean; home_score: number | null; away_score: number | null;
   status: string; notes: string | null; created_at: string; updated_at: string;
 };
-type MatchHistory = { id: number; changed_at: string; changed_fields: string[]; old_values: Record<string, unknown>; new_values: Record<string, unknown> };
 type Draft = {
   phase_id: string; group_id: string; round_number: string; match_date: string; kickoff_time: string;
   pavilion_id: string; home_team: string; away_team: string; home_score: string; away_score: string;
@@ -47,8 +46,6 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [pavilionName, setPavilionName] = useState("");
   const [pavilionCity, setPavilionCity] = useState("");
   const [pavilionOpen, setPavilionOpen] = useState(false);
-  const [historyMatch, setHistoryMatch] = useState<string | null>(null);
-  const [history, setHistory] = useState<MatchHistory[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -139,7 +136,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     try {
       const result = editing ? await supabase.from("competition_matches").update(payload).eq("id", editing) : await supabase.from("competition_matches").insert(payload);
       if (result.error) throw result.error;
-      setFormOpen(false); setNotice(editing ? "Jogo atualizado. A alteração ficou registada no histórico." : "Jogo adicionado ao calendário.");
+      setFormOpen(false); setNotice(editing ? "Jogo atualizado." : "Jogo adicionado ao calendário.");
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível guardar o jogo."); }
     finally { setSaving(false); }
@@ -156,12 +153,6 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     finally { setSaving(false); }
   };
 
-  const showHistory = async (match: Match) => {
-    setHistoryMatch(match.id); setHistory([]);
-    const { data, error: historyError } = await supabase.from("competition_match_history").select("id,changed_at,changed_fields,old_values,new_values").eq("match_id", match.id).order("changed_at", { ascending: false }).limit(20);
-    if (historyError) { setError("Não foi possível consultar o histórico deste jogo."); return; }
-    setHistory((data ?? []) as MatchHistory[]);
-  };
   const formatDate = (date: string | null) => date ? new Date(date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "short", year: "numeric" }) : "Data por definir";
   const formatMonth = (date: Date) => date.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
   const visibleMatches = useMemo(() => {
@@ -180,7 +171,6 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     return [...grouped.entries()].sort(([a],[b]) => a.localeCompare(b));
   }, [visibleMatches]);
   const moveCursor = (delta: number) => setCursor((date) => new Date(date.getFullYear(), date.getMonth() + (view === "week" ? 0 : delta), date.getDate() + (view === "week" ? delta * 7 : 0)));
-  const selectedHistoryMatch = matches.find((match) => match.id === historyMatch);
 
   return <div className="competition-calendar">
     <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, jornadas, pavilhões e resultados desta competição.</p></div></div>
@@ -207,7 +197,6 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         <div className="competition-calendar-match-meta"><span>JORNADA {match.round_number}</span><span>{phase?.name ?? "Fase"}</span>{group && <span>{group.name}</span>}<span className={`competition-match-status status-${match.status}`}>{STATUS_LABELS[match.status] ?? match.status}</span></div>
         <div className="competition-calendar-score"><strong>{home}</strong><span>{match.home_score !== null && match.away_score !== null ? `${match.home_score} – ${match.away_score}` : "vs"}</span><strong>{away}</strong></div>
         <div className="competition-calendar-match-details"><span>{match.kickoff_time ? match.kickoff_time.slice(0,5) : "Hora por definir"}</span><span>{pavilion ? `${pavilion.name}${pavilion.city ? " · " + pavilion.city : ""}` : "Pavilhão por definir"}</span>{match.notes && <span>{match.notes}</span>}</div>
-        <div className="competition-calendar-match-actions">{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(match)}>Editar jogo / resultado</button>}<button type="button" className="text-button" onClick={() => void showHistory(match)}>Histórico de alterações</button></div>
       </article>;
     })}</section>)}</div>}
     {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setFormOpen(false); }}><section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-match-title">
@@ -251,6 +240,5 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         <div className="modal-actions competition-match-form-actions"><button type="button" className="secondary-button" onClick={() => setFormOpen(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editing ? "Guardar alterações" : "Adicionar jogo"}</button></div>
       </form>
     </section></div>}
-    {historyMatch && selectedHistoryMatch && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryMatch(null); }}><section className="staff-modal roster-modal" role="dialog" aria-modal="true" aria-labelledby="match-history-title"><div className="modal-heading"><div><span className="eyebrow">AUDITORIA DO JOGO</span><h2 id="match-history-title">Histórico de alterações</h2><p>{teamLabel(selectedHistoryMatch.home_participant_id,selectedHistoryMatch.home_is_own_team)} vs {teamLabel(selectedHistoryMatch.away_participant_id,selectedHistoryMatch.away_is_own_team)}</p></div><button type="button" className="icon-button" onClick={() => setHistoryMatch(null)} aria-label="Fechar">×</button></div>{history.length === 0 ? <div className="empty-state"><strong>Sem alterações registadas.</strong></div> : <div className="competition-history-list">{history.map((item) => <article key={item.id}><strong>{new Date(item.changed_at).toLocaleString("pt-PT")}</strong><span>Campos alterados: {item.changed_fields.join(", ")}</span></article>)}</div>}</section></div>}
   </div>;
 }
