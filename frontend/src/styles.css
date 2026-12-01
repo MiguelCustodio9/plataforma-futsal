@@ -2454,3 +2454,8 @@ input[type="checkbox"]:active:not(:disabled) {
   .competition-standings-summary article:last-child{grid-column:1/-1}
   .competition-standings-card>header{padding:12px}
 }
+
+@media(max-width:720px){
+  .competition-workspace-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .competition-workspace-tabs button{min-width:0}
+}
