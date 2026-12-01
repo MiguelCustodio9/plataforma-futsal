@@ -63,6 +63,8 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [filter,setFilter] = useState<"all"|"official"|"friendly">("all");
   const [formOpen,setFormOpen] = useState(false);
   const [draft,setDraft] = useState<Draft>(emptyDraft());
+  const [selectedMatch,setSelectedMatch] = useState<Match|null>(null);
+  const [detailTab,setDetailTab] = useState<"summary"|"squad"|"live"|"stats"|"evaluation">("summary");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -328,8 +330,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               {match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}
               {competition && <span className="match-management-card-competition">{competition.name} · {competition.season_label}</span>}
               <span className={"match-card-status status-" + match.status}><i aria-hidden="true"/>{STATUS_LABELS[match.status] ?? match.status}</span>
-              {canManage && <button type="button" className="secondary-button match-evaluation-open" onClick={() => void openSquad(match)}>Convocatória</button>}
-              {canManage && match.status === "completed" && <button type="button" className="secondary-button match-evaluation-open" onClick={() => void openEvaluation(match)}>Avaliar atletas</button>}
+
             </div>
             <div className="match-management-card-score">
               <div className="match-management-team">
@@ -350,6 +351,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
             <div className="match-management-card-footer">
               <span><i aria-hidden="true">◷</i>{formatDate(match.match_date)}{match.kickoff_time ? " · " + match.kickoff_time.slice(0,5) : ""}</span>
               <span><i aria-hidden="true">⌖</i>{pavilion ? pavilion.name + (pavilion.city ? " · " + pavilion.city : "") : "Pavilhão por definir"}</span>
+              <button type="button" className="primary-button match-open-detail" onClick={() => {setSelectedMatch(match);setDetailTab("summary");}}>Abrir ficha do jogo <span aria-hidden="true">→</span></button>
             </div>
           </article>;
         })}
