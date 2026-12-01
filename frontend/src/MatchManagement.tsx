@@ -171,11 +171,13 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       setEvaluationError("Não foi possível identificar as jogadoras que participaram no jogo. Confirma se a migration das estatísticas ao vivo foi aplicada e se o alinhamento e as substituições estão registados.");
       return;
     }
+    const calledUp = new Set((lineupRes.data ?? []).map((entry) => entry.player_id));
     const appeared = new Set<string>();
     for (const entry of lineupRes.data ?? []) if (entry.is_starting) appeared.add(entry.player_id);
     for (const entry of substitutionRes.data ?? []) appeared.add(entry.player_in_id);
+    const eligible = [...appeared].filter((playerId) => calledUp.has(playerId));
     setEvaluationRows((evaluationRes.data ?? []) as PlayerEvaluation[]);
-    setEvaluationEligiblePlayerIds([...appeared]);
+    setEvaluationEligiblePlayerIds(eligible);
   };
   const chooseEvaluationPlayer = (playerId: string) => {
     setEvaluationPlayerId(playerId);
