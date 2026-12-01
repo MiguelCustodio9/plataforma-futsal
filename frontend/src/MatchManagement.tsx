@@ -222,6 +222,10 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       const squadFilter = "(" + squadIds.map((id) => '"' + id + '"').join(",") + ")";
       const {error:removeSquadError} = await supabase.from("match_squad").delete().eq("match_id",squadMatch.id).not("player_id","in",squadFilter);
       if (removeSquadError) throw removeSquadError;
+      for (const period of [1,2] as const) {
+        const {error:removeLineupError} = await supabase.from("match_lineups").delete().eq("match_id",squadMatch.id).eq("period",period).not("player_id","in",squadFilter);
+        if (removeLineupError) throw removeLineupError;
+      }
       setSquadNotice("Convocatória guardada com sucesso.");
     } catch (saveError) {
       setSquadError(saveError instanceof Error ? saveError.message : "Não foi possível guardar a convocatória.");
@@ -349,7 +353,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
           <section className="match-squad-section">
             <div className="match-squad-section-heading"><div><h4>2. Gerir convocadas</h4><p>Atribui o número de camisola e identifica a capitã e a vice-capitã.</p></div><span>{squadIds.length} selecionadas</span></div>
             {squadIds.length===0?<div className="match-squad-empty">Ainda não adicionaste jogadoras à convocatória.</div>:<div className="match-squad-selected-grid">{squadIds.map(id=>{const player=players.find(item=>item.id===id);if(!player)return null;return <article className="match-squad-selected-card" key={id}>
-              <div className="match-squad-selected-heading"><span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span><strong>{player.name}</strong><button type="button" className="match-squad-remove" aria-label={"Retirar "+player.name+" da convocatória"} disabled={!canManage} onClick={()=>setSquadIds(current=>current.filter(value=>value!==id))>×</button></div>
+              <div className="match-squad-selected-heading"><span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span><strong>{player.name}</strong><button type="button" className="match-squad-remove" aria-label={"Retirar "+player.name+" da convocatória"} disabled={!canManage} onClick={()=>{setSquadIds(current=>current.filter(value=>value!==id));setStartingByPeriod(current=>({1:current[1].filter(value=>value!==id),2:current[2].filter(value=>value!==id)}));}}>×</button></div>
               <div className="match-squad-player-fields"><label><span>N.º camisola</span><input type="number" min="1" max="99" disabled={!canManage} value={squadNumbers[id]??""} onChange={event=>setSquadNumbers(current=>({...current,[id]:event.target.value}))} placeholder="—"/></label><label><span>Capitania</span><select disabled={!canManage} value={squadLeadership[id]??""} onChange={event=>setSquadLeadership(current=>({...current,[id]:event.target.value as "captain"|"vice_captain"|""}))}><option value="">Sem função</option><option value="captain">Capitã</option><option value="vice_captain">Vice-capitã</option></select></label></div>
             </article>})}</div>}
           </section>
