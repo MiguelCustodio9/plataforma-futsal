@@ -2383,3 +2383,26 @@ input[type="checkbox"]:active:not(:disabled) {
     min-height: 53px;
   }
 }
+
+/* Os botões só devem surgir no fim natural do formulário, após o scroll. */
+.competition-editor-modal .competition-match-form-actions {
+  position: static;
+  z-index: auto;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(142,214,173,.22);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media(max-width:640px) {
+  .competition-editor-modal .competition-match-form-actions {
+    position: static;
+    margin: 16px 0 0;
+    padding: 14px 0 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
