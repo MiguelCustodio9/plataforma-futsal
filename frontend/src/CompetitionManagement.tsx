@@ -110,6 +110,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         ? await supabase.from("competitions").update(payload).eq("id", editing)
         : await supabase.from("competitions").insert(payload);
       if (result.error) throw result.error;
+      if (editing && structureCompetition?.id === editing) setStructureCompetition({ ...structureCompetition, ...payload });
       setModalOpen(false);
       setNotice(editing ? "Competição atualizada." : "Competição criada.");
       await load();
@@ -334,6 +335,8 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
           </article>;
         })}</div>}
     </section>
+
+
 
     {modalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalOpen(false); }}>
       <section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="competition-editor-title">
