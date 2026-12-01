@@ -47,6 +47,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [squadMatch,setSquadMatch] = useState<Match|null>(null);
   const [squadIds,setSquadIds] = useState<string[]>([]);
   const [squadStatuses,setSquadStatuses] = useState<Record<string,"called_up"|"not_called"|"injured">>({});
+  const [squadStatusExplicit,setSquadStatusExplicit] = useState<Record<string,boolean>>({});
   const [keeperReplacementId,setKeeperReplacementId] = useState("");
   const [squadNumbers,setSquadNumbers] = useState<Record<string,string>>({});
   const [squadLeadership,setSquadLeadership] = useState<Record<string,"captain"|"vice_captain"|"">>({});
@@ -205,7 +206,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const openSquad = async (match: Match) => {
     if (!canManage) return;
     setSquadMatch(match); setSquadLoading(true); setSquadError(""); setSquadNotice("");
-    setSquadIds([]); setSquadStatuses(Object.fromEntries(players.filter(player=>player.status!=="arquivada").map(player=>[player.id,"not_called"]))); setKeeperReplacementId(""); setSquadNumbers({}); setSquadLeadership({}); setStartingByPeriod({1:[],2:[]}); setPositionsByPeriod({}); setSquadStaffIds([]);
+    setSquadIds([]); setSquadStatuses(Object.fromEntries(players.filter(player=>player.status!=="arquivada").map(player=>[player.id,"not_called"]))); setSquadStatusExplicit({}); setKeeperReplacementId(""); setSquadNumbers({}); setSquadLeadership({}); setStartingByPeriod({1:[],2:[]}); setPositionsByPeriod({}); setSquadStaffIds([]);
     const [squadRes,lineupRes,settingsRes,staffSquadRes] = await Promise.all([
       supabase.from("match_squad").select("player_id,shirt_number,leadership_role,status").eq("match_id",match.id),
       supabase.from("match_lineups").select("player_id,period,position,is_starting").eq("match_id",match.id),
@@ -222,6 +223,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const statusMap: Record<string, "called_up" | "not_called" | "injured"> = Object.fromEntries(rosterIds.map(id=>[id,"not_called"]));
     for (const row of squad) if (rosterIds.includes(row.player_id)) statusMap[row.player_id] = row.status ?? "called_up";
     setSquadStatuses(statusMap);
+    setSquadStatusExplicit(Object.fromEntries(squad.map(row=>[row.player_id,true])));
     setSquadIds(squad.filter(row=>row.status==="called_up" || !row.status).map(row=>row.player_id));
     setSquadNumbers(Object.fromEntries(squad.map((row) => [row.player_id,row.shirt_number == null ? "" : String(row.shirt_number)])));
     setSquadLeadership(Object.fromEntries(squad.map((row) => [row.player_id,row.leadership_role ?? ""])));
@@ -245,20 +247,17 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     setSquadSaving(true); setSquadError(""); setSquadNotice("");
     try {
       const rosterPlayers = players.filter(player=>player.status!=="arquivada");
-      const squadPayload = rosterPlayers.map((player) => ({
+      const squadPayload = rosterPlayers.filter(player=>squadStatusExplicit[player.id]).map((player) => ({
         match_id:squadMatch.id,player_id:player.id,
         status:squadStatuses[player.id] ?? "not_called",
         shirt_number:squadStatuses[player.id] === "called_up" && squadNumbers[player.id] !== "" ? Number(squadNumbers[player.id]) : null,
         leadership_role:squadStatuses[player.id] === "called_up" ? squadLeadership[player.id] || null : null
       }));
-      const {error:clearLeadershipError} = await supabase.from("match_squad").update({leadership_role:null}).eq("match_id",squadMatch.id);
-      if (clearLeadershipError) throw clearLeadershipError;
+      const {error:clearSquadError} = await supabase.from("match_squad").delete().eq("match_id",squadMatch.id);
+      if (clearSquadError) throw clearSquadError;
       const {error:upsertSquadError} = await supabase.from("match_squad").upsert(squadPayload,{onConflict:"match_id,player_id"});
       if (upsertSquadError) throw upsertSquadError;
-      const rosterFilter = "(" + rosterPlayers.map((player) => '"' + player.id + '"').join(",") + ")";
       const calledUpFilter = "(" + calledUpIds.map((id) => '"' + id + '"').join(",") + ")";
-      const {error:removeSquadError} = await supabase.from("match_squad").delete().eq("match_id",squadMatch.id).not("player_id","in",rosterFilter);
-      if (removeSquadError) throw removeSquadError;
       const {error:removeStaffError} = await supabase.from("match_staff_squad").delete().eq("match_id",squadMatch.id);
       if (removeStaffError) throw removeStaffError;
       if (squadStaffIds.length) {
@@ -376,8 +375,9 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               {players.filter(player=>player.status!=="arquivada").map(player=><div className="match-squad-table-row" role="row" key={player.id}>
                 <div className="match-squad-status-player" role="cell">{playerPhotoUrls[player.id] ? <img className="match-squad-pick-avatar match-squad-pick-photo" src={playerPhotoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="match-squad-pick-avatar match-squad-pick-placeholder" aria-label="Sem fotografia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.5 3.2-5.3 7-5.3s6.3 1.8 7 5.3"/></svg></span>}<strong>{player.name}</strong></div>
                 <div className="match-squad-status-options" role="radiogroup" aria-label={"Situação de "+player.name}>
-                  {([{value:"called_up",label:"Convocada",symbol:"✓"},{value:"not_called",label:"Não convocada",symbol:"–"},{value:"injured",label:"Lesionada",symbol:"+"}] as const).map(option=><label className={"match-squad-status-option status-"+option.value+(squadStatuses[player.id]===option.value?" is-active":"")} key={option.value}><input type="radio" name={"squad-status-"+player.id} value={option.value} checked={(squadStatuses[player.id]??"not_called")===option.value} disabled={!canManage} onChange={()=>{
+                  {([{value:"called_up",label:"Convocada",symbol:"✓"},{value:"not_called",label:"Não convocada",symbol:"–"},{value:"injured",label:"Lesionada",symbol:"+"}] as const).map(option=><label className={"match-squad-status-option status-"+option.value+(squadStatusExplicit[player.id]&&squadStatuses[player.id]===option.value?" is-active":"")} key={option.value}><input type="radio" name={"squad-status-"+player.id} value={option.value} checked={(squadStatuses[player.id]??"not_called")===option.value} disabled={!canManage} onChange={()=>{
                     setSquadStatuses(current=>({...current,[player.id]:option.value}));
+                    setSquadStatusExplicit(current=>({...current,[player.id]:true}));
                     setSquadIds(current=>option.value==="called_up"?(current.includes(player.id)?current:[...current,player.id]):current.filter(id=>id!==player.id));
                     if(option.value!=="called_up"){
                       setSquadLeadership(current=>({...current,[player.id]:""}));
@@ -393,9 +393,21 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
           <section className="match-squad-section">
             <div className="match-squad-section-heading"><div><h4>Responsabilidades do jogo</h4><p>Escolhe as responsáveis entre as jogadoras convocadas.</p></div></div>
             <div className="match-squad-roles">
-              <label><span>Capitã</span><select disabled={!canManage} value={Object.keys(squadLeadership).find(id=>squadLeadership[id]==="captain")??""} onChange={event=>setSquadLeadership(current=>{const next={...current};for(const id of Object.keys(next))if(next[id]==="captain")next[id]="";if(event.target.value)next[event.target.value]="captain";return next;})}><option value="">Selecionar capitã</option>{players.filter(player=>squadStatuses[player.id]==="called_up").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-              <label><span>Vice-capitã</span><select disabled={!canManage} value={Object.keys(squadLeadership).find(id=>squadLeadership[id]==="vice_captain")??""} onChange={event=>setSquadLeadership(current=>{const next={...current};for(const id of Object.keys(next))if(next[id]==="vice_captain")next[id]="";if(event.target.value)next[event.target.value]="vice_captain";return next;})}><option value="">Selecionar vice-capitã</option>{players.filter(player=>squadStatuses[player.id]==="called_up"&&squadLeadership[player.id]!=="captain").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-              <label><span>Substituta da guarda-redes</span><select disabled={!canManage} value={keeperReplacementId} onChange={event=>setKeeperReplacementId(event.target.value)}><option value="">Selecionar jogadora de campo</option>{players.filter(player=>squadStatuses[player.id]==="called_up").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select><small>Jogadora que assume a baliza se a guarda-redes se lesionar.</small></label>
+              <label className="match-squad-role-card match-squad-role-captain">
+                <span className="match-squad-role-icon" aria-hidden="true">C</span>
+                <span className="match-squad-role-copy"><strong>Capitã</strong><small>Lidera a equipa em campo</small></span>
+                <select aria-label="Selecionar capitã" disabled={!canManage} value={Object.keys(squadLeadership).find(id=>squadLeadership[id]==="captain")??""} onChange={event=>setSquadLeadership(current=>{const next={...current};for(const id of Object.keys(next))if(next[id]==="captain")next[id]="";if(event.target.value)next[event.target.value]="captain";return next;})}><option value="">Escolher atleta</option>{players.filter(player=>squadStatuses[player.id]==="called_up").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select>
+              </label>
+              <label className="match-squad-role-card match-squad-role-vice">
+                <span className="match-squad-role-icon" aria-hidden="true">VC</span>
+                <span className="match-squad-role-copy"><strong>Vice-capitã</strong><small>Substitui a capitã quando necessário</small></span>
+                <select aria-label="Selecionar vice-capitã" disabled={!canManage} value={Object.keys(squadLeadership).find(id=>squadLeadership[id]==="vice_captain")??""} onChange={event=>setSquadLeadership(current=>{const next={...current};for(const id of Object.keys(next))if(next[id]==="vice_captain")next[id]="";if(event.target.value)next[event.target.value]="vice_captain";return next;})}><option value="">Escolher atleta</option>{players.filter(player=>squadStatuses[player.id]==="called_up"&&squadLeadership[player.id]!=="captain").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select>
+              </label>
+              <label className="match-squad-role-card match-squad-role-keeper">
+                <span className="match-squad-role-icon" aria-hidden="true">GR</span>
+                <span className="match-squad-role-copy"><strong>Substituta da GR</strong><small>Jogadora de campo que pode assumir a baliza</small></span>
+                <select aria-label="Selecionar substituta da guarda-redes" disabled={!canManage} value={keeperReplacementId} onChange={event=>setKeeperReplacementId(event.target.value)}><option value="">Escolher atleta</option>{players.filter(player=>squadStatuses[player.id]==="called_up").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select>
+              </label>
             </div>
           </section>
           <section className="match-squad-section match-squad-staff-section">
