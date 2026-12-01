@@ -35,7 +35,7 @@ alter table public.competition_matches
 alter table public.competition_matches
   add constraint competition_match_type_valid check (
     (match_type = 'official' and friendly_type is null)
-    or (match_type = 'friendly' and friendly_type in ('preparation','presentation','tournament','commemorative','other'))
+    or (match_type = 'friendly' and friendly_type is not null and friendly_type in ('preparation','presentation','tournament','commemorative','other'))
   );
 
 create index if not exists competition_matches_opponent_club_idx
