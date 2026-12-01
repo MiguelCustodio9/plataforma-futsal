@@ -51,7 +51,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     setClockLoading(true);setError("");
     const [eventRes,clockRes,possessionRes]=await Promise.all([
       supabase.from("match_events").select("id,team_side,player_id,event_type,period,minute,second,details,created_at").eq("match_id",match.id).order("period").order("minute").order("second"),
-      supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,is_running,started_at").eq("match_id",match.id).maybeSingle()
+      supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,is_running,started_at").eq("match_id",match.id).maybeSingle(),
+      supabase.from("match_possession_segments").select("id,team_side").eq("match_id",match.id).is("end_minute",null).maybeSingle()
     ]);
     if(eventRes.error){setError("Não foi possível carregar os acontecimentos: "+eventRes.error.message);setClockLoading(false);return;}
     setEvents((eventRes.data??[]) as EventRow[]);
