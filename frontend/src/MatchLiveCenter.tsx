@@ -44,7 +44,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const playerMap=useMemo(()=>new Map(players.map(p=>[p.id,p.name])),[players]);
   const score=useMemo(()=>{
     const own=events.filter(e=>e.team_side==="own"&&(e.event_type==="goal"||e.event_type==="own_goal")).length;
-    const opp=events.filter(e=>e.team_side==="opponent"&&(e.event_type==="goal"||e.event_type==="own_goal")).length;
+    const opp=events.filter(e=>e.team_side==="opponent"&&(e.event_type==="goal"||e.event_type==="own_goal"||e.event_type==="keeper_goal_conceded")).length;
     return match.home_is_own_team?{home:own,away:opp}:{home:opp,away:own};
   },[events,match.home_is_own_team]);
   const load=useCallback(async()=>{
