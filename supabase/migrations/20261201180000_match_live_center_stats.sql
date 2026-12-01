@@ -21,7 +21,7 @@ alter table public.match_events
     'interception','tackle','clearance',
     'shot_on_target','shot_off_target','shot_post',
     'big_chance_missed',
-    'goal','own_goal','assist',
+    'goal','own_goal','assist','big_chance_converted',
     'error_causing_goal',
     'corner','throw_in',
     'yellow_card','red_card',
