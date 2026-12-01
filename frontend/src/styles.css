@@ -2459,3 +2459,38 @@ input[type="checkbox"]:active:not(:disabled) {
   .competition-workspace-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
   .competition-workspace-tabs button{min-width:0}
 }
+
+/* Página individual de cada competição, seguindo o padrão de detalhe do Plantel. */
+.competition-detail-page{display:flex;flex-direction:column;gap:20px;min-width:0}
+.competition-detail-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.competition-detail-topbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.competition-detail-hero{display:flex;align-items:center;gap:18px;padding:22px;border:1px solid rgba(133,180,146,.2);border-radius:16px;background:linear-gradient(120deg,rgba(0,117,73,.2),rgba(17,42,28,.58))}
+.competition-detail-mark{display:grid;place-items:center;width:68px;height:68px;flex:0 0 68px;border:1px solid rgba(0,117,73,.35);border-radius:18px;background:rgba(0,117,73,.17);font-size:32px}
+.competition-detail-hero h2{margin:5px 0 10px;color:var(--text-primary,#fff);font-size:clamp(22px,3vw,30px)}
+.competition-detail-tabs{margin-bottom:0}
+.competition-detail-summary{display:flex;flex-direction:column;gap:18px}
+.competition-detail-quicklinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.competition-detail-quicklinks button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:100px;padding:18px 44px 18px 18px;border:1px solid rgba(137,177,147,.2);border-radius:13px;background:rgba(12,30,20,.62);color:var(--text-primary,#fff);text-align:left;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.competition-detail-quicklinks button:hover{border-color:rgba(100,190,124,.55);background:rgba(28,66,42,.58)}
+.competition-detail-quicklinks strong{font-size:14px}
+.competition-detail-quicklinks span{font-size:12px;color:#a8bdad}
+.competition-detail-quicklinks b{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:22px;color:#a7dfb3}
+.competition-detail-panel{display:flex;flex-direction:column;gap:16px;min-width:0;padding:18px;border:1px solid rgba(137,177,147,.18);border-radius:14px;background:rgba(10,26,17,.4)}
+.competition-detail-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.competition-detail-section-heading h3{margin:0 0 5px;color:var(--text-primary,#fff);font-size:18px}
+.competition-detail-section-heading p{margin:0;color:var(--text-muted,#a8b2ad);font-size:12px}
+.competition-detail-section-heading>span{padding:6px 10px;border-radius:999px;background:rgba(0,117,73,.16);color:#bfe8ce;font-size:11px;font-weight:800;white-space:nowrap}
+.competition-detail-panel .competition-participant-form{margin:0}
+.competition-detail-panel .competition-phase-form{margin:0}
+@media(max-width:720px){
+  .competition-detail-topbar{align-items:flex-start;flex-direction:column}
+  .competition-detail-topbar-actions{width:100%}
+  .competition-detail-topbar-actions button{flex:1}
+  .competition-detail-hero{align-items:flex-start;padding:16px;gap:12px}
+  .competition-detail-mark{width:52px;height:52px;flex-basis:52px;font-size:25px;border-radius:14px}
+  .competition-detail-quicklinks{grid-template-columns:1fr}
+  .competition-detail-panel{padding:12px}
+  .competition-detail-section-heading{align-items:flex-start;flex-direction:column}
+  .competition-detail-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .competition-detail-tabs button{min-width:0;white-space:normal;line-height:1.25}
+}
