@@ -2494,3 +2494,15 @@ input[type="checkbox"]:active:not(:disabled) {
   .competition-detail-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .competition-detail-tabs button{min-width:0;white-space:normal;line-height:1.25}
 }
+
+
+/* Associação de pavilhões na ficha de cada clube */
+.club-pavilion-association-section { border-top: 1px solid var(--border-subtle, rgba(255,255,255,.09)); padding-top: 22px; }
+.club-pavilion-checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.club-pavilion-option { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 13px 15px; border: 1px solid var(--border-subtle, rgba(255,255,255,.12)); border-radius: 12px; background: rgba(255,255,255,.025); cursor: pointer; transition: border-color .18s ease, background .18s ease; }
+.club-pavilion-option:has(input:checked) { border-color: var(--club-primary, #16834a); background: rgba(22,131,74,.12); }
+.club-pavilion-option input { width: 17px; height: 17px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--club-primary, #16834a); }
+.club-pavilion-option span { display: grid; gap: 4px; min-width: 0; }
+.club-pavilion-option strong { color: var(--text-primary, inherit); font-size: .92rem; }
+.club-pavilion-option small { color: var(--text-secondary, #a5ada8); font-size: .78rem; line-height: 1.4; }
+@media (max-width: 680px) { .club-pavilion-checklist { grid-template-columns: 1fr; } }
