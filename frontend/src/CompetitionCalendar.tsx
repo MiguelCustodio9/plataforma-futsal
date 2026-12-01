@@ -5,7 +5,7 @@ type Competition = { id: string; name: string; season_label: string; age_group: 
 type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; order_index: number };
 type Group = { id: string; phase_id: string; name: string; order_index: number };
 type Participant = { id: string; club_id: string; age_group: string | null };
-type Club = { id: string; name: string };
+type Club = { id: string; name: string; short_name: string | null; logo_path: string | null };
 type Pavilion = { id: string; name: string; city: string | null; address: string | null; is_active: boolean };
 type PavilionClub = { pavilion_id: string; club_id: string };
 type Match = {
@@ -29,6 +29,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [groups, setGroups] = useState<Group[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
+  const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
   const [pavilionClubs, setPavilionClubs] = useState<PavilionClub[]>([]);
   const [ownClubId, setOwnClubId] = useState<string | null>(null);
@@ -54,7 +55,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         supabase.from("competition_phases").select("id,name,phase_type,order_index").eq("competition_id", competition.id).order("order_index"),
         supabase.from("competition_groups").select("id,phase_id,name,order_index").order("order_index"),
         supabase.from("competition_participants").select("id,club_id,age_group").eq("competition_id", competition.id),
-        supabase.from("clubs").select("id,name").order("name"),
+        supabase.from("clubs").select("id,name,short_name,logo_path").order("name"),
         supabase.from("pavilions").select("id,name,city,address,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("competition_matches").select("*").eq("competition_id", competition.id).order("match_date", { ascending: true, nullsFirst: false }).order("kickoff_time", { ascending: true, nullsFirst: false }).order("round_number"),
@@ -63,6 +64,11 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,pavilionClubRes,matchRes]) if (result.error) throw result.error;
       setPhases((phaseRes.data ?? []) as Phase[]); setGroups((groupRes.data ?? []) as Group[]);
       setParticipants((participantRes.data ?? []) as Participant[]); setClubs((clubRes.data ?? []) as Club[]);
+      const logoEntries = await Promise.all(((clubRes.data ?? []) as Club[]).filter((club) => club.logo_path).map(async (club) => {
+        const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string, 3600);
+        return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
+      }));
+      setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
       setPavilions((pavilionRes.data ?? []) as Pavilion[]); setPavilionClubs((pavilionClubRes.data ?? []) as PavilionClub[]); setMatches((matchRes.data ?? []) as Match[]);
       setOwnTeamName(String(settingsRes.data?.team_name || "Equipa principal"));
       const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
@@ -74,6 +80,11 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   }, [competition.id]);
   useEffect(() => { void load(); }, [load]);
 
+  const participantClub = useCallback((id: string | null, own: boolean) => {
+    if (own) return clubs.find((entry) => entry.id === ownClubId) ?? null;
+    const participant = participants.find((entry) => entry.id === id);
+    return clubs.find((entry) => entry.id === participant?.club_id) ?? null;
+  }, [participants, clubs, ownClubId]);
   const participantLabel = useCallback((id: string) => {
     const participant = participants.find((entry) => entry.id === id);
     if (!participant) return "Equipa não encontrada";
@@ -173,7 +184,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
 
   return <div className="competition-calendar">
     <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, jornadas, pavilhões e resultados desta competição.</p></div></div>
-    {notice && <p className="club-notice" role="status">{notice}</p>}
+    {notice && <div className="competition-calendar-notice" role="status"><span className="competition-calendar-notice-icon">✓</span><div><strong>{notice}</strong><span>{notice === "Jogo atualizado." ? "As informações do encontro foram atualizadas." : "O encontro ficou registado no calendário da competição."}</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setNotice("")}>×</button></div>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="competition-calendar-toolbar">
       <div className="competition-calendar-views">
@@ -192,9 +203,21 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       const pavilion = pavilions.find((entry) => entry.id === match.pavilion_id);
       const home = match.home_is_own_team ? ownTeamName : participantLabel(match.home_participant_id ?? "");
       const away = match.away_is_own_team ? ownTeamName : participantLabel(match.away_participant_id ?? "");
+      const homeClub = participantClub(match.home_participant_id, match.home_is_own_team);
+      const awayClub = participantClub(match.away_participant_id, match.away_is_own_team);
       return <article className="competition-calendar-match" key={match.id}>
         <div className="competition-calendar-match-meta"><span>JORNADA {match.round_number}</span><span>{phase?.name ?? "Fase"}</span>{group && <span>{group.name}</span>}<span className={`competition-match-status status-${match.status}`}>{STATUS_LABELS[match.status] ?? match.status}</span></div>
-        <div className="competition-calendar-score"><strong>{home}</strong><span>{match.home_score !== null && match.away_score !== null ? `${match.home_score} – ${match.away_score}` : "vs"}</span><strong>{away}</strong></div>
+        <div className="competition-calendar-score competition-calendar-score-branded">
+          <div className="competition-calendar-team">
+            <span className="competition-calendar-club-crest">{homeClub?.logo_path && clubLogoUrls[homeClub.id] ? <img src={clubLogoUrls[homeClub.id]} alt={"Emblema " + homeClub.name} /> : <span>{(homeClub?.short_name || homeClub?.name || homeTeamName).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
+            <strong>{home}</strong>
+          </div>
+          <span className="competition-calendar-score-value">{match.home_score !== null && match.away_score !== null ? match.home_score + " – " + match.away_score : "VS"}</span>
+          <div className="competition-calendar-team">
+            <span className="competition-calendar-club-crest">{awayClub?.logo_path && clubLogoUrls[awayClub.id] ? <img src={clubLogoUrls[awayClub.id]} alt={"Emblema " + awayClub.name} /> : <span>{(awayClub?.short_name || awayClub?.name || away).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
+            <strong>{away}</strong>
+          </div>
+        </div>
         <div className="competition-calendar-match-details"><span>{match.kickoff_time ? match.kickoff_time.slice(0,5) : "Hora por definir"}</span><span>{pavilion ? `${pavilion.name}${pavilion.city ? " · " + pavilion.city : ""}` : "Pavilhão por definir"}</span>{match.notes && <span>{match.notes}</span>}</div>
         {canManage && <div className="competition-calendar-match-actions"><button type="button" className="secondary-button" onClick={() => openEdit(match)}>Editar jogo / resultado</button></div>}
       </article>;
