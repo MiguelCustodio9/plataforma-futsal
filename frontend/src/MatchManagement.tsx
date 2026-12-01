@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 
 type Club = { id: string; name: string; short_name: string | null; city: string | null; logo_path: string | null };
 type Participant = { id: string; club_id: string; age_group: string | null };
@@ -26,6 +27,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [matches,setMatches] = useState<Match[]>([]);
   const [clubs,setClubs] = useState<Club[]>([]);
   const [clubLogoUrls,setClubLogoUrls] = useState<Record<string,string>>({});
+  const [ownClubLogoUrl,setOwnClubLogoUrl] = useState("");
   const [participants,setParticipants] = useState<Participant[]>([]);
   const [competitions,setCompetitions] = useState<Competition[]>([]);
   const [pavilions,setPavilions] = useState<Pavilion[]>([]);
@@ -68,6 +70,13 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       const own = clubRows.find((club) => club.name.trim().toLocaleLowerCase("pt-PT") === configured.toLocaleLowerCase("pt-PT"));
       setOwnClubId(own?.id ?? "");
       setOwnTeamName(own?.short_name || own?.name || String(settingsRes.data?.team_name || "Núcleo Sporting CP Castelo Branco"));
+      const { data: ownEmblemPath, error: ownEmblemError } = await supabase.rpc("get_platform_club_emblem_path");
+      if (!ownEmblemError && ownEmblemPath) {
+        const { data: ownEmblem } = supabase.storage.from("platform-branding").getPublicUrl(ownEmblemPath);
+        setOwnClubLogoUrl(await removeWhiteBackgroundFromImageUrl(ownEmblem.publicUrl));
+      } else {
+        setOwnClubLogoUrl("");
+      }
     } catch (loadError) {
       console.error("Erro ao carregar jogos:",loadError);
       setError("Não foi possível carregar os jogos. Confirma se a migration do módulo Jogos foi aplicada.");
@@ -175,8 +184,8 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
           const opponent = match.match_type === "friendly" ? clubById.get(match.opponent_club_id ?? "") : null;
           const pavilion = pavilions.find((item) => item.id === match.pavilion_id);
           const friendlyLabel = FRIENDLY_TYPES.find(([value]) => value === match.friendly_type)?.[1];
-          const homeLogo = homeClub?.id ? clubLogoUrls[homeClub.id] : "";
-          const awayLogo = awayClub?.id ? clubLogoUrls[awayClub.id] : "";
+          const homeLogo = match.home_is_own_team && ownClubLogoUrl ? ownClubLogoUrl : homeClub?.id ? clubLogoUrls[homeClub.id] : "";
+          const awayLogo = match.away_is_own_team && ownClubLogoUrl ? ownClubLogoUrl : awayClub?.id ? clubLogoUrls[awayClub.id] : "";
           const scoreAvailable = match.home_score !== null && match.away_score !== null;
           return <article className="match-management-card" key={match.id}>
             <div className="match-management-card-meta">
