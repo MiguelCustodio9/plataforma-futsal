@@ -2658,3 +2658,152 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-management-card-score strong { font-size: .92rem; }
   .match-friendly-location-options { grid-template-columns: 1fr; }
 }
+
+/* Módulo Jogos — cartões de encontro com identidade visual dos clubes. */
+.match-management .match-management-list { gap: 18px; }
+.match-management .match-management-card {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 22px 15px;
+  border: 1px solid rgba(155,205,173,.19);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(35,128,76,.18), transparent 58%),
+    linear-gradient(145deg, rgba(17,48,32,.96), rgba(8,25,18,.98));
+  box-shadow: 0 14px 34px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.035);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.match-management .match-management-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(130,210,157,.38);
+  box-shadow: 0 18px 38px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.match-management .match-management-card-meta {
+  align-items: center;
+  min-height: 25px;
+  margin-bottom: 20px;
+  gap: 8px;
+}
+.match-management .match-management-card-meta .competition-match-status { margin-left: auto; }
+.match-management-card-type,
+.match-management-card-competition {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 9px;
+  border: 1px solid rgba(185,220,197,.12);
+  border-radius: 999px;
+  background: rgba(255,255,255,.035);
+  color: #b7d0bf;
+  font-size: 10px;
+  font-weight: 650;
+}
+.match-management .match-management-card-score {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(100px,.55fr) minmax(0,1fr);
+  align-items: center;
+  gap: clamp(12px,3vw,34px);
+  max-width: 760px;
+  margin: 0 auto 20px;
+}
+.match-management .match-management-team {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-align: center;
+}
+.match-management .match-management-team-crest {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  place-items: center;
+  overflow: hidden;
+  padding: 9px;
+  border: 1px solid rgba(190,230,204,.2);
+  border-radius: 22px;
+  background: radial-gradient(circle at 35% 20%,rgba(255,255,255,.13),rgba(255,255,255,.025) 72%);
+  box-shadow: 0 8px 22px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.match-management .match-management-team-crest img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.match-management .match-management-team-crest b {
+  color: #d7f0df;
+  font: 800 20px "Space Grotesk",sans-serif;
+  letter-spacing: .04em;
+}
+.match-management .match-management-team strong {
+  max-width: 100%;
+  color: #f3fff6;
+  font: 650 clamp(12px,1.3vw,16px) "Space Grotesk",sans-serif;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.match-management .match-management-team small {
+  color: #9ebba8;
+  font-size: 10px;
+}
+.match-management-score-block {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.match-management-score-block b {
+  min-width: 104px;
+  padding: 11px 9px;
+  border: 1px solid rgba(180,225,195,.17);
+  border-radius: 14px;
+  background: linear-gradient(180deg,rgba(3,25,15,.72),rgba(8,34,21,.58));
+  color: #f5fff7;
+  text-align: center;
+  font: 800 clamp(19px,2.2vw,27px) "Space Grotesk",sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 7px 18px rgba(0,0,0,.16);
+}
+.match-management-score-block small {
+  color: #86ad94;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.match-management .match-management-card-footer {
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 0;
+  padding-top: 13px;
+  border-top: 1px solid rgba(180,225,195,.11);
+  color: #a9c5b3;
+  font-size: 10px;
+}
+.match-management .match-management-card-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.match-management .match-management-card-footer i {
+  color: #7fbd94;
+  font-size: 13px;
+  font-style: normal;
+}
+@media (max-width: 620px) {
+  .match-management .match-management-card { padding: 15px 12px 13px; border-radius: 16px; }
+  .match-management .match-management-card-meta { gap: 6px; margin-bottom: 16px; }
+  .match-management .match-management-card-meta .competition-match-status { margin-left: 0; }
+  .match-management .match-management-card-score { grid-template-columns: minmax(0,1fr) minmax(62px,.55fr) minmax(0,1fr); gap: 6px; }
+  .match-management .match-management-team-crest { width: 58px; height: 58px; flex-basis: 58px; padding: 6px; border-radius: 16px; }
+  .match-management .match-management-team-crest b { font-size: 16px; }
+  .match-management-score-block b { min-width: 62px; padding: 9px 5px; font-size: 17px; }
+  .match-management-score-block small { font-size: 7px; letter-spacing: .08em; }
+  .match-management .match-management-card-footer { justify-content: flex-start; flex-direction: column; gap: 7px; }
+}
