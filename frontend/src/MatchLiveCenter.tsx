@@ -49,14 +49,14 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   },[events,match.home_is_own_team]);
   const load=useCallback(async()=>{
     setClockLoading(true);setError("");
-    const [eventRes,clockRes]=await Promise.all([
+    const [eventRes,clockRes,possessionRes]=await Promise.all([
       supabase.from("match_events").select("id,team_side,player_id,event_type,period,minute,second,details,created_at").eq("match_id",match.id).order("period").order("minute").order("second"),
       supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,is_running,started_at").eq("match_id",match.id).maybeSingle()
     ]);
     if(eventRes.error){setError("Não foi possível carregar os acontecimentos: "+eventRes.error.message);setClockLoading(false);return;}
     setEvents((eventRes.data??[]) as EventRow[]);
     if(clockRes.error){setError("Aplica a migration das estatísticas do jogo ao vivo: "+clockRes.error.message);setClockLoading(false);return;}
-    const c=(clockRes.data??null) as ClockRow|null;
+    if(possessionRes.error){setError("Não foi possível carregar a posse de bola: "+possessionRes.error.message);setClockLoading(false);return;}\n    setPossession((possessionRes.data?.team_side as "own"|"opponent"|undefined)??"none");\n    const c=(clockRes.data??null) as ClockRow|null;
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);}
     else {setElapsed(0);setPeriod(1);}
     setClockLoading(false);
@@ -84,6 +84,16 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       if(clock.is_running){await persistClock({...clock,elapsed_seconds:elapsed,is_running:false,started_at:null});}
       else {await persistClock({...clock,period,elapsed_seconds:elapsed,half_duration_seconds:duration*60,is_running:true,started_at:new Date().toISOString()});}
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível atualizar o cronómetro.");}
+  };
+  const changePossession=async(next:"own"|"opponent"|"none")=>{
+    if(!canManage||next===possession)return;
+    setError("");
+    const {data:active,error:activeError}=await supabase.from("match_possession_segments").select("id").eq("match_id",match.id).is("end_minute",null).maybeSingle();
+    if(activeError){setError(activeError.message);return;}
+    const minute=Math.floor(elapsed/60),second=elapsed%60;
+    if(active){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:minute,end_second:second}).eq("id",active.id);if(closeError){setError(closeError.message);return;}}
+    if(next!=="none"){const {error:insertError}=await supabase.from("match_possession_segments").insert({match_id:match.id,team_side:next,period,start_minute:minute,start_second:second});if(insertError){setError(insertError.message);return;}}
+    setPossession(next);
   };
   const setNewPeriod=async(next:number)=>{
     if(!canManage)return;
@@ -156,7 +166,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
           <label className="match-live-player-select"><span>Jogadora em ação</span><select value={selectedPlayer} onChange={e=>setSelectedPlayer(e.target.value)} disabled={!canManage}><option value="">Selecionar atleta convocada</option>{players.filter(p=>calledUpIds.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <div className="match-live-action-tabs">{FIELD_ACTIONS.map(g=><button type="button" key={g.group} className={activeGroup===g.group?"is-active":""} onClick={()=>setActiveGroup(g.group)}>{g.group}</button>)}</div>
           <div className="match-live-action-grid">{actions.map(([type,label])=><button type="button" key={type} disabled={!canManage||!selectedPlayer||saving} onClick={()=>void record(type,selectedPlayer)}>{label}</button>)}</div>
-          <div className="match-live-possession"><span>Posse de bola</span><div>{(["own","opponent","none"] as const).map((v)=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>setPossession(v)}>{v==="own"?"Nossa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div></div>
+          <div className="match-live-possession"><span>Posse de bola</span><div>{(["own","opponent","none"] as const).map((v)=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>void changePossession(v)}>{v==="own"?"Nossa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div></div>
         </section>
         <section className="match-live-goalkeeper-panel">
           <div className="match-live-panel-heading"><div><span className="eyebrow">ÁREA DA GUARDA-REDES</span><h2>Estatísticas da GR</h2></div><span className="match-live-gk-mark">GR</span></div>
