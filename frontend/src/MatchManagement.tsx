@@ -199,9 +199,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   };
   const saveSquad = async () => {
     if (!squadMatch || !canManage) return;
-    if (squadIds.length < 5) { setSquadError("Seleciona pelo menos cinco jogadoras para a convocatória."); return; }
-    if (startingByPeriod[1].length !== 5 || startingByPeriod[2].length !== 5) { setSquadError("Seleciona exatamente cinco titulares para cada parte."); return; }
-    if ([...startingByPeriod[1],...startingByPeriod[2]].some((id) => !squadIds.includes(id))) { setSquadError("As titulares têm de pertencer à convocatória."); return; }
+    if (squadIds.length < 5) { setSquadError("A convocatória tem de incluir pelo menos cinco jogadoras."); return; }
     const captainCount = squadIds.filter((id) => squadLeadership[id] === "captain").length;
     const viceCount = squadIds.filter((id) => squadLeadership[id] === "vice_captain").length;
     if (captainCount !== 1 || viceCount !== 1) { setSquadError("Define uma capitã e uma vice-capitã para o jogo."); return; }
@@ -224,19 +222,29 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       const squadFilter = "(" + squadIds.map((id) => '"' + id + '"').join(",") + ")";
       const {error:removeSquadError} = await supabase.from("match_squad").delete().eq("match_id",squadMatch.id).not("player_id","in",squadFilter);
       if (removeSquadError) throw removeSquadError;
-      for (const period of [1,2] as const) {
-        const lineupPayload = startingByPeriod[period].map((player_id) => ({
-          match_id:squadMatch.id,period,player_id,position:positionsByPeriod[period + ":" + player_id],is_starting:true
-        }));
-        const {error:upsertLineupError} = await supabase.from("match_lineups").upsert(lineupPayload,{onConflict:"match_id,period,player_id"});
-        if (upsertLineupError) throw upsertLineupError;
-        const lineupFilter = "(" + startingByPeriod[period].map((id) => '"' + id + '"').join(",") + ")";
-        const {error:removeLineupError} = await supabase.from("match_lineups").delete().eq("match_id",squadMatch.id).eq("period",period).not("player_id","in",lineupFilter);
-        if (removeLineupError) throw removeLineupError;
-      }
-      setSquadNotice("Convocatória e cinco inicial guardados.");
+      setSquadNotice("Convocatória guardada com sucesso.");
     } catch (saveError) {
       setSquadError(saveError instanceof Error ? saveError.message : "Não foi possível guardar a convocatória.");
+    } finally { setSquadSaving(false); }
+  };
+
+  const saveStartingLineup = async (period: 1 | 2) => {
+    if (!squadMatch || !canManage) return;
+    const selected = startingByPeriod[period];
+    if (selected.length !== 5) { setSquadError("Seleciona exatamente cinco titulares para esta parte."); return; }
+    if (selected.some((id) => !squadIds.includes(id))) { setSquadError("As titulares têm de pertencer à convocatória."); return; }
+    if (selected.some((id) => !positionsByPeriod[period + ":" + id])) { setSquadError("Define a posição de cada uma das cinco titulares."); return; }
+    setSquadSaving(true); setSquadError(""); setSquadNotice("");
+    try {
+      const payload = selected.map((player_id) => ({match_id:squadMatch.id,period,player_id,position:positionsByPeriod[period + ":" + player_id],is_starting:true}));
+      const {error:upsertError} = await supabase.from("match_lineups").upsert(payload,{onConflict:"match_id,period,player_id"});
+      if (upsertError) throw upsertError;
+      const filter = "(" + selected.map((id) => '"' + id + '"').join(",") + ")";
+      const {error:deleteError} = await supabase.from("match_lineups").delete().eq("match_id",squadMatch.id).eq("period",period).not("player_id","in",filter);
+      if (deleteError) throw deleteError;
+      setSquadNotice("Cinco inicial da " + (period === 1 ? "1.ª" : "2.ª") + " parte guardado.");
+    } catch (saveError) {
+      setSquadError(saveError instanceof Error ? saveError.message : "Não foi possível guardar o cinco inicial.");
     } finally { setSquadSaving(false); }
   };
 
@@ -291,9 +299,28 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const changeDetailTab = async (tab:typeof detailTab) => {
     setDetailTab(tab);
     if (!selectedMatch) return;
-    if (tab === "squad") await openSquad(selectedMatch);
+    if (tab === "squad" || tab === "live") await openSquad(selectedMatch);
     if (tab === "evaluation" && selectedMatch.status === "completed") await openEvaluation(selectedMatch);
   };
+  if (selectedMatch && detailTab === "live") {
+    const liveHome = sideLabel(selectedMatch,"home");
+    const liveAway = sideLabel(selectedMatch,"away");
+    const liveScore = selectedMatch.home_score === null || selectedMatch.away_score === null ? "0 – 0" : selectedMatch.home_score + " – " + selectedMatch.away_score;
+    return <main className="match-live-screen">
+      <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={() => setDetailTab("summary")}>← Ficha do jogo</button><span className="match-live-status"><i/> {selectedMatch.status === "live" ? "EM JOGO" : "CENTRO DE JOGO"}</span></header>
+      <section className="match-live-scoreboard"><div className="match-live-team"><span className="match-live-team-label">CASA</span><strong>{liveHome}</strong></div><div className="match-live-score"><strong>{liveScore}</strong><span>{selectedMatch.kickoff_time?.slice(0,5) ?? "Hora por definir"}</span></div><div className="match-live-team match-live-team-away"><span className="match-live-team-label">FORA</span><strong>{liveAway}</strong></div></section>
+      <section className="match-live-workspace"><div className="match-live-heading"><div><span className="eyebrow">ALINHAMENTO</span><h1>Jogo ao vivo</h1><p>Seleciona as cinco titulares de cada parte. Esta escolha fica associada ao alinhamento do jogo.</p></div><span className="match-live-date">{formatDate(selectedMatch.match_date)}</span></div>
+        {squadLoading ? <div className="match-live-empty">A carregar convocatória…</div> : squadIds.length === 0 ? <div className="match-live-empty">Ainda não existe convocatória. Volta à ficha do jogo e prepara primeiro as jogadoras convocadas.</div> :
+        <div className="match-live-periods">{([1,2] as const).map(period => <section className="match-live-period" key={period}>
+          <div className="match-live-period-heading"><div><span>PARTE {period}</span><h2>{period === 1 ? "Primeira parte" : "Segunda parte"}</h2></div><strong className={startingByPeriod[period].length === 5 ? "is-complete" : ""}>{startingByPeriod[period].length}<small>/5</small></strong></div>
+          <p>Escolhe cinco jogadoras convocadas e define a posição de cada uma.</p>
+          <div className="match-live-player-list">{squadIds.map(id => {const player=players.find(item=>item.id===id);if(!player)return null;const checked=startingByPeriod[period].includes(id);return <article className={"match-live-player"+(checked?" is-selected":"")} key={id}><label><input type="checkbox" checked={checked} disabled={!canManage||(!checked&&startingByPeriod[period].length>=5)} onChange={event=>setStartingByPeriod(current=>({...current,[period]:event.target.checked?[...current[period],id]:current[period].filter(value=>value!==id)}))}/><span className="match-live-player-number">{squadNumbers[id]||"—"}</span><strong>{player.name}</strong>{squadLeadership[id]==="captain"&&<em>CAP</em>}{squadLeadership[id]==="vice_captain"&&<em>VICE</em>}</label>{checked&&<select aria-label={"Posição de "+player.name} value={positionsByPeriod[period+":"+id]??""} disabled={!canManage} onChange={event=>setPositionsByPeriod(current=>({...current,[period+":"+id]:event.target.value}))}><option value="">Posição</option>{["GR","Fixo","Ala","Pivot","Universal"].map(position=><option key={position} value={position}>{position==="GR"?"Guarda-Redes":position}</option>)}</select>}</article>})}</div>
+          {canManage&&<button type="button" className="primary-button match-live-save" onClick={()=>void saveStartingLineup(period)} disabled={squadSaving||squadLoading}>{squadSaving?"A guardar…":"Guardar cinco inicial"}</button>}
+        </section>)}</div>}
+        {squadError&&<p className="form-error" role="alert">{squadError}</p>}{squadNotice&&<p className="club-notice" role="status">{squadNotice}</p>}
+      </section>
+    </main>;
+  }
   if (selectedMatch) {
     const home = sideLabel(selectedMatch,"home");
     const away = sideLabel(selectedMatch,"away");
@@ -306,7 +333,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       {detailTab === "summary" && <section className="match-detail-panel"><h3>Resumo do encontro</h3><div className="match-detail-facts"><article><span>Tipo</span><strong>{selectedMatch.match_type === "friendly" ? "Amigável" : "Oficial"}</strong></article><article><span>Data</span><strong>{formatDate(selectedMatch.match_date)}</strong></article><article><span>Hora</span><strong>{selectedMatch.kickoff_time?.slice(0,5) ?? "Por definir"}</strong></article><article><span>Pavilhão</span><strong>{pavilion?.name ?? "Por definir"}</strong></article><article><span>Estado</span><strong>{STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</strong></article><article><span>Resultado</span><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "Por registar" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong></article></div>{selectedMatch.notes && <div className="match-detail-notes"><h4>Notas</h4><p>{selectedMatch.notes}</p></div>}<div className="match-detail-shortcuts"><button className="primary-button" onClick={() => void changeDetailTab("squad")}>Preparar convocatória</button><button className="secondary-button" onClick={() => void changeDetailTab("live")}>Abrir jogo ao vivo</button></div></section>}
       {detailTab === "squad" && <section className="match-detail-panel match-squad-workspace">
         <div className="match-squad-hero">
-          <div><span className="eyebrow">PREPARAÇÃO DO ENCONTRO</span><h3>Convocatória e alinhamento</h3><p>Escolhe as jogadoras, define as funções e prepara os cinco iniciais de cada parte.</p></div>
+          <div><span className="eyebrow">PREPARAÇÃO DO ENCONTRO</span><h3>Convocatória</h3><p>Adiciona as atletas chamadas para este jogo. Os cinco iniciais serão definidos no ecrã Jogo ao vivo.</p></div>
           <div className="match-squad-total"><strong>{squadIds.length}</strong><span>convocadas</span></div>
         </div>
         <div className="match-squad-progress"><div><span>Convocatória</span><strong>{squadIds.length} jogadoras · mínimo 5</strong></div><div className="match-squad-progress-track"><i style={{width:Math.min(100,squadIds.length/5*100)+"%"}}/></div></div>
@@ -322,22 +349,16 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
           <section className="match-squad-section">
             <div className="match-squad-section-heading"><div><h4>2. Gerir convocadas</h4><p>Atribui o número de camisola e identifica a capitã e a vice-capitã.</p></div><span>{squadIds.length} selecionadas</span></div>
             {squadIds.length===0?<div className="match-squad-empty">Ainda não adicionaste jogadoras à convocatória.</div>:<div className="match-squad-selected-grid">{squadIds.map(id=>{const player=players.find(item=>item.id===id);if(!player)return null;return <article className="match-squad-selected-card" key={id}>
-              <div className="match-squad-selected-heading"><span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span><strong>{player.name}</strong><button type="button" className="match-squad-remove" aria-label={"Retirar "+player.name+" da convocatória"} disabled={!canManage} onClick={()=>{setSquadIds(current=>current.filter(value=>value!==id));setStartingByPeriod(current=>({1:current[1].filter(value=>value!==id),2:current[2].filter(value=>value!==id)}));}}>×</button></div>
+              <div className="match-squad-selected-heading"><span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span><strong>{player.name}</strong><button type="button" className="match-squad-remove" aria-label={"Retirar "+player.name+" da convocatória"} disabled={!canManage} onClick={()=>setSquadIds(current=>current.filter(value=>value!==id))>×</button></div>
               <div className="match-squad-player-fields"><label><span>N.º camisola</span><input type="number" min="1" max="99" disabled={!canManage} value={squadNumbers[id]??""} onChange={event=>setSquadNumbers(current=>({...current,[id]:event.target.value}))} placeholder="—"/></label><label><span>Capitania</span><select disabled={!canManage} value={squadLeadership[id]??""} onChange={event=>setSquadLeadership(current=>({...current,[id]:event.target.value as "captain"|"vice_captain"|""}))}><option value="">Sem função</option><option value="captain">Capitã</option><option value="vice_captain">Vice-capitã</option></select></label></div>
             </article>})}</div>}
           </section>
-          {([1,2] as const).map(period=><section className="match-squad-section match-squad-period" key={period}>
-            <div className="match-squad-section-heading"><div><h4>{period===1?"3. Cinco inicial · 1.ª parte":"4. Cinco inicial · 2.ª parte"}</h4><p>Escolhe cinco convocadas e define a posição inicial de cada uma.</p></div><strong className={"match-squad-counter"+(startingByPeriod[period].length===5?" is-complete":"")}>{startingByPeriod[period].length}/5</strong></div>
-            <div className="match-squad-starter-grid">{squadIds.map(id=>{const player=players.find(item=>item.id===id);if(!player)return null;const checked=startingByPeriod[period].includes(id);return <article className={"match-squad-starter-card"+(checked?" is-starting":"")} key={id}>
-              <label className="match-squad-starter-check"><input type="checkbox" disabled={!canManage||(!checked&&startingByPeriod[period].length>=5)} checked={checked} onChange={event=>setStartingByPeriod(current=>({...current,[period]:event.target.checked?[...current[period],id]:current[period].filter(value=>value!==id)}))}/><span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span><strong>{player.name}</strong></label>
-              {checked&&<label className="match-squad-position"><span>Posição</span><select disabled={!canManage} value={positionsByPeriod[period+":"+id]??""} onChange={event=>setPositionsByPeriod(current=>({...current,[period+":"+id]:event.target.value}))}><option value="">Selecionar posição</option>{["GR","Fixo","Ala","Pivot","Universal"].map(position=><option key={position} value={position}>{position==="GR"?"Guarda-Redes":position}</option>)}</select></label>}
-            </article>})}</div>
-          </section>)}
+
         </>}
         {squadError&&<p className="form-error" role="alert">{squadError}</p>}{squadNotice&&<p className="club-notice" role="status">{squadNotice}</p>}
-        <div className="match-squad-footer"><div><strong>{squadIds.length} convocadas</strong><span>{startingByPeriod[1].length}/5 na 1.ª parte · {startingByPeriod[2].length}/5 na 2.ª parte</span></div>{canManage&&<button className="primary-button" onClick={()=>void saveSquad()} disabled={squadSaving||squadLoading}>{squadSaving?"A guardar…":"Guardar convocatória e alinhamento"}</button>}</div>
+        <div className="match-squad-footer"><div><strong>{squadIds.length} convocadas</strong><span>Os cinco iniciais são escolhidos no Jogo ao vivo.</span></div>{canManage&&<button className="primary-button" onClick={()=>void saveSquad()} disabled={squadSaving||squadLoading}>{squadSaving?"A guardar…":"Guardar convocatória"}</button>}</div>
       </section>}
-      {detailTab === "live" && <section className="match-detail-panel"><h3>Centro de jogo ao vivo</h3><p>Cronómetro, partes, resultado, posse de bola, substituições e registo manual de acontecimentos.</p><div className="match-detail-coming">Área reservada ao centro de jogo ao vivo, ligada à convocatória e ao alinhamento deste encontro.</div></section>}
+      {detailTab === "live" && <section className="match-detail-panel"><h3>Jogo ao vivo</h3><p>Abre o ecrã dedicado ao jogo ao vivo.</p></section>}
       {detailTab === "stats" && <section className="match-detail-panel"><h3>Estatísticas do encontro</h3><p>Estatísticas coletivas e individuais da nossa equipa. Não serão recolhidas estatísticas detalhadas do adversário.</p><div className="match-detail-coming">As estatísticas serão alimentadas pelos acontecimentos registados no centro de jogo.</div></section>}
       {detailTab === "evaluation" && <section className="match-detail-panel"><h3>Avaliação individual pós-jogo</h3>{selectedMatch.status!=="completed"?<p>A avaliação fica disponível depois de o jogo passar ao estado Concluído.</p>:<><label className="match-evaluation-player"><span>Jogadora convocada que entrou em campo</span><select value={evaluationPlayerId} onChange={event=>chooseEvaluationPlayer(event.target.value)}><option value="">Selecionar jogadora</option>{players.filter(player=>evaluationEligiblePlayerIds.includes(player.id)&&player.status!=="arquivada").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select></label>{!evaluationPlayerId&&evaluationEligiblePlayerIds.length===0&&!evaluationError&&<p className="empty-state">Ainda não há jogadoras convocadas que tenham entrado em campo neste jogo.</p>}{evaluationPlayerId&&<><div className="match-evaluation-criteria">{EVALUATION_CRITERIA.map((criterion,index)=>{const value=evaluationDraft[criterion]??"";return <section className="match-evaluation-criterion" key={criterion}><div className="match-evaluation-criterion-heading"><span>{String(index+1).padStart(2,"0")}</span><div><strong>{criterion}</strong></div></div><div className="match-evaluation-score-options">{Array.from({length:11},(_,score)=><button key={score} type="button" className={value===String(score)?"is-selected":""} onClick={()=>setEvaluationDraft(current=>({...current,[criterion]:String(score)}))} disabled={!canManage||!!evaluationSaving}>{score}</button>)}</div></section>})}</div><button className="primary-button" onClick={()=>void savePlayerEvaluation()} disabled={!canManage||!!evaluationSaving||EVALUATION_CRITERIA.some(criterion=>evaluationDraft[criterion]===undefined||evaluationDraft[criterion]==="")}>{evaluationSaving?"A guardar…":"Guardar avaliação completa"}</button></>}</>}{evaluationError&&<p className="form-error" role="alert">{evaluationError}</p>}{evaluationNotice&&<p className="club-notice" role="status">{evaluationNotice}</p>}</section>}
     </div>;
