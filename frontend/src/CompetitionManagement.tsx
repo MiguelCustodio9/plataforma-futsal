@@ -168,7 +168,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         competition_id: structureCompetition.id,
         name: phaseName.trim(),
         phase_type: phaseType,
-        legs_per_tie: structureCompetition.competition_format === "cup" && phaseType === "knockout" ? phaseLegs : 1,
+        legs_per_tie: structureCompetition.competition_format === "cup" ? phaseLegs : 1,
         order_index: current.length + 1
       });
       if (insertError) throw insertError;
@@ -201,7 +201,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   };
 
   const updatePhaseLegs = async (phase: CompetitionPhase, legs: 1 | 2) => {
-    if (!canManage || !structureCompetition || structureCompetition.competition_format !== "cup" || phase.phase_type !== "knockout") return;
+    if (!canManage || !structureCompetition || structureCompetition.competition_format !== "cup") return;
     setStructureSaving(true); setError("");
     try {
       const { error: updateError } = await supabase.from("competition_phases").update({ legs_per_tie: legs }).eq("id", phase.id);
@@ -246,7 +246,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     setParticipantClub("");
     setStructureTab("summary");
     setPhaseName("");
-    setPhaseType("league");
+    setPhaseType(item.competition_format === "cup" ? "knockout" : "league");
     setPhaseLegs(item.competition_format === "cup" ? 2 : 1);
     setError("");
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -308,13 +308,13 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       </section> : structureTab === "calendar" ? <CompetitionCalendar competition={structureCompetition} canManage={canManage} /> : structureTab === "standings" ? <CompetitionStandings competition={structureCompetition} onClose={() => setStructureTab("summary")} /> : <section className="competition-detail-panel">
         {canManage && <form className="competition-phase-form" onSubmit={(event) => void addPhase(event)}>
           <label><span>Nome da fase</span><input required maxLength={120} value={phaseName} onChange={(event) => setPhaseName(event.target.value)} placeholder="Ex.: Fase regular, Série de apuramento…" /></label>
-          <label><span>Tipo de fase</span><select value={phaseType} onChange={(event) => setPhaseType(event.target.value as CompetitionPhase["phase_type"])}><option value="league">Fase regular</option><option value="groups">Fase de grupos/séries</option><option value="knockout">Eliminatórias</option></select></label>
-          {structureCompetition.competition_format === "cup" && phaseType === "knockout" && <label><span>Número de mãos</span><select value={phaseLegs} onChange={(event) => setPhaseLegs(Number(event.target.value) as 1 | 2)}><option value={1}>Uma mão</option><option value={2}>Duas mãos</option></select></label>}
+          <label><span>Tipo de fase</span><select value={phaseType} onChange={(event) => setPhaseType(event.target.value as CompetitionPhase["phase_type"])}>{structureCompetition.competition_format === "cup" ? <option value="knockout">Eliminatórias</option> : <><option value="league">Fase regular</option><option value="groups">Fase de grupos/séries</option><option value="knockout">Eliminatórias</option></>}</select></label>
+          {structureCompetition.competition_format === "cup" && <label><span>Número de mãos</span><select value={phaseLegs} onChange={(event) => setPhaseLegs(Number(event.target.value) as 1 | 2)}><option value={1}>Uma mão</option><option value={2}>Duas mãos</option></select></label>}
           <button type="submit" className="primary-button" disabled={structureSaving}>{structureSaving ? "A guardar…" : "Adicionar fase"}</button>
         </form>}
         <div className="competition-phase-list">
           {phases.filter((phase) => phase.competition_id === structureCompetition.id).map((phase) => <article className="competition-phase-card" key={phase.id}>
-            <header><div><span className="competition-phase-kind">{phase.phase_type === "league" ? "FASE REGULAR" : phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "ELIMINATÓRIAS"}</span><h3>{phase.order_index.toString().padStart(2,"0")} · {phase.name}</h3></div>{canManage && <div className="competition-phase-card-actions">{structureCompetition.competition_format === "cup" && phase.phase_type === "knockout" && <label className="competition-phase-legs"><span>Mãos</span><select aria-label={"Número de mãos da fase " + phase.name} value={phase.legs_per_tie ?? 1} disabled={structureSaving} onChange={(event) => void updatePhaseLegs(phase, Number(event.target.value) as 1 | 2)}><option value={1}>Uma mão</option><option value={2}>Duas mãos</option></select></label>}<button type="button" className="text-danger-button" onClick={() => confirmDeletePhase(phase)}>Eliminar fase</button></div>}</header>
+            <header><div><span className="competition-phase-kind">{phase.phase_type === "league" ? "FASE REGULAR" : phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "ELIMINATÓRIAS"}</span><h3>{phase.order_index.toString().padStart(2,"0")} · {phase.name}</h3></div>{canManage && <div className="competition-phase-card-actions">{structureCompetition.competition_format === "cup" && <label className="competition-phase-legs"><span>Mãos</span><select aria-label={"Número de mãos da fase " + phase.name} value={phase.legs_per_tie ?? 1} disabled={structureSaving} onChange={(event) => void updatePhaseLegs(phase, Number(event.target.value) as 1 | 2)}><option value={1}>Uma mão</option><option value={2}>Duas mãos</option></select></label>}<button type="button" className="text-danger-button" onClick={() => confirmDeletePhase(phase)}>Eliminar fase</button></div>}</header>
             {phase.phase_type === "groups" && <div className="competition-groups-area">
               <h4>Séries / grupos</h4>
               <div className="competition-group-tags">{groups.filter((group) => group.phase_id === phase.id).map((group) => <span key={group.id}>{group.name}{canManage && <button type="button" onClick={() => confirmDeleteGroup(group)} aria-label={`Eliminar ${group.name}`}>×</button>}</span>)}</div>
