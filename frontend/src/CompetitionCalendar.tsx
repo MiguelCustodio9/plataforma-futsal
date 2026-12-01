@@ -8,7 +8,6 @@ type Group = { id: string; phase_id: string; name: string; order_index: number }
 type Participant = { id: string; club_id: string; age_group: string | null };
 type Club = { id: string; name: string; short_name: string | null; logo_path: string | null };
 type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
-type PavilionClub = { pavilion_id: string; club_id: string };
 type Match = {
   id: string; competition_id: string; phase_id: string; group_id: string | null; round_number: number;
   match_date: string | null; kickoff_time: string | null; pavilion_id: string | null;
@@ -32,7 +31,6 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [clubs, setClubs] = useState<Club[]>([]);
   const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
-  const [pavilionClubs, setPavilionClubs] = useState<PavilionClub[]>([]);
   const [ownClubId, setOwnClubId] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
@@ -50,17 +48,16 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [phaseRes, groupRes, participantRes, clubRes, pavilionRes, pavilionClubRes, matchRes, settingsRes] = await Promise.all([
+      const [phaseRes, groupRes, participantRes, clubRes, pavilionRes, matchRes, settingsRes] = await Promise.all([
         supabase.from("competition_phases").select("id,name,phase_type,order_index").eq("competition_id", competition.id).order("order_index"),
         supabase.from("competition_groups").select("id,phase_id,name,order_index").order("order_index"),
         supabase.from("competition_participants").select("id,club_id,age_group").eq("competition_id", competition.id),
         supabase.from("clubs").select("id,name,short_name,logo_path").order("name"),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
-        supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("competition_matches").select("*").eq("competition_id", competition.id).order("match_date", { ascending: true, nullsFirst: false }).order("kickoff_time", { ascending: true, nullsFirst: false }).order("round_number"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
       ]);
-      for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,pavilionClubRes,matchRes]) if (result.error) throw result.error;
+      for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,matchRes]) if (result.error) throw result.error;
       setPhases((phaseRes.data ?? []) as Phase[]); setGroups((groupRes.data ?? []) as Group[]);
       setParticipants((participantRes.data ?? []) as Participant[]); setClubs((clubRes.data ?? []) as Club[]);
       const logoEntries = await Promise.all(((clubRes.data ?? []) as Club[]).filter((club) => club.logo_path).map(async (club) => {
@@ -68,7 +65,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
       }));
       setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
-      setPavilions((pavilionRes.data ?? []) as Pavilion[]); setPavilionClubs((pavilionClubRes.data ?? []) as PavilionClub[]); setMatches((matchRes.data ?? []) as Match[]);
+      setPavilions((pavilionRes.data ?? []) as Pavilion[]); setMatches((matchRes.data ?? []) as Match[]);
       const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
       const ownClub = ((clubRes.data ?? []) as Club[]).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName);
       setOwnTeamName(ownClub?.short_name || ownClub?.name || "Núcleo Sporting CP Castelo Branco");
