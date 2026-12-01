@@ -27,6 +27,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
   const [clubs, setClubs] = useState<Club[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
+  const [ownTeamLogoUrl, setOwnTeamLogoUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -49,6 +50,13 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
       setClubs((clubRes.data ?? []) as Club[]);
       setMatches((matchRes.data ?? []) as Match[]);
       setOwnTeamName(String(settingsRes.data?.team_name || settingsRes.data?.club_name || "Núcleo Sporting CP Castelo Branco"));
+      const { data: ownEmblemPath, error: ownEmblemError } = await supabase.rpc("get_platform_club_emblem_path");
+      if (!ownEmblemError && ownEmblemPath) {
+        const { data: ownEmblem } = supabase.storage.from("platform-branding").getPublicUrl(ownEmblemPath);
+        setOwnTeamLogoUrl(ownEmblem.publicUrl);
+      } else {
+        setOwnTeamLogoUrl("");
+      }
     } catch (loadError) {
       console.error("Erro ao carregar classificações:", loadError);
       setError("Não foi possível carregar as classificações. Confirma se as migrations de competições e calendário foram aplicadas.");
@@ -61,7 +69,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
 
   const participantNames = useMemo(() => new Map(participants.map((participant) => {
     const clubName = clubs.find((club) => club.id === participant.club_id)?.name ?? "Clube não encontrado";
-    return [participant.id, participant.age_group ? `${clubName} · ${participant.age_group}` : clubName] as const;
+    return [participant.id, clubName] as const;
   })), [participants, clubs]);
 
   const blocks = useMemo<TableBlock[]>(() => {
@@ -175,7 +183,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
           <header><div><span>{block.phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "FASE REGULAR"}</span><h4>{block.phase.name}{block.group ? ` · ${block.group.name}` : block.phase.phase_type === "groups" ? " · Jogos sem grupo" : ""}</h4></div><small>{block.rows.length} equipas</small></header>
           {block.rows.length === 0 ? <div className="competition-standings-empty-state">Ainda não existem jogos associados a esta fase/grupo.</div> : <div className="competition-standings-table-wrap"><table className="competition-standings-table">
             <thead><tr><th>#</th><th className="team-column">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>GS</th><th>DG</th><th>Pts</th></tr></thead>
-            <tbody>{block.rows.map((row, index) => <tr key={row.id} className={row.id === "own" ? "is-own-team" : ""}><td>{index + 1}</td><td className="team-column">{row.name}{row.id === "own" && <span className="own-team-tag">A tua equipa</span>}</td><td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td>{row.goalsFor}</td><td>{row.goalsAgainst}</td><td>{row.goalsFor - row.goalsAgainst > 0 ? "+" : ""}{row.goalsFor - row.goalsAgainst}</td><td><strong>{row.points}</strong></td></tr>)}</tbody>
+            <tbody>{block.rows.map((row, index) => <tr key={row.id} className={row.id === "own" ? "is-own-team" : ""}><td>{index + 1}</td><td className="team-column"><span className="competition-standings-team">{row.id === "own" && <span className="competition-standings-team-crest">{ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : "NS"}</span>}{row.name}{row.id === "own" && <span className="own-team-tag">A tua equipa</span>}</span></td><td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td>{row.goalsFor}</td><td>{row.goalsAgainst}</td><td>{row.goalsFor - row.goalsAgainst > 0 ? "+" : ""}{row.goalsFor - row.goalsAgainst}</td><td><strong>{row.points}</strong></td></tr>)}</tbody>
           </table></div>}
         </article>)}
       </div>}
