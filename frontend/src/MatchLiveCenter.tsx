@@ -6,18 +6,21 @@ type LiveMatch = { id:string; home_score:number|null; away_score:number|null; ho
 type EventRow = { id:string; team_side:"own"|"opponent"; player_id:string|null; event_type:string; period:number; minute:number; second:number; details:Record<string,unknown>; created_at:string };
 type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; is_running:boolean; started_at:string|null };
 
-const FIELD_ACTIONS = [
+type ActionItem = readonly [type: string, label: string];
+type ActionGroup = { group: string; items: readonly ActionItem[] };
+
+const FIELD_ACTIONS: readonly ActionGroup[] = [
   {group:"Passe",items:[["pass_success","Passe certo"],["pass_failed","Passe errado"]]},
   {group:"Condução e recuperação",items:[["dribble_success","Drible eficaz"],["dribble_failed","Drible falhado"],["turnover","Perda de bola"],["recovery","Recuperação"],["interception","Interceção"],["tackle","Desarme"]]},
   {group:"Finalização",items:[["shot_on_target","Remate enquadrado"],["shot_off_target","Remate fora"],["shot_post","Ao poste"],["big_chance_missed","Grande oportunidade falhada"],["goal","Golo"]]},
   {group:"Disciplina",items:[["foul_committed","Falta cometida"],["foul_suffered","Falta sofrida"],["yellow_card","Amarelo"],["red_card","Vermelho"]]}
-] as const;
-const KEEPER_ACTIONS = [
+];
+const KEEPER_ACTIONS: readonly ActionGroup[] = [
   {group:"Defesas",items:[["keeper_save_incomplete","Defesa incompleta"],["keeper_save_complete","Defesa completa"],["keeper_difficult_save","Defesa difícil"],["keeper_big_chance_saved","Grande oportunidade defendida"]]},
   {group:"Saídas",items:[["keeper_exit_success","Saída bem sucedida"],["keeper_exit_failed","Saída mal sucedida"]]},
   {group:"Reposições",items:[["keeper_distribution_success","Reposição com sucesso"],["keeper_distribution_failed","Reposição sem sucesso"]]},
   {group:"Jogo de pés",items:[["keeper_foot_play_success","Saída de pés bem sucedida"],["keeper_foot_play_failed","Saída de pés mal sucedida"]]}
-] as const;
+];
 const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
 const PERIODS=[{id:1,label:"1.ª parte"},{id:2,label:"2.ª parte"},{id:3,label:"Prolongamento 1"},{id:4,label:"Prolongamento 2"},{id:5,label:"Penáltis"}];
 
