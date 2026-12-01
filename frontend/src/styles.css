@@ -2164,12 +2164,9 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-calendar-actions{flex-wrap:wrap}
 .competition-calendar-period{justify-content:center;margin:20px auto;max-width:380px}
 .competition-calendar-period button{border:1px solid #3b5144;background:#1a2a20;color:#fff;border-radius:9px;width:38px;height:38px;font-size:22px;cursor:pointer}
-.competition-calendar-generator,.competition-pavilion-form{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,220px) minmax(120px,160px) auto;align-items:end;gap:14px;margin:18px 0;padding:18px;border:1px solid #315c45;border-radius:16px;background:linear-gradient(135deg,#14251b,#1a3023)}
-.competition-calendar-generator h3{margin:4px 0}
-.competition-calendar-generator label,.competition-pavilion-form label,.competition-match-form label{display:flex;flex-direction:column;gap:7px;min-width:0}
-.competition-calendar-generator label span,.competition-pavilion-form label span,.competition-match-form label span{font-size:12px;font-weight:700;color:#c2d0c6}
-.competition-calendar-generator select,.competition-pavilion-form input,.competition-match-form input,.competition-match-form select,.competition-match-form textarea{width:100%;min-height:43px;border:1px solid #425b4b;border-radius:9px;background:#111d16;color:#f5f7f5;padding:9px 11px}
-.competition-pavilion-form{grid-template-columns:1fr 1fr auto;align-items:end}
+.competition-match-form label{display:flex;flex-direction:column;gap:7px;min-width:0}
+.competition-match-form label span{font-size:12px;font-weight:700;color:#c2d0c6}
+.competition-match-form input,.competition-match-form select,.competition-match-form textarea{width:100%;min-height:43px;border:1px solid #425b4b;border-radius:9px;background:#111d16;color:#f5f7f5;padding:9px 11px}
 .competition-pavilion-form>strong{grid-column:1/-1}
 .competition-calendar-day{margin:20px 0}
 .competition-calendar-day h3{font-size:15px;color:#b9d7c3;border-bottom:1px solid #35483c;padding-bottom:9px}
@@ -2195,7 +2192,7 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-history-list{display:grid;gap:10px}
 .competition-history-list article{display:grid;gap:5px;padding:12px;border:1px solid #35483c;border-radius:10px}
 .competition-history-list article span{color:#b4c0b7;font-size:13px}
-@media(max-width:760px){.competition-calendar-overlay{padding:12px}.competition-calendar-heading{align-items:flex-start;flex-direction:column}.competition-calendar-toolbar{align-items:stretch;flex-direction:column}.competition-calendar-actions{display:grid;grid-template-columns:1fr 1fr}.competition-calendar-generator,.competition-pavilion-form{grid-template-columns:1fr}.competition-match-form .competition-form-grid{grid-template-columns:1fr}.competition-calendar-score{gap:8px}.competition-calendar-score strong{font-size:13px}.competition-calendar-match-actions{align-items:stretch;flex-direction:column}.competition-calendar-match-actions button{text-align:left}.competition-result-fields{max-width:none}}
+@media(max-width:760px){.competition-calendar-overlay{padding:12px}.competition-calendar-heading{align-items:flex-start;flex-direction:column}.competition-calendar-toolbar{align-items:stretch;flex-direction:column}.competition-calendar-actions{display:grid;grid-template-columns:1fr 1fr}.competition-match-form .competition-form-grid{grid-template-columns:1fr}.competition-calendar-score{gap:8px}.competition-calendar-score strong{font-size:13px}.competition-calendar-match-actions{align-items:stretch;flex-direction:column}.competition-calendar-match-actions button{text-align:left}.competition-result-fields{max-width:none}}
 
 /* Separadores internos da gestão de cada competição */
 .competition-workspace-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 20px;padding:5px;border:1px solid rgba(142,214,173,.16);border-radius:12px;background:rgba(0,0,0,.16)}
@@ -2505,7 +2502,7 @@ input[type="checkbox"]:active:not(:disabled) {
 .club-pavilion-option span { display: grid; gap: 4px; min-width: 0; }
 .club-pavilion-option strong { color: var(--text-primary, inherit); font-size: .92rem; }
 .club-pavilion-option small { color: var(--text-secondary, #a5ada8); font-size: .78rem; line-height: 1.4; }
-@media (max-width: 680px) { .club-pavilion-checklist { grid-template-columns: 1fr; } }
+@media (max-width: 680px) { .club-pavilion-checklist { grid-template-columns: 1fr; } .club-pavilion-section-actions{align-items:flex-start;flex-direction:column}.club-pavilion-create-form .club-form-fields{grid-template-columns:1fr} }
 
 
 /* Calendário de competição — apresentação editorial e identidade dos clubes */
@@ -2540,3 +2537,12 @@ input[type="checkbox"]:active:not(:disabled) {
  .competition-calendar-match-details { justify-content:flex-start; }
  .competition-calendar-match-actions .secondary-button { width:100%; }
 }
+
+/* Criação de pavilhões dentro da ficha do clube */
+
+.club-pavilion-section-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 10px}
+.club-pavilion-section-actions>span{font-size:.8rem;color:var(--text-secondary,#a5ada8)}
+.club-pavilion-create-form{display:grid;gap:14px;margin:14px 0;padding:16px;border:1px solid var(--club-primary,#16834a);border-radius:14px;background:rgba(22,131,74,.07)}
+.club-pavilion-create-form>strong{font-size:.95rem;color:var(--text-primary,inherit)}
+.club-pavilion-create-form .club-form-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.club-pavilion-create-form .modal-actions{justify-content:flex-end;margin:0}
