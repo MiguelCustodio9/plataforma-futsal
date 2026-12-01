@@ -2413,3 +2413,44 @@ input[type="checkbox"]:active:not(:disabled) {
   opacity: 1;
   cursor: pointer;
 }
+
+/* Classificações automáticas das competições */
+.competition-standings{display:flex;flex-direction:column;gap:16px;padding-top:4px;color:#eef6ef}
+.competition-standings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.competition-standings-heading h3{margin:5px 0 4px;font-size:20px;color:#f5fbf6}
+.competition-standings-heading p{margin:0;color:#9eb4a4;font-size:13px}
+.competition-standings-actions{display:flex;gap:8px;flex-wrap:wrap}
+.competition-standings-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.competition-standings-summary article{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border:1px solid rgba(133,180,146,.2);border-radius:12px;background:rgba(17,42,28,.72)}
+.competition-standings-summary article span{font-size:11px;color:#a8bdad}
+.competition-standings-summary article strong{font-size:22px;color:#f4fff5}
+.competition-standings-rules{margin:0;padding:11px 14px;border-left:3px solid #65b77b;border-radius:7px;background:rgba(35,91,54,.2);font-size:12px;color:#d4e5d7}
+.competition-standings-list{display:flex;flex-direction:column;gap:14px}
+.competition-standings-card{overflow:hidden;border:1px solid rgba(137,177,147,.22);border-radius:13px;background:rgba(12,30,20,.62)}
+.competition-standings-card>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(137,177,147,.17);background:rgba(30,66,42,.35)}
+.competition-standings-card>header span{font-size:9px;font-weight:850;letter-spacing:.1em;color:#93c6a0}
+.competition-standings-card>header h4{margin:4px 0 0;font-size:15px;color:#f1f8f2}
+.competition-standings-card>header small{white-space:nowrap;color:#a6bbaa;font-size:11px}
+.competition-standings-table-wrap{width:100%;overflow-x:auto}
+.competition-standings-table{width:100%;border-collapse:collapse;min-width:690px;font-size:12px;font-variant-numeric:tabular-nums}
+.competition-standings-table th,.competition-standings-table td{padding:11px 9px;text-align:center;border-bottom:1px solid rgba(137,177,147,.12);white-space:nowrap}
+.competition-standings-table th{font-size:10px;font-weight:800;color:#9db6a3;background:rgba(7,22,13,.4)}
+.competition-standings-table td{color:#d9e7dc}
+.competition-standings-table tbody tr:last-child td{border-bottom:0}
+.competition-standings-table .team-column{text-align:left;min-width:190px}
+.competition-standings-table td.team-column{font-weight:700;color:#f2f8f3}
+.competition-standings-table td:last-child strong{color:#a7e0b5;font-size:14px}
+.competition-standings-table tbody tr.is-own-team{background:rgba(43,112,62,.19)}
+.own-team-tag{display:inline-flex;margin-left:8px;padding:3px 6px;border-radius:5px;background:rgba(100,190,124,.16);color:#a9dfb4;font-size:9px;font-weight:800}
+.competition-standings-empty,.competition-standings-empty-state{padding:16px;color:#aabdaf;font-size:12px}
+.competition-standings-empty{display:flex;flex-direction:column;gap:5px;border:1px solid rgba(137,177,147,.18);border-radius:11px;background:rgba(12,30,20,.45)}
+.competition-standings-empty strong{color:#e4f0e6}
+.competition-standings-footnote{margin:0;color:#91a99a;font-size:10px;line-height:1.6}
+@media(max-width:640px){
+  .competition-standings-heading{flex-direction:column}
+  .competition-standings-actions{width:100%}
+  .competition-standings-actions button{flex:1}
+  .competition-standings-summary{grid-template-columns:1fr 1fr}
+  .competition-standings-summary article:last-child{grid-column:1/-1}
+  .competition-standings-card>header{padding:12px}
+}
