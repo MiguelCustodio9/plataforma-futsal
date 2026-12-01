@@ -11,16 +11,16 @@ type Match = {
   pavilion_id: string | null; home_participant_id: string | null; away_participant_id: string | null;
   home_is_own_team: boolean; away_is_own_team: boolean; home_score: number | null; away_score: number | null;
   status: string; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
-  opponent_club_id: string | null; opponent_age_group: string | null;
+  opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null;
 };
 type Draft = {
   opponent_club_id: string; opponent_age_group: string; friendly_type: string; own_team_location: "home" | "away";
-  match_date: string; kickoff_time: string; pavilion_id: string; own_score: string; opponent_score: string; notes: string;
+  match_date: string; kickoff_time: string; pavilion_id: string; own_score: string; opponent_score: string; notes: string; administrative_loser: "" | "own" | "opponent";
 };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"];
 const FRIENDLY_TYPES = [["preparation","Preparação"],["presentation","Apresentação"],["tournament","Torneio"],["commemorative","Comemorativo"],["other","Outro"]] as const;
 const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed:"Concluído", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
-const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", notes:"" });
+const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", notes:"", administrative_loser:"" });
 
 export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [matches,setMatches] = useState<Match[]>([]);
@@ -124,9 +124,10 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       home_is_own_team:ownHome, away_is_own_team:!ownHome,
       match_date:draft.match_date || null, kickoff_time:draft.kickoff_time || null,
       pavilion_id:draft.pavilion_id || null,
-      home_score:draft.own_score === "" ? null : ownHome ? Number(draft.own_score) : Number(draft.opponent_score),
-      away_score:draft.own_score === "" ? null : ownHome ? Number(draft.opponent_score) : Number(draft.own_score),
-      status:draft.own_score === "" ? "scheduled" : "completed", notes:draft.notes.trim() || null
+      home_score:draft.administrative_loser ? (draft.administrative_loser === "own" ? (ownHome ? 0 : 3) : (ownHome ? 3 : 0)) : draft.own_score === "" ? null : ownHome ? Number(draft.own_score) : Number(draft.opponent_score),
+      away_score:draft.administrative_loser ? (draft.administrative_loser === "own" ? (ownHome ? 3 : 0) : (ownHome ? 0 : 3)) : draft.own_score === "" ? null : ownHome ? Number(draft.opponent_score) : Number(draft.own_score),
+      administrative_loss_side:draft.administrative_loser ? (draft.administrative_loser === "own" ? (ownHome ? "home" : "away") : (ownHome ? "away" : "home")) : null,
+      status:draft.administrative_loser || draft.own_score !== "" ? "completed" : "scheduled", notes:draft.notes.trim() || null
     };
     try {
       const {error:insertError} = await supabase.from("competition_matches").insert(payload);
@@ -181,6 +182,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
             <div className="match-management-card-meta">
               <span className={match.match_type === "friendly" ? "match-kind match-kind-friendly" : "match-kind"}>{match.match_type === "friendly" ? "Amigável" : "Oficial"}</span>
               {friendlyLabel && <span className="match-management-card-type">{friendlyLabel}</span>}
+              {match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}
               {competition && <span className="match-management-card-competition">{competition.name} · {competition.season_label}</span>}
               <span className={"competition-match-status status-" + match.status}>{STATUS_LABELS[match.status] ?? match.status}</span>
             </div>
@@ -236,10 +238,11 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
           </section>
           <section className="competition-match-form-section">
             <div className="competition-match-form-section-heading"><span>04</span><div><h3>Resultado</h3><p>Opcional. Preenche os dois valores apenas quando o jogo terminar.</p></div></div>
+            <label className="competition-administrative-loss-field"><span>Decisão administrativa</span><select value={draft.administrative_loser} onChange={(event) => { const loser = event.target.value as "" | "own" | "opponent"; setDraft((current) => ({...current,administrative_loser:loser,own_score:loser ? (loser === "own" ? "0" : "3") : "",opponent_score:loser ? (loser === "opponent" ? "0" : "3") : ""})); }}><option value="">Resultado normal</option><option value="own">Derrota administrativa da nossa equipa</option><option value="opponent">Derrota administrativa do adversário</option></select>{draft.administrative_loser && <small>Resultado fixado automaticamente em 0–3 para a equipa penalizada.</small>}</label>
             <div className="competition-result-fields">
-              <label><span>Golos da nossa equipa</span><input type="number" min="0" inputMode="numeric" value={draft.own_score} onChange={(event) => setDraft((current) => ({...current,own_score:event.target.value}))} placeholder="—"/></label>
+              <label><span>Golos da nossa equipa</span><input type="number" min="0" inputMode="numeric" value={draft.own_score} disabled={!!draft.administrative_loser} onChange={(event) => setDraft((current) => ({...current,own_score:event.target.value}))} placeholder="—"/></label>
               <span className="competition-result-separator">–</span>
-              <label><span>Golos do adversário</span><input type="number" min="0" inputMode="numeric" value={draft.opponent_score} onChange={(event) => setDraft((current) => ({...current,opponent_score:event.target.value}))} placeholder="—"/></label>
+              <label><span>Golos do adversário</span><input type="number" min="0" inputMode="numeric" value={draft.opponent_score} disabled={!!draft.administrative_loser} onChange={(event) => setDraft((current) => ({...current,opponent_score:event.target.value}))} placeholder="—"/></label>
             </div>
           </section>
           <label className="competition-match-notes"><span>Notas <small>Opcional</small></span><textarea rows={2} maxLength={1000} value={draft.notes} onChange={(event) => setDraft((current) => ({...current,notes:event.target.value}))} placeholder="Informação adicional sobre o encontro…"/></label>
