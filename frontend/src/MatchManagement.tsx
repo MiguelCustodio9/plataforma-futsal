@@ -35,6 +35,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [pavilions,setPavilions] = useState<Pavilion[]>([]);
   const [players,setPlayers] = useState<Player[]>([]);
   const [evaluationRows,setEvaluationRows] = useState<PlayerEvaluation[]>([]);
+  const [evaluationEligiblePlayerIds,setEvaluationEligiblePlayerIds] = useState<string[]>([]);
   const [evaluationMatch,setEvaluationMatch] = useState<Match|null>(null);
   const [evaluationPlayerId,setEvaluationPlayerId] = useState("");
   const [evaluationDraft,setEvaluationDraft] = useState<Record<string,string>>({});
@@ -160,9 +161,21 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const openEvaluation = async (match: Match) => {
     if (!canManage || match.status !== "completed") return;
     setEvaluationMatch(match); setEvaluationPlayerId(""); setEvaluationDraft({}); setEvaluationError(""); setEvaluationNotice("");
-    const { data, error: queryError } = await supabase.from("match_player_evaluations").select("id,match_id,player_id,criterion,score").eq("match_id",match.id);
-    if (queryError) { setEvaluationError("Não foi possível carregar as avaliações. Confirma se a migration das avaliações individuais foi aplicada."); return; }
-    setEvaluationRows((data ?? []) as PlayerEvaluation[]);
+    const [evaluationRes, lineupRes, substitutionRes] = await Promise.all([
+      supabase.from("match_player_evaluations").select("id,match_id,player_id,criterion,score").eq("match_id",match.id),
+      supabase.from("match_lineups").select("player_id,is_starting").eq("match_id",match.id),
+      supabase.from("match_substitutions").select("player_in_id").eq("match_id",match.id)
+    ]);
+    if (evaluationRes.error) { setEvaluationError("Não foi possível carregar as avaliações. Confirma se a migration das avaliações individuais foi aplicada."); return; }
+    if (lineupRes.error || substitutionRes.error) {
+      setEvaluationError("Não foi possível identificar as jogadoras que participaram no jogo. Confirma se a migration das estatísticas ao vivo foi aplicada e se o alinhamento e as substituições estão registados.");
+      return;
+    }
+    const appeared = new Set<string>();
+    for (const entry of lineupRes.data ?? []) if (entry.is_starting) appeared.add(entry.player_id);
+    for (const entry of substitutionRes.data ?? []) appeared.add(entry.player_in_id);
+    setEvaluationRows((evaluationRes.data ?? []) as PlayerEvaluation[]);
+    setEvaluationEligiblePlayerIds([...appeared]);
   };
   const chooseEvaluationPlayer = (playerId: string) => {
     setEvaluationPlayerId(playerId);
@@ -262,7 +275,8 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       <section className="staff-modal roster-modal match-evaluation-modal" role="dialog" aria-modal="true" aria-labelledby="match-evaluation-title">
         <div className="modal-heading"><div><span className="eyebrow">JOGOS · AVALIAÇÃO PÓS-JOGO</span><h2 id="match-evaluation-title">Avaliação individual</h2><p>{formatDate(evaluationMatch.match_date)} · {sideLabel(evaluationMatch,"home")} – {sideLabel(evaluationMatch,"away")}</p></div><button type="button" className="icon-button" onClick={() => setEvaluationMatch(null)} disabled={!!evaluationSaving} aria-label="Fechar">×</button></div>
         <div className="match-evaluation-content">
-          <label className="match-evaluation-player"><span>Jogadora</span><select value={evaluationPlayerId} onChange={(event) => chooseEvaluationPlayer(event.target.value)}><option value="">Selecionar jogadora</option>{players.filter((player) => player.status !== "arquivada").map((player) => <option key={player.id} value={player.id}>{(() => { const parts = (player.full_name || player.name).trim().split(/\s+/).filter(Boolean); return parts.length > 1 ? parts[0] + " " + parts[parts.length - 1] : (parts[0] || player.name); })()}</option>)}</select></label>
+          <label className="match-evaluation-player"><span>Jogadora</span><select value={evaluationPlayerId} onChange={(event) => chooseEvaluationPlayer(event.target.value)}><option value="">Selecionar jogadora</option>{players.filter((player) => evaluationEligiblePlayerIds.includes(player.id) && player.status !== "arquivada").map((player) => <option key={player.id} value={player.id}>{(() => { const parts = (player.full_name || player.name).trim().split(/\s+/).filter(Boolean); return parts.length > 1 ? parts[0] + " " + parts[parts.length - 1] : (parts[0] || player.name); })()}</option>)}</select></label>
+          {!evaluationPlayerId && evaluationEligiblePlayerIds.length === 0 && !evaluationError && <p className="empty-state">Ainda não há jogadoras convocadas que tenham entrado em campo neste jogo.</p>}
           {evaluationPlayerId && <>
             <div className="match-evaluation-intro"><div><strong>Classificação da prestação</strong><span>Seleciona uma nota de 0 a 10 em cada critério. Podes rever qualquer valor antes de guardar.</span></div><div className="match-evaluation-progress">{EVALUATION_CRITERIA.filter((criterion) => evaluationDraft[criterion] !== undefined && evaluationDraft[criterion] !== "").length}<small>/ 6</small></div></div>
             <div className="match-evaluation-criteria">{EVALUATION_CRITERIA.map((criterion,index) => { const saved = evaluationRows.find((row) => row.player_id === evaluationPlayerId && row.criterion === criterion); const value = evaluationDraft[criterion] ?? ""; return <section className="match-evaluation-criterion" key={criterion}><div className="match-evaluation-criterion-heading"><span>{String(index+1).padStart(2,"0")}</span><div><strong>{criterion}</strong><small>{saved ? "Já avaliado neste jogo" : "Ainda por avaliar"}</small></div>{value !== "" && <b className="match-evaluation-selected-score">{value}<small>/10</small></b>}</div><div className="match-evaluation-score-options" role="group" aria-label={criterion}>{Array.from({length:11},(_,score) => <button key={score} type="button" aria-pressed={value === String(score)} className={value === String(score) ? "is-selected" : ""} onClick={() => setEvaluationDraft((current) => ({...current,[criterion]:String(score)}))} disabled={!!evaluationSaving}>{score}</button>)}</div></section>; })}</div>
