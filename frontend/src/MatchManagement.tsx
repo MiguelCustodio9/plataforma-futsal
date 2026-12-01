@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 
-type Club = { id: string; name: string; short_name: string | null; city: string | null };
+type Club = { id: string; name: string; short_name: string | null; city: string | null; logo_path: string | null };
 type Participant = { id: string; club_id: string; age_group: string | null };
 type Competition = { id: string; name: string; season_label: string };
 type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
@@ -25,6 +25,7 @@ const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seni
 export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [matches,setMatches] = useState<Match[]>([]);
   const [clubs,setClubs] = useState<Club[]>([]);
+  const [clubLogoUrls,setClubLogoUrls] = useState<Record<string,string>>({});
   const [participants,setParticipants] = useState<Participant[]>([]);
   const [competitions,setCompetitions] = useState<Competition[]>([]);
   const [pavilions,setPavilions] = useState<Pavilion[]>([]);
@@ -44,7 +45,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     try {
       const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,associationRes,settingsRes] = await Promise.all([
         supabase.from("competition_matches").select("*").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}).order("kickoff_time",{ascending:false,nullsFirst:false}),
-        supabase.from("clubs").select("id,name,short_name,city").order("name"),
+        supabase.from("clubs").select("id,name,short_name,city,logo_path").order("name"),
         supabase.from("competition_participants").select("id,club_id,age_group"),
         supabase.from("competitions").select("id,name,season_label").order("season_label",{ascending:false}),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
@@ -54,6 +55,11 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,associationRes]) if (result.error) throw result.error;
       const clubRows = (clubRes.data ?? []) as Club[];
       setMatches((matchRes.data ?? []) as Match[]); setClubs(clubRows);
+      const logoEntries = await Promise.all(clubRows.filter((club) => club.logo_path).map(async (club) => {
+        const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string, 3600);
+        return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
+      }));
+      setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string,string] => entry !== null)));
       setParticipants((participantRes.data ?? []) as Participant[]);
       setCompetitions((competitionRes.data ?? []) as Competition[]);
       setPavilions((pavilionRes.data ?? []) as Pavilion[]);
@@ -76,6 +82,13 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const friendlyCount = matches.filter((match) => match.match_type === "friendly").length;
   const officialCount = matches.filter((match) => match.match_type === "official").length;
 
+  const sideClubId = (match: Match, side: "home"|"away") => {
+    const own = side === "home" ? match.home_is_own_team : match.away_is_own_team;
+    if (own) return ownClubId;
+    if (match.match_type === "friendly") return match.opponent_club_id ?? "";
+    const participantId = side === "home" ? match.home_participant_id : match.away_participant_id;
+    return participantById.get(participantId ?? "")?.club_id ?? "";
+  };
   const sideLabel = (match: Match, side: "home"|"away") => {
     const own = side === "home" ? match.home_is_own_team : match.away_is_own_team;
     if (own) return ownTeamName;
@@ -155,23 +168,42 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       : <div className="match-management-list">
         {visibleMatches.map((match) => {
           const home = sideLabel(match,"home"); const away = sideLabel(match,"away");
+          const homeClub = clubById.get(sideClubId(match,"home"));
+          const awayClub = clubById.get(sideClubId(match,"away"));
           const competition = match.competition_id ? competitionById.get(match.competition_id) : null;
           const opponent = match.match_type === "friendly" ? clubById.get(match.opponent_club_id ?? "") : null;
           const pavilion = pavilions.find((item) => item.id === match.pavilion_id);
           const friendlyLabel = FRIENDLY_TYPES.find(([value]) => value === match.friendly_type)?.[1];
+          const homeLogo = homeClub?.id ? clubLogoUrls[homeClub.id] : "";
+          const awayLogo = awayClub?.id ? clubLogoUrls[awayClub.id] : "";
+          const scoreAvailable = match.home_score !== null && match.away_score !== null;
           return <article className="match-management-card" key={match.id}>
             <div className="match-management-card-meta">
               <span className={match.match_type === "friendly" ? "match-kind match-kind-friendly" : "match-kind"}>{match.match_type === "friendly" ? "Amigável" : "Oficial"}</span>
-              {friendlyLabel && <span>{friendlyLabel}</span>}
-              {competition && <span>{competition.name} · {competition.season_label}</span>}
+              {friendlyLabel && <span className="match-management-card-type">{friendlyLabel}</span>}
+              {competition && <span className="match-management-card-competition">{competition.name} · {competition.season_label}</span>}
               <span className={"competition-match-status status-" + match.status}>{STATUS_LABELS[match.status] ?? match.status}</span>
             </div>
             <div className="match-management-card-score">
-              <div><strong>{home}</strong>{match.match_type === "friendly" && !match.home_is_own_team && <small>{opponent?.city || ""} · {match.opponent_age_group}</small>}</div>
-              <b>{match.home_score !== null && match.away_score !== null ? match.home_score + " – " + match.away_score : "VS"}</b>
-              <div><strong>{away}</strong>{match.match_type === "friendly" && !match.away_is_own_team && <small>{opponent?.city || ""} · {match.opponent_age_group}</small>}</div>
+              <div className="match-management-team">
+                <span className="match-management-team-crest">{homeLogo ? <img src={homeLogo} alt={home + " — logótipo"} loading="lazy"/> : <b>{home.slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+                <strong>{home}</strong>
+                {match.match_type === "friendly" && !match.home_is_own_team && <small>{opponent?.city || ""} · {match.opponent_age_group}</small>}
+              </div>
+              <div className="match-management-score-block">
+                <b>{scoreAvailable ? match.home_score + " – " + match.away_score : "VS"}</b>
+                <small>{scoreAvailable ? "RESULTADO" : "PRÓXIMO JOGO"}</small>
+              </div>
+              <div className="match-management-team">
+                <span className="match-management-team-crest">{awayLogo ? <img src={awayLogo} alt={away + " — logótipo"} loading="lazy"/> : <b>{away.slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+                <strong>{away}</strong>
+                {match.match_type === "friendly" && !match.away_is_own_team && <small>{opponent?.city || ""} · {match.opponent_age_group}</small>}
+              </div>
             </div>
-            <div className="match-management-card-footer"><span>{formatDate(match.match_date)}{match.kickoff_time ? " · " + match.kickoff_time.slice(0,5) : ""}</span><span>{pavilion ? pavilion.name + (pavilion.city ? " · " + pavilion.city : "") : "Pavilhão por definir"}</span></div>
+            <div className="match-management-card-footer">
+              <span><i aria-hidden="true">◷</i>{formatDate(match.match_date)}{match.kickoff_time ? " · " + match.kickoff_time.slice(0,5) : ""}</span>
+              <span><i aria-hidden="true">⌖</i>{pavilion ? pavilion.name + (pavilion.city ? " · " + pavilion.city : "") : "Pavilhão por definir"}</span>
+            </div>
           </article>;
         })}
       </div>}
