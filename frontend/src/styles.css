@@ -2156,7 +2156,7 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-calendar-heading,.competition-calendar-toolbar,.competition-calendar-actions,.competition-calendar-views,.competition-calendar-period,.competition-calendar-match-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .competition-calendar-heading{margin-bottom:22px}
 .competition-calendar-heading h2{margin:5px 0;font-size:clamp(22px,3vw,30px)}
-.competition-calendar-heading p,.competition-calendar-generator p{margin:5px 0;color:var(--text-muted,#aab6ae)}
+.competition-calendar-heading p{margin:5px 0;color:var(--text-muted,#aab6ae)}
 .competition-calendar-toolbar{padding:14px 0;border-top:1px solid var(--border,#344239);border-bottom:1px solid var(--border,#344239);flex-wrap:wrap}
 .competition-calendar-views{justify-content:flex-start;background:#17241c;padding:4px;border-radius:12px}
 .competition-calendar-views button{border:0;background:transparent;color:#c5d0c8;padding:9px 16px;border-radius:9px;font-weight:700;cursor:pointer}
@@ -2167,7 +2167,6 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-match-form label{display:flex;flex-direction:column;gap:7px;min-width:0}
 .competition-match-form label span{font-size:12px;font-weight:700;color:#c2d0c6}
 .competition-match-form input,.competition-match-form select,.competition-match-form textarea{width:100%;min-height:43px;border:1px solid #425b4b;border-radius:9px;background:#111d16;color:#f5f7f5;padding:9px 11px}
-.competition-pavilion-form>strong{grid-column:1/-1}
 .competition-calendar-day{margin:20px 0}
 .competition-calendar-day h3{font-size:15px;color:#b9d7c3;border-bottom:1px solid #35483c;padding-bottom:9px}
 .competition-calendar-match{padding:16px;margin:12px 0;border:1px solid #33473a;border-radius:14px;background:#17231b}
