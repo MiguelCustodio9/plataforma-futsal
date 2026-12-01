@@ -18,7 +18,7 @@ const KEEPER_ACTIONS = [
   {group:"Reposições",items:[["keeper_distribution_success","Reposição com sucesso"],["keeper_distribution_failed","Reposição sem sucesso"]]},
   {group:"Jogo de pés",items:[["keeper_foot_play_success","Saída de pés bem sucedida"],["keeper_foot_play_failed","Saída de pés mal sucedida"]]}
 ] as const;
-const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",keeper_goal_conceded:"Golo sofrido"};
+const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
 const PERIODS=[{id:1,label:"1.ª parte"},{id:2,label:"2.ª parte"},{id:3,label:"Prolongamento 1"},{id:4,label:"Prolongamento 2"},{id:5,label:"Penáltis"}];
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack,onMatchUpdated}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void;onMatchUpdated:(home:number,away:number)=>void}) {
@@ -111,16 +111,29 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     const {data,error:e}=await supabase.from("match_events").insert({match_id:match.id,team_side:side,player_id:playerId,event_type:type,period,minute,second,details}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
     if(e){setError(e.message);setSaving(false);return;}
     const row=data as EventRow;setEvents(current=>[...current,row]);
+    if(type==="goal"){
+      const derivedTypes=["shot_on_target",...(details.goal_kind==="big_chance"?["big_chance_converted"]:[])];
+      for(const derivedType of derivedTypes){
+        const {data:derived,error:derivedError}=await supabase.from("match_events").insert({match_id:match.id,team_side:side,player_id:playerId,event_type:derivedType,period,minute,second,details:{goal_event_id:row.id}}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
+        if(derivedError)setError("Golo registado, mas uma estatística derivada falhou: "+derivedError.message);
+        else setEvents(current=>[...current,derived as EventRow]);
+      }
+    }
+    if(type==="goal"&&typeof details.assist_player_id==="string"&&details.assist_player_id){
+      const {data:assistRow,error:assistError}=await supabase.from("match_events").insert({match_id:match.id,team_side:"own",player_id:details.assist_player_id,event_type:"assist",period,minute,second,details:{goal_event_id:row.id}}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
+      if(assistError)setError("Golo registado, mas não foi possível guardar a assistência: "+assistError.message);
+      else setEvents(current=>[...current,assistRow as EventRow]);
+    }
     if(type==="goal"||type==="own_goal"||type==="keeper_goal_conceded"){const own=side==="own";const nOwn=events.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length+(own?1:0);const nOpp=events.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal"||x.event_type==="keeper_goal_conceded")).length+(own?0:1);onMatchUpdated(match.home_is_own_team?nOwn:nOpp,match.home_is_own_team?nOpp:nOwn);}
     setNotice(LABELS[type]??"Acontecimento registado.");setSaving(false);
   };
   const removeEvent=async(id:string)=>{
     if(!canManage)return;const row=events.find(e=>e.id===id);if(!row)return;
     if(!window.confirm("Eliminar este acontecimento? O resultado e as estatísticas serão recalculados."))return;
-    const relatedAssists=row.event_type==="goal"||row.event_type==="own_goal"?events.filter(x=>x.event_type==="assist"&&x.details.goal_event_id===id):[];
+    const relatedAssists=row.event_type==="goal"||row.event_type==="own_goal"?events.filter(x=>["assist","shot_on_target","big_chance_converted"].includes(x.event_type)&&x.details.goal_event_id===id):[];
     const {error:e}=await supabase.from("match_events").delete().eq("id",id);
     if(e){setError(e.message);return;}
-    for(const assist of relatedAssists){const {error:assistDeleteError}=await supabase.from("match_events").delete().eq("id",assist.id);if(assistDeleteError){setError("O golo foi eliminado, mas não foi possível eliminar a assistência associada: "+assistDeleteError.message);return;}}
+    for(const assist of relatedAssists){const {error:assistDeleteError}=await supabase.from("match_events").delete().eq("id",assist.id);if(assistDeleteError){setError("O golo foi eliminado, mas não foi possível eliminar as estatísticas associadas: "+assistDeleteError.message);return;}}
     const removedIds=new Set([id,...relatedAssists.map(x=>x.id)]);
     setEvents(current=>current.filter(x=>!removedIds.has(x.id)));
     if(row.event_type==="goal"||row.event_type==="own_goal"||row.event_type==="keeper_goal_conceded"){const remaining=events.filter(x=>x.id!==id);const own=remaining.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length;const opp=remaining.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal"||x.event_type==="keeper_goal_conceded")).length;onMatchUpdated(match.home_is_own_team?own:opp,match.home_is_own_team?opp:own);}
@@ -133,6 +146,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     {label:"Passe",types:["pass_success","pass_failed"]},
     {label:"Drible",types:["dribble_success","dribble_failed"]},
     {label:"Remate",types:["shot_on_target","shot_off_target","shot_post","goal","big_chance_missed"]},
+    {label:"Grandes oportunidades",types:["big_chance_missed","big_chance_converted"]},
     {label:"Recuperações",types:["recovery","interception","tackle","turnover"]},
     {label:"Faltas",types:["foul_committed","foul_suffered"]},
     {label:"Cartões",types:["yellow_card","red_card"]},
@@ -189,7 +203,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
           <label><span>Tipo de golo</span><select value={goalKind} onChange={e=>setGoalKind(e.target.value)}><option value="normal">Finalização normal</option><option value="big_chance">Grande oportunidade</option><option value="set_piece">Bola parada</option><option value="own_goal">Autogolo</option></select></label>
           <label><span>Zona</span><select value={goalZone} onChange={e=>setGoalZone(e.target.value)}><option value="left">Esquerda</option><option value="central">Central</option><option value="right">Direita</option><option value="outside">Fora da área</option></select></label>
         </div>
-        <button type="button" className="match-live-goal-submit" disabled={!canManage||saving} onClick={()=>void record(goalKind==="own_goal"?"own_goal":"goal",goalSide==="own"?(goalPlayer||null):null,goalSide,{goal_kind:goalKind,goal_zone:goalZone,assist_player_id:goalSide==="own"?(goalAssist||null):null})}>+ Confirmar golo</button>
+        <button type="button" className="match-live-goal-submit" disabled={!canManage||saving} onClick={()=>void record(goalKind==="own_goal"?"own_goal":"goal",goalSide==="own"&&goalKind!=="own_goal"?(goalPlayer||null):null,goalSide,{goal_kind:goalKind,goal_zone:goalZone,assist_player_id:goalSide==="own"?(goalAssist||null):null})}>+ Confirmar golo</button>
       </section>
       <section className="match-live-statistics-panel">
         <div className="match-live-panel-heading"><div><span className="eyebrow">DADOS ACUMULADOS</span><h2>Estatísticas individuais</h2></div><span className="match-live-event-time">{ownEvents.length} ações</span></div>
