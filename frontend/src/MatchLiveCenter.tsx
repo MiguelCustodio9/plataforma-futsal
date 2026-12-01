@@ -33,7 +33,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const [goalPlayer,setGoalPlayer]=useState("");
   const [goalAssist,setGoalAssist]=useState("");
   const [goalKind,setGoalKind]=useState("normal");
-  const [goalZone,setGoalZone]=useState("central");
+  const [goalZone,setGoalZone]=useState("left_before_10");
+  const [attackingDirection,setAttackingDirection]=useState<"left_to_right"|"right_to_left">("left_to_right");
   const [goalSide,setGoalSide]=useState<"own"|"opponent">("own");
   const [activeGroup,setActiveGroup]=useState("Finalização");
   const [saving,setSaving]=useState(false);
@@ -189,7 +190,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
           <div className="match-live-panel-heading"><div><span className="eyebrow">REGISTO RÁPIDO</span><h2>Ações da nossa equipa</h2></div><span className="match-live-event-time">{mins}</span></div>
           <label className="match-live-player-select"><span>Jogadora em ação</span><select value={selectedPlayer} onChange={e=>setSelectedPlayer(e.target.value)} disabled={!canManage}><option value="">Selecionar atleta convocada</option>{players.filter(p=>calledUpIds.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <div className="match-live-action-tabs">{FIELD_ACTIONS.map(g=><button type="button" key={g.group} className={activeGroup===g.group?"is-active":""} onClick={()=>setActiveGroup(g.group)}>{g.group}</button>)}</div>
-          <div className="match-live-action-grid">{actions.map(([type,label])=><button type="button" key={type} disabled={!canManage||!selectedPlayer||saving} onClick={()=>void record(type,selectedPlayer)}>{label}</button>)}</div>
+          <div className="match-live-action-grid">{actions.map(([type,label])=><button type="button" key={type} disabled={!canManage||!selectedPlayer||saving} onClick={()=>void record(type,selectedPlayer,"own",["shot_on_target","shot_off_target","shot_post","big_chance_missed"].includes(type)?{shot_zone:goalZone,attacking_direction:attackingDirection}: {})}>{label}</button>)}</div>
           <div className="match-live-possession"><span>Posse de bola</span><div>{(["own","opponent","none"] as const).map((v)=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>void changePossession(v)}>{v==="own"?"Nossa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div></div>
         </section>
         <section className="match-live-goalkeeper-panel">
@@ -197,7 +198,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
           <label className="match-live-player-select"><span>Guarda-redes</span><select value={keeperPlayer} onChange={e=>setKeeperPlayer(e.target.value)} disabled={!canManage}><option value="">Selecionar guarda-redes</option>{players.filter(p=>calledUpIds.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <div className="match-live-gk-grid">{KEEPER_ACTIONS.flatMap(g=>g.items).map(([type,label])=><button type="button" key={type} disabled={!canManage||!keeperPlayer||saving} onClick={()=>void record(type,keeperPlayer)}>{label}</button>)}</div>
           <div className="match-live-gk-summary">{allKeeperTypes.map(type=><div key={type}><span>{LABELS[type]??type}</span><strong>{count(keeperStats,[type])}</strong></div>)}</div><div className="match-live-gk-field-stats"><strong>Outras estatísticas da guarda-redes</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(keeperStats,g.types)}</strong></article>)}</div></div>
-          <div className="match-live-goal-conceded"><button type="button" disabled={!canManage||!keeperPlayer||saving} onClick={()=>void record("keeper_goal_conceded",keeperPlayer,"opponent",{goal_kind:goalKind,goal_zone:goalZone})}>Registar golo sofrido à GR</button><p>O golo sofrido fica ligado à guarda-redes e guarda os mesmos detalhes de finalização dos nossos golos.</p></div>
+          <div className="match-live-goal-conceded"><button type="button" disabled={!canManage||!keeperPlayer||saving} onClick={()=>void record("keeper_goal_conceded",keeperPlayer,"opponent",{goal_kind:goalKind,goal_zone:goalZone,attacking_direction:attackingDirection})}>Registar golo sofrido à GR</button><p>O golo sofrido fica ligado à guarda-redes e guarda os mesmos detalhes de finalização dos nossos golos.</p></div>
         </section>
       </div>
       <section className="match-live-goal-panel">
@@ -207,9 +208,10 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
           <label><span>Marcadora</span><select value={goalPlayer} onChange={e=>setGoalPlayer(e.target.value)} disabled={goalSide==="opponent"}><option value="">Sem jogadora identificada</option>{players.filter(p=>calledUpIds.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label><span>Assistência</span><select value={goalAssist} onChange={e=>setGoalAssist(e.target.value)} disabled={goalSide==="opponent"}><option value="">Sem assistência</option>{players.filter(p=>calledUpIds.includes(p.id)&&p.id!==goalPlayer).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label><span>Tipo de golo</span><select value={goalKind} onChange={e=>setGoalKind(e.target.value)}><option value="normal">Finalização normal</option><option value="big_chance">Grande oportunidade</option><option value="set_piece">Bola parada</option><option value="own_goal">Autogolo</option></select></label>
-          <label><span>Zona</span><select value={goalZone} onChange={e=>setGoalZone(e.target.value)}><option value="left">Esquerda</option><option value="central">Central</option><option value="right">Direita</option><option value="outside">Fora da área</option></select></label>
+          <label><span>Zona de remate</span><select value={goalZone} onChange={e=>setGoalZone(e.target.value)}><option value="left_before_10">Esquerda · antes dos 10 m</option><option value="left_after_10">Esquerda · depois dos 10 m</option><option value="right_before_10">Direita · antes dos 10 m</option><option value="right_after_10">Direita · depois dos 10 m</option></select></label>
+          <label><span>Sentido de ataque</span><select value={attackingDirection} onChange={e=>setAttackingDirection(e.target.value as "left_to_right"|"right_to_left")}><option value="left_to_right">Esquerda → direita</option><option value="right_to_left">Direita → esquerda</option></select></label>
         </div>
-        <button type="button" className="match-live-goal-submit" disabled={!canManage||saving} onClick={()=>void record(goalKind==="own_goal"?"own_goal":"goal",goalSide==="own"&&goalKind!=="own_goal"?(goalPlayer||null):null,goalSide,{goal_kind:goalKind,goal_zone:goalZone,assist_player_id:goalSide==="own"?(goalAssist||null):null})}>+ Confirmar golo</button>
+        <button type="button" className="match-live-goal-submit" disabled={!canManage||saving} onClick={()=>void record(goalKind==="own_goal"?"own_goal":"goal",goalSide==="own"&&goalKind!=="own_goal"?(goalPlayer||null):null,goalSide,{goal_kind:goalKind,goal_zone:goalZone,attacking_direction:attackingDirection,assist_player_id:goalSide==="own"?(goalAssist||null):null})}>+ Confirmar golo</button>
       </section>
       <section className="match-live-statistics-panel">
         <div className="match-live-panel-heading"><div><span className="eyebrow">DADOS ACUMULADOS</span><h2>Estatísticas individuais</h2></div><span className="match-live-event-time">{ownEvents.length} ações</span></div>
