@@ -45,7 +45,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const score=useMemo(()=>{
     const own=events.filter(e=>e.team_side==="own"&&(e.event_type==="goal"||e.event_type==="own_goal")).length;
     const opp=events.filter(e=>e.team_side==="opponent"&&(e.event_type==="goal"||e.event_type==="own_goal"||e.event_type==="keeper_goal_conceded")).length;
-    if(events.length===0&&match.home_score!==null&&match.away_score!==null)return {home:match.home_score,away:match.away_score};\n    return match.home_is_own_team?{home:own,away:opp}:{home:opp,away:own};
+    if(events.length===0&&match.home_score!==null&&match.away_score!==null)return {home:match.home_score,away:match.away_score};
+    return match.home_is_own_team?{home:own,away:opp}:{home:opp,away:own};
   },[events,match.home_is_own_team]);
   const load=useCallback(async()=>{
     setClockLoading(true);setError("");
@@ -57,7 +58,9 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     if(eventRes.error){setError("Não foi possível carregar os acontecimentos: "+eventRes.error.message);setClockLoading(false);return;}
     setEvents((eventRes.data??[]) as EventRow[]);
     if(clockRes.error){setError("Aplica a migration das estatísticas do jogo ao vivo: "+clockRes.error.message);setClockLoading(false);return;}
-    if(possessionRes.error){setError("Não foi possível carregar a posse de bola: "+possessionRes.error.message);setClockLoading(false);return;}\n    setPossession((possessionRes.data?.team_side as "own"|"opponent"|undefined)??"none");\n    const c=(clockRes.data??null) as ClockRow|null;
+    if(possessionRes.error){setError("Não foi possível carregar a posse de bola: "+possessionRes.error.message);setClockLoading(false);return;}
+    setPossession((possessionRes.data?.team_side as "own"|"opponent"|undefined)??"none");
+    const c=(clockRes.data??null) as ClockRow|null;
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);}
     else {setElapsed(0);setPeriod(1);}
     setClockLoading(false);
@@ -190,7 +193,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       </section>
       <section className="match-live-statistics-panel">
         <div className="match-live-panel-heading"><div><span className="eyebrow">DADOS ACUMULADOS</span><h2>Estatísticas individuais</h2></div><span className="match-live-event-time">{ownEvents.length} ações</span></div>
-        <div className="match-live-team-summary"><strong>Resumo coletivo da nossa equipa</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(ownEvents,g.types)}</strong></article>)}</div></div>\n        <label className="match-live-player-select"><span>Consultar jogadora</span><select value={selectedPlayer} onChange={e=>setSelectedPlayer(e.target.value)}><option value="">Selecionar atleta</option>{players.filter(p=>calledUpIds.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <div className="match-live-team-summary"><strong>Resumo coletivo da nossa equipa</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(ownEvents,g.types)}</strong></article>)}</div></div>
+        <label className="match-live-player-select"><span>Consultar jogadora</span><select value={selectedPlayer} onChange={e=>setSelectedPlayer(e.target.value)}><option value="">Selecionar atleta</option>{players.filter(p=>calledUpIds.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         {selectedPlayer?<div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(selectedStats,g.types)}</strong><small>{g.types.map(t=>LABELS[t]??t).join(" · ")}</small></article>)}</div>:<p className="match-live-hint">Seleciona uma jogadora para consultar os seus números.</p>}
       </section>
       {showHistory&&<section className="match-live-history-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">LINHA TEMPORAL</span><h2>Últimos acontecimentos</h2></div><span>{events.length} eventos</span></div>{recent.length===0?<p className="match-live-hint">Ainda não foram registados acontecimentos.</p>:recent.map(e=><article className="match-live-history-row" key={e.id}><time>{String(e.minute).padStart(2,"0")}:{String(e.second).padStart(2,"0")}</time><span>{e.team_side==="own"?(playerMap.get(e.player_id??"")??"Equipa"):"Adversário"}</span><strong>{LABELS[e.event_type]??e.event_type}</strong>{canManage&&<button type="button" onClick={()=>void removeEvent(e.id)}>Anular</button>}</article>)}</section>}
