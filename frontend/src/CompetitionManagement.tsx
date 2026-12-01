@@ -33,7 +33,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [ownClubName, setOwnClubName] = useState("");
   const [ownTeamName, setOwnTeamName] = useState("");
   const [structureCompetition, setStructureCompetition] = useState<Competition | null>(null);
-  const [structureTab, setStructureTab] = useState<"structure" | "calendar" | "standings">("structure");
+  const [structureTab, setStructureTab] = useState<"summary" | "participants" | "structure" | "calendar" | "standings">("summary");
   const [phaseName, setPhaseName] = useState("");
   const [phaseType, setPhaseType] = useState<CompetitionPhase["phase_type"]>("league");
   const [groupDrafts, setGroupDrafts] = useState<Record<string, string>>({});
@@ -222,7 +222,23 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     .filter((entry) => entry.competition_id === participantCompetition?.id && entry.age_group === participantAgeGroup)
     .map((entry) => entry.club_id));
   const availableParticipantClubs = availableClubs.filter((club) => !registeredParticipantClubIds.has(club.id));
-  const openStructure = (item: Competition) => { setStructureCompetition(item); setPhaseName(""); setPhaseType("league"); setError(""); };
+  const openStructure = (item: Competition) => {
+    setStructureCompetition(item);
+    setParticipantCompetition(item);
+    setParticipantAgeGroup(item.age_group ?? "Seniores");
+    setParticipantClub("");
+    setStructureTab("summary");
+    setPhaseName("");
+    setPhaseType("league");
+    setError("");
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  };
+  const closeCompetition = () => {
+    setStructureCompetition(null);
+    setParticipantCompetition(null);
+    setError("");
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  };
   const ownClubId = clubs.find((club) => normalizedClubName(club.name) === normalizedClubName(ownClubName))?.id ?? "";
 
   return <div className="content competition-module">
@@ -230,7 +246,69 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       <button type="button" role="tab" aria-selected={activeTab === "competitions"} className={activeTab === "competitions" ? "is-active" : ""} onClick={() => setActiveTab("competitions")}>Competições</button>
       <button type="button" role="tab" aria-selected={activeTab === "clubs"} className={activeTab === "clubs" ? "is-active" : ""} onClick={() => setActiveTab("clubs")}>Clubes</button>
     </div>
-    {activeTab === "clubs" ? <ClubManagement canManage={canManage} /> : <>
+    {activeTab === "clubs" ? <ClubManagement canManage={canManage} /> : structureCompetition ? <section className="competition-detail-page" aria-labelledby="competition-detail-title">
+      <div className="competition-detail-topbar">
+        <button type="button" className="secondary-button" onClick={closeCompetition}>← Voltar às competições</button>
+        <div className="competition-detail-topbar-actions">{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(structureCompetition)}>Editar competição</button>}<button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
+      </div>
+      <header className="competition-detail-hero">
+        <div className="competition-detail-mark">🏆</div>
+        <div><span className="eyebrow">COMPETIÇÃO · {structureCompetition.season_label}</span><h2 id="competition-detail-title">{structureCompetition.name}</h2><div className="competition-card-meta"><span>{structureCompetition.sport}</span><span>{structureCompetition.gender}</span><span>{structureCompetition.age_group ?? "Escalão não definido"}</span></div></div>
+      </header>
+      <div className="competition-workspace-tabs competition-detail-tabs" role="tablist" aria-label="Secções da competição">
+        <button type="button" role="tab" aria-selected={structureTab === "summary"} className={structureTab === "summary" ? "is-active" : ""} onClick={() => setStructureTab("summary")}>Resumo</button>
+        <button type="button" role="tab" aria-selected={structureTab === "participants"} className={structureTab === "participants" ? "is-active" : ""} onClick={() => setStructureTab("participants")}>Equipas participantes</button>
+        <button type="button" role="tab" aria-selected={structureTab === "structure"} className={structureTab === "structure" ? "is-active" : ""} onClick={() => setStructureTab("structure")}>Fases e grupos</button>
+        <button type="button" role="tab" aria-selected={structureTab === "calendar"} className={structureTab === "calendar" ? "is-active" : ""} onClick={() => setStructureTab("calendar")}>Calendário e jornadas</button>
+        <button type="button" role="tab" aria-selected={structureTab === "standings"} className={structureTab === "standings" ? "is-active" : ""} onClick={() => setStructureTab("standings")}>Classificações</button>
+      </div>
+      {structureTab === "summary" ? <div className="competition-detail-summary">
+        <div className="staff-stats competition-stats">
+          <article><span>Equipas inscritas</span><strong>{participants.filter(entry => entry.competition_id === structureCompetition.id).length + 1}</strong></article>
+          <article><span>Fases criadas</span><strong>{phases.filter(phase => phase.competition_id === structureCompetition.id).length}</strong></article>
+          <article><span>Grupos / séries</span><strong>{groups.filter(group => phases.some(phase => phase.id === group.phase_id && phase.competition_id === structureCompetition.id)).length}</strong></article>
+        </div>
+        <div className="competition-detail-quicklinks">
+          <button type="button" onClick={() => setStructureTab("participants")}><strong>Equipas participantes</strong><span>Consultar e gerir as equipas inscritas</span><b>→</b></button>
+          <button type="button" onClick={() => setStructureTab("structure")}><strong>Fases e grupos</strong><span>Organizar a estrutura da competição</span><b>→</b></button>
+          <button type="button" onClick={() => setStructureTab("calendar")}><strong>Calendário e jornadas</strong><span>Registar jogos, datas, locais e resultados</span><b>→</b></button>
+          <button type="button" onClick={() => setStructureTab("standings")}><strong>Classificações</strong><span>Consultar as tabelas atualizadas pelos resultados</span><b>→</b></button>
+        </div>
+      </div> : structureTab === "participants" ? <section className="competition-detail-panel">
+        <div className="competition-detail-section-heading"><div><h3>Equipas participantes</h3><p>Equipas inscritas nesta competição e respetivo escalão.</p></div><span>{participants.filter(entry => entry.competition_id === structureCompetition.id).length + 1} equipas</span></div>
+        {canManage && <form className="competition-participant-form" onSubmit={(event) => void addParticipant(event)}>
+          <label><span>Clube</span><select required value={participantClub} onChange={(event) => setParticipantClub(event.target.value)}><option value="">Selecionar clube</option>{availableParticipantClubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}</select></label>
+          <label><span>Escalão da equipa</span><select required value={participantAgeGroup} onChange={(event) => { setParticipantAgeGroup(event.target.value); setParticipantClub(""); }}>{AGE_GROUPS.map((ageGroup) => <option key={ageGroup} value={ageGroup}>{ageGroup}</option>)}</select></label>
+          <button type="submit" className="primary-button" disabled={participantSaving || availableParticipantClubs.length === 0}>{participantSaving ? "A adicionar…" : "Adicionar equipa"}</button>
+        </form>}
+        <div className="competition-participant-list">
+          <div className="competition-participant-row competition-own-participant"><div><strong>{ownClubName}</strong><span>{ownTeamName || "Equipa principal"} · {structureCompetition.age_group ?? "Escalão por definir"}</span></div><span className="competition-own-auto-label">Participação automática</span></div>
+          {participants.filter((entry) => entry.competition_id === structureCompetition.id && entry.club_id !== ownClubId).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{participantClubName(entry.club_id)}</strong><span>{entry.age_group ?? "Escalão não definido"}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
+          {participants.filter((entry) => entry.competition_id === structureCompetition.id && entry.club_id !== ownClubId).length === 0 && <div className="competition-own-club-note">A tua equipa já está incluída automaticamente. Ainda não foram adicionadas equipas adversárias.</div>}
+          {availableParticipantClubs.length === 0 && canManage && <p className="competition-own-club-note">Não existem clubes disponíveis para este escalão. As equipas já inscritas não aparecem nesta lista.</p>}
+        </div>
+      </section> : structureTab === "calendar" ? <CompetitionCalendar competition={structureCompetition} canManage={canManage} onClose={() => setStructureTab("summary")} /> : structureTab === "standings" ? <CompetitionStandings competition={structureCompetition} onClose={() => setStructureTab("summary")} /> : <section className="competition-detail-panel">
+        {canManage && <form className="competition-phase-form" onSubmit={(event) => void addPhase(event)}>
+          <label><span>Nome da fase</span><input required maxLength={120} value={phaseName} onChange={(event) => setPhaseName(event.target.value)} placeholder="Ex.: Fase regular, Série de apuramento…" /></label>
+          <label><span>Tipo de fase</span><select value={phaseType} onChange={(event) => setPhaseType(event.target.value as CompetitionPhase["phase_type"])}><option value="league">Fase regular</option><option value="groups">Fase de grupos/séries</option><option value="knockout">Eliminatórias</option></select></label>
+          <button type="submit" className="primary-button" disabled={structureSaving}>{structureSaving ? "A guardar…" : "Adicionar fase"}</button>
+        </form>}
+        <div className="competition-phase-list">
+          {phases.filter((phase) => phase.competition_id === structureCompetition.id).map((phase) => <article className="competition-phase-card" key={phase.id}>
+            <header><div><span className="competition-phase-kind">{phase.phase_type === "league" ? "FASE REGULAR" : phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "ELIMINATÓRIAS"}</span><h3>{phase.order_index.toString().padStart(2,"0")} · {phase.name}</h3></div>{canManage && <button type="button" className="text-danger-button" onClick={() => confirmDeletePhase(phase)}>Eliminar fase</button>}</header>
+            {phase.phase_type === "groups" && <div className="competition-groups-area">
+              <h4>Séries / grupos</h4>
+              <div className="competition-group-tags">{groups.filter((group) => group.phase_id === phase.id).map((group) => <span key={group.id}>{group.name}{canManage && <button type="button" onClick={() => confirmDeleteGroup(group)} aria-label={`Eliminar ${group.name}`}>×</button>}</span>)}</div>
+              {canManage && <div className="competition-group-add"><input value={groupDrafts[phase.id] ?? ""} onChange={(event) => setGroupDrafts((value) => ({ ...value, [phase.id]: event.target.value }))} placeholder="Nome da série/grupo" maxLength={80} /><button type="button" className="secondary-button" disabled={structureSaving || !(groupDrafts[phase.id] ?? "").trim()} onClick={() => void addGroup(phase)}>Adicionar grupo</button></div>}
+            </div>}
+            {phase.phase_type === "knockout" && <p className="competition-phase-description">Fase de eliminatórias. Regista manualmente cada jogo, ronda e resultado no separador Calendário e jornadas.</p>}
+            {phase.phase_type === "league" && <p className="competition-phase-description">Fase regular com classificação geral. Os jogos e resultados são registados manualmente no separador Calendário e jornadas.</p>}
+          </article>)}
+          {phases.filter((phase) => phase.competition_id === structureCompetition.id).length === 0 && <div className="empty-state"><strong>A estrutura ainda não foi definida.</strong><span>Adiciona as fases pela ordem em que a competição decorre.</span></div>}
+        </div>
+      </section>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </section> : <>
     <div className="staff-heading">
       <div><span className="eyebrow">COMPETIÇÕES · ORGANIZAÇÃO DESPORTIVA</span><h2>Competições</h2><p>Regista as provas oficiais, associa as equipas e organiza fases, grupos, jornadas, calendário e resultados.</p></div>
       <div className="staff-heading-actions">{canManage && <button className="primary-button" type="button" onClick={openCreate}>+ Criar competição</button>}<button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
@@ -252,7 +330,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
           const entries = participants.filter((entry) => entry.competition_id === item.id && entry.club_id !== ownClubId);
           return <article className="competition-card" key={item.id}>
             <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span></div><p>{entries.length + 1} equipa(s) inscrita(s)</p></div></div>
-            <div className="competition-card-actions"><button type="button" className="secondary-button" onClick={() => { setParticipantAgeGroup(item.age_group ?? "Seniores"); setParticipantClub(""); setParticipantCompetition(item); }}>Equipas participantes</button><button type="button" className="secondary-button" onClick={() => { openStructure(item); setStructureTab("structure"); }}>Fases e grupos</button><button type="button" className="secondary-button" onClick={() => { openStructure(item); setStructureTab("calendar"); }}>Calendário e jornadas</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(item)}>Editar</button>}</div>
+            <div className="competition-card-actions"><button type="button" className="primary-button" onClick={() => openStructure(item)}>Abrir competição →</button></div>
           </article>;
         })}</div>}
     </section>
@@ -272,57 +350,6 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModalOpen(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editing ? "Guardar alterações" : "Criar competição"}</button></div>
         </form>
         {error && <p className="form-error" role="alert">{error}</p>}
-      </section>
-    </div>}
-
-    {participantCompetition && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setParticipantCompetition(null); }}>
-      <section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="participants-title">
-        <div className="modal-heading"><div><span className="eyebrow">{participantCompetition.season_label} · {participantCompetition.sport} · {participantCompetition.gender} · {participantCompetition.age_group ?? "Escalão por definir"}</span><h2 id="participants-title">Equipas participantes</h2><p>{participantCompetition.name}</p></div><button type="button" className="icon-button" onClick={() => setParticipantCompetition(null)} aria-label="Fechar">×</button></div>
-        {canManage && <form className="competition-participant-form" onSubmit={(event) => void addParticipant(event)}>
-          <label><span>Clube</span><select required value={participantClub} onChange={(event) => setParticipantClub(event.target.value)}><option value="">Selecionar clube</option>{availableParticipantClubs.map((club) => <option key={club.id} value={club.id}>{club.name}</option>)}</select></label>
-          <label><span>Escalão da equipa</span><select required value={participantAgeGroup} onChange={(event) => { setParticipantAgeGroup(event.target.value); setParticipantClub(""); }}>{AGE_GROUPS.map((ageGroup) => <option key={ageGroup} value={ageGroup}>{ageGroup}</option>)}</select></label>
-          <button type="submit" className="primary-button" disabled={participantSaving || availableParticipantClubs.length === 0}>{participantSaving ? "A adicionar…" : "Adicionar equipa"}</button>
-        </form>}
-        <div className="competition-participant-list">
-          <div className="competition-participant-row competition-own-participant"><div><strong>{ownClubName}</strong><span>{ownTeamName || "Equipa principal"} · {participantCompetition.age_group ?? "Escalão por definir"}</span></div><span className="competition-own-auto-label">Participação automática</span></div>
-          {participants.filter((entry) => entry.competition_id === participantCompetition.id && entry.club_id !== ownClubId).map((entry) => <div className="competition-participant-row" key={entry.id}><div><strong>{participantClubName(entry.club_id)}</strong><span>{entry.age_group ?? "Escalão não definido"}</span></div>{canManage && <button type="button" className="text-danger-button" onClick={() => void removeParticipant(entry)}>Retirar</button>}</div>)}
-          {participants.filter((entry) => entry.competition_id === participantCompetition.id && entry.club_id !== ownClubId).length === 0 && <div className="competition-own-club-note">A tua equipa já está incluída automaticamente. Ainda não foram adicionadas equipas adversárias.</div>}
-          {availableParticipantClubs.length === 0 && canManage && <p className="competition-own-club-note">Não existem clubes disponíveis para este escalão. As equipas já inscritas não aparecem nesta lista.</p>}
-        </div>
-        {error && <p className="form-error" role="alert">{error}</p>}
-      </section>
-    </div>}
-    </>}
-
-    {structureCompetition && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !structureSaving) setStructureCompetition(null); }}>
-      <section className="staff-modal roster-modal competition-editor-modal competition-structure-modal" role="dialog" aria-modal="true" aria-labelledby="competition-structure-title">
-        <div className="modal-heading"><div><span className="eyebrow">{structureCompetition.season_label} · {structureCompetition.sport} · {structureCompetition.age_group ?? "Escalão por definir"}</span><h2 id="competition-structure-title">{structureTab === "structure" ? "Fases e grupos" : structureTab === "calendar" ? "Calendário e jornadas" : "Classificações"}</h2><p>{structureCompetition.name}</p></div><button type="button" className="icon-button" onClick={() => setStructureCompetition(null)} disabled={structureSaving} aria-label="Fechar">×</button></div>
-        <div className="competition-workspace-tabs" role="tablist" aria-label="Gestão da competição">
-          <button type="button" role="tab" aria-selected={structureTab === "structure"} className={structureTab === "structure" ? "is-active" : ""} onClick={() => setStructureTab("structure")}>Fases e grupos</button>
-          <button type="button" role="tab" aria-selected={structureTab === "calendar"} className={structureTab === "calendar" ? "is-active" : ""} onClick={() => setStructureTab("calendar")}>Calendário e jornadas</button>
-          <button type="button" role="tab" aria-selected={structureTab === "standings"} className={structureTab === "standings" ? "is-active" : ""} onClick={() => setStructureTab("standings")}>Classificações</button>
-        </div>
-        {structureTab === "calendar" ? <CompetitionCalendar competition={structureCompetition} canManage={canManage} onClose={() => setStructureTab("structure")} /> : structureTab === "standings" ? <CompetitionStandings competition={structureCompetition} onClose={() => setStructureTab("structure")} /> : <>
-        {canManage && <form className="competition-phase-form" onSubmit={(event) => void addPhase(event)}>
-          <label><span>Nome da fase</span><input required maxLength={120} value={phaseName} onChange={(event) => setPhaseName(event.target.value)} placeholder="Ex.: Fase regular, Série de apuramento…" /></label>
-          <label><span>Tipo de fase</span><select value={phaseType} onChange={(event) => setPhaseType(event.target.value as CompetitionPhase["phase_type"])}><option value="league">Fase regular</option><option value="groups">Fase de grupos/séries</option><option value="knockout">Eliminatórias</option></select></label>
-          <button type="submit" className="primary-button" disabled={structureSaving}>{structureSaving ? "A guardar…" : "Adicionar fase"}</button>
-        </form>}
-        <div className="competition-phase-list">
-          {phases.filter((phase) => phase.competition_id === structureCompetition.id).map((phase) => <article className="competition-phase-card" key={phase.id}>
-            <header><div><span className="competition-phase-kind">{phase.phase_type === "league" ? "FASE REGULAR" : phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "ELIMINATÓRIAS"}</span><h3>{phase.order_index.toString().padStart(2,"0")} · {phase.name}</h3></div>{canManage && <button type="button" className="text-danger-button" onClick={() => confirmDeletePhase(phase)}>Eliminar fase</button>}</header>
-            {phase.phase_type === "groups" && <div className="competition-groups-area">
-              <h4>Séries / grupos</h4>
-              <div className="competition-group-tags">{groups.filter((group) => group.phase_id === phase.id).map((group) => <span key={group.id}>{group.name}{canManage && <button type="button" onClick={() => confirmDeleteGroup(group)} aria-label={`Eliminar ${group.name}`}>×</button>}</span>)}</div>
-              {canManage && <div className="competition-group-add"><input value={groupDrafts[phase.id] ?? ""} onChange={(event) => setGroupDrafts((value) => ({ ...value, [phase.id]: event.target.value }))} placeholder="Nome da série/grupo" maxLength={80} /><button type="button" className="secondary-button" disabled={structureSaving || !(groupDrafts[phase.id] ?? "").trim()} onClick={() => void addGroup(phase)}>Adicionar grupo</button></div>}
-            </div>}
-            {phase.phase_type === "knockout" && <p className="competition-phase-description">Fase de eliminatórias. Regista manualmente cada jogo, ronda e resultado no separador Calendário e jornadas.</p>}
-            {phase.phase_type === "league" && <p className="competition-phase-description">Fase regular com classificação geral. Os jogos e resultados são registados manualmente no separador Calendário e jornadas.</p>}
-          </article>)}
-          {phases.filter((phase) => phase.competition_id === structureCompetition.id).length === 0 && <div className="empty-state"><strong>A estrutura ainda não foi definida.</strong><span>Adiciona as fases pela ordem em que a competição decorre.</span></div>}
-        </div>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        </>}
       </section>
     </div>}
 
