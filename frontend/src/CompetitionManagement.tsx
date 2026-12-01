@@ -12,16 +12,18 @@ type Competition = {
   sport: string;
   gender: string;
   age_group: string | null;
+  competition_format: "championship" | "cup" | "groups_final" | "tournament" | "custom";
   created_at: string;
 };
 type Club = { id: string; name: string; short_name: string | null; country: string | null; city: string | null; sport: string | null; logo_path: string | null };
 type Participant = { id: string; competition_id: string; club_id: string; age_group: string | null; created_at: string };
-type CompetitionPhase = { id: string; competition_id: string; name: string; phase_type: "league" | "groups" | "knockout"; order_index: number; created_at: string };
+type CompetitionPhase = { id: string; competition_id: string; name: string; phase_type: "league" | "groups" | "knockout"; legs_per_tie: 1 | 2; order_index: number; created_at: string };
 type CompetitionGroup = { id: string; phase_id: string; name: string; order_index: number; created_at: string };
 type ConfirmDialog = { title: string; message: string; confirmLabel: string; onConfirm: () => Promise<void> };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"] as const;
-type Draft = { name: string; season_label: string; sport: string; other_sport: string; gender: string; age_group: string };
-const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino", age_group: "Seniores" });
+type CompetitionFormat = Competition["competition_format"];
+type Draft = { name: string; season_label: string; sport: string; other_sport: string; gender: string; age_group: string; competition_format: CompetitionFormat };
+const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino", age_group: "Seniores", competition_format: "championship" });
 
 export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [activeTab, setActiveTab] = useState<"competitions" | "clubs">("competitions");
@@ -36,6 +38,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const [structureTab, setStructureTab] = useState<"summary" | "participants" | "structure" | "calendar" | "standings">("summary");
   const [phaseName, setPhaseName] = useState("");
   const [phaseType, setPhaseType] = useState<CompetitionPhase["phase_type"]>("league");
+  const [phaseLegs, setPhaseLegs] = useState<1 | 2>(1);
   const [groupDrafts, setGroupDrafts] = useState<Record<string, string>>({});
   const [structureSaving, setStructureSaving] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialog | null>(null);
@@ -58,10 +61,10 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     setError("");
     try {
       const [competitionResult, clubResult, participantResult, phaseResult, groupResult, settingsResult] = await Promise.all([
-        supabase.from("competitions").select("id,name,season_label,sport,gender,age_group,created_at").order("season_label", { ascending: false }).order("name"),
+        supabase.from("competitions").select("id,name,season_label,sport,gender,age_group,competition_format,created_at").order("season_label", { ascending: false }).order("name"),
         supabase.from("clubs").select("id,name,short_name,country,city,sport,logo_path").order("name"),
         supabase.from("competition_participants").select("id,competition_id,club_id,age_group,created_at").order("created_at"),
-        supabase.from("competition_phases").select("id,competition_id,name,phase_type,order_index,created_at").order("order_index"),
+        supabase.from("competition_phases").select("id,competition_id,name,phase_type,legs_per_tie,order_index,created_at").order("order_index"),
         supabase.from("competition_groups").select("id,phase_id,name,order_index,created_at").order("order_index"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
       ]);
@@ -92,7 +95,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const openCreate = () => { setEditing(null); setDraft(emptyDraft()); setError(""); setModalOpen(true); };
   const openEdit = (item: Competition) => {
     setEditing(item.id);
-    setDraft({ name: item.name, season_label: item.season_label, sport: ["Futsal", "Futebol"].includes(item.sport) ? item.sport : "Outra", other_sport: ["Futsal", "Futebol"].includes(item.sport) ? "" : item.sport, gender: item.gender, age_group: item.age_group ?? "Seniores" });
+    setDraft({ name: item.name, season_label: item.season_label, sport: ["Futsal", "Futebol"].includes(item.sport) ? item.sport : "Outra", other_sport: ["Futsal", "Futebol"].includes(item.sport) ? "" : item.sport, gender: item.gender, age_group: item.age_group ?? "Seniores", competition_format: item.competition_format ?? "custom" });
     setError(""); setModalOpen(true);
   };
 
@@ -105,7 +108,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     if (name.length < 2 || season.length < 4 || !sport) { setError("Preenche o nome, época e modalidade."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
-      const payload = { name, season_label: season, sport, gender: draft.gender, age_group: draft.age_group };
+      const payload = { name, season_label: season, sport, gender: draft.gender, age_group: draft.age_group, competition_format: draft.competition_format };
       const result = editing
         ? await supabase.from("competitions").update(payload).eq("id", editing)
         : await supabase.from("competitions").insert(payload);
@@ -165,6 +168,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         competition_id: structureCompetition.id,
         name: phaseName.trim(),
         phase_type: phaseType,
+        legs_per_tie: structureCompetition.competition_format === "cup" && phaseType === "knockout" ? phaseLegs : 1,
         order_index: current.length + 1
       });
       if (insertError) throw insertError;
@@ -194,6 +198,18 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
   const askDelete = (title: string, message: string, confirmLabel: string, onConfirm: () => Promise<void>) => {
     if (!canManage) return;
     setConfirmDialog({ title, message, confirmLabel, onConfirm });
+  };
+
+  const updatePhaseLegs = async (phase: CompetitionPhase, legs: 1 | 2) => {
+    if (!canManage || !structureCompetition || structureCompetition.competition_format !== "cup" || phase.phase_type !== "knockout") return;
+    setStructureSaving(true); setError("");
+    try {
+      const { error: updateError } = await supabase.from("competition_phases").update({ legs_per_tie: legs }).eq("id", phase.id);
+      if (updateError) throw updateError;
+      await load();
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : "Não foi possível atualizar o número de mãos.");
+    } finally { setStructureSaving(false); }
   };
 
   const confirmDeletePhase = (phase: CompetitionPhase) => askDelete("Eliminar fase", `Queres eliminar a fase «${phase.name}» e os respetivos grupos?`, "Eliminar fase", async () => {
@@ -231,6 +247,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     setStructureTab("summary");
     setPhaseName("");
     setPhaseType("league");
+    setPhaseLegs(item.competition_format === "cup" ? 2 : 1);
     setError("");
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   };
@@ -254,13 +271,13 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
       </div>
       <header className="competition-detail-hero">
         <div className="competition-detail-mark">🏆</div>
-        <div><span className="eyebrow">COMPETIÇÃO · {structureCompetition.season_label}</span><h2 id="competition-detail-title">{structureCompetition.name}</h2><div className="competition-card-meta"><span>{structureCompetition.sport}</span><span>{structureCompetition.gender}</span><span>{structureCompetition.age_group ?? "Escalão não definido"}</span></div></div>
+        <div><span className="eyebrow">COMPETIÇÃO · {structureCompetition.season_label}</span><h2 id="competition-detail-title">{structureCompetition.name}</h2><div className="competition-card-meta"><span>{structureCompetition.sport}</span><span>{structureCompetition.gender}</span><span>{structureCompetition.age_group ?? "Escalão não definido"}</span><span>{({championship:"Campeonato",cup:"Taça",groups_final:"Grupos + fase final",tournament:"Torneio",custom:"Formato personalizado"} as Record<CompetitionFormat,string>)[structureCompetition.competition_format]}</span></div></div>
       </header>
       <div className="competition-workspace-tabs competition-detail-tabs" role="tablist" aria-label="Secções da competição">
         <button type="button" role="tab" aria-selected={structureTab === "summary"} className={structureTab === "summary" ? "is-active" : ""} onClick={() => setStructureTab("summary")}>Resumo</button>
         <button type="button" role="tab" aria-selected={structureTab === "participants"} className={structureTab === "participants" ? "is-active" : ""} onClick={() => setStructureTab("participants")}>Equipas participantes</button>
         <button type="button" role="tab" aria-selected={structureTab === "structure"} className={structureTab === "structure" ? "is-active" : ""} onClick={() => setStructureTab("structure")}>Fases e grupos</button>
-        <button type="button" role="tab" aria-selected={structureTab === "calendar"} className={structureTab === "calendar" ? "is-active" : ""} onClick={() => setStructureTab("calendar")}>Calendário e jornadas</button>
+        <button type="button" role="tab" aria-selected={structureTab === "calendar"} className={structureTab === "calendar" ? "is-active" : ""} onClick={() => setStructureTab("calendar")}>{structureCompetition.competition_format === "cup" ? "Calendário e mãos" : "Calendário e jornadas"}</button>
         <button type="button" role="tab" aria-selected={structureTab === "standings"} className={structureTab === "standings" ? "is-active" : ""} onClick={() => setStructureTab("standings")}>Classificações</button>
       </div>
       {structureTab === "summary" ? <div className="competition-detail-summary">
@@ -272,7 +289,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         <div className="competition-detail-quicklinks">
           <button type="button" onClick={() => setStructureTab("participants")}><strong>Equipas participantes</strong><span>Consultar e gerir as equipas inscritas</span><b>→</b></button>
           <button type="button" onClick={() => setStructureTab("structure")}><strong>Fases e grupos</strong><span>Organizar a estrutura da competição</span><b>→</b></button>
-          <button type="button" onClick={() => setStructureTab("calendar")}><strong>Calendário e jornadas</strong><span>Registar jogos, datas, locais e resultados</span><b>→</b></button>
+          <button type="button" onClick={() => setStructureTab("calendar")}><strong>{structureCompetition.competition_format === "cup" ? "Calendário e mãos" : "Calendário e jornadas"}</strong><span>Registar jogos, datas, locais e resultados</span><b>→</b></button>
           <button type="button" onClick={() => setStructureTab("standings")}><strong>Classificações</strong><span>Consultar as tabelas atualizadas pelos resultados</span><b>→</b></button>
         </div>
       </div> : structureTab === "participants" ? <section className="competition-detail-panel">
@@ -292,17 +309,18 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         {canManage && <form className="competition-phase-form" onSubmit={(event) => void addPhase(event)}>
           <label><span>Nome da fase</span><input required maxLength={120} value={phaseName} onChange={(event) => setPhaseName(event.target.value)} placeholder="Ex.: Fase regular, Série de apuramento…" /></label>
           <label><span>Tipo de fase</span><select value={phaseType} onChange={(event) => setPhaseType(event.target.value as CompetitionPhase["phase_type"])}><option value="league">Fase regular</option><option value="groups">Fase de grupos/séries</option><option value="knockout">Eliminatórias</option></select></label>
+          {structureCompetition.competition_format === "cup" && phaseType === "knockout" && <label><span>Número de mãos</span><select value={phaseLegs} onChange={(event) => setPhaseLegs(Number(event.target.value) as 1 | 2)}><option value={1}>Uma mão</option><option value={2}>Duas mãos</option></select></label>}
           <button type="submit" className="primary-button" disabled={structureSaving}>{structureSaving ? "A guardar…" : "Adicionar fase"}</button>
         </form>}
         <div className="competition-phase-list">
           {phases.filter((phase) => phase.competition_id === structureCompetition.id).map((phase) => <article className="competition-phase-card" key={phase.id}>
-            <header><div><span className="competition-phase-kind">{phase.phase_type === "league" ? "FASE REGULAR" : phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "ELIMINATÓRIAS"}</span><h3>{phase.order_index.toString().padStart(2,"0")} · {phase.name}</h3></div>{canManage && <button type="button" className="text-danger-button" onClick={() => confirmDeletePhase(phase)}>Eliminar fase</button>}</header>
+            <header><div><span className="competition-phase-kind">{phase.phase_type === "league" ? "FASE REGULAR" : phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "ELIMINATÓRIAS"}</span><h3>{phase.order_index.toString().padStart(2,"0")} · {phase.name}</h3></div>{canManage && <div className="competition-phase-card-actions">{structureCompetition.competition_format === "cup" && phase.phase_type === "knockout" && <label className="competition-phase-legs"><span>Mãos</span><select aria-label={"Número de mãos da fase " + phase.name} value={phase.legs_per_tie ?? 1} disabled={structureSaving} onChange={(event) => void updatePhaseLegs(phase, Number(event.target.value) as 1 | 2)}><option value={1}>Uma mão</option><option value={2}>Duas mãos</option></select></label>}<button type="button" className="text-danger-button" onClick={() => confirmDeletePhase(phase)}>Eliminar fase</button></div>}</header>
             {phase.phase_type === "groups" && <div className="competition-groups-area">
               <h4>Séries / grupos</h4>
               <div className="competition-group-tags">{groups.filter((group) => group.phase_id === phase.id).map((group) => <span key={group.id}>{group.name}{canManage && <button type="button" onClick={() => confirmDeleteGroup(group)} aria-label={`Eliminar ${group.name}`}>×</button>}</span>)}</div>
               {canManage && <div className="competition-group-add"><input value={groupDrafts[phase.id] ?? ""} onChange={(event) => setGroupDrafts((value) => ({ ...value, [phase.id]: event.target.value }))} placeholder="Nome da série/grupo" maxLength={80} /><button type="button" className="secondary-button" disabled={structureSaving || !(groupDrafts[phase.id] ?? "").trim()} onClick={() => void addGroup(phase)}>Adicionar grupo</button></div>}
             </div>}
-            {phase.phase_type === "knockout" && <p className="competition-phase-description">Fase de eliminatórias. Regista manualmente cada jogo, ronda e resultado no separador Calendário e jornadas.</p>}
+            {phase.phase_type === "knockout" && <p className="competition-phase-description">Fase de eliminatórias. Regista manualmente cada jogo, {structureCompetition.competition_format === "cup" ? "mão" : "ronda"} e resultado no separador {structureCompetition.competition_format === "cup" ? "Calendário e mãos" : "Calendário e jornadas"}.</p>}
             {phase.phase_type === "league" && <p className="competition-phase-description">Fase regular com classificação geral. Os jogos e resultados são registados manualmente no separador Calendário e jornadas.</p>}
           </article>)}
           {phases.filter((phase) => phase.competition_id === structureCompetition.id).length === 0 && <div className="empty-state"><strong>A estrutura ainda não foi definida.</strong><span>Adiciona as fases pela ordem em que a competição decorre.</span></div>}
@@ -330,7 +348,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
         : <div className="competition-list">{filtered.map((item) => {
           const entries = participants.filter((entry) => entry.competition_id === item.id && entry.club_id !== ownClubId);
           return <article className="competition-card" key={item.id}>
-            <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span></div><p>{entries.length + 1} equipa(s) inscrita(s)</p></div></div>
+            <div className="competition-card-main"><div className="competition-card-mark">🏆</div><div className="competition-card-copy"><h3>{item.name}</h3><div className="competition-card-meta"><span>{item.season_label}</span><span>{item.sport}</span><span>{item.gender}</span><span>{item.age_group ?? "Escalão não definido"}</span><span>{({championship:"Campeonato",cup:"Taça",groups_final:"Grupos + fase final",tournament:"Torneio",custom:"Formato personalizado"} as Record<CompetitionFormat,string>)[item.competition_format]}</span></div><p>{entries.length + 1} equipa(s) inscrita(s)</p></div></div>
             <div className="competition-card-actions"><button type="button" className="primary-button" onClick={() => openStructure(item)}>Abrir competição →</button></div>
           </article>;
         })}</div>}
@@ -349,6 +367,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
             <label><span>Modalidade <b>Obrigatório</b></span><select required value={draft.sport} onChange={(event) => setDraft((current) => ({...current,sport:event.target.value,other_sport:event.target.value === "Outra" ? current.other_sport : ""}))}><option>Futsal</option><option>Futebol</option><option>Outra</option></select></label>
             <label><span>Género <b>Obrigatório</b></span><select required value={draft.gender} onChange={(event) => setDraft((current) => ({...current,gender:event.target.value}))}><option>Feminino</option><option>Masculino</option><option>Misto</option></select></label>
             <label><span>Escalão da competição <b>Obrigatório</b></span><select required value={draft.age_group} onChange={(event) => setDraft((current) => ({...current,age_group:event.target.value}))}>{AGE_GROUPS.map((ageGroup) => <option key={ageGroup} value={ageGroup}>{ageGroup}</option>)}</select></label>
+            <label><span>Formato da competição <b>Obrigatório</b></span><select required value={draft.competition_format} onChange={(event) => setDraft((current) => ({...current,competition_format:event.target.value as CompetitionFormat}))}><option value="championship">Campeonato (uma ou duas voltas)</option><option value="cup">Taça (eliminatórias)</option><option value="groups_final">Grupos + fase final</option><option value="tournament">Torneio</option><option value="custom">Formato personalizado</option></select></label>
             {draft.sport === "Outra" && <label><span>Indica a modalidade <b>Obrigatório</b></span><input required value={draft.other_sport} onChange={(event) => setDraft((current) => ({...current,other_sport:event.target.value}))} placeholder="Ex.: Andebol" /> </label>}
           </div>
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModalOpen(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editing ? "Guardar alterações" : "Criar competição"}</button></div>
