@@ -121,7 +121,12 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       if(assistError)setError("Golo registado, mas não foi possível guardar a assistência: "+assistError.message);
       else setEvents(current=>[...current,assistRow as EventRow]);
     }
-    if(type==="goal"||type==="own_goal"||type==="keeper_goal_conceded"){const own=side==="own";const nOwn=events.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length+(own?1:0);const nOpp=events.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal"||x.event_type==="keeper_goal_conceded")).length+(own?0:1);onMatchUpdated(match.home_is_own_team?nOwn:nOpp,match.home_is_own_team?nOpp:nOwn);}
+    if(type==="goal"||type==="own_goal"||type==="keeper_goal_conceded"){
+      const updated=[...events,row];
+      const nOwn=updated.filter(x=>(x.team_side==="own"&&x.event_type==="goal")||(x.team_side==="opponent"&&x.event_type==="own_goal")).length;
+      const nOpp=updated.filter(x=>(x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="keeper_goal_conceded"))||(x.team_side==="own"&&x.event_type==="own_goal")).length;
+      onMatchUpdated(match.home_is_own_team?nOwn:nOpp,match.home_is_own_team?nOpp:nOwn);
+    }
     setNotice(LABELS[type]??"Acontecimento registado.");setSaving(false);
   };
   const removeEvent=async(id:string)=>{
