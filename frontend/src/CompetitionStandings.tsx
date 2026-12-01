@@ -79,6 +79,10 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
 
       buckets.forEach((bucket) => {
         const teamIds = new Set<string>();
+        if (phase.phase_type === "league") {
+          teamIds.add("own");
+          participants.forEach((participant) => teamIds.add(participant.id));
+        }
         bucket.matches.forEach((match) => {
           if (match.home_is_own_team) teamIds.add("own");
           else if (match.home_participant_id) teamIds.add(match.home_participant_id);
@@ -150,7 +154,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
       });
     });
     return result;
-  }, [phases, groups, matches, ownTeamName, participantNames]);
+  }, [phases, groups, matches, participants, ownTeamName, participantNames]);
 
   const playedCount = matches.filter(completedMatch).length;
   const phaseCount = phases.filter((phase) => phase.phase_type !== "knockout").length;
