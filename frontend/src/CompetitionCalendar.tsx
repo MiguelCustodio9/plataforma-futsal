@@ -14,14 +14,14 @@ type Match = {
   match_date: string | null; kickoff_time: string | null; pavilion_id: string | null;
   home_participant_id: string | null; away_participant_id: string | null;
   home_is_own_team: boolean; away_is_own_team: boolean; home_score: number | null; away_score: number | null;
-  status: string; notes: string | null; created_at: string; updated_at: string;
+  status: string; notes: string | null; administrative_loss_side: "home" | "away" | null; created_at: string; updated_at: string;
 };
 type Draft = {
   phase_id: string; group_id: string; round_number: string; match_date: string; kickoff_time: string;
   pavilion_id: string; home_team: string; away_team: string; home_score: string; away_score: string;
-  status: string; notes: string;
+  status: string; notes: string; administrative_loss_side: "" | "home" | "away";
 };
-const emptyDraft = (phaseId = ""): Draft => ({ phase_id: phaseId, group_id: "", round_number: "1", match_date: "", kickoff_time: "", pavilion_id: "", home_team: "", away_team: "", home_score: "", away_score: "", status: "scheduled", notes: "" });
+const emptyDraft = (phaseId = ""): Draft => ({ phase_id: phaseId, group_id: "", round_number: "1", match_date: "", kickoff_time: "", pavilion_id: "", home_team: "", away_team: "", home_score: "", away_score: "", status: "scheduled", notes: "", administrative_loss_side: "" });
 const STATUS_LABELS: Record<string, string> = { scheduled: "Por disputar", live: "Em curso", completed: "Concluído", postponed: "Adiado", interrupted: "Interrompido", cancelled: "Cancelado" };
 const STATUS_OPTIONS = Object.entries(STATUS_LABELS);
 
@@ -130,7 +130,8 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       pavilion_id: match.pavilion_id ?? "", home_team: match.home_is_own_team ? "own" : match.home_participant_id ?? "",
       away_team: match.away_is_own_team ? "own" : match.away_participant_id ?? "",
       home_score: match.home_score === null ? "" : String(match.home_score),
-      away_score: match.away_score === null ? "" : String(match.away_score), status: match.status, notes: match.notes ?? ""
+      away_score: match.away_score === null ? "" : String(match.away_score), status: match.status, notes: match.notes ?? "",
+      administrative_loss_side: match.administrative_loss_side ?? ""
     });
     setError(""); setFormOpen(true);
   };
@@ -146,9 +147,10 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       home_participant_id: draft.home_team === "own" ? null : draft.home_team,
       away_participant_id: draft.away_team === "own" ? null : draft.away_team,
       home_is_own_team: draft.home_team === "own", away_is_own_team: draft.away_team === "own",
-      home_score: draft.home_score === "" ? null : Number(draft.home_score),
-      away_score: draft.away_score === "" ? null : Number(draft.away_score),
-      status: draft.status, notes: draft.notes.trim() || null
+      home_score: draft.administrative_loss_side ? (draft.administrative_loss_side === "home" ? 0 : 3) : draft.home_score === "" ? null : Number(draft.home_score),
+      away_score: draft.administrative_loss_side ? (draft.administrative_loss_side === "away" ? 0 : 3) : draft.away_score === "" ? null : Number(draft.away_score),
+      administrative_loss_side: draft.administrative_loss_side || null,
+      status: draft.administrative_loss_side ? "completed" : draft.status, notes: draft.notes.trim() || null
     };
     try {
       const result = editing ? await supabase.from("competition_matches").update(payload).eq("id", editing) : await supabase.from("competition_matches").insert(payload);
@@ -200,7 +202,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       const homeClub = participantClub(match.home_participant_id, match.home_is_own_team);
       const awayClub = participantClub(match.away_participant_id, match.away_is_own_team);
       return <article className="competition-calendar-match" key={match.id}>
-        <div className="competition-calendar-match-meta"><span>JORNADA {match.round_number}</span><span>{phase?.name ?? "Fase"}</span>{group && <span>{group.name}</span>}<span className={`competition-match-status status-${match.status}`}>{STATUS_LABELS[match.status] ?? match.status}</span></div>
+        <div className="competition-calendar-match-meta"><span>JORNADA {match.round_number}</span><span>{phase?.name ?? "Fase"}</span>{group && <span>{group.name}</span>}<span className={`competition-match-status status-${match.status}`}>{STATUS_LABELS[match.status] ?? match.status}</span>{match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}</div>
         <div className="competition-calendar-score competition-calendar-score-branded">
           <div className="competition-calendar-team">
             <span className="competition-calendar-club-crest">{match.home_is_own_team && ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : homeClub?.logo_path && clubLogoUrls[homeClub.id] ? <img src={clubLogoUrls[homeClub.id]} alt={"Emblema " + homeClub.name} /> : <span>{(homeClub?.short_name || homeClub?.name || home).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
@@ -246,10 +248,11 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         </section>
         <section className="competition-match-form-section competition-match-result-section">
           <div className="competition-match-form-section-heading"><span>04</span><div><h3>Resultado</h3><p>Deixa em branco enquanto o jogo ainda não tiver começado.</p></div></div>
+          <label className="competition-administrative-loss-field"><span>Decisão administrativa</span><select value={draft.administrative_loss_side} onChange={(event) => { const side = event.target.value as "" | "home" | "away"; setDraft((d) => ({...d, administrative_loss_side: side, home_score: side ? (side === "home" ? "0" : "3") : "", away_score: side ? (side === "away" ? "0" : "3") : "", status: side ? "completed" : d.status})); }}><option value="">Resultado normal</option><option value="home">Derrota administrativa da equipa da casa</option><option value="away">Derrota administrativa da equipa visitante</option></select>{draft.administrative_loss_side && <small>Resultado fixado automaticamente em {draft.administrative_loss_side === "home" ? "0–3" : "3–0"}.</small>}</label>
           <div className="competition-result-fields">
-            <label><span>Golos da equipa da casa</span><input type="number" min="0" inputMode="numeric" value={draft.home_score} onChange={(event) => setDraft((d) => ({...d,home_score:event.target.value}))} placeholder="—"/></label>
+            <label><span>Golos da equipa da casa</span><input type="number" min="0" inputMode="numeric" value={draft.home_score} disabled={!!draft.administrative_loss_side} onChange={(event) => setDraft((d) => ({...d,home_score:event.target.value}))} placeholder="—"/></label>
             <span className="competition-result-separator">–</span>
-            <label><span>Golos da equipa visitante</span><input type="number" min="0" inputMode="numeric" value={draft.away_score} onChange={(event) => setDraft((d) => ({...d,away_score:event.target.value}))} placeholder="—"/></label>
+            <label><span>Golos da equipa visitante</span><input type="number" min="0" inputMode="numeric" value={draft.away_score} disabled={!!draft.administrative_loss_side} onChange={(event) => setDraft((d) => ({...d,away_score:event.target.value}))} placeholder="—"/></label>
           </div>
         </section>
         <label className="competition-match-notes"><span>Notas adicionais <small>Opcional</small></span><textarea rows={2} value={draft.notes} onChange={(event) => setDraft((d) => ({...d,notes:event.target.value}))} placeholder="Informações relevantes sobre o encontro…"/></label>
