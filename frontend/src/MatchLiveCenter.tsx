@@ -18,7 +18,7 @@ const KEEPER_ACTIONS = [
   {group:"Reposições",items:[["keeper_distribution_success","Reposição com sucesso"],["keeper_distribution_failed","Reposição sem sucesso"]]},
   {group:"Jogo de pés",items:[["keeper_foot_play_success","Saída de pés bem sucedida"],["keeper_foot_play_failed","Saída de pés mal sucedida"]]}
 ] as const;
-const LABELS:Record<string,string> = Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items));
+const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",keeper_goal_conceded:"Golo sofrido"};
 const PERIODS=[{id:1,label:"1.ª parte"},{id:2,label:"2.ª parte"},{id:3,label:"Prolongamento 1"},{id:4,label:"Prolongamento 2"},{id:5,label:"Penáltis"}];
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack,onMatchUpdated}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void;onMatchUpdated:(home:number,away:number)=>void}) {
@@ -97,7 +97,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     const {data,error:e}=await supabase.from("match_events").insert({match_id:match.id,team_side:side,player_id:playerId,event_type:type,period,minute,second,details}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
     if(e){setError(e.message);setSaving(false);return;}
     const row=data as EventRow;setEvents(current=>[...current,row]);
-    if(type==="goal"||type==="own_goal"){const own=side==="own";const nOwn=events.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length+(own?1:0);const nOpp=events.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal")).length+(own?0:1);onMatchUpdated(match.home_is_own_team?nOwn:nOpp,match.home_is_own_team?nOpp:nOwn);}
+    if(type==="goal"||type==="own_goal"||type==="keeper_goal_conceded"){const own=side==="own";const nOwn=events.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length+(own?1:0);const nOpp=events.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal"||x.event_type==="keeper_goal_conceded")).length+(own?0:1);onMatchUpdated(match.home_is_own_team?nOwn:nOpp,match.home_is_own_team?nOpp:nOwn);}
     setNotice(LABELS[type]??"Acontecimento registado.");setSaving(false);
   };
   const removeEvent=async(id:string)=>{
@@ -106,7 +106,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     const {error:e}=await supabase.from("match_events").delete().eq("id",id);
     if(e){setError(e.message);return;}
     setEvents(current=>current.filter(x=>x.id!==id));
-    if(row.event_type==="goal"||row.event_type==="own_goal"){const remaining=events.filter(x=>x.id!==id);const own=remaining.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length;const opp=remaining.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal")).length;onMatchUpdated(match.home_is_own_team?own:opp,match.home_is_own_team?opp:own);}
+    if(row.event_type==="goal"||row.event_type==="own_goal"||row.event_type==="keeper_goal_conceded"){const remaining=events.filter(x=>x.id!==id);const own=remaining.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length;const opp=remaining.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal"||x.event_type==="keeper_goal_conceded")).length;onMatchUpdated(match.home_is_own_team?own:opp,match.home_is_own_team?opp:own);}
   };
   const fmt=(n:number)=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
   const ownEvents=events.filter(e=>e.team_side==="own");
@@ -159,7 +159,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
           <div className="match-live-panel-heading"><div><span className="eyebrow">ÁREA DA GUARDA-REDES</span><h2>Estatísticas da GR</h2></div><span className="match-live-gk-mark">GR</span></div>
           <label className="match-live-player-select"><span>Guarda-redes</span><select value={keeperPlayer} onChange={e=>setKeeperPlayer(e.target.value)} disabled={!canManage}><option value="">Selecionar guarda-redes</option>{players.filter(p=>calledUpIds.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <div className="match-live-gk-grid">{KEEPER_ACTIONS.flatMap(g=>g.items).map(([type,label])=><button type="button" key={type} disabled={!canManage||!keeperPlayer||saving} onClick={()=>void record(type,keeperPlayer)}>{label}</button>)}</div>
-          <div className="match-live-gk-summary">{allKeeperTypes.map(type=><div key={type}><span>{LABELS[type]??type}</span><strong>{count(keeperStats,[type])}</strong></div>)}</div>
+          <div className="match-live-gk-summary">{allKeeperTypes.map(type=><div key={type}><span>{LABELS[type]??type}</span><strong>{count(keeperStats,[type])}</strong></div>)}</div><div className="match-live-gk-field-stats"><strong>Outras estatísticas da guarda-redes</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(keeperStats,g.types)}</strong></article>)}</div></div>
           <div className="match-live-goal-conceded"><button type="button" disabled={!canManage||!keeperPlayer||saving} onClick={()=>void record("keeper_goal_conceded",keeperPlayer,"opponent",{goal_kind:goalKind,goal_zone:goalZone})}>Registar golo sofrido à GR</button><p>O golo sofrido fica ligado à guarda-redes e guarda os mesmos detalhes de finalização dos nossos golos.</p></div>
         </section>
       </div>
