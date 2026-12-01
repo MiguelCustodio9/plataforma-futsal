@@ -12,6 +12,8 @@ type Club = {
   logo_path: string | null;
 };
 
+type Pavilion = { id: string; name: string; city: string | null; address: string | null; is_active: boolean };
+
 type ClubDraft = {
   name: string;
   short_name: string;
@@ -33,6 +35,8 @@ const emptyDraft = (): ClubDraft => ({
 
 export function ClubManagement({ canManage }: { canManage: boolean }) {
   const [clubs, setClubs] = useState<Club[]>([]);
+  const [pavilions, setPavilions] = useState<Pavilion[]>([]);
+  const [selectedPavilionIds, setSelectedPavilionIds] = useState<string[]>([]);
   const [logoUrls, setLogoUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -55,8 +59,15 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
         .select("id,name,short_name,country,city,sport,logo_path")
         .order("name", { ascending: true });
       if (loadError) throw loadError;
+      const [pavilionRes, associationRes] = await Promise.all([
+        supabase.from("pavilions").select("id,name,city,address,is_active").eq("is_active", true).order("name"),
+        supabase.from("pavilion_clubs").select("club_id,pavilion_id")
+      ]);
+      if (pavilionRes.error) throw pavilionRes.error;
+      if (associationRes.error) throw associationRes.error;
       const rows = (data ?? []) as Club[];
       setClubs(rows);
+      setPavilions((pavilionRes.data ?? []) as Pavilion[]);
       const paths = rows.filter((club) => club.logo_path).map((club) => club.logo_path as string);
       const entries = await Promise.all(paths.map(async (path) => {
         const { data: signed, error: signedError } = await supabase.storage
@@ -84,6 +95,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
   const reset = () => {
     setDraft(emptyDraft());
     setEditing(null);
+    setSelectedPavilionIds([]);
     setLogoFile(null);
     if (logoPreview) URL.revokeObjectURL(logoPreview);
     setLogoPreview("");
@@ -99,6 +111,11 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
   const openEdit = (club: Club) => {
     reset();
     setEditing(club.id);
+    setSelectedPavilionIds([]);
+    void supabase.from("pavilion_clubs").select("pavilion_id").eq("club_id", club.id).then(({ data, error: associationError }) => {
+      if (associationError) { setError("Não foi possível carregar os pavilhões associados a este clube."); return; }
+      setSelectedPavilionIds((data ?? []).map((row) => row.pavilion_id as string));
+    });
     setDraft({
       name: club.name,
       short_name: club.short_name ?? "",
@@ -161,6 +178,13 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
         const { data, error: insertError } = await supabase.from("clubs").insert(payload).select("id").single();
         if (insertError) throw insertError;
         clubId = data.id as string;
+      }
+      if (!clubId) throw new Error("Não foi possível identificar o clube para associar os pavilhões.");
+      const { error: clearAssociationsError } = await supabase.from("pavilion_clubs").delete().eq("club_id", clubId);
+      if (clearAssociationsError) throw clearAssociationsError;
+      if (selectedPavilionIds.length) {
+        const { error: associationSaveError } = await supabase.from("pavilion_clubs").insert(selectedPavilionIds.map((pavilion_id) => ({ club_id: clubId, pavilion_id })));
+        if (associationSaveError) throw associationSaveError;
       }
       if (logoFile && clubId) {
         const extension = logoFile.type === "image/png" ? "png" : logoFile.type === "image/webp" ? "webp" : "jpg";
@@ -247,8 +271,12 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
               </div>
             </section>
 
+            <section className="club-form-section club-pavilion-association-section">
+              <div className="club-form-section-heading"><span className="club-form-step">03</span><div><h3>Pavilhões do clube</h3><p>Seleciona os recintos onde este clube pode disputar jogos. Um pavilhão pode estar associado a vários clubes.</p></div></div>
+              {pavilions.length === 0 ? <div className="empty-state"><strong>Ainda não existem pavilhões ativos.</strong><span>Adiciona primeiro um pavilhão na área Calendário e jornadas.</span></div> : <div className="club-pavilion-checklist">{pavilions.map((pavilion) => <label key={pavilion.id} className="club-pavilion-option"><input type="checkbox" checked={selectedPavilionIds.includes(pavilion.id)} onChange={(event) => setSelectedPavilionIds((current) => event.target.checked ? [...current, pavilion.id] : current.filter((id) => id !== pavilion.id))} /><span><strong>{pavilion.name}</strong><small>{[pavilion.city, pavilion.address].filter(Boolean).join(" · ") || "Localização não indicada"}</small></span></label>)}</div>}
+            </section>
             <section className="club-form-section club-form-logo-section">
-              <div className="club-form-section-heading"><span className="club-form-step">03</span><div><h3>Emblema do clube</h3><p>Identidade visual apresentada junto ao nome do clube.</p></div></div>
+              <div className="club-form-section-heading"><span className="club-form-step">04</span><div><h3>Emblema do clube</h3><p>Identidade visual apresentada junto ao nome do clube.</p></div></div>
               <div className="club-logo-editor">
                 <div className="club-logo-current">
                   {logoPreview ? <img src={logoPreview} alt="Pré-visualização do novo emblema" /> :
