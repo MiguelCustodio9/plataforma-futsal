@@ -12,8 +12,8 @@ type Club = {
   logo_path: string | null;
 };
 
-type Pavilion = { id: string; name: string; country: string; city: string | null; address: string | null; is_active: boolean };
-type PavilionDraft = { name: string; country: string; city: string; address: string };
+type Pavilion = { id: string; name: string; country: string; city: string | null; is_active: boolean };
+type PavilionDraft = { name: string; country: string; city: string };
 
 type ClubDraft = {
   name: string;
@@ -40,7 +40,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
   const [selectedPavilionIds, setSelectedPavilionIds] = useState<string[]>([]);
   const [primaryPavilionId, setPrimaryPavilionId] = useState<string>("");
   const [pavilionCreateOpen, setPavilionCreateOpen] = useState(false);
-  const [pavilionDraft, setPavilionDraft] = useState<PavilionDraft>({ name: "", country: "Portugal", city: "", address: "" });
+  const [pavilionDraft, setPavilionDraft] = useState<PavilionDraft>({ name: "", country: "Portugal", city: "" });
   const [logoUrls, setLogoUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -64,7 +64,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
         .order("name", { ascending: true });
       if (loadError) throw loadError;
       const [pavilionRes, associationRes] = await Promise.all([
-        supabase.from("pavilions").select("id,name,country,city,address,is_active").eq("is_active", true).order("name"),
+        supabase.from("pavilions").select("id,name,country,city,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("club_id,pavilion_id")
       ]);
       if (pavilionRes.error) throw pavilionRes.error;
@@ -102,7 +102,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     setSelectedPavilionIds([]);
     setPrimaryPavilionId("");
     setPavilionCreateOpen(false);
-    setPavilionDraft({ name: "", country: "Portugal", city: "", address: "" });
+    setPavilionDraft({ name: "", country: "Portugal", city: "" });
     setLogoFile(null);
     if (logoPreview) URL.revokeObjectURL(logoPreview);
     setLogoPreview("");
@@ -150,16 +150,15 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
         name,
         country: pavilionDraft.country.trim() || "Portugal",
         city: pavilionDraft.city.trim() || null,
-        address: pavilionDraft.address.trim() || null,
-      };
+              };
       const { data, error: insertError } = await supabase.from("pavilions")
-        .insert(payload).select("id,name,country,city,address,is_active").single();
+        .insert(payload).select("id,name,country,city,is_active").single();
       if (insertError) throw insertError;
       const created = data as Pavilion;
       setPavilions((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name, "pt-PT")));
       setSelectedPavilionIds((current) => current.includes(created.id) ? current : [...current, created.id]);
       setPrimaryPavilionId((current) => current || created.id);
-      setPavilionDraft({ name: "", country: "Portugal", city: "", address: "" });
+      setPavilionDraft({ name: "", country: "Portugal", city: "" });
       setPavilionCreateOpen(false);
       setNotice("Pavilhão criado e selecionado para associação a este clube. Guarda o clube para confirmar a associação.");
     } catch (createError) {
@@ -321,14 +320,13 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
               {pavilionCreateOpen && canManage && <div className="club-pavilion-create-form">
                 <strong>Novo pavilhão</strong>
                 <div className="club-form-fields">
-                  <label className="club-form-field"><span>Nome do pavilhão <i>Obrigatório</i></span><input required minLength={2} maxLength={160} value={pavilionDraft.name} onChange={(event) => setPavilionDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Ex.: Pavilhão Municipal" /></label>
+                  <label className="club-form-field club-form-field-wide"><span>Nome do pavilhão <i>Obrigatório</i></span><input required minLength={2} maxLength={160} value={pavilionDraft.name} onChange={(event) => setPavilionDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Ex.: Pavilhão Municipal" /></label>
                   <label className="club-form-field"><span>País</span><input value={pavilionDraft.country} onChange={(event) => setPavilionDraft((current) => ({ ...current, country: event.target.value }))} placeholder="Portugal" /></label>
                   <label className="club-form-field"><span>Localidade</span><input value={pavilionDraft.city} onChange={(event) => setPavilionDraft((current) => ({ ...current, city: event.target.value }))} placeholder="Castelo Branco" /></label>
-                  <label className="club-form-field"><span>Morada <small>Opcional</small></span><input value={pavilionDraft.address} onChange={(event) => setPavilionDraft((current) => ({ ...current, address: event.target.value }))} placeholder="Rua, número…" /></label>
                 </div>
                 <div className="modal-actions"><button type="button" className="primary-button" disabled={saving || pavilionDraft.name.trim().length < 2} onClick={() => void createPavilion()}>{saving ? "A criar…" : "Criar e selecionar"}</button></div>
               </div>}
-              {pavilions.length === 0 ? <div className="empty-state"><strong>Ainda não existem pavilhões ativos.</strong><span>Cria o primeiro pavilhão aqui, na ficha do clube.</span></div> : <div className="club-pavilion-checklist">{pavilions.map((pavilion) => <label key={pavilion.id} className="club-pavilion-option"><input type="checkbox" checked={selectedPavilionIds.includes(pavilion.id)} onChange={(event) => { if (event.target.checked) { setSelectedPavilionIds((current) => [...current, pavilion.id]); setPrimaryPavilionId((current) => current || pavilion.id); } else { setSelectedPavilionIds((current) => current.filter((id) => id !== pavilion.id)); setPrimaryPavilionId((current) => current === pavilion.id ? selectedPavilionIds.find((id) => id !== pavilion.id) ?? "" : current); } }} /><span><strong>{pavilion.name}</strong><small>{[pavilion.city, pavilion.country, pavilion.address].filter(Boolean).join(" · ") || "Localização não indicada"}</small></span></label>)}</div>}
+              {pavilions.length === 0 ? <div className="empty-state"><strong>Ainda não existem pavilhões ativos.</strong><span>Cria o primeiro pavilhão aqui, na ficha do clube.</span></div> : <div className="club-pavilion-checklist">{pavilions.map((pavilion) => <label key={pavilion.id} className="club-pavilion-option"><input type="checkbox" checked={selectedPavilionIds.includes(pavilion.id)} onChange={(event) => { if (event.target.checked) { setSelectedPavilionIds((current) => [...current, pavilion.id]); setPrimaryPavilionId((current) => current || pavilion.id); } else { setSelectedPavilionIds((current) => current.filter((id) => id !== pavilion.id)); setPrimaryPavilionId((current) => current === pavilion.id ? selectedPavilionIds.find((id) => id !== pavilion.id) ?? "" : current); } }} /><span><strong>{pavilion.name}</strong><small>{[pavilion.city, pavilion.country].filter(Boolean).join(" · ") || "Localização não indicada"}</small></span></label>)}</div>}
               {selectedPavilionIds.length > 0 && <label className="club-form-field club-pavilion-primary-field"><span>Pavilhão principal <small>Opcional</small></span><select value={primaryPavilionId} onChange={(event) => setPrimaryPavilionId(event.target.value)}><option value="">Sem pavilhão principal</option>{pavilions.filter((pavilion) => selectedPavilionIds.includes(pavilion.id)).map((pavilion) => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select></label>}
             </section>
             <section className="club-form-section club-form-logo-section">
