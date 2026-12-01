@@ -201,7 +201,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
             {group && <span className="match-management-card-type">{group.name}</span>}
             {match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}
             <span className="match-management-card-competition">{competition.name} · {competition.season_label}</span>
-            <span className={"competition-match-status status-" + match.status}>{STATUS_LABELS[match.status] ?? match.status}</span>
+            <span className={"match-card-status status-" + match.status}><i aria-hidden="true"/>{STATUS_LABELS[match.status] ?? match.status}</span>
           </div>
           <div className="match-management-card-score">
             <div className="match-management-team">
