@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { supabase } from "./lib/supabase";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 
-type Competition = { id: string; name: string; season_label: string; age_group: string | null };
-type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; order_index: number };
+type Competition = { id: string; name: string; season_label: string; age_group: string | null; competition_format: "championship" | "cup" | "groups_final" | "tournament" | "custom" };
+type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; legs_per_tie: 1 | 2; order_index: number };
 type Group = { id: string; phase_id: string; name: string; order_index: number };
 type Participant = { id: string; club_id: string; age_group: string | null };
 type Club = { id: string; name: string; short_name: string | null; logo_path: string | null };
@@ -49,7 +49,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     setLoading(true); setError("");
     try {
       const [phaseRes, groupRes, participantRes, clubRes, pavilionRes, matchRes, settingsRes] = await Promise.all([
-        supabase.from("competition_phases").select("id,name,phase_type,order_index").eq("competition_id", competition.id).order("order_index"),
+        supabase.from("competition_phases").select("id,name,phase_type,legs_per_tie,order_index").eq("competition_id", competition.id).order("order_index"),
         supabase.from("competition_groups").select("id,phase_id,name,order_index").order("order_index"),
         supabase.from("competition_participants").select("id,club_id,age_group").eq("competition_id", competition.id),
         supabase.from("clubs").select("id,name,short_name,logo_path").order("name"),
@@ -123,6 +123,10 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     event.preventDefault();
     if (!canManage) return;
     if (!draft.phase_id || !draft.home_team || !draft.away_team || draft.home_team === draft.away_team) { setError("Seleciona a fase e duas equipas diferentes."); return; }
+    const selectedPhase = phases.find((phase) => phase.id === draft.phase_id);
+    const isCupKnockout = competition.competition_format === "cup" && selectedPhase?.phase_type === "knockout";
+    const maxNumber = isCupKnockout ? selectedPhase.legs_per_tie : Number.MAX_SAFE_INTEGER;
+    if (Number(draft.round_number) < 1 || Number(draft.round_number) > maxNumber) { setError(isCupKnockout ? "A mão indicada não existe nesta fase." : "Indica um número válido."); return; }
     setSaving(true); setError(""); setNotice("");
     const payload = {
       competition_id: competition.id, phase_id: draft.phase_id, group_id: draft.group_id || null,
@@ -165,7 +169,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const moveCursor = (delta: number) => setCursor((date) => new Date(date.getFullYear(), date.getMonth() + (view === "week" ? 0 : delta), date.getDate() + (view === "week" ? delta * 7 : 0)));
 
   return <div className="competition-calendar">
-    <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, jornadas, pavilhões e resultados desta competição.</p></div></div>
+    <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, {competition.competition_format === "cup" ? "mãos" : "jornadas"}, pavilhões e resultados desta competição.</p></div></div>
     {notice && <div className="competition-calendar-notice" role="status"><span className="competition-calendar-notice-icon">✓</span><div><strong>{notice}</strong><span>{notice === "Jogo atualizado." ? "As informações do encontro foram atualizadas." : "O encontro ficou registado no calendário da competição."}</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setNotice("")}>×</button></div>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="competition-calendar-toolbar">
@@ -177,7 +181,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       </div>
     </div>
     {view !== "list" && <div className="competition-calendar-period"><button type="button" onClick={() => moveCursor(-1)} aria-label="Período anterior">‹</button><strong>{view === "month" ? formatMonth(cursor) : `Semana de ${formatDate(new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate()-cursor.getDay()+1).toISOString().slice(0,10))}`}</strong><button type="button" onClick={() => moveCursor(1)} aria-label="Período seguinte">›</button></div>}
-    {loading ? <div className="empty-state"><strong>A carregar calendário…</strong></div> : visibleMatches.length === 0 ? <div className="empty-state"><strong>{matches.length ? "Não há jogos neste período." : "O calendário ainda não tem jogos."}</strong><span>Adiciona manualmente os jogos e respetivas jornadas desta competição.</span></div> : <div className="competition-calendar-match-list match-management">{monthMatches.map(([day, dayMatches]) => <section className="competition-calendar-day" key={day}><h3>{day === "sem-data" ? "Data por definir" : formatDate(day)}</h3><div className="match-management-list">{dayMatches.map((match) => {
+    {loading ? <div className="empty-state"><strong>A carregar calendário…</strong></div> : visibleMatches.length === 0 ? <div className="empty-state"><strong>{matches.length ? "Não há jogos neste período." : "O calendário ainda não tem jogos."}</strong><span>Adiciona manualmente os jogos e respetivas {competition.competition_format === "cup" ? "mãos" : "jornadas"} desta competição.</span></div> : <div className="competition-calendar-match-list match-management">{monthMatches.map(([day, dayMatches]) => <section className="competition-calendar-day" key={day}><h3>{day === "sem-data" ? "Data por definir" : formatDate(day)}</h3><div className="match-management-list">{dayMatches.map((match) => {
       const phase = phases.find((entry) => entry.id === match.phase_id);
       const group = groups.find((entry) => entry.id === match.group_id);
       const pavilion = pavilions.find((entry) => entry.id === match.pavilion_id);
@@ -192,7 +196,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         <article className="match-management-card">
           <div className="match-management-card-meta">
             <span className="match-kind">Oficial</span>
-            <span className="match-management-card-type">Jornada {match.round_number}</span>
+            <span className="match-management-card-type">{competition.competition_format === "cup" && phase?.phase_type === "knockout" ? `${match.round_number}.ª mão` : `Jornada ${match.round_number}`}</span>
             <span className="match-management-card-type">{phase?.name ?? "Fase"}</span>
             {group && <span className="match-management-card-type">{group.name}</span>}
             {match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}
@@ -222,14 +226,14 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       </div>;
     })}</div></section>)}</div>}
     {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setFormOpen(false); }}><section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-match-title">
-      <div className="modal-heading"><div><span className="eyebrow">CALENDÁRIO · JORNADA</span><h2 id="calendar-match-title">{editing ? "Editar jogo" : "Adicionar jogo"}</h2></div><button type="button" className="icon-button" onClick={() => setFormOpen(false)} disabled={saving} aria-label="Fechar">×</button></div>
+      <div className="modal-heading"><div><span className="eyebrow">CALENDÁRIO · {competition.competition_format === "cup" ? "MÃO" : "JORNADA"}</span><h2 id="calendar-match-title">{editing ? "Editar jogo" : "Adicionar jogo"}</h2></div><button type="button" className="icon-button" onClick={() => setFormOpen(false)} disabled={saving} aria-label="Fechar">×</button></div>
       <form className="competition-match-form" onSubmit={(event) => void saveMatch(event)}>
         <section className="competition-match-form-section">
-          <div className="competition-match-form-section-heading"><span>01</span><div><h3>Identificação do jogo</h3><p>Define a fase, a série e a jornada a que pertence.</p></div></div>
+          <div className="competition-match-form-section-heading"><span>01</span><div><h3>Identificação do jogo</h3><p>Define a fase, a série e a {competition.competition_format === "cup" ? "mão" : "jornada"} a que pertence.</p></div></div>
           <div className="competition-form-grid competition-match-identification">
-            <label><span>Fase</span><select required value={draft.phase_id} onChange={(event) => setDraft((d) => ({...d,phase_id:event.target.value,group_id:""}))}><option value="">Selecionar fase</option>{phases.map((phase) => <option key={phase.id} value={phase.id}>{phase.name}</option>)}</select></label>
+            <label><span>Fase</span><select required value={draft.phase_id} onChange={(event) => setDraft((d) => ({...d,phase_id:event.target.value,group_id:"",round_number:"1"}))}><option value="">Selecionar fase</option>{phases.map((phase) => <option key={phase.id} value={phase.id}>{phase.name}</option>)}</select></label>
             <label><span>Grupo / série <small>Opcional</small></span><select value={draft.group_id} onChange={(event) => setDraft((d) => ({...d,group_id:event.target.value}))}><option value="">Sem grupo</option>{groups.filter((group) => group.phase_id === draft.phase_id).map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
-            <label><span>Jornada</span><input required type="number" min="1" value={draft.round_number} onChange={(event) => setDraft((d) => ({...d,round_number:event.target.value}))}/></label>
+            <label><span>{competition.competition_format === "cup" && phases.find((phase) => phase.id === draft.phase_id)?.phase_type === "knockout" ? "Mão" : "Jornada"}</span><input required type="number" min="1" max={competition.competition_format === "cup" && phases.find((phase) => phase.id === draft.phase_id)?.phase_type === "knockout" ? phases.find((phase) => phase.id === draft.phase_id)?.legs_per_tie ?? 1 : undefined} value={draft.round_number} onChange={(event) => setDraft((d) => ({...d,round_number:event.target.value}))}/></label>
             <label><span>Estado do jogo</span><select value={draft.status} onChange={(event) => setDraft((d) => ({...d,status:event.target.value}))}>{STATUS_OPTIONS.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </div>
         </section>
