@@ -110,7 +110,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   };
   const fmt=(n:number)=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
   const ownEvents=events.filter(e=>e.team_side==="own");
-  const playerStats=(id:string)=>ownEvents.filter(e=>e.player_id===id);
+  const playerStats=(id:string)=>events.filter(e=>e.player_id===id);
   const count=(rows:EventRow[],types:string[])=>rows.filter(e=>types.includes(e.event_type)).length;
   const statsGroups=[
     {label:"Passe",types:["pass_success","pass_failed"]},
@@ -122,7 +122,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     {label:"Golos e assistências",types:["goal","own_goal","assist"]}
   ];
   const selectedStats=selectedPlayer?playerStats(selectedPlayer):[];
-  const keeperStats=keeperPlayer?playerStats(keeperPlayer):[];
+  const keeperStats=keeperPlayer?events.filter(e=>e.player_id===keeperPlayer):[];
   const allKeeperTypes=["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_goal_conceded","keeper_exit_success","keeper_exit_failed","keeper_distribution_success","keeper_distribution_failed","keeper_foot_play_success","keeper_foot_play_failed"];
   const statValue=(rows:EventRow[],types:string[])=>count(rows,types);
   const actions=FIELD_ACTIONS.find(g=>g.group===activeGroup)?.items??FIELD_ACTIONS[2].items;
