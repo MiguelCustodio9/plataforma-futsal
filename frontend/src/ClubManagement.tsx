@@ -12,7 +12,8 @@ type Club = {
   logo_path: string | null;
 };
 
-type Pavilion = { id: string; name: string; city: string | null; address: string | null; is_active: boolean };
+type Pavilion = { id: string; name: string; country: string; city: string | null; address: string | null; is_active: boolean };
+type PavilionDraft = { name: string; country: string; city: string; address: string };
 
 type ClubDraft = {
   name: string;
@@ -37,6 +38,8 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
   const [clubs, setClubs] = useState<Club[]>([]);
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
   const [selectedPavilionIds, setSelectedPavilionIds] = useState<string[]>([]);
+  const [pavilionCreateOpen, setPavilionCreateOpen] = useState(false);
+  const [pavilionDraft, setPavilionDraft] = useState<PavilionDraft>({ name: "", country: "Portugal", city: "", address: "" });
   const [logoUrls, setLogoUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -60,7 +63,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
         .order("name", { ascending: true });
       if (loadError) throw loadError;
       const [pavilionRes, associationRes] = await Promise.all([
-        supabase.from("pavilions").select("id,name,city,address,is_active").eq("is_active", true).order("name"),
+        supabase.from("pavilions").select("id,name,country,city,address,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("club_id,pavilion_id")
       ]);
       if (pavilionRes.error) throw pavilionRes.error;
@@ -96,6 +99,8 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     setDraft(emptyDraft());
     setEditing(null);
     setSelectedPavilionIds([]);
+    setPavilionCreateOpen(false);
+    setPavilionDraft({ name: "", country: "Portugal", city: "", address: "" });
     setLogoFile(null);
     if (logoPreview) URL.revokeObjectURL(logoPreview);
     setLogoPreview("");
@@ -127,6 +132,37 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     setError("");
     setNotice("");
     setModalOpen(true);
+  };
+
+  const createPavilion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canManage) return;
+    const name = pavilionDraft.name.trim();
+    if (name.length < 2) { setError("O nome do pavilhão deve ter pelo menos dois caracteres."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      const payload = {
+        name,
+        country: pavilionDraft.country.trim() || "Portugal",
+        city: pavilionDraft.city.trim() || null,
+        address: pavilionDraft.address.trim() || null,
+      };
+      const { data, error: insertError } = await supabase.from("pavilions")
+        .insert(payload).select("id,name,country,city,address,is_active").single();
+      if (insertError) throw insertError;
+      const created = data as Pavilion;
+      setPavilions((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name, "pt-PT")));
+      setSelectedPavilionIds((current) => current.includes(created.id) ? current : [...current, created.id]);
+      setPavilionDraft({ name: "", country: "Portugal", city: "", address: "" });
+      setPavilionCreateOpen(false);
+      setNotice("Pavilhão criado e selecionado para associação a este clube. Guarda o clube para confirmar a associação.");
+    } catch (createError) {
+      const message = createError instanceof Error ? createError.message : "";
+      setError(message.toLowerCase().includes("duplicate") || message.toLowerCase().includes("pavilions_name_city_unique")
+        ? "Já existe um pavilhão com esse nome e localidade."
+        : message || "Não foi possível criar o pavilhão.");
+    } finally { setSaving(false); }
   };
 
   const chooseLogo = (file?: File) => {
@@ -273,7 +309,21 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
 
             <section className="club-form-section club-pavilion-association-section">
               <div className="club-form-section-heading"><span className="club-form-step">03</span><div><h3>Pavilhões do clube</h3><p>Seleciona os recintos onde este clube pode disputar jogos. Um pavilhão pode estar associado a vários clubes.</p></div></div>
-              {pavilions.length === 0 ? <div className="empty-state"><strong>Ainda não existem pavilhões ativos.</strong><span>Adiciona primeiro um pavilhão na área Calendário e jornadas.</span></div> : <div className="club-pavilion-checklist">{pavilions.map((pavilion) => <label key={pavilion.id} className="club-pavilion-option"><input type="checkbox" checked={selectedPavilionIds.includes(pavilion.id)} onChange={(event) => setSelectedPavilionIds((current) => event.target.checked ? [...current, pavilion.id] : current.filter((id) => id !== pavilion.id))} /><span><strong>{pavilion.name}</strong><small>{[pavilion.city, pavilion.address].filter(Boolean).join(" · ") || "Localização não indicada"}</small></span></label>)}</div>}
+              <div className="club-pavilion-section-actions">
+                {canManage && <button type="button" className="secondary-button" onClick={() => { setPavilionCreateOpen((open) => !open); setError(""); }}>{pavilionCreateOpen ? "Cancelar criação" : "+ Criar pavilhão"}</button>}
+                <span>{selectedPavilionIds.length} {selectedPavilionIds.length === 1 ? "pavilhão selecionado" : "pavilhões selecionados"}</span>
+              </div>
+              {pavilionCreateOpen && canManage && <form className="club-pavilion-create-form" onSubmit={(event) => void createPavilion(event)}>
+                <strong>Novo pavilhão</strong>
+                <div className="club-form-fields">
+                  <label className="club-form-field"><span>Nome do pavilhão <i>Obrigatório</i></span><input required minLength={2} maxLength={160} value={pavilionDraft.name} onChange={(event) => setPavilionDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Ex.: Pavilhão Municipal" /></label>
+                  <label className="club-form-field"><span>País</span><input value={pavilionDraft.country} onChange={(event) => setPavilionDraft((current) => ({ ...current, country: event.target.value }))} placeholder="Portugal" /></label>
+                  <label className="club-form-field"><span>Localidade</span><input value={pavilionDraft.city} onChange={(event) => setPavilionDraft((current) => ({ ...current, city: event.target.value }))} placeholder="Castelo Branco" /></label>
+                  <label className="club-form-field"><span>Morada <small>Opcional</small></span><input value={pavilionDraft.address} onChange={(event) => setPavilionDraft((current) => ({ ...current, address: event.target.value }))} placeholder="Rua, número…" /></label>
+                </div>
+                <div className="modal-actions"><button type="submit" className="primary-button" disabled={saving}>{saving ? "A criar…" : "Criar e associar"}</button></div>
+              </form>}
+              {pavilions.length === 0 ? <div className="empty-state"><strong>Ainda não existem pavilhões ativos.</strong><span>Cria o primeiro pavilhão aqui, na ficha do clube.</span></div> : <div className="club-pavilion-checklist">{pavilions.map((pavilion) => <label key={pavilion.id} className="club-pavilion-option"><input type="checkbox" checked={selectedPavilionIds.includes(pavilion.id)} onChange={(event) => setSelectedPavilionIds((current) => event.target.checked ? [...current, pavilion.id] : current.filter((id) => id !== pavilion.id))} /><span><strong>{pavilion.name}</strong><small>{[pavilion.city, pavilion.country, pavilion.address].filter(Boolean).join(" · ") || "Localização não indicada"}</small></span></label>)}</div>}
             </section>
             <section className="club-form-section club-form-logo-section">
               <div className="club-form-section-heading"><span className="club-form-step">04</span><div><h3>Emblema do clube</h3><p>Identidade visual apresentada junto ao nome do clube.</p></div></div>
