@@ -24,7 +24,10 @@ create table if not exists public.match_events (
   second smallint not null default 0 check (second between 0 and 59),
   details jsonb not null default '{}'::jsonb,
   created_by uuid references public.profiles(id) default auth.uid(),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint match_events_opponent_only_goals check (
+    team_side = 'own' or (event_type in ('goal','own_goal') and player_id is null)
+  )
 );
 
 create index if not exists match_events_match_period_minute_idx
