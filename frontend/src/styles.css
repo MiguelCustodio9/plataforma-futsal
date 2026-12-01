@@ -3143,3 +3143,216 @@ input[type="checkbox"]:active:not(:disabled) {
     background-position: right 13px center;
   }
 }
+
+
+/* Jogos — correção dos campos de data, hora, resultado e notas no formulário amigável. */
+.match-friendly-modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: min(92vh, 940px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.match-friendly-modal .match-friendly-form {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-content: start;
+  gap: 18px;
+  min-width: 0;
+}
+.match-friendly-form .match-friendly-datetime-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: start;
+  gap: 15px;
+}
+.match-friendly-form .match-friendly-datetime-grid label {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+.match-friendly-form .match-friendly-datetime-grid .competition-match-venue-field {
+  grid-column: 1 / -1;
+}
+.match-friendly-form .match-friendly-datetime-grid input[type="date"],
+.match-friendly-form .match-friendly-datetime-grid input[type="time"] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid rgba(151,190,163,.28);
+  border-radius: 10px;
+  outline: none;
+  background: #10251a;
+  color: #eff8f1;
+  color-scheme: dark;
+  font: 500 13px "DM Sans",sans-serif;
+  line-height: normal;
+}
+.match-friendly-form .match-friendly-datetime-grid input[type="date"]:focus-visible,
+.match-friendly-form .match-friendly-datetime-grid input[type="time"]:focus-visible {
+  border-color: #69c88b;
+  box-shadow: 0 0 0 3px rgba(75,177,111,.15);
+}
+.match-friendly-form .match-friendly-datetime-grid input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: .9;
+  filter: brightness(0) invert(1);
+  cursor: pointer;
+}
+.match-friendly-form .competition-administrative-loss-field {
+  width: 100%;
+  max-width: none;
+  margin: 0 0 16px;
+  gap: 7px;
+}
+.match-friendly-form .match-friendly-result-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 24px minmax(0,1fr);
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+  max-width: 620px;
+  margin: 0;
+}
+.match-friendly-form .match-friendly-result-grid label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+.match-friendly-form .match-friendly-result-grid label > span {
+  display: block;
+  min-height: 30px;
+  margin: 0;
+  color: #c8d8cd;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.match-friendly-form .match-friendly-result-grid input[type="number"] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 1px solid rgba(151,190,163,.28);
+  border-radius: 10px;
+  background: #10251a;
+  color: #f3fff6;
+  font: 700 18px "Space Grotesk",sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.match-friendly-form .match-friendly-result-grid input[type="number"]:focus-visible {
+  outline: none;
+  border-color: #69c88b;
+  box-shadow: 0 0 0 3px rgba(75,177,111,.15);
+}
+.match-friendly-form .match-friendly-result-grid input[type="number"]:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.match-friendly-form .match-friendly-result-grid .competition-result-separator {
+  display: grid;
+  min-height: 52px;
+  place-items: center;
+  padding: 0;
+  color: #9db9a6;
+  font-size: 20px;
+  font-weight: 800;
+}
+.match-friendly-form .competition-match-notes {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.match-friendly-form .competition-match-notes > span {
+  margin: 0;
+  color: #d3e2d8;
+  font-size: 12px;
+  font-weight: 700;
+}
+.match-friendly-form .competition-match-notes > span small {
+  margin-left: 5px;
+  color: #91a99a;
+  font-size: 10px;
+  font-weight: 500;
+}
+.match-friendly-form .competition-match-notes textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 112px;
+  padding: 12px 13px;
+  resize: vertical;
+  border: 1px solid rgba(151,190,163,.25);
+  border-radius: 11px;
+  outline: none;
+  background: #10251a;
+  color: #eff8f1;
+  font: 500 13px/1.55 "DM Sans",sans-serif;
+}
+.match-friendly-form .competition-match-notes textarea::placeholder {
+  color: #789080;
+}
+.match-friendly-form .competition-match-notes textarea:focus-visible {
+  border-color: #69c88b;
+  box-shadow: 0 0 0 3px rgba(75,177,111,.15);
+}
+.match-friendly-form .competition-match-form-actions {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 2px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(160,205,174,.16);
+  background: transparent;
+  backdrop-filter: none;
+}
+.match-friendly-form .competition-match-form-actions button {
+  min-width: 150px;
+  min-height: 43px;
+}
+@media (max-width: 640px) {
+  .match-friendly-modal {
+    max-height: 94dvh;
+    padding: 16px 13px;
+    scrollbar-gutter: auto;
+  }
+  .match-friendly-form .match-friendly-datetime-grid {
+    grid-template-columns: minmax(0,1fr);
+    gap: 12px;
+  }
+  .match-friendly-form .match-friendly-datetime-grid .competition-match-venue-field {
+    grid-column: auto;
+  }
+  .match-friendly-form .match-friendly-result-grid {
+    grid-template-columns: minmax(0,1fr) 18px minmax(0,1fr);
+    gap: 7px;
+  }
+  .match-friendly-form .match-friendly-result-grid label > span {
+    min-height: 42px;
+    font-size: 10px;
+  }
+  .match-friendly-form .competition-match-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .match-friendly-form .competition-match-form-actions button {
+    width: 100%;
+    min-width: 0;
+  }
+}
