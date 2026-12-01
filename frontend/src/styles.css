@@ -3663,3 +3663,25 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-calendar .match-card-status.status-postponed,
 .competition-calendar .match-card-status.status-interrupted { color: #d7a45e; }
 .competition-calendar .match-card-status.status-cancelled { color: #d47c7c; }
+
+
+/* Preparação de convocatória e alinhamento por parte */
+.match-squad-modal{width:min(920px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:hidden;display:flex;flex-direction:column}
+.match-squad-content{overflow-y:auto;padding:20px 24px;display:grid;gap:22px}
+.match-squad-section{display:grid;gap:12px}
+.match-squad-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.match-squad-section-heading h3{margin:0;font-size:1rem}
+.match-squad-section-heading>span{font-size:.82rem;color:var(--muted,#777)}
+.match-squad-player-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.match-squad-player-row,.match-squad-starter-row{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 11px;border:1px solid var(--border-color,var(--border,#ddd));border-radius:12px;background:var(--surface-1,transparent)}
+.match-squad-player-row.is-selected{border-color:var(--accent-color,var(--accent,#777))}
+.match-squad-player-row>label:first-child,.match-squad-starter-row>label{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.match-squad-player-row>label:first-child span,.match-squad-starter-row>label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.match-squad-number,.match-squad-leadership{display:grid;gap:3px;font-size:.7rem;color:var(--muted,#777)}
+.match-squad-number input{width:54px}
+.match-squad-leadership select{width:110px}
+.match-squad-number input,.match-squad-leadership select,.match-squad-starter-row select{min-height:34px;padding:4px 7px;border:1px solid var(--border-color,var(--border,#ccc));border-radius:8px;background:var(--surface-1,transparent);color:inherit}
+.match-squad-starters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.match-squad-starter-row select{width:140px;max-width:45%}
+.match-squad-content .form-error,.match-squad-content .club-notice{margin:0}
+@media(max-width:640px){.match-squad-content{padding:16px;gap:18px}.match-squad-player-list,.match-squad-starters{grid-template-columns:1fr}.match-squad-player-row{gap:7px;padding:8px}.match-squad-leadership select{width:96px}.match-squad-modal{width:calc(100vw - 16px);max-height:calc(100vh - 16px)}}
