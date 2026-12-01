@@ -4141,9 +4141,9 @@ input[type="checkbox"]:active:not(:disabled) {
 @media(max-width:620px){.match-squad-roles{grid-template-columns:1fr}.match-squad-role-keeper{grid-column:auto}.match-squad-roles>label.match-squad-role-card{padding:13px}}
 
 
-/* Mantém a ação de guardar no fundo e separada da seleção do Staff. */
+/* Mantém o botão no fundo, sem espaço entre o Staff e o rodapé. */
 .match-detail-panel .match-squad-footer{
-  margin-top:32px;
+  margin-top:-18px;
   position:sticky;
   bottom:0;
 }
