@@ -4148,3 +4148,123 @@ input[type="checkbox"]:active:not(:disabled) {
   bottom:0;
   background:transparent;
 }
+
+/* Centro de jogo ao vivo — interface de operação */
+.match-live-pro{
+  --live-bg:#071b13;
+  --live-panel:#0d281d;
+  --live-panel-raised:#123326;
+  --live-border:rgba(177,218,194,.13);
+  --live-text:#f0f8f2;
+  --live-muted:#9bb4a5;
+  background:radial-gradient(ellipse at 50% -18%,#1b4933 0%,#0a2117 48%,#06170f 100%);
+  color:var(--live-text);
+  gap:16px;
+}
+.match-live-pro .match-live-topbar{color:var(--live-text)}
+.match-live-pro .match-live-back{color:#c6dfcf;border:1px solid var(--live-border);border-radius:10px;padding:9px 13px;background:#ffffff08}
+.match-live-pro .match-live-back:hover,.match-live-pro .match-live-history-toggle:hover{background:#ffffff12;border-color:#76bd91}
+.match-live-pro .match-live-status{color:#c1d8c9}
+.match-live-pro .match-live-status i{background:#54d58a;box-shadow:0 0 0 4px #54d58a20}
+.match-live-pro .match-live-history-toggle{background:#102c20;border-color:var(--live-border);color:var(--live-text);border-radius:10px}
+.match-live-pro .match-live-scoreboard-pro{
+  background:linear-gradient(115deg,#102d20 0%,#17402c 52%,#102b20 100%);
+  border:1px solid rgba(171,224,190,.18);
+  border-radius:18px;padding:clamp(20px,3vw,30px);
+  box-shadow:0 18px 48px #00000030;
+}
+.match-live-pro .match-live-scoreboard-pro .match-live-team-label{color:#a7c7b3}
+.match-live-pro .match-live-scoreboard-pro .match-live-team strong{color:#f4fff7}
+.match-live-pro .match-live-scoreboard-pro .match-live-score span{color:#b4cfbf;font-weight:700}
+.match-live-pro .match-live-clock-panel{
+  background:linear-gradient(120deg,#102b20,#153b29);
+  border:1px solid rgba(171,224,190,.17);
+  box-shadow:0 14px 36px #00000025;
+}
+.match-live-pro .match-live-clock-main span{color:#a9cbb6}
+.match-live-pro .match-live-clock-main small{color:#b4cfbf}
+.match-live-pro .match-live-clock-controls label span,.match-live-pro .match-live-goal-fields label span{color:#b8d0c1}
+.match-live-pro .match-live-clock-controls select,.match-live-pro .match-live-clock-controls input{
+  background:#071d14;color:#f2fff6;border-color:#ffffff26;
+}
+.match-live-pro .match-live-clock-controls select:focus,.match-live-pro .match-live-clock-controls input:focus,
+.match-live-pro .match-live-player-select select:focus,.match-live-pro .match-live-goal-fields select:focus{
+  outline:2px solid #65c58b;outline-offset:2px;border-color:#65c58b;
+}
+.match-live-pro .match-live-start{background:#65d594;color:#062416;box-shadow:0 5px 16px #42c77c28}
+.match-live-pro .match-live-stop{background:#ffb6a8;color:#4b1710}
+.match-live-pro .match-live-reset{background:#ffffff0d;border-color:#ffffff2b}
+.match-live-pro .match-live-actions-panel,.match-live-pro .match-live-goalkeeper-panel,
+.match-live-pro .match-live-goal-panel,.match-live-pro .match-live-statistics-panel,
+.match-live-pro .match-live-history-panel{
+  background:linear-gradient(145deg,#102a1f,#0c241a);
+  border:1px solid var(--live-border);
+  color:var(--live-text);
+  box-shadow:0 12px 30px #00000020;
+  border-radius:17px;
+}
+.match-live-pro .match-live-panel-heading h2{color:#f1faf4}
+.match-live-pro .match-live-panel-heading .eyebrow{color:#83bd99;letter-spacing:.14em}
+.match-live-pro .match-live-event-time{background:#1b3d2c;color:#c9ead4;border:1px solid var(--live-border)}
+.match-live-pro .match-live-player-select>span,
+.match-live-pro .match-live-possession>span,
+.match-live-pro .match-live-gk-field-stats>strong{color:#aac5b4}
+.match-live-pro .match-live-player-select select,
+.match-live-pro .match-live-goal-fields select{
+  background:#081e15;color:#f0f8f2;border:1px solid #ffffff25;border-radius:10px;
+}
+.match-live-pro .match-live-player-select select option,
+.match-live-pro .match-live-goal-fields select option{background:#0d281d;color:#f0f8f2}
+.match-live-pro .match-live-action-tabs{border-color:var(--live-border)}
+.match-live-pro .match-live-action-tabs button,
+.match-live-pro .match-live-possession button{
+  background:#102f21;color:#c9ddcf;border:1px solid #ffffff1c;border-radius:9px;
+}
+.match-live-pro .match-live-action-tabs button.is-active,
+.match-live-pro .match-live-possession button.is-active{
+  background:#1e5638;color:#eaffef;border-color:#62c486;
+  box-shadow:inset 0 -2px 0 #72d597;
+}
+.match-live-pro .match-live-action-grid button,
+.match-live-pro .match-live-gk-grid button{
+  background:linear-gradient(145deg,#173b29,#123222);
+  color:#e7f5eb;border:1px solid #ffffff18;border-radius:11px;
+  min-height:50px;text-align:left;padding:12px 14px;
+}
+.match-live-pro .match-live-action-grid button:hover,
+.match-live-pro .match-live-gk-grid button:hover{
+  background:#205239;border-color:#62bd83;transform:translateY(-1px);
+}
+.match-live-pro .match-live-action-grid button:disabled,
+.match-live-pro .match-live-gk-grid button:disabled{opacity:.35}
+.match-live-pro .match-live-possession{border-color:var(--live-border)}
+.match-live-pro .match-live-gk-mark{background:#203f58;color:#c9e6ff;border:1px solid #ffffff1b}
+.match-live-pro .match-live-gk-summary>div{background:#153526;color:#c9dfd0;border:1px solid #ffffff0d}
+.match-live-pro .match-live-gk-summary strong{color:#f4fff7}
+.match-live-pro .match-live-goal-conceded{border-color:var(--live-border)}
+.match-live-pro .match-live-goal-conceded p,.match-live-pro .match-live-hint{color:var(--live-muted)}
+.match-live-pro .match-live-goal-submit{background:#65d594;color:#062416;min-height:44px;padding:0 20px}
+.match-live-pro .match-live-team-summary{border-color:var(--live-border)}
+.match-live-pro .match-live-team-summary>strong{color:#aac5b4}
+.match-live-pro .match-live-stat-grid article{background:#143425;border-color:#ffffff15;border-radius:12px}
+.match-live-pro .match-live-stat-grid article span{color:#b3cbbb}
+.match-live-pro .match-live-stat-grid article strong{color:#f3fff6}
+.match-live-pro .match-live-stat-grid article small{color:#91ae9c}
+.match-live-pro .match-live-history-row{border-color:#ffffff13}
+.match-live-pro .match-live-history-row time{color:#b8e4c7}
+.match-live-pro .match-live-history-row span{color:#9bb4a5}
+.match-live-pro .match-live-history-row strong{color:#eff9f2}
+.match-live-pro .match-live-history-row button{background:#4a211f;border-color:#8e4842;color:#ffc9c1}
+.match-live-pro .match-live-notice{background:#123d29;border-color:#397e56;color:#c8f5d6}
+.match-live-pro .form-error{background:#421f1d;color:#ffd2cc;border-color:#87443d}
+.match-live-pro .match-live-empty{background:#102a1f;border-color:#ffffff25;color:#b9d1c2}
+@media(max-width:900px){
+  .match-live-pro .match-live-scoreboard-pro{top:0}
+}
+@media(max-width:560px){
+  .match-live-pro{gap:12px}
+  .match-live-pro .match-live-scoreboard-pro{border-radius:14px}
+  .match-live-pro .match-live-clock-panel{border-radius:14px}
+  .match-live-pro .match-live-action-grid button,.match-live-pro .match-live-gk-grid button{min-height:48px;padding:10px;font-size:11px}
+  .match-live-pro .match-live-stat-grid article{padding:11px}
+}
