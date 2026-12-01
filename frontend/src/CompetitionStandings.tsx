@@ -26,7 +26,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
-  const [ownTeamName, setOwnTeamName] = useState("Equipa principal");
+  const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -40,7 +40,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
         supabase.from("competition_participants").select("id,club_id,age_group").eq("competition_id", competition.id),
         supabase.from("clubs").select("id,name").order("name"),
         supabase.from("competition_matches").select("id,phase_id,group_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status").eq("competition_id", competition.id),
-        supabase.from("platform_settings").select("team_name").eq("singleton", true).maybeSingle()
+        supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
       ]);
       for (const result of [phaseRes, groupRes, participantRes, clubRes, matchRes]) if (result.error) throw result.error;
       setPhases((phaseRes.data ?? []) as Phase[]);
@@ -48,7 +48,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
       setParticipants((participantRes.data ?? []) as Participant[]);
       setClubs((clubRes.data ?? []) as Club[]);
       setMatches((matchRes.data ?? []) as Match[]);
-      setOwnTeamName(String(settingsRes.data?.team_name || "Equipa principal"));
+      setOwnTeamName(String(settingsRes.data?.team_name || settingsRes.data?.club_name || "Núcleo Sporting CP Castelo Branco"));
     } catch (loadError) {
       console.error("Erro ao carregar classificações:", loadError);
       setError("Não foi possível carregar as classificações. Confirma se as migrations de competições e calendário foram aplicadas.");
