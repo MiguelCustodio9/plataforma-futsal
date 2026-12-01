@@ -148,7 +148,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     finally { setSaving(false); }
   };
 
-  const formatDate = (date: string | null) => date ? new Date(date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "short", year: "numeric" }) : "Data por definir";
+  const formatDate = (date: string | null) => date ? new Date(date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "long", year: "numeric" }) : "Data por definir";
   const formatMonth = (date: Date) => date.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
   const visibleMatches = useMemo(() => {
     if (view === "list") return matches;
