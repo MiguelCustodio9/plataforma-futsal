@@ -3929,3 +3929,8 @@ input[type="checkbox"]:active:not(:disabled) {
 .match-live-notice{width:min(1280px,100%);margin:0 auto;padding:10px 13px;border:1px solid #b9dfc5;background:#effaf2;color:#17643a;border-radius:10px;font-size:13px;font-weight:750}
 @media(max-width:900px){.match-live-main-grid{grid-template-columns:1fr}.match-live-goal-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.match-live-clock-panel{grid-template-columns:1fr}.match-live-clock-controls{align-items:stretch}}
 @media(max-width:560px){.match-live-pro{padding:10px}.match-live-topbar{align-items:flex-start;flex-wrap:wrap}.match-live-topbar-right{width:100%;justify-content:space-between}.match-live-scoreboard-pro{padding:15px 10px}.match-live-team strong{font-size:14px}.match-live-clock-panel{padding:17px;border-radius:16px}.match-live-clock-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.match-live-clock-controls button{width:100%}.match-live-action-grid,.match-live-gk-grid{grid-template-columns:1fr 1fr}.match-live-gk-summary{grid-template-columns:1fr 1fr}.match-live-goal-fields{grid-template-columns:1fr 1fr}.match-live-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.match-live-history-row{grid-template-columns:48px minmax(0,1fr) auto}.match-live-history-row span{display:none}.match-live-history-row strong{font-size:11px}}
+
+
+.match-live-gk-field-stats{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--border-color,#e8ece9)}
+.match-live-gk-field-stats>strong{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted,#68746c)}
+.match-live-gk-field-stats .match-live-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
