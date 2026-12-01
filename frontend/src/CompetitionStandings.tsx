@@ -139,7 +139,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
           const aH2hDiff = h2hA.goalsFor - h2hA.goalsAgainst;
           const bH2hDiff = h2hB.goalsFor - h2hB.goalsAgainst;
           return b.points - a.points
-            || bH2h.points - h2hA.points
+            || h2hB.points - h2hA.points
             || bH2hDiff - aH2hDiff
             || h2hB.goalsFor - h2hA.goalsFor
             || bDiff - aDiff
