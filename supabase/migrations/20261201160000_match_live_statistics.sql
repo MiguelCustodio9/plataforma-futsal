@@ -111,7 +111,36 @@ create table if not exists public.match_heatmap_points (
 create index if not exists match_heatmap_points_match_period_idx
   on public.match_heatmap_points (match_id, period, team_side);
 
+-- Convocatória, números e liderança do jogo (independente do cinco inicial).
+create table if not exists public.match_squad (
+  id uuid primary key default gen_random_uuid(),
+  match_id uuid not null references public.competition_matches(id) on delete cascade,
+  player_id uuid not null references public.players(id) on delete cascade,
+  shirt_number smallint check (shirt_number between 1 and 99),
+  leadership_role text check (leadership_role in ('captain','vice_captain')),
+  created_at timestamptz not null default now(),
+  unique (match_id, player_id)
+);
+create unique index if not exists match_squad_one_captain_role_idx
+  on public.match_squad (match_id, leadership_role)
+  where leadership_role is not null;
+create index if not exists match_squad_match_idx on public.match_squad (match_id);
+
 alter table public.match_events enable row level security;
+alter table public.match_squad enable row level security;
+
+drop policy if exists match_squad_read on public.match_squad;
+create policy match_squad_read on public.match_squad
+  for select to authenticated
+  using (public.current_user_can_read_players() or public.current_user_can_manage_players());
+drop policy if exists match_squad_manage on public.match_squad;
+create policy match_squad_manage on public.match_squad
+  for all to authenticated
+  using (public.current_user_can_manage_players())
+  with check (public.current_user_can_manage_players());
+
+grant select, insert, update, delete on public.match_squad to authenticated;
+
 alter table public.match_lineups enable row level security;
 alter table public.match_substitutions enable row level security;
 alter table public.match_player_position_periods enable row level security;
@@ -186,6 +215,7 @@ grant select, insert, update, delete on public.match_possession_segments to auth
 grant select, insert, update, delete on public.match_heatmap_points to authenticated;
 
 comment on table public.match_events is 'Eventos individuais e coletivos registados manualmente durante os jogos.';
+comment on table public.match_squad is 'Convocatória do jogo, número de camisola e capitã/vice-capitã.';
 comment on table public.match_lineups is 'Cinco inicial e alinhamento por jogadora e parte do jogo.';
 comment on table public.match_substitutions is 'Substituições registadas com parte e minuto.';
 comment on table public.match_player_position_periods is 'Posições ocupadas por cada jogadora ao longo do jogo.';
