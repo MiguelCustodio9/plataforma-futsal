@@ -149,6 +149,12 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     } finally { setSaving(false); }
   };
 
+  const selectedOpponent = clubById.get(draft.opponent_club_id);
+  const ownIsHome = draft.own_team_location === "home";
+  const friendlyHomeName = ownIsHome ? ownTeamName : (selectedOpponent?.short_name || selectedOpponent?.name || "Clube adversário");
+  const friendlyAwayName = ownIsHome ? (selectedOpponent?.short_name || selectedOpponent?.name || "Clube adversário") : ownTeamName;
+  const friendlyHomeLogo = ownIsHome ? ownClubLogoUrl : (selectedOpponent ? clubLogoUrls[selectedOpponent.id] || "" : "");
+  const friendlyAwayLogo = ownIsHome ? (selectedOpponent ? clubLogoUrls[selectedOpponent.id] || "" : "") : ownClubLogoUrl;
   const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
 
   return <div className="content match-management">
@@ -222,6 +228,25 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       <section className="staff-modal roster-modal match-friendly-modal" role="dialog" aria-modal="true" aria-labelledby="friendly-match-title">
         <div className="modal-heading"><div><span className="eyebrow">JOGOS · NOVO REGISTO</span><h2 id="friendly-match-title">Registar jogo amigável</h2><p>O amigável fica integrado na lista de Jogos e identificado como tal.</p></div><button type="button" className="icon-button" onClick={() => setFormOpen(false)} disabled={saving} aria-label="Fechar">×</button></div>
         <form className="match-friendly-form" onSubmit={(event) => void createFriendly(event)}>
+          <div className="match-friendly-preview">
+            <div className="match-friendly-preview-heading"><span>PRÉ-VISUALIZAÇÃO DO ENCONTRO</span><span className="match-kind match-kind-friendly">Amigável</span></div>
+            <div className="match-friendly-preview-teams">
+              <div className="match-friendly-preview-team">
+                <span className="match-friendly-preview-side">CASA</span>
+                <span className="match-friendly-preview-crest">{friendlyHomeLogo ? <img src={friendlyHomeLogo} alt="" /> : <b>{friendlyHomeName.slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+                <strong>{friendlyHomeName}</strong>
+                <small>{ownIsHome ? "A nossa equipa" : "Adversário"}</small>
+              </div>
+              <div className="match-friendly-preview-versus"><b>VS</b><span>JOGO AMIGÁVEL</span></div>
+              <div className="match-friendly-preview-team">
+                <span className="match-friendly-preview-side">FORA</span>
+                <span className="match-friendly-preview-crest">{friendlyAwayLogo ? <img src={friendlyAwayLogo} alt="" /> : <b>{friendlyAwayName.slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+                <strong>{friendlyAwayName}</strong>
+                <small>{ownIsHome ? "Adversário" : "A nossa equipa"}</small>
+              </div>
+            </div>
+            <p>{selectedOpponent ? (selectedOpponent.city ? selectedOpponent.city + " · " : "") + draft.opponent_age_group + " · " + (FRIENDLY_TYPES.find(([value]) => value === draft.friendly_type)?.[1] || "Amigável") : "Seleciona o clube adversário para completar a pré-visualização."}</p>
+          </div>
           <section className="competition-match-form-section">
             <div className="competition-match-form-section-heading"><span>01</span><div><h3>Identificação</h3><p>Indica o tipo de amigável e a equipa adversária.</p></div></div>
             <div className="competition-form-grid">
