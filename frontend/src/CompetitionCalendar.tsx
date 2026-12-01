@@ -44,9 +44,6 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft());
   const [formOpen, setFormOpen] = useState(false);
-  const [pavilionName, setPavilionName] = useState("");
-  const [pavilionCity, setPavilionCity] = useState("");
-  const [pavilionOpen, setPavilionOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -152,17 +149,6 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     finally { setSaving(false); }
   };
 
-  const addPavilion = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); if (!canManage || pavilionName.trim().length < 2) return;
-    setSaving(true); setError("");
-    try {
-      const { error: insertError } = await supabase.from("pavilions").insert({ name: pavilionName.trim(), city: pavilionCity.trim() || null });
-      if (insertError) throw insertError;
-      setPavilionName(""); setPavilionCity(""); setPavilionOpen(false); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível adicionar o pavilhão."); }
-    finally { setSaving(false); }
-  };
-
   const formatDate = (date: string | null) => date ? new Date(date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "short", year: "numeric" }) : "Data por definir";
   const formatMonth = (date: Date) => date.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
   const visibleMatches = useMemo(() => {
@@ -191,12 +177,10 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         {(["month","week","list"] as const).map((item) => <button key={item} type="button" className={view === item ? "is-active" : ""} onClick={() => setView(item)}>{item === "month" ? "Mensal" : item === "week" ? "Semanal" : "Lista"}</button>)}
       </div>
       <div className="competition-calendar-actions">
-        {canManage && <button type="button" className="secondary-button" onClick={() => setPavilionOpen((value) => !value)}>Gerir pavilhões</button>}
         {canManage && <button type="button" className="primary-button" onClick={openNew} disabled={phases.length === 0}>+ Adicionar jogo</button>}
       </div>
     </div>
     {view !== "list" && <div className="competition-calendar-period"><button type="button" onClick={() => moveCursor(-1)} aria-label="Período anterior">‹</button><strong>{view === "month" ? formatMonth(cursor) : `Semana de ${formatDate(new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate()-cursor.getDay()+1).toISOString().slice(0,10))}`}</strong><button type="button" onClick={() => moveCursor(1)} aria-label="Período seguinte">›</button></div>}
-    {pavilionOpen && <form className="competition-pavilion-form" onSubmit={(event) => void addPavilion(event)}><strong>Adicionar pavilhão à base central</strong><label><span>Nome do pavilhão</span><input required minLength={2} value={pavilionName} onChange={(event) => setPavilionName(event.target.value)} placeholder="Nome do recinto" /></label><label><span>Localidade (opcional)</span><input value={pavilionCity} onChange={(event) => setPavilionCity(event.target.value)} placeholder="Localidade" /></label><button className="primary-button" type="submit" disabled={saving}>{saving ? "A guardar…" : "Guardar pavilhão"}</button></form>}
     {loading ? <div className="empty-state"><strong>A carregar calendário…</strong></div> : visibleMatches.length === 0 ? <div className="empty-state"><strong>{matches.length ? "Não há jogos neste período." : "O calendário ainda não tem jogos."}</strong><span>Adiciona manualmente os jogos e respetivas jornadas desta competição.</span></div> : <div className="competition-calendar-match-list">{monthMatches.map(([day, dayMatches]) => <section className="competition-calendar-day" key={day}><h3>{day === "sem-data" ? "Data por definir" : formatDate(day)}</h3>{dayMatches.map((match) => {
       const phase = phases.find((entry) => entry.id === match.phase_id);
       const group = groups.find((entry) => entry.id === match.group_id);
