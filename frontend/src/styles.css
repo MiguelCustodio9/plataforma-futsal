@@ -2551,3 +2551,28 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-standings-team{display:inline-flex;align-items:center;gap:9px;min-width:0}
 .competition-standings-team-crest{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(168,220,181,.28);border-radius:9px;background:rgba(35,91,54,.28);color:#e1f4e5;font-size:9px;font-weight:850}
 .competition-standings-team-crest img{display:block;width:100%;height:100%;object-fit:contain;padding:3px}
+
+
+/* Ajustes do editor de clubes: ações no fim natural do scroll e espaçamento dos pavilhões */
+.club-management-modal .club-form-footer {
+  position: static;
+  z-index: auto;
+  isolation: auto;
+  margin-top: 18px;
+  padding: 18px 0 2px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.club-management-modal .club-form-footer::before { content: none; }
+.club-management-modal .club-pavilion-primary-field {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(170,210,185,.12);
+}
+.club-management-modal .club-pavilion-primary-field > span { margin-bottom: 3px; }
+.club-management-modal .club-pavilion-create-form {
+  margin: 18px 0 22px;
+  padding: 18px;
+  gap: 16px;
+}
