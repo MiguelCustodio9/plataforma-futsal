@@ -7,6 +7,7 @@ type Group = { id: string; phase_id: string; name: string; order_index: number }
 type Participant = { id: string; club_id: string; age_group: string | null };
 type Club = { id: string; name: string };
 type Pavilion = { id: string; name: string; city: string | null; address: string | null; is_active: boolean };
+type PavilionClub = { pavilion_id: string; club_id: string };
 type Match = {
   id: string; competition_id: string; phase_id: string; group_id: string | null; round_number: number;
   match_date: string | null; kickoff_time: string | null; pavilion_id: string | null;
@@ -30,6 +31,8 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
+  const [pavilionClubs, setPavilionClubs] = useState<PavilionClub[]>([]);
+  const [ownClubId, setOwnClubId] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [ownTeamName, setOwnTeamName] = useState("Equipa principal");
   const [loading, setLoading] = useState(true);
@@ -50,20 +53,23 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [phaseRes, groupRes, participantRes, clubRes, pavilionRes, matchRes, settingsRes] = await Promise.all([
+      const [phaseRes, groupRes, participantRes, clubRes, pavilionRes, pavilionClubRes, matchRes, settingsRes] = await Promise.all([
         supabase.from("competition_phases").select("id,name,phase_type,order_index").eq("competition_id", competition.id).order("order_index"),
         supabase.from("competition_groups").select("id,phase_id,name,order_index").order("order_index"),
         supabase.from("competition_participants").select("id,club_id,age_group").eq("competition_id", competition.id),
         supabase.from("clubs").select("id,name").order("name"),
         supabase.from("pavilions").select("id,name,city,address,is_active").eq("is_active", true).order("name"),
+        supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("competition_matches").select("*").eq("competition_id", competition.id).order("match_date", { ascending: true, nullsFirst: false }).order("kickoff_time", { ascending: true, nullsFirst: false }).order("round_number"),
-        supabase.from("platform_settings").select("team_name").eq("singleton", true).maybeSingle()
+        supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
       ]);
-      for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,matchRes]) if (result.error) throw result.error;
+      for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,pavilionClubRes,matchRes]) if (result.error) throw result.error;
       setPhases((phaseRes.data ?? []) as Phase[]); setGroups((groupRes.data ?? []) as Group[]);
       setParticipants((participantRes.data ?? []) as Participant[]); setClubs((clubRes.data ?? []) as Club[]);
-      setPavilions((pavilionRes.data ?? []) as Pavilion[]); setMatches((matchRes.data ?? []) as Match[]);
+      setPavilions((pavilionRes.data ?? []) as Pavilion[]); setPavilionClubs((pavilionClubRes.data ?? []) as PavilionClub[]); setMatches((matchRes.data ?? []) as Match[]);
       setOwnTeamName(String(settingsRes.data?.team_name || "Equipa principal"));
+      const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
+      setOwnClubId((clubRes.data ?? []).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName)?.id ?? null);
     } catch (e) {
       console.error("Erro ao carregar calendário:", e);
       setError("Não foi possível carregar o calendário. Confirma se a migration do calendário foi aplicada.");
@@ -78,6 +84,22 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     const club = clubs.find((entry) => entry.id === participant.club_id)?.name ?? "Clube";
     return participant.age_group ? `${club} · ${participant.age_group}` : club;
   }, [participants, clubs]);
+  const selectedClubIds = useMemo(() => {
+    const ids = new Set<string>();
+    if ((draft.home_team === "own" || draft.away_team === "own") && ownClubId) ids.add(ownClubId);
+    for (const participant of participants) {
+      if (participant.id === draft.home_team || participant.id === draft.away_team) ids.add(participant.club_id);
+    }
+    return ids;
+  }, [draft.home_team, draft.away_team, participants, ownClubId]);
+  const availablePavilions = useMemo(() => pavilions.filter((pavilion) =>
+    pavilionClubs.some((association) => association.pavilion_id === pavilion.id && selectedClubIds.has(association.club_id))
+  ), [pavilions, pavilionClubs, selectedClubIds]);
+  useEffect(() => {
+    if (draft.pavilion_id && !availablePavilions.some((pavilion) => pavilion.id === draft.pavilion_id)) {
+      setDraft((current) => ({ ...current, pavilion_id: "" }));
+    }
+  }, [availablePavilions, draft.pavilion_id]);
   const teamOptions = useMemo(() => [
     { id: "own", label: ownTeamName + " (equipa própria)" },
     ...participants.map((participant) => ({ id: participant.id, label: participantLabel(participant.id) }))
@@ -213,7 +235,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
           <div className="competition-form-grid">
             <label><span>Data</span><input type="date" value={draft.match_date} onChange={(event) => setDraft((d) => ({...d,match_date:event.target.value}))}/></label>
             <label><span>Hora de início</span><input type="time" value={draft.kickoff_time} onChange={(event) => setDraft((d) => ({...d,kickoff_time:event.target.value}))}/></label>
-            <label className="competition-match-venue-field"><span>Pavilhão</span><select value={draft.pavilion_id} onChange={(event) => setDraft((d) => ({...d,pavilion_id:event.target.value}))}><option value="">Pavilhão por definir</option>{pavilions.map((pavilion) => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · "+pavilion.city : ""}</option>)}</select></label>
+            <label className="competition-match-venue-field"><span>Pavilhão</span><select value={draft.pavilion_id} onChange={(event) => setDraft((d) => ({...d,pavilion_id:event.target.value}))}><option value="">Pavilhão por definir</option>{availablePavilions.map((pavilion) => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · "+pavilion.city : ""}</option>)}</select></label>
           </div>
         </section>
         <section className="competition-match-form-section competition-match-result-section">
