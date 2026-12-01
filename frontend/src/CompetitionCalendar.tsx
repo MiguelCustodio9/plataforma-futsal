@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 
 type Competition = { id: string; name: string; season_label: string; age_group: string | null };
 type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; order_index: number };
@@ -68,16 +69,17 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       }));
       setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
       setPavilions((pavilionRes.data ?? []) as Pavilion[]); setPavilionClubs((pavilionClubRes.data ?? []) as PavilionClub[]); setMatches((matchRes.data ?? []) as Match[]);
-      setOwnTeamName(String(settingsRes.data?.team_name || settingsRes.data?.club_name || "Núcleo Sporting CP Castelo Branco"));
+      const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
+      const ownClub = ((clubRes.data ?? []) as Club[]).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName);
+      setOwnTeamName(ownClub?.short_name || ownClub?.name || "Núcleo Sporting CP Castelo Branco");
       const { data: ownEmblemPath, error: ownEmblemError } = await supabase.rpc("get_platform_club_emblem_path");
       if (!ownEmblemError && ownEmblemPath) {
         const { data: ownEmblem } = supabase.storage.from("platform-branding").getPublicUrl(ownEmblemPath);
-        setOwnTeamLogoUrl(ownEmblem.publicUrl);
+        setOwnTeamLogoUrl(await removeWhiteBackgroundFromImageUrl(ownEmblem.publicUrl));
       } else {
         setOwnTeamLogoUrl("");
       }
-      const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
-      setOwnClubId((clubRes.data ?? []).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName)?.id ?? null);
+      setOwnClubId(ownClub?.id ?? null);
     } catch (e) {
       console.error("Erro ao carregar calendário:", e);
       setError("Não foi possível carregar o calendário. Confirma se a migration do calendário foi aplicada.");
@@ -93,8 +95,8 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const participantLabel = useCallback((id: string) => {
     const participant = participants.find((entry) => entry.id === id);
     if (!participant) return "Equipa não encontrada";
-    const club = clubs.find((entry) => entry.id === participant.club_id)?.name ?? "Clube";
-    return club;
+    const club = clubs.find((entry) => entry.id === participant.club_id);
+    return club?.short_name || club?.name || "Clube";
   }, [participants, clubs]);
   const selectedClubIds = useMemo(() => {
     const ids = new Set<string>();
