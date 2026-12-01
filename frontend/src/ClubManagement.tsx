@@ -139,8 +139,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     setModalOpen(true);
   };
 
-  const createPavilion = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const createPavilion = async () => {
     if (!canManage) return;
     const name = pavilionDraft.name.trim();
     if (name.length < 2) { setError("O nome do pavilhão deve ter pelo menos dois caracteres."); return; }
@@ -319,7 +318,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
                 {canManage && <button type="button" className="secondary-button" onClick={() => { setPavilionCreateOpen((open) => !open); setError(""); }}>{pavilionCreateOpen ? "Cancelar criação" : "+ Criar pavilhão"}</button>}
                 <span>{selectedPavilionIds.length} {selectedPavilionIds.length === 1 ? "pavilhão selecionado" : "pavilhões selecionados"}</span>
               </div>
-              {pavilionCreateOpen && canManage && <form className="club-pavilion-create-form" onSubmit={(event) => void createPavilion(event)}>
+              {pavilionCreateOpen && canManage && <div className="club-pavilion-create-form">
                 <strong>Novo pavilhão</strong>
                 <div className="club-form-fields">
                   <label className="club-form-field"><span>Nome do pavilhão <i>Obrigatório</i></span><input required minLength={2} maxLength={160} value={pavilionDraft.name} onChange={(event) => setPavilionDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Ex.: Pavilhão Municipal" /></label>
@@ -327,8 +326,8 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
                   <label className="club-form-field"><span>Localidade</span><input value={pavilionDraft.city} onChange={(event) => setPavilionDraft((current) => ({ ...current, city: event.target.value }))} placeholder="Castelo Branco" /></label>
                   <label className="club-form-field"><span>Morada <small>Opcional</small></span><input value={pavilionDraft.address} onChange={(event) => setPavilionDraft((current) => ({ ...current, address: event.target.value }))} placeholder="Rua, número…" /></label>
                 </div>
-                <div className="modal-actions"><button type="submit" className="primary-button" disabled={saving}>{saving ? "A criar…" : "Criar e selecionar"}</button></div>
-              </form>}
+                <div className="modal-actions"><button type="button" className="primary-button" disabled={saving || pavilionDraft.name.trim().length < 2} onClick={() => void createPavilion()}>{saving ? "A criar…" : "Criar e selecionar"}</button></div>
+              </div>}
               {pavilions.length === 0 ? <div className="empty-state"><strong>Ainda não existem pavilhões ativos.</strong><span>Cria o primeiro pavilhão aqui, na ficha do clube.</span></div> : <div className="club-pavilion-checklist">{pavilions.map((pavilion) => <label key={pavilion.id} className="club-pavilion-option"><input type="checkbox" checked={selectedPavilionIds.includes(pavilion.id)} onChange={(event) => { if (event.target.checked) { setSelectedPavilionIds((current) => [...current, pavilion.id]); setPrimaryPavilionId((current) => current || pavilion.id); } else { setSelectedPavilionIds((current) => current.filter((id) => id !== pavilion.id)); setPrimaryPavilionId((current) => current === pavilion.id ? selectedPavilionIds.find((id) => id !== pavilion.id) ?? "" : current); } }} /><span><strong>{pavilion.name}</strong><small>{[pavilion.city, pavilion.country, pavilion.address].filter(Boolean).join(" · ") || "Localização não indicada"}</small></span></label>)}</div>}
               {selectedPavilionIds.length > 0 && <label className="club-form-field club-pavilion-primary-field"><span>Pavilhão principal <small>Opcional</small></span><select value={primaryPavilionId} onChange={(event) => setPrimaryPavilionId(event.target.value)}><option value="">Sem pavilhão principal</option>{pavilions.filter((pavilion) => selectedPavilionIds.includes(pavilion.id)).map((pavilion) => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select></label>}
             </section>
