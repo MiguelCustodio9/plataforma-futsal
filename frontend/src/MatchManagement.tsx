@@ -1,0 +1,220 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { supabase } from "./lib/supabase";
+
+type Club = { id: string; name: string; short_name: string | null; city: string | null };
+type Participant = { id: string; club_id: string; age_group: string | null };
+type Competition = { id: string; name: string; season_label: string };
+type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
+type PavilionClub = { pavilion_id: string; club_id: string };
+type Match = {
+  id: string; competition_id: string | null; match_date: string | null; kickoff_time: string | null;
+  pavilion_id: string | null; home_participant_id: string | null; away_participant_id: string | null;
+  home_is_own_team: boolean; away_is_own_team: boolean; home_score: number | null; away_score: number | null;
+  status: string; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
+  opponent_club_id: string | null; opponent_age_group: string | null;
+};
+type Draft = {
+  opponent_club_id: string; opponent_age_group: string; friendly_type: string; own_team_location: "home" | "away";
+  match_date: string; kickoff_time: string; pavilion_id: string; own_score: string; opponent_score: string; notes: string;
+};
+const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"];
+const FRIENDLY_TYPES = [["preparation","Preparação"],["presentation","Apresentação"],["tournament","Torneio"],["commemorative","Comemorativo"],["other","Outro"]] as const;
+const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed:"Concluído", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
+const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", notes:"" });
+
+export function MatchManagement({ canManage }: { canManage: boolean }) {
+  const [matches,setMatches] = useState<Match[]>([]);
+  const [clubs,setClubs] = useState<Club[]>([]);
+  const [participants,setParticipants] = useState<Participant[]>([]);
+  const [competitions,setCompetitions] = useState<Competition[]>([]);
+  const [pavilions,setPavilions] = useState<Pavilion[]>([]);
+  const [pavilionClubs,setPavilionClubs] = useState<PavilionClub[]>([]);
+  const [ownClubId,setOwnClubId] = useState("");
+  const [ownTeamName,setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
+  const [loading,setLoading] = useState(true);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState("");
+  const [notice,setNotice] = useState("");
+  const [filter,setFilter] = useState<"all"|"official"|"friendly">("all");
+  const [formOpen,setFormOpen] = useState(false);
+  const [draft,setDraft] = useState<Draft>(emptyDraft());
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,associationRes,settingsRes] = await Promise.all([
+        supabase.from("competition_matches").select("*").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}).order("kickoff_time",{ascending:false,nullsFirst:false}),
+        supabase.from("clubs").select("id,name,short_name,city").order("name"),
+        supabase.from("competition_participants").select("id,club_id,age_group"),
+        supabase.from("competitions").select("id,name,season_label").order("season_label",{ascending:false}),
+        supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
+        supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
+        supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle()
+      ]);
+      for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,associationRes]) if (result.error) throw result.error;
+      const clubRows = (clubRes.data ?? []) as Club[];
+      setMatches((matchRes.data ?? []) as Match[]); setClubs(clubRows);
+      setParticipants((participantRes.data ?? []) as Participant[]);
+      setCompetitions((competitionRes.data ?? []) as Competition[]);
+      setPavilions((pavilionRes.data ?? []) as Pavilion[]);
+      setPavilionClubs((associationRes.data ?? []) as PavilionClub[]);
+      const configured = String(settingsRes.data?.club_name ?? "Núcleo Sporting CP Castelo Branco").trim();
+      const own = clubRows.find((club) => club.name.trim().toLocaleLowerCase("pt-PT") === configured.toLocaleLowerCase("pt-PT"));
+      setOwnClubId(own?.id ?? "");
+      setOwnTeamName(own?.short_name || own?.name || String(settingsRes.data?.team_name || "Núcleo Sporting CP Castelo Branco"));
+    } catch (loadError) {
+      console.error("Erro ao carregar jogos:",loadError);
+      setError("Não foi possível carregar os jogos. Confirma se a migration do módulo Jogos foi aplicada.");
+    } finally { setLoading(false); }
+  },[]);
+  useEffect(() => { void load(); },[load]);
+
+  const clubById = useMemo(() => new Map(clubs.map((club) => [club.id,club])),[clubs]);
+  const participantById = useMemo(() => new Map(participants.map((participant) => [participant.id,participant])),[participants]);
+  const competitionById = useMemo(() => new Map(competitions.map((competition) => [competition.id,competition])),[competitions]);
+  const visibleMatches = useMemo(() => matches.filter((match) => filter === "all" || match.match_type === filter),[matches,filter]);
+  const friendlyCount = matches.filter((match) => match.match_type === "friendly").length;
+  const officialCount = matches.filter((match) => match.match_type === "official").length;
+
+  const sideLabel = (match: Match, side: "home"|"away") => {
+    const own = side === "home" ? match.home_is_own_team : match.away_is_own_team;
+    if (own) return ownTeamName;
+    if (match.match_type === "friendly") {
+      const opponent = clubById.get(match.opponent_club_id ?? "");
+      return opponent?.short_name || opponent?.name || "Adversário";
+    }
+    const participantId = side === "home" ? match.home_participant_id : match.away_participant_id;
+    const participant = participantById.get(participantId ?? "");
+    const club = participant ? clubById.get(participant.club_id) : undefined;
+    return club?.short_name || club?.name || "Adversário";
+  };
+  const availablePavilions = useMemo(() => pavilions.filter((pavilion) =>
+    pavilionClubs.some((association) => association.pavilion_id === pavilion.id && (association.club_id === ownClubId || association.club_id === draft.opponent_club_id))
+  ),[pavilions,pavilionClubs,ownClubId,draft.opponent_club_id]);
+
+  const createFriendly = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canManage) return;
+    if (!draft.opponent_club_id || !draft.opponent_age_group || draft.opponent_club_id === ownClubId) {
+      setError("Seleciona um clube adversário e o respetivo escalão."); return;
+    }
+    if ((draft.own_score === "") !== (draft.opponent_score === "")) {
+      setError("Preenche os dois valores do resultado ou deixa ambos em branco."); return;
+    }
+    setSaving(true); setError(""); setNotice("");
+    const ownHome = draft.own_team_location === "home";
+    const payload = {
+      competition_id:null, phase_id:null, group_id:null, round_number:1,
+      match_type:"friendly", friendly_type:draft.friendly_type,
+      opponent_club_id:draft.opponent_club_id, opponent_age_group:draft.opponent_age_group,
+      home_participant_id:null, away_participant_id:null,
+      home_is_own_team:ownHome, away_is_own_team:!ownHome,
+      match_date:draft.match_date || null, kickoff_time:draft.kickoff_time || null,
+      pavilion_id:draft.pavilion_id || null,
+      home_score:draft.own_score === "" ? null : ownHome ? Number(draft.own_score) : Number(draft.opponent_score),
+      away_score:draft.own_score === "" ? null : ownHome ? Number(draft.opponent_score) : Number(draft.own_score),
+      status:draft.own_score === "" ? "scheduled" : "completed", notes:draft.notes.trim() || null
+    };
+    try {
+      const {error:insertError} = await supabase.from("competition_matches").insert(payload);
+      if (insertError) throw insertError;
+      setFormOpen(false); setDraft(emptyDraft()); setNotice("Jogo amigável registado.");
+      await load();
+    } catch (saveError) {
+      console.error("Erro ao registar amigável:",saveError);
+      setError(saveError instanceof Error ? saveError.message : "Não foi possível registar o jogo amigável.");
+    } finally { setSaving(false); }
+  };
+
+  const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
+
+  return <div className="content match-management">
+    <div className="staff-heading">
+      <div><span className="eyebrow">MÓDULO 5 · JOGOS</span><h2>Jogos</h2><p>Todos os encontros da equipa, com separação clara entre jogos oficiais e amigáveis.</p></div>
+      <div className="staff-heading-actions">
+        {canManage && <button type="button" className="primary-button" onClick={() => {setDraft(emptyDraft());setError("");setFormOpen(true);}}>+ Registar amigável</button>}
+        <button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button>
+      </div>
+    </div>
+    <section className="staff-stats match-management-stats" aria-label="Resumo de jogos">
+      <article><span>Total de jogos</span><strong>{matches.length}</strong></article>
+      <article><span>Oficiais</span><strong>{officialCount}</strong></article>
+      <article><span>Amigáveis</span><strong>{friendlyCount}</strong></article>
+    </section>
+    <section className="match-management-toolbar" aria-label="Filtros de jogos">
+      <div className="match-management-filters">
+        {([["all","Todos"],["official","Oficiais"],["friendly","Amigáveis"]] as const).map(([value,label]) => <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>{label}</button>)}
+      </div>
+      <span>{visibleMatches.length} jogo(s)</span>
+    </section>
+    {notice && <p className="club-notice" role="status">{notice}</p>}
+    {error && !formOpen && <p className="form-error" role="alert">{error}</p>}
+    {loading ? <div className="empty-state"><strong>A carregar jogos…</strong></div>
+      : error && matches.length === 0 ? <div className="empty-state"><strong>{error}</strong><button type="button" className="secondary-button" onClick={() => void load()}>Tentar novamente</button></div>
+      : visibleMatches.length === 0 ? <div className="empty-state"><strong>{filter === "friendly" ? "Ainda não existem jogos amigáveis." : filter === "official" ? "Ainda não existem jogos oficiais." : "Ainda não existem jogos registados."}</strong><span>{filter === "friendly" && canManage ? "Regista um amigável para o incluir nesta lista." : "Os jogos oficiais aparecem aqui quando forem adicionados ao calendário das competições."}</span></div>
+      : <div className="match-management-list">
+        {visibleMatches.map((match) => {
+          const home = sideLabel(match,"home"); const away = sideLabel(match,"away");
+          const competition = match.competition_id ? competitionById.get(match.competition_id) : null;
+          const opponent = match.match_type === "friendly" ? clubById.get(match.opponent_club_id ?? "") : null;
+          const pavilion = pavilions.find((item) => item.id === match.pavilion_id);
+          const friendlyLabel = FRIENDLY_TYPES.find(([value]) => value === match.friendly_type)?.[1];
+          return <article className="match-management-card" key={match.id}>
+            <div className="match-management-card-meta">
+              <span className={match.match_type === "friendly" ? "match-kind match-kind-friendly" : "match-kind"}>{match.match_type === "friendly" ? "Amigável" : "Oficial"}</span>
+              {friendlyLabel && <span>{friendlyLabel}</span>}
+              {competition && <span>{competition.name} · {competition.season_label}</span>}
+              <span className={"competition-match-status status-" + match.status}>{STATUS_LABELS[match.status] ?? match.status}</span>
+            </div>
+            <div className="match-management-card-score">
+              <div><strong>{home}</strong>{match.match_type === "friendly" && !match.home_is_own_team && <small>{opponent?.city || ""} · {match.opponent_age_group}</small>}</div>
+              <b>{match.home_score !== null && match.away_score !== null ? match.home_score + " – " + match.away_score : "VS"}</b>
+              <div><strong>{away}</strong>{match.match_type === "friendly" && !match.away_is_own_team && <small>{opponent?.city || ""} · {match.opponent_age_group}</small>}</div>
+            </div>
+            <div className="match-management-card-footer"><span>{formatDate(match.match_date)}{match.kickoff_time ? " · " + match.kickoff_time.slice(0,5) : ""}</span><span>{pavilion ? pavilion.name + (pavilion.city ? " · " + pavilion.city : "") : "Pavilhão por definir"}</span></div>
+          </article>;
+        })}
+      </div>}
+    {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {if(event.target===event.currentTarget&&!saving)setFormOpen(false);}}>
+      <section className="staff-modal roster-modal match-friendly-modal" role="dialog" aria-modal="true" aria-labelledby="friendly-match-title">
+        <div className="modal-heading"><div><span className="eyebrow">JOGOS · NOVO REGISTO</span><h2 id="friendly-match-title">Registar jogo amigável</h2><p>O amigável fica integrado na lista de Jogos e identificado como tal.</p></div><button type="button" className="icon-button" onClick={() => setFormOpen(false)} disabled={saving} aria-label="Fechar">×</button></div>
+        <form className="match-friendly-form" onSubmit={(event) => void createFriendly(event)}>
+          <section className="competition-match-form-section">
+            <div className="competition-match-form-section-heading"><span>01</span><div><h3>Identificação</h3><p>Indica o tipo de amigável e a equipa adversária.</p></div></div>
+            <div className="competition-form-grid">
+              <label><span>Tipo de amigável</span><select value={draft.friendly_type} onChange={(event) => setDraft((current) => ({...current,friendly_type:event.target.value}))}>{FRIENDLY_TYPES.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label><span>Clube adversário</span><select required value={draft.opponent_club_id} onChange={(event) => setDraft((current) => ({...current,opponent_club_id:event.target.value,pavilion_id:""}))}><option value="">Selecionar clube</option>{clubs.filter((club) => club.id !== ownClubId).map((club) => <option key={club.id} value={club.id}>{club.short_name || club.name}{club.city ? " · " + club.city : ""}</option>)}</select></label>
+              <label><span>Escalão adversário</span><select required value={draft.opponent_age_group} onChange={(event) => setDraft((current) => ({...current,opponent_age_group:event.target.value}))}>{AGE_GROUPS.map((age) => <option key={age} value={age}>{age}</option>)}</select></label>
+            </div>
+          </section>
+          <section className="competition-match-form-section">
+            <div className="competition-match-form-section-heading"><span>02</span><div><h3>Casa ou fora</h3><p>Define a orientação do encontro.</p></div></div>
+            <div className="match-friendly-location-options">
+              <label className={draft.own_team_location === "home" ? "is-selected" : ""}><input type="radio" name="own-team-location" value="home" checked={draft.own_team_location === "home"} onChange={() => setDraft((current) => ({...current,own_team_location:"home"}))}/><strong>Em casa</strong><span>A nossa equipa joga como visitada.</span></label>
+              <label className={draft.own_team_location === "away" ? "is-selected" : ""}><input type="radio" name="own-team-location" value="away" checked={draft.own_team_location === "away"} onChange={() => setDraft((current) => ({...current,own_team_location:"away"}))}/><strong>Fora</strong><span>A nossa equipa joga como visitante.</span></label>
+            </div>
+          </section>
+          <section className="competition-match-form-section">
+            <div className="competition-match-form-section-heading"><span>03</span><div><h3>Data e pavilhão</h3><p>O pavilhão é limitado aos recintos associados aos clubes em confronto.</p></div></div>
+            <div className="competition-form-grid">
+              <label><span>Data</span><input type="date" value={draft.match_date} onChange={(event) => setDraft((current) => ({...current,match_date:event.target.value}))}/></label>
+              <label><span>Hora</span><input type="time" value={draft.kickoff_time} onChange={(event) => setDraft((current) => ({...current,kickoff_time:event.target.value}))}/></label>
+              <label className="competition-match-venue-field"><span>Pavilhão</span><select value={draft.pavilion_id} onChange={(event) => setDraft((current) => ({...current,pavilion_id:event.target.value}))}><option value="">Por definir</option>{availablePavilions.map((pavilion) => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select></label>
+            </div>
+          </section>
+          <section className="competition-match-form-section">
+            <div className="competition-match-form-section-heading"><span>04</span><div><h3>Resultado</h3><p>Opcional. Preenche os dois valores apenas quando o jogo terminar.</p></div></div>
+            <div className="competition-result-fields">
+              <label><span>Golos da nossa equipa</span><input type="number" min="0" inputMode="numeric" value={draft.own_score} onChange={(event) => setDraft((current) => ({...current,own_score:event.target.value}))} placeholder="—"/></label>
+              <span className="competition-result-separator">–</span>
+              <label><span>Golos do adversário</span><input type="number" min="0" inputMode="numeric" value={draft.opponent_score} onChange={(event) => setDraft((current) => ({...current,opponent_score:event.target.value}))} placeholder="—"/></label>
+            </div>
+          </section>
+          <label className="competition-match-notes"><span>Notas <small>Opcional</small></span><textarea rows={2} maxLength={1000} value={draft.notes} onChange={(event) => setDraft((current) => ({...current,notes:event.target.value}))} placeholder="Informação adicional sobre o encontro…"/></label>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <div className="modal-actions competition-match-form-actions"><button type="button" className="secondary-button" onClick={() => setFormOpen(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : "Registar amigável"}</button></div>
+        </form>
+      </section>
+    </div>}
+  </div>;
+}
