@@ -2807,3 +2807,41 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-management-score-block small { font-size: 7px; letter-spacing: .08em; }
   .match-management .match-management-card-footer { justify-content: flex-start; flex-direction: column; gap: 7px; }
 }
+
+/* Identificação visual dos resultados por derrota administrativa. */
+.competition-administrative-loss-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  padding: 4px 9px;
+  border: 1px solid rgba(238,178,92,.32);
+  border-radius: 999px;
+  background: rgba(165,103,34,.13);
+  color: #e9bd7d;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .025em;
+}
+.competition-administrative-loss-field {
+  display: flex;
+  max-width: 520px;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0 0 15px;
+}
+.competition-administrative-loss-field > span {
+  color: var(--text-primary,inherit);
+  font-size: 12px;
+  font-weight: 700;
+}
+.competition-administrative-loss-field select {
+  width: 100%;
+}
+.competition-administrative-loss-field small {
+  color: var(--text-muted,#8d9b91);
+  font-size: 11px;
+}
+.competition-result-fields input:disabled {
+  opacity: .78;
+  cursor: not-allowed;
+}
