@@ -212,10 +212,6 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const captainCount = calledUpIds.filter((id) => squadLeadership[id] === "captain").length;
     const viceCount = calledUpIds.filter((id) => squadLeadership[id] === "vice_captain").length;
     if (captainCount !== 1 || viceCount !== 1) { setSquadError("Define uma capitã e uma vice-capitã para o jogo."); return; }
-    const numbers = calledUpIds.map((id) => squadNumbers[id]).filter((value) => value !== "");
-    if (numbers.some((value) => !/^([1-9]|[1-9][0-9])$/.test(value)) || new Set(numbers).size !== numbers.length) {
-      setSquadError("Os números de camisola têm de estar entre 1 e 99 e não podem repetir-se."); return;
-    }
     if (keeperReplacementId && !calledUpIds.includes(keeperReplacementId)) { setSquadError("A substituta da guarda-redes tem de estar convocada."); return; }
     setSquadSaving(true); setSquadError(""); setSquadNotice("");
     try {
@@ -226,6 +222,8 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
         shirt_number:squadStatuses[player.id] === "called_up" && squadNumbers[player.id] !== "" ? Number(squadNumbers[player.id]) : null,
         leadership_role:squadStatuses[player.id] === "called_up" ? squadLeadership[player.id] || null : null
       }));
+      const {error:clearLeadershipError} = await supabase.from("match_squad").update({leadership_role:null}).eq("match_id",squadMatch.id);
+      if (clearLeadershipError) throw clearLeadershipError;
       const {error:upsertSquadError} = await supabase.from("match_squad").upsert(squadPayload,{onConflict:"match_id,player_id"});
       if (upsertSquadError) throw upsertSquadError;
       const rosterFilter = "(" + rosterPlayers.map((player) => '"' + player.id + '"').join(",") + ")";
@@ -361,7 +359,15 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               {players.filter(player=>player.status!=="arquivada"&&player.name.toLocaleLowerCase("pt-PT").includes(squadSearch.trim().toLocaleLowerCase("pt-PT"))).map(player=><div className="match-squad-status-row" key={player.id}>
                 <div className="match-squad-status-player"><span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span><strong>{player.name}</strong></div>
                 <div className="match-squad-status-options" role="radiogroup" aria-label={"Situação de "+player.name}>
-                  {([{value:"called_up",label:"Convocada"},{value:"not_called",label:"Não convocada"},{value:"injured",label:"Lesionada"}] as const).map(option=><label className={"match-squad-status-option status-"+option.value+(squadStatuses[player.id]===option.value?" is-active":"")} key={option.value}><input type="radio" name={"squad-status-"+player.id} value={option.value} checked={(squadStatuses[player.id]??"not_called")===option.value} disabled={!canManage} onChange={()=>setSquadStatuses(current=>({...current,[player.id]:option.value}))}/><span>{option.label}</span></label>)}
+                  {([{value:"called_up",label:"Convocada"},{value:"not_called",label:"Não convocada"},{value:"injured",label:"Lesionada"}] as const).map(option=><label className={"match-squad-status-option status-"+option.value+(squadStatuses[player.id]===option.value?" is-active":"")} key={option.value}><input type="radio" name={"squad-status-"+player.id} value={option.value} checked={(squadStatuses[player.id]??"not_called")===option.value} disabled={!canManage} onChange={()=>{
+                    setSquadStatuses(current=>({...current,[player.id]:option.value}));
+                    setSquadIds(current=>option.value==="called_up"?(current.includes(player.id)?current:[...current,player.id]):current.filter(id=>id!==player.id));
+                    if(option.value!=="called_up"){
+                      setSquadLeadership(current=>({...current,[player.id]:""}));
+                      setKeeperReplacementId(current=>current===player.id?"":current);
+                      setStartingByPeriod(current=>({1:current[1].filter(id=>id!==player.id),2:current[2].filter(id=>id!==player.id)}));
+                    }
+                  }}/><span>{option.label}</span></label>)}
                 </div>
               </div>)}
               {players.filter(player=>player.status!=="arquivada"&&player.name.toLocaleLowerCase("pt-PT").includes(squadSearch.trim().toLocaleLowerCase("pt-PT"))).length===0&&<p className="match-squad-empty">Não foram encontradas atletas.</p>}
@@ -370,8 +376,8 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
           <section className="match-squad-section">
             <div className="match-squad-section-heading"><div><h4>Responsabilidades do jogo</h4><p>Escolhe as responsáveis entre as jogadoras convocadas.</p></div></div>
             <div className="match-squad-roles">
-              <label><span>Capitã</span><select disabled={!canManage} value={Object.keys(squadLeadership).find(id=>squadLeadership[id]==="captain")??""} onChange={event=>setSquadLeadership(current=>Object.fromEntries(Object.keys(current).map(id=>[id,id===event.target.value?"captain":current[id]==="captain"?"":current[id]])))}><option value="">Selecionar capitã</option>{players.filter(player=>squadStatuses[player.id]==="called_up").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
-              <label><span>Vice-capitã</span><select disabled={!canManage} value={Object.keys(squadLeadership).find(id=>squadLeadership[id]==="vice_captain")??""} onChange={event=>setSquadLeadership(current=>Object.fromEntries(Object.keys(current).map(id=>[id,id===event.target.value?"vice_captain":current[id]==="vice_captain"?"":current[id]])))}><option value="">Selecionar vice-capitã</option>{players.filter(player=>squadStatuses[player.id]==="called_up"&&squadLeadership[player.id]!=="captain").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+              <label><span>Capitã</span><select disabled={!canManage} value={Object.keys(squadLeadership).find(id=>squadLeadership[id]==="captain")??""} onChange={event=>setSquadLeadership(current=>{const next={...current};for(const id of Object.keys(next))if(next[id]==="captain")next[id]="";if(event.target.value)next[event.target.value]="captain";return next;})}><option value="">Selecionar capitã</option>{players.filter(player=>squadStatuses[player.id]==="called_up").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+              <label><span>Vice-capitã</span><select disabled={!canManage} value={Object.keys(squadLeadership).find(id=>squadLeadership[id]==="vice_captain")??""} onChange={event=>setSquadLeadership(current=>{const next={...current};for(const id of Object.keys(next))if(next[id]==="vice_captain")next[id]="";if(event.target.value)next[event.target.value]="vice_captain";return next;})}><option value="">Selecionar vice-capitã</option>{players.filter(player=>squadStatuses[player.id]==="called_up"&&squadLeadership[player.id]!=="captain").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
               <label><span>Substituta da guarda-redes</span><select disabled={!canManage} value={keeperReplacementId} onChange={event=>setKeeperReplacementId(event.target.value)}><option value="">Selecionar jogadora de campo</option>{players.filter(player=>squadStatuses[player.id]==="called_up").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select><small>Jogadora que assume a baliza se a guarda-redes se lesionar.</small></label>
             </div>
           </section>
