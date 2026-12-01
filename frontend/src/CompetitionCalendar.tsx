@@ -35,6 +35,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [ownClubId, setOwnClubId] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
+  const [ownTeamLogoUrl, setOwnTeamLogoUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +69,13 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
       setPavilions((pavilionRes.data ?? []) as Pavilion[]); setPavilionClubs((pavilionClubRes.data ?? []) as PavilionClub[]); setMatches((matchRes.data ?? []) as Match[]);
       setOwnTeamName(String(settingsRes.data?.team_name || settingsRes.data?.club_name || "Núcleo Sporting CP Castelo Branco"));
+      const { data: ownEmblemPath, error: ownEmblemError } = await supabase.rpc("get_platform_club_emblem_path");
+      if (!ownEmblemError && ownEmblemPath) {
+        const { data: ownEmblem } = supabase.storage.from("platform-branding").getPublicUrl(ownEmblemPath);
+        setOwnTeamLogoUrl(ownEmblem.publicUrl);
+      } else {
+        setOwnTeamLogoUrl("");
+      }
       const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
       setOwnClubId((clubRes.data ?? []).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName)?.id ?? null);
     } catch (e) {
@@ -86,7 +94,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     const participant = participants.find((entry) => entry.id === id);
     if (!participant) return "Equipa não encontrada";
     const club = clubs.find((entry) => entry.id === participant.club_id)?.name ?? "Clube";
-    return participant.age_group ? `${club} · ${participant.age_group}` : club;
+    return club;
   }, [participants, clubs]);
   const selectedClubIds = useMemo(() => {
     const ids = new Set<string>();
@@ -193,12 +201,12 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         <div className="competition-calendar-match-meta"><span>JORNADA {match.round_number}</span><span>{phase?.name ?? "Fase"}</span>{group && <span>{group.name}</span>}<span className={`competition-match-status status-${match.status}`}>{STATUS_LABELS[match.status] ?? match.status}</span></div>
         <div className="competition-calendar-score competition-calendar-score-branded">
           <div className="competition-calendar-team">
-            <span className="competition-calendar-club-crest">{homeClub?.logo_path && clubLogoUrls[homeClub.id] ? <img src={clubLogoUrls[homeClub.id]} alt={"Emblema " + homeClub.name} /> : <span>{(homeClub?.short_name || homeClub?.name || home).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
+            <span className="competition-calendar-club-crest">{match.home_is_own_team && ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : homeClub?.logo_path && clubLogoUrls[homeClub.id] ? <img src={clubLogoUrls[homeClub.id]} alt={"Emblema " + homeClub.name} /> : <span>{(homeClub?.short_name || homeClub?.name || home).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
             <strong>{home}</strong>
           </div>
           <span className="competition-calendar-score-value">{match.home_score !== null && match.away_score !== null ? match.home_score + " – " + match.away_score : "VS"}</span>
           <div className="competition-calendar-team">
-            <span className="competition-calendar-club-crest">{awayClub?.logo_path && clubLogoUrls[awayClub.id] ? <img src={clubLogoUrls[awayClub.id]} alt={"Emblema " + awayClub.name} /> : <span>{(awayClub?.short_name || awayClub?.name || away).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
+            <span className="competition-calendar-club-crest">{match.away_is_own_team && ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : awayClub?.logo_path && clubLogoUrls[awayClub.id] ? <img src={clubLogoUrls[awayClub.id]} alt={"Emblema " + awayClub.name} /> : <span>{(awayClub?.short_name || awayClub?.name || away).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
             <strong>{away}</strong>
           </div>
         </div>
