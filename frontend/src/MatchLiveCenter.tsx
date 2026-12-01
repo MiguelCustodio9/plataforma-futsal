@@ -43,11 +43,11 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const [showHistory,setShowHistory]=useState(false);
   const playerMap=useMemo(()=>new Map(players.map(p=>[p.id,p.name])),[players]);
   const score=useMemo(()=>{
-    const own=events.filter(e=>e.team_side==="own"&&(e.event_type==="goal"||e.event_type==="own_goal")).length;
-    const opp=events.filter(e=>e.team_side==="opponent"&&(e.event_type==="goal"||e.event_type==="own_goal"||e.event_type==="keeper_goal_conceded")).length;
+    const own=events.filter(e=>(e.team_side==="own"&&e.event_type==="goal")||(e.team_side==="opponent"&&e.event_type==="own_goal")).length;
+    const opp=events.filter(e=>(e.team_side==="opponent"&&(e.event_type==="goal"||e.event_type==="keeper_goal_conceded"))||(e.team_side==="own"&&e.event_type==="own_goal")).length;
     if(events.length===0&&match.home_score!==null&&match.away_score!==null)return {home:match.home_score,away:match.away_score};
     return match.home_is_own_team?{home:own,away:opp}:{home:opp,away:own};
-  },[events,match.home_is_own_team]);
+  },[events,match.home_is_own_team,match.home_score,match.away_score]);
   const load=useCallback(async()=>{
     setClockLoading(true);setError("");
     const [eventRes,clockRes,possessionRes]=await Promise.all([
@@ -67,17 +67,14 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   },[match.id]);
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{
-    if(!clock.is_running)return;
-    const timer=window.setInterval(()=>setElapsed(v=>v+1),1000);
+    if(!clock.is_running||!clock.started_at)return;
+    const base=clock.elapsed_seconds;
+    const startedAt=new Date(clock.started_at).getTime();
+    const tick=()=>setElapsed(base+Math.max(0,Math.floor((Date.now()-startedAt)/1000)));
+    tick();
+    const timer=window.setInterval(tick,250);
     return()=>window.clearInterval(timer);
-  },[clock.is_running,clock.started_at]);
-  useEffect(()=>{
-    if(!clock.is_running)return;
-    const timer=window.setInterval(()=>{
-      void supabase.from("match_clock_state").upsert({match_id:match.id,period,elapsed_seconds:elapsed,half_duration_seconds:duration*60,is_running:true,started_at:clock.started_at},{onConflict:"match_id"});
-    },10000);
-    return()=>window.clearInterval(timer);
-  },[clock.is_running,clock.started_at,elapsed,period,duration,match.id]);
+  },[clock.is_running,clock.started_at,clock.elapsed_seconds]);
   const persistClock=async(next:ClockRow)=>{
     const {error:e}=await supabase.from("match_clock_state").upsert({match_id:match.id,...next},{onConflict:"match_id"});
     if(e)throw e;setClock(next);
@@ -136,7 +133,12 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     for(const assist of relatedAssists){const {error:assistDeleteError}=await supabase.from("match_events").delete().eq("id",assist.id);if(assistDeleteError){setError("O golo foi eliminado, mas não foi possível eliminar as estatísticas associadas: "+assistDeleteError.message);return;}}
     const removedIds=new Set([id,...relatedAssists.map(x=>x.id)]);
     setEvents(current=>current.filter(x=>!removedIds.has(x.id)));
-    if(row.event_type==="goal"||row.event_type==="own_goal"||row.event_type==="keeper_goal_conceded"){const remaining=events.filter(x=>x.id!==id);const own=remaining.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length;const opp=remaining.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal"||x.event_type==="keeper_goal_conceded")).length;onMatchUpdated(match.home_is_own_team?own:opp,match.home_is_own_team?opp:own);}
+    if(row.event_type==="goal"||row.event_type==="own_goal"||row.event_type==="keeper_goal_conceded"){
+      const remaining=events.filter(x=>!removedIds.has(x.id));
+      const own=remaining.filter(x=>(x.team_side==="own"&&x.event_type==="goal")||(x.team_side==="opponent"&&x.event_type==="own_goal")).length;
+      const opp=remaining.filter(x=>(x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="keeper_goal_conceded"))||(x.team_side==="own"&&x.event_type==="own_goal")).length;
+      onMatchUpdated(match.home_is_own_team?own:opp,match.home_is_own_team?opp:own);
+    }
   };
   const fmt=(n:number)=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
   const ownEvents=events.filter(e=>e.team_side==="own");
@@ -158,7 +160,6 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const statValue=(rows:EventRow[],types:string[])=>count(rows,types);
   const actions=FIELD_ACTIONS.find(g=>g.group===activeGroup)?.items??FIELD_ACTIONS[2].items;
   const mins=fmt(elapsed);
-  const activePlayerName=playerMap.get(selectedPlayer)||"Selecionar jogadora";
   const recent=[...events].reverse().slice(0,8);
   return <main className="match-live-screen match-live-pro">
     <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={onBack}>← Ficha do jogo</button><div className="match-live-topbar-right"><span className="match-live-status"><i/> {clock.is_running?"CRONÓMETRO ATIVO":"CENTRO DE JOGO"}</span><button type="button" className="match-live-history-toggle" onClick={()=>setShowHistory(v=>!v)}>{showHistory?"Ocultar registo":"Registo de eventos"} · {events.length}</button></div></header>
