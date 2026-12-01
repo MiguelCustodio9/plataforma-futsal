@@ -125,7 +125,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     if (!draft.phase_id || !draft.home_team || !draft.away_team || draft.home_team === draft.away_team) { setError("Seleciona a fase e duas equipas diferentes."); return; }
     const selectedPhase = phases.find((phase) => phase.id === draft.phase_id);
     const isCupKnockout = competition.competition_format === "cup";
-    const maxNumber = isCupKnockout ? selectedPhase.legs_per_tie : Number.MAX_SAFE_INTEGER;
+    const maxNumber = isCupKnockout ? selectedPhase?.legs_per_tie ?? 1 : Number.MAX_SAFE_INTEGER;
     if (Number(draft.round_number) < 1 || Number(draft.round_number) > maxNumber) { setError(isCupKnockout ? "A mão indicada não existe nesta fase." : "Indica um número válido."); return; }
     setSaving(true); setError(""); setNotice("");
     const payload = {
