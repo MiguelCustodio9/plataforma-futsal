@@ -2285,3 +2285,101 @@ input[type="checkbox"]:active:not(:disabled) {
     font-size: 12px;
   }
 }
+
+
+/* Selectores do formulário de jogo — controlos nativos com acabamento consistente */
+.competition-editor-modal .competition-match-form select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 46px 0 15px;
+  border: 1px solid rgba(151,190,163,.28);
+  border-radius: 12px;
+  background-color: #14271c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239bd4ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 15px center;
+  background-size: 17px;
+  color: #f3faf5;
+  font: 600 13px "DM Sans",sans-serif;
+  letter-spacing: .005em;
+  cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.competition-editor-modal .competition-match-form select:hover {
+  border-color: rgba(130,207,157,.62);
+  background-color: #193325;
+}
+.competition-editor-modal .competition-match-form select:focus-visible {
+  outline: none;
+  border-color: #64c78a;
+  box-shadow: 0 0 0 3px rgba(48,165,94,.2), 0 5px 16px rgba(0,0,0,.14);
+  background-color: #193325;
+}
+.competition-editor-modal .competition-match-form select:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.competition-editor-modal .competition-match-form select option {
+  padding: 10px;
+  background: #10251a;
+  color: #eff8f1;
+  font: 500 13px "DM Sans",sans-serif;
+}
+.competition-editor-modal .competition-match-team-field {
+  border-color: rgba(132,190,150,.24);
+  background: linear-gradient(145deg,rgba(24,54,36,.72),rgba(12,31,20,.72));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+.competition-editor-modal .competition-match-team-field select {
+  min-height: 56px;
+  border-color: rgba(124,188,144,.3);
+  background-color: #10271a;
+  font-size: 13px;
+}
+.competition-editor-modal .competition-match-team-field select:focus-visible {
+  border-color: #64c78a;
+}
+.competition-editor-modal .competition-match-form label > span {
+  color: #d3e2d8;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .01em;
+}
+.competition-editor-modal .competition-match-form input,
+.competition-editor-modal .competition-match-form textarea {
+  min-height: 50px;
+  padding: 11px 14px;
+  border: 1px solid rgba(151,190,163,.24);
+  border-radius: 12px;
+  background: #14271c;
+  color: #f3faf5;
+  font: 600 13px "DM Sans",sans-serif;
+}
+.competition-editor-modal .competition-match-form input:hover,
+.competition-editor-modal .competition-match-form textarea:hover {
+  border-color: rgba(130,207,157,.5);
+}
+.competition-editor-modal .competition-match-form input:focus-visible,
+.competition-editor-modal .competition-match-form textarea:focus-visible {
+  outline: none;
+  border-color: #64c78a;
+  box-shadow: 0 0 0 3px rgba(48,165,94,.18);
+}
+.competition-editor-modal .competition-match-form input::placeholder,
+.competition-editor-modal .competition-match-form textarea::placeholder {
+  color: #82988a;
+  opacity: 1;
+}
+@media(max-width:640px) {
+  .competition-editor-modal .competition-match-form select {
+    min-height: 50px;
+    padding-left: 13px;
+    border-radius: 11px;
+  }
+  .competition-editor-modal .competition-match-team-field select {
+    min-height: 53px;
+  }
+}
