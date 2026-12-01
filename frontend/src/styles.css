@@ -4109,3 +4109,33 @@ input[type="checkbox"]:active:not(:disabled) {
   stroke-linecap:round;
   stroke-linejoin:round;
 }
+
+
+/* Convocatória — seletores de liderança e substituta da GR */
+.match-squad-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.match-squad-roles>label.match-squad-role-card{
+  position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;
+  align-items:center;gap:10px 12px;min-width:0;padding:15px;
+  border:1px solid rgba(211,255,230,.16);border-radius:14px;
+  background:linear-gradient(145deg,#123927 0%,#0d2b1e 100%);color:#f2fff8;
+  box-shadow:0 5px 16px rgba(0,0,0,.12)
+}
+.match-squad-role-icon{
+  grid-column:1;grid-row:1;width:42px;height:42px;display:grid;place-items:center;
+  border-radius:12px;background:rgba(0,163,108,.18);border:1px solid rgba(91,211,157,.28);
+  color:#9ce8bd;font-size:12px;font-weight:900;letter-spacing:.02em
+}
+.match-squad-role-copy{grid-column:2;grid-row:1;display:grid;gap:4px;min-width:0}
+.match-squad-role-copy strong{font-size:13px;font-weight:850;color:#f2fff8}
+.match-squad-role-copy small{font-size:10px;line-height:1.4;color:#a9c7b6}
+.match-squad-roles>label.match-squad-role-card select{
+  grid-column:1/-1;grid-row:2;width:100%;min-width:0;min-height:44px;padding:10px 38px 10px 12px;
+  border:1px solid rgba(211,255,230,.2);border-radius:10px;appearance:none;background-color:#0a2419;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a9c7b6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;color:#f2fff8;font:inherit;font-size:12px;font-weight:700;cursor:pointer
+}
+.match-squad-roles>label.match-squad-role-card select:focus-visible{outline:3px solid rgba(92,205,151,.32);outline-offset:2px;border-color:#5bce91}
+.match-squad-roles>label.match-squad-role-card select option{background:#0d2b1e;color:#f2fff8}
+.match-squad-roles>label.match-squad-role-card select:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:900px){.match-squad-roles{grid-template-columns:repeat(2,minmax(0,1fr))}.match-squad-role-keeper{grid-column:1/-1}}
+@media(max-width:620px){.match-squad-roles{grid-template-columns:1fr}.match-squad-role-keeper{grid-column:auto}.match-squad-roles>label.match-squad-role-card{padding:13px}}
