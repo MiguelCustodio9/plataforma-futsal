@@ -74,7 +74,6 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   }, [competition.id]);
   useEffect(() => { void load(); }, [load]);
 
-  const teamLabel = (id: string | null, own: boolean) => own ? ownTeamName : clubs.find((club) => participants.find((p) => p.id === id)?.club_id === club.id)?.name ?? "Equipa por identificar";
   const participantLabel = useCallback((id: string) => {
     const participant = participants.find((entry) => entry.id === id);
     if (!participant) return "Equipa não encontrada";
@@ -197,6 +196,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         <div className="competition-calendar-match-meta"><span>JORNADA {match.round_number}</span><span>{phase?.name ?? "Fase"}</span>{group && <span>{group.name}</span>}<span className={`competition-match-status status-${match.status}`}>{STATUS_LABELS[match.status] ?? match.status}</span></div>
         <div className="competition-calendar-score"><strong>{home}</strong><span>{match.home_score !== null && match.away_score !== null ? `${match.home_score} – ${match.away_score}` : "vs"}</span><strong>{away}</strong></div>
         <div className="competition-calendar-match-details"><span>{match.kickoff_time ? match.kickoff_time.slice(0,5) : "Hora por definir"}</span><span>{pavilion ? `${pavilion.name}${pavilion.city ? " · " + pavilion.city : ""}` : "Pavilhão por definir"}</span>{match.notes && <span>{match.notes}</span>}</div>
+        {canManage && <div className="competition-calendar-match-actions"><button type="button" className="secondary-button" onClick={() => openEdit(match)}>Editar jogo / resultado</button></div>}
       </article>;
     })}</section>)}</div>}
     {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setFormOpen(false); }}><section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-match-title">
