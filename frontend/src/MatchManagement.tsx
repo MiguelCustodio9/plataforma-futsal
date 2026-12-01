@@ -14,7 +14,7 @@ type Match = {
   status: string; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
   opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null;
 };
-type Player = { id: string; name: string; full_name: string; status: string };
+type Player = { id: string; name: string; full_name: string; status: string; photo_path: string | null };
 type GameStaffMember = { id: string; name: string; full_name: string; status: string; staff_member_roles: { role_name: string }[] | null };
 type PlayerEvaluation = { id: string; match_id: string; player_id: string; criterion: string; score: number };
 type SquadRow = { player_id: string; shirt_number: number | null; leadership_role: "captain" | "vice_captain" | null; status: "called_up" | "not_called" | "injured" };
@@ -38,6 +38,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [competitions,setCompetitions] = useState<Competition[]>([]);
   const [pavilions,setPavilions] = useState<Pavilion[]>([]);
   const [players,setPlayers] = useState<Player[]>([]);
+  const [playerPhotoUrls,setPlayerPhotoUrls] = useState<Record<string,string>>({});
   const [staffMembers,setStaffMembers] = useState<GameStaffMember[]>([]);
   const [squadStaffIds,setSquadStaffIds] = useState<string[]>([]);
   const [evaluationRows,setEvaluationRows] = useState<PlayerEvaluation[]>([]);
@@ -82,7 +83,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
         supabase.from("competitions").select("id,name,season_label").order("season_label",{ascending:false}),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle(),
-        supabase.from("players").select("id,name,full_name,status").order("name"),
+        supabase.from("players").select("id,name,full_name,status,photo_path").order("name"),
         supabase.from("staff_members").select("id,name,full_name,status,staff_member_roles(role_name)").eq("status","ativo").order("name")
       ]);
       for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,playerRes,staffRes]) if (result.error) throw result.error;
@@ -96,7 +97,17 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       setParticipants((participantRes.data ?? []) as Participant[]);
       setCompetitions((competitionRes.data ?? []) as Competition[]);
       setPavilions((pavilionRes.data ?? []) as Pavilion[]);
-      setPlayers((playerRes.data ?? []) as Player[]);
+      const playerRows = (playerRes.data ?? []) as Player[];
+      setPlayers(playerRows);
+      const photoPaths = [...new Set(playerRows.flatMap(player => player.photo_path ? [player.photo_path] : []))];
+      if (photoPaths.length) {
+        const { data: signedPhotos, error: signedPhotosError } = await supabase.storage.from("profile-photos").createSignedUrls(photoPaths, 3600);
+        if (signedPhotosError) console.warn("Não foi possível carregar as fotografias das atletas na convocatória:", signedPhotosError.message);
+        const urlByPath = new Map((signedPhotos ?? []).flatMap(photo => photo.path && photo.signedUrl ? [[photo.path, photo.signedUrl]] : []));
+        setPlayerPhotoUrls(Object.fromEntries(playerRows.flatMap(player => player.photo_path && urlByPath.has(player.photo_path) ? [[player.id, urlByPath.get(player.photo_path)]] : [])));
+      } else {
+        setPlayerPhotoUrls({});
+      }
       setStaffMembers((staffRes.data ?? []) as GameStaffMember[]);
       const configured = String(settingsRes.data?.club_name ?? "Núcleo Sporting CP Castelo Branco").trim();
       const own = clubRows.find((club) => club.name.trim().toLocaleLowerCase("pt-PT") === configured.toLocaleLowerCase("pt-PT"));
@@ -338,7 +349,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     return <div className="content match-management match-detail-page">
       <button type="button" className="secondary-button match-detail-back" onClick={() => {setSelectedMatch(null);setSquadMatch(null);setEvaluationMatch(null);}}>← Voltar à lista de jogos</button>
       <header className="match-detail-header"><div><span className="eyebrow">FICHA INDIVIDUAL DO JOGO · {selectedMatch.match_type === "friendly" ? "AMIGÁVEL" : "OFICIAL"}</span><h2>{home} – {away}</h2><p>{formatDate(selectedMatch.match_date)}{selectedMatch.kickoff_time ? " · " + selectedMatch.kickoff_time.slice(0,5) : ""} · {pavilion?.name ?? "Pavilhão por definir"}</p>{competition && <p>{competition.name} · {competition.season_label}</p>}</div><div className="match-detail-score"><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "VS" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong><span>{STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</span></div></header>
-      <nav className="match-detail-tabs" aria-label="Secções da ficha do jogo">{([["summary","Resumo"],["squad","Convocatória e alinhamento"],["live","Jogo ao vivo"],["stats","Estatísticas"],["evaluation","Avaliação pós-jogo"]] as const).map(([tab,label]) => <button key={tab} type="button" className={detailTab===tab?"is-active":""} onClick={() => void changeDetailTab(tab)}>{label}</button>)}</nav>
+      <nav className="match-detail-tabs" aria-label="Secções da ficha do jogo">{([["summary","Resumo"],["squad","Convocatória"],["live","Jogo ao vivo"],["stats","Estatísticas"],["evaluation","Avaliação pós-jogo"]] as const).map(([tab,label]) => <button key={tab} type="button" className={detailTab===tab?"is-active":""} onClick={() => void changeDetailTab(tab)}>{label}</button>)}</nav>
       {detailTab === "summary" && <section className="match-detail-panel"><h3>Resumo do encontro</h3><div className="match-detail-facts"><article><span>Tipo</span><strong>{selectedMatch.match_type === "friendly" ? "Amigável" : "Oficial"}</strong></article><article><span>Data</span><strong>{formatDate(selectedMatch.match_date)}</strong></article><article><span>Hora</span><strong>{selectedMatch.kickoff_time?.slice(0,5) ?? "Por definir"}</strong></article><article><span>Pavilhão</span><strong>{pavilion?.name ?? "Por definir"}</strong></article><article><span>Estado</span><strong>{STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</strong></article><article><span>Resultado</span><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "Por registar" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong></article></div>{selectedMatch.notes && <div className="match-detail-notes"><h4>Notas</h4><p>{selectedMatch.notes}</p></div>}<div className="match-detail-shortcuts"><button className="primary-button" onClick={() => void changeDetailTab("squad")}>Preparar convocatória</button><button className="secondary-button" onClick={() => void changeDetailTab("live")}>Abrir jogo ao vivo</button></div></section>}
       {detailTab === "squad" && <section className="match-detail-panel match-squad-workspace">
         <div className="match-squad-hero">
@@ -352,7 +363,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
             <div className="match-squad-table" role="table" aria-label="Estado das atletas para o jogo">
               <div className="match-squad-table-head" role="row"><span role="columnheader">Atleta</span><span role="columnheader">Convocação para este jogo</span></div>
               {players.filter(player=>player.status!=="arquivada").map(player=><div className="match-squad-table-row" role="row" key={player.id}>
-                <div className="match-squad-status-player" role="cell"><span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span><strong>{player.name}</strong></div>
+                <div className="match-squad-status-player" role="cell">{playerPhotoUrls[player.id] ? <img className="match-squad-pick-avatar match-squad-pick-photo" src={playerPhotoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="match-squad-pick-avatar">{player.name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span>}<strong>{player.name}</strong></div>
                 <div className="match-squad-status-options" role="radiogroup" aria-label={"Situação de "+player.name}>
                   {([{value:"called_up",label:"Convocada",symbol:"✓"},{value:"not_called",label:"Não convocada",symbol:"–"},{value:"injured",label:"Lesionada",symbol:"+"}] as const).map(option=><label className={"match-squad-status-option status-"+option.value+(squadStatuses[player.id]===option.value?" is-active":"")} key={option.value}><input type="radio" name={"squad-status-"+player.id} value={option.value} checked={(squadStatuses[player.id]??"not_called")===option.value} disabled={!canManage} onChange={()=>{
                     setSquadStatuses(current=>({...current,[player.id]:option.value}));
@@ -467,7 +478,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       </div>}
     {squadMatch && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {if(event.target===event.currentTarget&&!squadSaving)setSquadMatch(null);}}>
       <section className="staff-modal roster-modal match-squad-modal" role="dialog" aria-modal="true" aria-labelledby="match-squad-title">
-        <div className="modal-heading"><div><span className="eyebrow">JOGOS · PREPARAÇÃO</span><h2 id="match-squad-title">Convocatória e alinhamento</h2><p>{formatDate(squadMatch.match_date)} · {sideLabel(squadMatch,"home")} – {sideLabel(squadMatch,"away")}</p></div><button type="button" className="icon-button" onClick={() => setSquadMatch(null)} disabled={squadSaving} aria-label="Fechar">×</button></div>
+        <div className="modal-heading"><div><span className="eyebrow">JOGOS · PREPARAÇÃO</span><h2 id="match-squad-title">Convocatória</h2><p>{formatDate(squadMatch.match_date)} · {sideLabel(squadMatch,"home")} – {sideLabel(squadMatch,"away")}</p></div><button type="button" className="icon-button" onClick={() => setSquadMatch(null)} disabled={squadSaving} aria-label="Fechar">×</button></div>
         <div className="match-squad-content">
           {squadLoading ? <p className="empty-state">A carregar convocatória…</p> : <>
             <section className="match-squad-section"><div className="match-squad-section-heading"><h3>Jogadoras convocadas</h3><span>{squadIds.length} selecionadas</span></div>

@@ -4068,3 +4068,17 @@ input[type="checkbox"]:active:not(:disabled) {
   color:#f2fff8;
 }
 .match-squad-roles select option{background:#0d2b1e;color:#f2fff8}
+
+
+/* Fotografias das atletas na tabela da convocatória */
+.match-squad-pick-avatar.match-squad-pick-photo{
+  display:block;
+  width:38px;
+  height:38px;
+  flex:0 0 38px;
+  border-radius:50%;
+  object-fit:cover;
+  object-position:center;
+  background:#123927;
+  border:1px solid rgba(211,255,230,.2);
+}
