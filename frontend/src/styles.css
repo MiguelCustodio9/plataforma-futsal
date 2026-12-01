@@ -4139,3 +4139,11 @@ input[type="checkbox"]:active:not(:disabled) {
 .match-squad-roles>label.match-squad-role-card select:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:900px){.match-squad-roles{grid-template-columns:repeat(2,minmax(0,1fr))}.match-squad-role-keeper{grid-column:1/-1}}
 @media(max-width:620px){.match-squad-roles{grid-template-columns:1fr}.match-squad-role-keeper{grid-column:auto}.match-squad-roles>label.match-squad-role-card{padding:13px}}
+
+
+/* Mantém a ação de guardar no fundo e separada da seleção do Staff. */
+.match-detail-panel .match-squad-footer{
+  margin-top:32px;
+  position:sticky;
+  bottom:0;
+}
