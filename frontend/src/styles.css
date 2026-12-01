@@ -3578,3 +3578,57 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-evaluation-score-options button { min-height: 34px; border-radius: 7px; font-size: 11px; }
   .match-evaluation-intro { align-items: flex-start; }
 }
+
+
+/* Avaliação pós-jogo — botões de classificação legíveis e consistentes. */
+.match-evaluation-criterion {
+  grid-template-columns: minmax(0,1fr);
+  align-items: stretch;
+}
+.match-evaluation-score-options {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+}
+.match-evaluation-score-options button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--border, rgba(130,160,140,.28));
+  border-radius: 9px;
+  background: var(--surface-elevated, var(--surface, transparent));
+  color: var(--text-primary, #dce8df);
+  font: 750 13px/1 "Space Grotesk", sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+}
+.match-evaluation-score-options button:hover:not(:disabled) {
+  border-color: var(--accent, #65bd80);
+  background: var(--surface-muted, rgba(100,180,125,.12));
+  color: var(--text-primary, inherit);
+  transform: translateY(-1px);
+}
+.match-evaluation-score-options button.is-selected {
+  border-color: var(--accent, #65bd80);
+  background: var(--accent, #398b58);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(45,130,75,.22);
+}
+.match-evaluation-score-options button:focus-visible {
+  outline: 2px solid var(--accent, #65bd80);
+  outline-offset: 2px;
+}
+@media (max-width: 620px) {
+  .match-evaluation-score-options {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .match-evaluation-score-options button {
+    min-height: 42px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+}
