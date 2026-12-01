@@ -243,25 +243,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     } finally { setSquadSaving(false); }
   };
 
-  const saveStartingLineup = async (period: 1 | 2) => {
-    if (!squadMatch || !canManage) return;
-    const selected = startingByPeriod[period];
-    if (selected.length !== 5) { setSquadError("Seleciona exatamente cinco titulares para esta parte."); return; }
-    if (selected.some((id) => !squadIds.includes(id))) { setSquadError("As titulares têm de pertencer à convocatória."); return; }
-    if (selected.some((id) => !positionsByPeriod[period + ":" + id])) { setSquadError("Define a posição de cada uma das cinco titulares."); return; }
-    setSquadSaving(true); setSquadError(""); setSquadNotice("");
-    try {
-      const payload = selected.map((player_id) => ({match_id:squadMatch.id,period,player_id,position:positionsByPeriod[period + ":" + player_id],is_starting:true}));
-      const {error:upsertError} = await supabase.from("match_lineups").upsert(payload,{onConflict:"match_id,period,player_id"});
-      if (upsertError) throw upsertError;
-      const filter = "(" + selected.map((id) => '"' + id + '"').join(",") + ")";
-      const {error:deleteError} = await supabase.from("match_lineups").delete().eq("match_id",squadMatch.id).eq("period",period).not("player_id","in",filter);
-      if (deleteError) throw deleteError;
-      setSquadNotice("Cinco inicial da " + (period === 1 ? "1.ª" : "2.ª") + " parte guardado.");
-    } catch (saveError) {
-      setSquadError(saveError instanceof Error ? saveError.message : "Não foi possível guardar o cinco inicial.");
-    } finally { setSquadSaving(false); }
-  };
+
 
   const openEvaluation = async (match: Match) => {
     if (!canManage || match.status !== "completed") return;
