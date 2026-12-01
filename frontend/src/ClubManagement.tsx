@@ -38,6 +38,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
   const [clubs, setClubs] = useState<Club[]>([]);
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
   const [selectedPavilionIds, setSelectedPavilionIds] = useState<string[]>([]);
+  const [primaryPavilionId, setPrimaryPavilionId] = useState<string>("");
   const [pavilionCreateOpen, setPavilionCreateOpen] = useState(false);
   const [pavilionDraft, setPavilionDraft] = useState<PavilionDraft>({ name: "", country: "Portugal", city: "", address: "" });
   const [logoUrls, setLogoUrls] = useState<Record<string, string>>({});
@@ -99,6 +100,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     setDraft(emptyDraft());
     setEditing(null);
     setSelectedPavilionIds([]);
+    setPrimaryPavilionId("");
     setPavilionCreateOpen(false);
     setPavilionDraft({ name: "", country: "Portugal", city: "", address: "" });
     setLogoFile(null);
@@ -117,9 +119,12 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
     reset();
     setEditing(club.id);
     setSelectedPavilionIds([]);
-    void supabase.from("pavilion_clubs").select("pavilion_id").eq("club_id", club.id).then(({ data, error: associationError }) => {
+    setPrimaryPavilionId("");
+    void supabase.from("pavilion_clubs").select("pavilion_id,is_primary").eq("club_id", club.id).then(({ data, error: associationError }) => {
       if (associationError) { setError("Não foi possível carregar os pavilhões associados a este clube."); return; }
-      setSelectedPavilionIds((data ?? []).map((row) => row.pavilion_id as string));
+      const associations = data ?? [];
+      setSelectedPavilionIds(associations.map((row) => row.pavilion_id as string));
+      setPrimaryPavilionId((associations.find((row) => row.is_primary)?.pavilion_id as string | undefined) ?? "");
     });
     setDraft({
       name: club.name,
@@ -154,6 +159,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
       const created = data as Pavilion;
       setPavilions((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name, "pt-PT")));
       setSelectedPavilionIds((current) => current.includes(created.id) ? current : [...current, created.id]);
+      setPrimaryPavilionId((current) => current || created.id);
       setPavilionDraft({ name: "", country: "Portugal", city: "", address: "" });
       setPavilionCreateOpen(false);
       setNotice("Pavilhão criado e selecionado para associação a este clube. Guarda o clube para confirmar a associação.");
@@ -219,7 +225,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
       const { error: clearAssociationsError } = await supabase.from("pavilion_clubs").delete().eq("club_id", clubId);
       if (clearAssociationsError) throw clearAssociationsError;
       if (selectedPavilionIds.length) {
-        const { error: associationSaveError } = await supabase.from("pavilion_clubs").insert(selectedPavilionIds.map((pavilion_id) => ({ club_id: clubId, pavilion_id })));
+        const { error: associationSaveError } = await supabase.from("pavilion_clubs").insert(selectedPavilionIds.map((pavilion_id) => ({ club_id: clubId, pavilion_id, is_primary: pavilion_id === primaryPavilionId })));
         if (associationSaveError) throw associationSaveError;
       }
       if (logoFile && clubId) {
@@ -323,7 +329,8 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
                 </div>
                 <div className="modal-actions"><button type="submit" className="primary-button" disabled={saving}>{saving ? "A criar…" : "Criar e associar"}</button></div>
               </form>}
-              {pavilions.length === 0 ? <div className="empty-state"><strong>Ainda não existem pavilhões ativos.</strong><span>Cria o primeiro pavilhão aqui, na ficha do clube.</span></div> : <div className="club-pavilion-checklist">{pavilions.map((pavilion) => <label key={pavilion.id} className="club-pavilion-option"><input type="checkbox" checked={selectedPavilionIds.includes(pavilion.id)} onChange={(event) => setSelectedPavilionIds((current) => event.target.checked ? [...current, pavilion.id] : current.filter((id) => id !== pavilion.id))} /><span><strong>{pavilion.name}</strong><small>{[pavilion.city, pavilion.country, pavilion.address].filter(Boolean).join(" · ") || "Localização não indicada"}</small></span></label>)}</div>}
+              {pavilions.length === 0 ? <div className="empty-state"><strong>Ainda não existem pavilhões ativos.</strong><span>Cria o primeiro pavilhão aqui, na ficha do clube.</span></div> : <div className="club-pavilion-checklist">{pavilions.map((pavilion) => <label key={pavilion.id} className="club-pavilion-option"><input type="checkbox" checked={selectedPavilionIds.includes(pavilion.id)} onChange={(event) => { if (event.target.checked) { setSelectedPavilionIds((current) => [...current, pavilion.id]); setPrimaryPavilionId((current) => current || pavilion.id); } else { setSelectedPavilionIds((current) => current.filter((id) => id !== pavilion.id)); setPrimaryPavilionId((current) => current === pavilion.id ? selectedPavilionIds.find((id) => id !== pavilion.id) ?? "" : current); } }} /><span><strong>{pavilion.name}</strong><small>{[pavilion.city, pavilion.country, pavilion.address].filter(Boolean).join(" · ") || "Localização não indicada"}</small></span></label>)}</div>
+              {selectedPavilionIds.length > 0 && <label className="club-form-field club-pavilion-primary-field"><span>Pavilhão principal <small>Opcional</small></span><select value={primaryPavilionId} onChange={(event) => setPrimaryPavilionId(event.target.value)}><option value="">Sem pavilhão principal</option>{pavilions.filter((pavilion) => selectedPavilionIds.includes(pavilion.id)).map((pavilion) => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select></label>}}
             </section>
             <section className="club-form-section club-form-logo-section">
               <div className="club-form-section-heading"><span className="club-form-step">04</span><div><h3>Emblema do clube</h3><p>Identidade visual apresentada junto ao nome do clube.</p></div></div>
