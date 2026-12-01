@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
+import { MatchLiveCenter } from "./MatchLiveCenter";
 
 type Club = { id: string; name: string; short_name: string | null; city: string | null; logo_path: string | null };
 type Participant = { id: string; club_id: string; age_group: string | null };
@@ -316,24 +317,24 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     if (tab === "squad" || tab === "live") await openSquad(selectedMatch);
     if (tab === "evaluation" && selectedMatch.status === "completed") await openEvaluation(selectedMatch);
   };
+  const updateLiveScore = async (homeScore:number,awayScore:number) => {
+    if (!selectedMatch) return;
+    const {error:updateError}=await supabase.from("competition_matches").update({home_score:homeScore,away_score:awayScore,status:"live"}).eq("id",selectedMatch.id);
+    if(updateError){setError("O golo foi registado, mas não foi possível atualizar o resultado: "+updateError.message);return;}
+    setSelectedMatch(current=>current?{...current,home_score:homeScore,away_score:awayScore,status:"live"}:current);
+    setMatches(current=>current.map(item=>item.id===selectedMatch.id?{...item,home_score:homeScore,away_score:awayScore,status:"live"}:item));
+  };
   if (selectedMatch && detailTab === "live") {
-    const liveHome = sideLabel(selectedMatch,"home");
-    const liveAway = sideLabel(selectedMatch,"away");
-    const liveScore = selectedMatch.home_score === null || selectedMatch.away_score === null ? "0 – 0" : selectedMatch.home_score + " – " + selectedMatch.away_score;
-    return <main className="match-live-screen">
-      <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={() => setDetailTab("summary")}>← Ficha do jogo</button><span className="match-live-status"><i/> {selectedMatch.status === "live" ? "EM JOGO" : "CENTRO DE JOGO"}</span></header>
-      <section className="match-live-scoreboard"><div className="match-live-team"><span className="match-live-team-label">CASA</span><strong>{liveHome}</strong></div><div className="match-live-score"><strong>{liveScore}</strong><span>{selectedMatch.kickoff_time?.slice(0,5) ?? "Hora por definir"}</span></div><div className="match-live-team match-live-team-away"><span className="match-live-team-label">FORA</span><strong>{liveAway}</strong></div></section>
-      <section className="match-live-workspace"><div className="match-live-heading"><div><span className="eyebrow">ALINHAMENTO</span><h1>Jogo ao vivo</h1><p>Seleciona as cinco titulares de cada parte. Esta escolha fica associada ao alinhamento do jogo.</p></div><span className="match-live-date">{formatDate(selectedMatch.match_date)}</span></div>
-        {squadLoading ? <div className="match-live-empty">A carregar convocatória…</div> : squadIds.length === 0 ? <div className="match-live-empty">Ainda não existe convocatória. Volta à ficha do jogo e prepara primeiro as jogadoras convocadas.</div> :
-        <div className="match-live-periods">{([1,2] as const).map(period => <section className="match-live-period" key={period}>
-          <div className="match-live-period-heading"><div><span>PARTE {period}</span><h2>{period === 1 ? "Primeira parte" : "Segunda parte"}</h2></div><strong className={startingByPeriod[period].length === 5 ? "is-complete" : ""}>{startingByPeriod[period].length}<small>/5</small></strong></div>
-          <p>Escolhe cinco jogadoras convocadas e define a posição de cada uma.</p>
-          <div className="match-live-player-list">{squadIds.map(id => {const player=players.find(item=>item.id===id);if(!player)return null;const checked=startingByPeriod[period].includes(id);return <article className={"match-live-player"+(checked?" is-selected":"")} key={id}><label><input type="checkbox" checked={checked} disabled={!canManage||(!checked&&startingByPeriod[period].length>=5)} onChange={event=>setStartingByPeriod(current=>({...current,[period]:event.target.checked?[...current[period],id]:current[period].filter(value=>value!==id)}))}/><span className="match-live-player-number">{squadNumbers[id]||"—"}</span><strong>{player.name}</strong>{squadLeadership[id]==="captain"&&<em>CAP</em>}{squadLeadership[id]==="vice_captain"&&<em>VICE</em>}</label>{checked&&<select aria-label={"Posição de "+player.name} value={positionsByPeriod[period+":"+id]??""} disabled={!canManage} onChange={event=>setPositionsByPeriod(current=>({...current,[period+":"+id]:event.target.value}))}><option value="">Posição</option>{["GR","Fixo","Ala","Pivot","Universal"].map(position=><option key={position} value={position}>{position==="GR"?"Guarda-Redes":position}</option>)}</select>}</article>})}</div>
-          {canManage&&<button type="button" className="primary-button match-live-save" onClick={()=>void saveStartingLineup(period)} disabled={squadSaving||squadLoading}>{squadSaving?"A guardar…":"Guardar cinco inicial"}</button>}
-        </section>)}</div>}
-        {squadError&&<p className="form-error" role="alert">{squadError}</p>}{squadNotice&&<p className="club-notice" role="status">{squadNotice}</p>}
-      </section>
-    </main>;
+    return <MatchLiveCenter
+      match={selectedMatch}
+      homeName={sideLabel(selectedMatch,"home")}
+      awayName={sideLabel(selectedMatch,"away")}
+      players={players.filter(player=>player.status!=="arquivada").map(player=>({id:player.id,name:player.name}))}
+      calledUpIds={squadIds}
+      canManage={canManage}
+      onBack={()=>setDetailTab("summary")}
+      onMatchUpdated={(home,away)=>void updateLiveScore(home,away)}
+    />;
   }
   if (selectedMatch) {
     const home = sideLabel(selectedMatch,"home");
