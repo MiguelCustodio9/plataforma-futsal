@@ -7,7 +7,7 @@ type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knoc
 type Group = { id: string; phase_id: string; name: string; order_index: number };
 type Participant = { id: string; club_id: string; age_group: string | null };
 type Club = { id: string; name: string; short_name: string | null; logo_path: string | null };
-type Pavilion = { id: string; name: string; city: string | null; address: string | null; is_active: boolean };
+type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
 type PavilionClub = { pavilion_id: string; club_id: string };
 type Match = {
   id: string; competition_id: string; phase_id: string; group_id: string | null; round_number: number;
@@ -55,7 +55,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         supabase.from("competition_groups").select("id,phase_id,name,order_index").order("order_index"),
         supabase.from("competition_participants").select("id,club_id,age_group").eq("competition_id", competition.id),
         supabase.from("clubs").select("id,name,short_name,logo_path").order("name"),
-        supabase.from("pavilions").select("id,name,city,address,is_active").eq("is_active", true).order("name"),
+        supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("competition_matches").select("*").eq("competition_id", competition.id).order("match_date", { ascending: true, nullsFirst: false }).order("kickoff_time", { ascending: true, nullsFirst: false }).order("round_number"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
