@@ -211,23 +211,25 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     }
     setSquadSaving(true); setSquadError(""); setSquadNotice("");
     try {
-      const {error:deleteSquadError} = await supabase.from("match_squad").delete().eq("match_id",squadMatch.id);
-      if (deleteSquadError) throw deleteSquadError;
       const squadPayload = squadIds.map((player_id) => ({
         match_id:squadMatch.id,player_id,
         shirt_number:squadNumbers[player_id] === "" ? null : Number(squadNumbers[player_id]),
         leadership_role:squadLeadership[player_id] || null
       }));
-      const {error:insertSquadError} = await supabase.from("match_squad").insert(squadPayload);
-      if (insertSquadError) throw insertSquadError;
+      const {error:upsertSquadError} = await supabase.from("match_squad").upsert(squadPayload,{onConflict:"match_id,player_id"});
+      if (upsertSquadError) throw upsertSquadError;
+      const squadFilter = "(" + squadIds.map((id) => '"' + id + '"').join(",") + ")";
+      const {error:removeSquadError} = await supabase.from("match_squad").delete().eq("match_id",squadMatch.id).not("player_id","in",squadFilter);
+      if (removeSquadError) throw removeSquadError;
       for (const period of [1,2] as const) {
-        const {error:deleteLineupError} = await supabase.from("match_lineups").delete().eq("match_id",squadMatch.id).eq("period",period);
-        if (deleteLineupError) throw deleteLineupError;
         const lineupPayload = startingByPeriod[period].map((player_id) => ({
           match_id:squadMatch.id,period,player_id,position:positionsByPeriod[period + ":" + player_id],is_starting:true
         }));
-        const {error:insertLineupError} = await supabase.from("match_lineups").insert(lineupPayload);
-        if (insertLineupError) throw insertLineupError;
+        const {error:upsertLineupError} = await supabase.from("match_lineups").upsert(lineupPayload,{onConflict:"match_id,period,player_id"});
+        if (upsertLineupError) throw upsertLineupError;
+        const lineupFilter = "(" + startingByPeriod[period].map((id) => '"' + id + '"').join(",") + ")";
+        const {error:removeLineupError} = await supabase.from("match_lineups").delete().eq("match_id",squadMatch.id).eq("period",period).not("player_id","in",lineupFilter);
+        if (removeLineupError) throw removeLineupError;
       }
       setSquadNotice("Convocatória e cinco inicial guardados.");
     } catch (saveError) {
