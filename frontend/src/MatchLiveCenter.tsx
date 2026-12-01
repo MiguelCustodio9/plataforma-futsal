@@ -103,9 +103,12 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const removeEvent=async(id:string)=>{
     if(!canManage)return;const row=events.find(e=>e.id===id);if(!row)return;
     if(!window.confirm("Eliminar este acontecimento? O resultado e as estatísticas serão recalculados."))return;
+    const relatedAssists=row.event_type==="goal"||row.event_type==="own_goal"?events.filter(x=>x.event_type==="assist"&&x.details.goal_event_id===id):[];
     const {error:e}=await supabase.from("match_events").delete().eq("id",id);
     if(e){setError(e.message);return;}
-    setEvents(current=>current.filter(x=>x.id!==id));
+    for(const assist of relatedAssists){const {error:assistDeleteError}=await supabase.from("match_events").delete().eq("id",assist.id);if(assistDeleteError){setError("O golo foi eliminado, mas não foi possível eliminar a assistência associada: "+assistDeleteError.message);return;}}
+    const removedIds=new Set([id,...relatedAssists.map(x=>x.id)]);
+    setEvents(current=>current.filter(x=>!removedIds.has(x.id)));
     if(row.event_type==="goal"||row.event_type==="own_goal"||row.event_type==="keeper_goal_conceded"){const remaining=events.filter(x=>x.id!==id);const own=remaining.filter(x=>x.team_side==="own"&&(x.event_type==="goal"||x.event_type==="own_goal")).length;const opp=remaining.filter(x=>x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="own_goal"||x.event_type==="keeper_goal_conceded")).length;onMatchUpdated(match.home_is_own_team?own:opp,match.home_is_own_team?opp:own);}
   };
   const fmt=(n:number)=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
