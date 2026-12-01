@@ -145,7 +145,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const statsGroups=[
     {label:"Passe",types:["pass_success","pass_failed"]},
     {label:"Drible",types:["dribble_success","dribble_failed"]},
-    {label:"Remate",types:["shot_on_target","shot_off_target","shot_post","goal","big_chance_missed"]},
+    {label:"Remate",types:["shot_on_target","shot_off_target","shot_post","big_chance_missed"]},
     {label:"Grandes oportunidades",types:["big_chance_missed","big_chance_converted"]},
     {label:"Recuperações",types:["recovery","interception","tackle","turnover"]},
     {label:"Faltas",types:["foul_committed","foul_suffered"]},
