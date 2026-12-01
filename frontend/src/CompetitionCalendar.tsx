@@ -34,7 +34,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [pavilionClubs, setPavilionClubs] = useState<PavilionClub[]>([]);
   const [ownClubId, setOwnClubId] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
-  const [ownTeamName, setOwnTeamName] = useState("Equipa principal");
+  const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +70,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       }));
       setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
       setPavilions((pavilionRes.data ?? []) as Pavilion[]); setPavilionClubs((pavilionClubRes.data ?? []) as PavilionClub[]); setMatches((matchRes.data ?? []) as Match[]);
-      setOwnTeamName(String(settingsRes.data?.team_name || "Equipa principal"));
+      setOwnTeamName(String(settingsRes.data?.team_name || settingsRes.data?.club_name || "Núcleo Sporting CP Castelo Branco"));
       const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
       setOwnClubId((clubRes.data ?? []).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName)?.id ?? null);
     } catch (e) {
