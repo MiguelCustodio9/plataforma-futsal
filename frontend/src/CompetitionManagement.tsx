@@ -337,6 +337,7 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     </section>
 
 
+    </>}
 
     {modalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalOpen(false); }}>
       <section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="competition-editor-title">
