@@ -99,8 +99,13 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   };
   const setNewPeriod=async(next:number)=>{
     if(!canManage)return;
-    try{const c={period:next,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null};await persistClock(c);setElapsed(0);setPeriod(next);}
-    catch(e){setError(e instanceof Error?e.message:"Não foi possível mudar de período.");}
+    try{
+      const {data:active,error:activeError}=await supabase.from("match_possession_segments").select("id").eq("match_id",match.id).is("end_minute",null).maybeSingle();
+      if(activeError)throw activeError;
+      if(active){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",active.id);if(closeError)throw closeError;}
+      const nextClock={period:next,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null};
+      await persistClock(nextClock);setElapsed(0);setPeriod(next);setPossession("none");
+    }catch(e){setError(e instanceof Error?e.message:"Não foi possível mudar de período.");}
   };
   const record=async(type:string,playerId:string|null,side:"own"|"opponent"="own",details:Record<string,unknown>={})=>{
     if(!canManage||saving)return;
