@@ -98,22 +98,9 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     const club = clubs.find((entry) => entry.id === participant.club_id);
     return club?.short_name || club?.name || "Clube";
   }, [participants, clubs]);
-  const selectedClubIds = useMemo(() => {
-    const ids = new Set<string>();
-    if ((draft.home_team === "own" || draft.away_team === "own") && ownClubId) ids.add(ownClubId);
-    for (const participant of participants) {
-      if (participant.id === draft.home_team || participant.id === draft.away_team) ids.add(participant.club_id);
-    }
-    return ids;
-  }, [draft.home_team, draft.away_team, participants, ownClubId]);
-  const availablePavilions = useMemo(() => pavilions.filter((pavilion) =>
-    pavilionClubs.some((association) => association.pavilion_id === pavilion.id && selectedClubIds.has(association.club_id))
-  ), [pavilions, pavilionClubs, selectedClubIds]);
-  useEffect(() => {
-    if (draft.pavilion_id && !availablePavilions.some((pavilion) => pavilion.id === draft.pavilion_id)) {
-      setDraft((current) => ({ ...current, pavilion_id: "" }));
-    }
-  }, [availablePavilions, draft.pavilion_id]);
+  // O calendário permite escolher qualquer pavilhão ativo da lista central.
+  // A associação do pavilhão ao clube é informativa e não deve bloquear o registo do jogo.
+  const availablePavilions = pavilions;
   const teamOptions = useMemo(() => [
     { id: "own", label: ownTeamName + " (equipa própria)" },
     ...participants.map((participant) => ({ id: participant.id, label: participantLabel(participant.id) }))
