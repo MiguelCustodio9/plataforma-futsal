@@ -192,7 +192,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const squad = (squadRes.data ?? []) as SquadRow[];
     const lineups = (lineupRes.data ?? []) as LineupRow[];
     const rosterIds = players.filter(player=>player.status!=="arquivada").map(player=>player.id);
-    const statusMap = Object.fromEntries(rosterIds.map(id=>[id,"not_called" as const]));
+    const statusMap: Record<string, "called_up" | "not_called" | "injured"> = Object.fromEntries(rosterIds.map(id=>[id,"not_called"]));
     for (const row of squad) if (rosterIds.includes(row.player_id)) statusMap[row.player_id] = row.status ?? "called_up";
     setSquadStatuses(statusMap);
     setSquadIds(squad.filter(row=>row.status==="called_up" || !row.status).map(row=>row.player_id));
