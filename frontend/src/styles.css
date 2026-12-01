@@ -2231,3 +2231,57 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-match-form-actions{position:sticky;bottom:-1px;margin:0 -4px -4px;padding:13px 4px 4px;background:linear-gradient(180deg,rgba(18,30,22,0),#121e16 24%);z-index:2}
 .competition-match-form input:focus,.competition-match-form select:focus,.competition-match-form textarea:focus{outline:2px solid rgba(69,174,112,.55);outline-offset:1px;border-color:#45ae70}
 @media(max-width:640px){.competition-editor-modal{width:calc(100vw - 18px);max-height:calc(100vh - 18px)}.competition-match-form-section{padding:13px}.competition-match-teams{grid-template-columns:1fr}.competition-match-vs{padding:0}.competition-match-venue-field{grid-column:auto}.competition-match-result-section .competition-result-fields{max-width:none}.competition-match-form-actions{position:static;background:transparent}}
+
+
+/* Rodapé do formulário de jogo — área de ações estável e alinhada */
+.competition-editor-modal .competition-match-form {
+  padding-bottom: 0;
+}
+.competition-editor-modal .competition-match-form-actions {
+  position: sticky;
+  z-index: 8;
+  bottom: -1px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 4px -24px -24px;
+  padding: 16px 24px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(142,214,173,.22);
+  border-radius: 0 0 18px 18px;
+  background: #0d2b1e;
+  box-shadow: 0 -12px 28px rgba(0,0,0,.28);
+}
+.competition-editor-modal .competition-match-form-actions button {
+  min-height: 46px;
+  min-width: 142px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-weight: 750;
+}
+.competition-editor-modal .competition-match-form-actions .primary-button {
+  min-width: 196px;
+}
+@media(max-width:640px) {
+  .competition-editor-modal .competition-match-form-actions {
+    position: sticky;
+    bottom: -1px;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.35fr);
+    gap: 9px;
+    margin: 4px -13px -13px;
+    padding: 12px 13px max(12px, env(safe-area-inset-bottom));
+    border-radius: 0 0 16px 16px;
+    background: #0d2b1e;
+    box-shadow: 0 -10px 22px rgba(0,0,0,.3);
+  }
+  .competition-editor-modal .competition-match-form-actions button,
+  .competition-editor-modal .competition-match-form-actions .primary-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
