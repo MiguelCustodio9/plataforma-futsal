@@ -3934,4 +3934,6 @@ input[type="checkbox"]:active:not(:disabled) {
 .match-live-gk-field-stats{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--border-color,#e8ece9)}
 .match-live-gk-field-stats>strong{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted,#68746c)}
 .match-live-gk-field-stats .match-live-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-\n.match-live-team-summary{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border-color,#e8ece9)}\n.match-live-team-summary>strong{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted,#68746c)}\n
+
+.match-live-team-summary{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border-color,#e8ece9)}
+.match-live-team-summary>strong{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted,#68746c)}
