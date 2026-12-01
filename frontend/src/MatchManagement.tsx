@@ -85,7 +85,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle(),
         supabase.from("players").select("id,name,full_name,status,photo_path").order("name"),
-        supabase.from("staff_members").select("id,name,full_name,status,staff_member_roles(role_name)").eq("status","ativo").order("name")
+        supabase.from("staff_members").select("id,name,full_name,status,staff_member_roles(role_name)").order("name")
       ]);
       for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,playerRes,staffRes]) if (result.error) throw result.error;
       const clubRows = (clubRes.data ?? []) as Club[];
