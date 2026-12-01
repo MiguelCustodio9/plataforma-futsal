@@ -2406,3 +2406,10 @@ input[type="checkbox"]:active:not(:disabled) {
     box-shadow: none;
   }
 }
+
+/* Ícone do relógio no campo Hora de início em branco. */
+.competition-editor-modal .competition-match-form input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(1.15);
+  opacity: 1;
+  cursor: pointer;
+}
