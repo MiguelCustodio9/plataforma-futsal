@@ -3090,3 +3090,56 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-friendly-form .competition-match-form-actions { flex-direction:column-reverse; }
   .match-friendly-form .competition-match-form-actions button { width:100%; }
 }
+
+
+/* Módulo Jogos — acabamento próprio e uniforme dos seletores do formulário amigável. */
+.match-friendly-modal .match-friendly-form select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 46px 0 14px;
+  border: 1px solid rgba(151,190,163,.28);
+  border-radius: 11px;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  color: #eff8f1;
+  color-scheme: dark;
+  background-color: #10251a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239bd4ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+  font: 500 13px "DM Sans", sans-serif;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.match-friendly-modal .match-friendly-form select:hover:not(:disabled) {
+  border-color: rgba(116,190,139,.55);
+  background-color: #142d20;
+}
+.match-friendly-modal .match-friendly-form select:focus-visible {
+  border-color: #69c88b;
+  background-color: #142d20;
+  box-shadow: 0 0 0 3px rgba(75,177,111,.15), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.match-friendly-modal .match-friendly-form select:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+.match-friendly-modal .match-friendly-form select option {
+  background: #10251a;
+  color: #eff8f1;
+}
+@media (max-width: 640px) {
+  .match-friendly-modal .match-friendly-form select {
+    min-height: 46px;
+    padding-left: 12px;
+    padding-right: 42px;
+    border-radius: 10px;
+    background-position: right 13px center;
+  }
+}
