@@ -24,7 +24,7 @@ const emptyDraft = (phaseId = ""): Draft => ({ phase_id: phaseId, group_id: "", 
 const STATUS_LABELS: Record<string, string> = { scheduled: "Por disputar", live: "Em curso", completed: "Concluído", postponed: "Adiado", interrupted: "Interrompido", cancelled: "Cancelado" };
 const STATUS_OPTIONS = Object.entries(STATUS_LABELS);
 
-export function CompetitionCalendar({ competition, canManage, onClose }: { competition: Competition; canManage: boolean; onClose: () => void }) {
+export function CompetitionCalendar({ competition, canManage }: { competition: Competition; canManage: boolean }) {
   const [phases, setPhases] = useState<Phase[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -161,7 +161,7 @@ export function CompetitionCalendar({ competition, canManage, onClose }: { compe
   const selectedHistoryMatch = matches.find((match) => match.id === historyMatch);
 
   return <div className="competition-calendar">
-    <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, jornadas, pavilhões e resultados desta competição.</p></div><button type="button" className="secondary-button" onClick={onClose}>Voltar a Fases e grupos</button></div>
+    <div className="competition-calendar-heading"><div><span className="eyebrow">CALENDÁRIO OFICIAL · {competition.season_label}</span><h2>{competition.name}</h2><p>Registo manual de jogos, jornadas, pavilhões e resultados desta competição.</p></div></div>
     {notice && <p className="club-notice" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="competition-calendar-toolbar">
