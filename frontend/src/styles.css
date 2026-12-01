@@ -2506,3 +2506,37 @@ input[type="checkbox"]:active:not(:disabled) {
 .club-pavilion-option strong { color: var(--text-primary, inherit); font-size: .92rem; }
 .club-pavilion-option small { color: var(--text-secondary, #a5ada8); font-size: .78rem; line-height: 1.4; }
 @media (max-width: 680px) { .club-pavilion-checklist { grid-template-columns: 1fr; } }
+
+
+/* Calendário de competição — apresentação editorial e identidade dos clubes */
+.competition-calendar-match-list { display:grid; gap:18px; }
+.competition-calendar-day { display:grid; gap:10px; }
+.competition-calendar-day > h3 { margin:8px 0 2px; color:#d7eee0; font:600 13px "Space Grotesk",sans-serif; letter-spacing:.04em; }
+.competition-calendar-match { position:relative; overflow:hidden; padding:20px 22px; border:1px solid rgba(180,225,198,.15); border-radius:17px; background:linear-gradient(135deg,rgba(17,58,39,.96),rgba(8,35,24,.98)); box-shadow:0 12px 30px rgba(0,0,0,.13); }
+.competition-calendar-match::before { content:""; position:absolute; inset:0 auto 0 0; width:3px; background:linear-gradient(180deg,#19a66b,#075b3b); }
+.competition-calendar-match-meta { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+.competition-calendar-match-meta > span:not(.competition-match-status) { padding:5px 8px; border:1px solid rgba(190,230,204,.12); border-radius:6px; color:#b8d5c3; background:rgba(255,255,255,.025); font-size:9px; font-weight:700; letter-spacing:.08em; }
+.competition-calendar-score-branded { display:grid !important; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:clamp(12px,3vw,34px); margin:0 auto; max-width:820px; }
+.competition-calendar-team { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; }
+.competition-calendar-team strong { max-width:100%; color:#f3fff7; font:600 clamp(12px,1.3vw,16px) "Space Grotesk",sans-serif; overflow-wrap:anywhere; }
+.competition-calendar-club-crest { width:68px; height:68px; display:grid; place-items:center; padding:7px; border:1px solid rgba(196,235,208,.2); border-radius:18px; background:radial-gradient(circle at 35% 20%,rgba(255,255,255,.11),rgba(255,255,255,.025) 70%); box-shadow:0 7px 20px rgba(0,0,0,.18); }
+.competition-calendar-club-crest img { display:block; width:100%; height:100%; object-fit:contain; }
+.competition-calendar-club-crest > span { color:#d8f4e2; font:700 17px "Space Grotesk",sans-serif; letter-spacing:.04em; }
+.competition-calendar-score-value { min-width:76px; padding:10px 12px; border:1px solid rgba(190,230,204,.15); border-radius:12px; background:rgba(2,20,13,.42); color:#f4fff8; text-align:center; font:700 22px "Space Grotesk",sans-serif; white-space:nowrap; }
+.competition-calendar-match-details { display:flex; justify-content:center; flex-wrap:wrap; gap:8px 20px; margin-top:18px; padding-top:14px; border-top:1px solid rgba(190,230,204,.11); color:#a9c7b6; font-size:11px; }
+.competition-calendar-match-actions { display:flex; justify-content:flex-end; margin-top:14px; }
+.competition-calendar-notice { display:flex; align-items:center; gap:13px; margin:0 0 18px; padding:14px 16px; border:1px solid rgba(51,190,126,.32); border-radius:13px; background:linear-gradient(110deg,rgba(9,83,52,.42),rgba(10,48,33,.72)); box-shadow:0 8px 24px rgba(0,0,0,.12); animation:calendar-notice-in .22s ease-out; }
+.competition-calendar-notice-icon { flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:#087849; color:white; font-size:16px; font-weight:800; }
+.competition-calendar-notice > div { min-width:0; display:grid; gap:3px; }
+.competition-calendar-notice strong { color:#e7fff0; font-size:12px; font-weight:700; }
+.competition-calendar-notice > div > span { color:#acd2ba; font-size:11px; }
+.competition-calendar-notice > button { margin-left:auto; border:0; background:transparent; color:#b6d6c3; font-size:21px; cursor:pointer; }
+@keyframes calendar-notice-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+@media (max-width:620px) {
+ .competition-calendar-match { padding:16px 13px; border-radius:14px; }
+ .competition-calendar-score-branded { gap:8px; }
+ .competition-calendar-club-crest { width:52px; height:52px; padding:5px; border-radius:13px; }
+ .competition-calendar-score-value { min-width:56px; padding:8px 6px; font-size:17px; }
+ .competition-calendar-match-details { justify-content:flex-start; }
+ .competition-calendar-match-actions .secondary-button { width:100%; }
+}
