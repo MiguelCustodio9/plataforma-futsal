@@ -111,7 +111,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     const {data,error:e}=await supabase.from("match_events").insert({match_id:match.id,team_side:side,player_id:playerId,event_type:type,period,minute,second,details}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
     if(e){setError(e.message);setSaving(false);return;}
     const row=data as EventRow;setEvents(current=>[...current,row]);
-    if(type==="goal"){
+    if(type==="goal"&&side==="own"){
       const derivedTypes=["shot_on_target",...(details.goal_kind==="big_chance"?["big_chance_converted"]:[])];
       for(const derivedType of derivedTypes){
         const {data:derived,error:derivedError}=await supabase.from("match_events").insert({match_id:match.id,team_side:side,player_id:playerId,event_type:derivedType,period,minute,second,details:{goal_event_id:row.id}}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
