@@ -1,0 +1,882 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { supabase } from "./lib/supabase";
+import { formatDatePt } from "./lib/dateFormat";
+import { PlayerCareerSection } from "./PlayerCareerSection";
+import { PlayerLifeDetails } from "./PlayerLifeDetails";
+import { PlayerPhysicalEvaluation } from "./PlayerPhysicalEvaluation";
+import { PlayerTechnicalEvaluation } from "./PlayerTechnicalEvaluation";
+import { PlayerTacticalEvaluation } from "./PlayerTacticalEvaluation";
+import { PlayerMedicalData } from "./PlayerMedicalData";
+import geo from "countrycitystatejson/client";
+import { parsePhoneNumberFromString } from "libphonenumber-js/max";
+import { ConfirmDialog } from "./ConfirmDialog";
+
+type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
+type Player = {
+  id: string; profile_id: string | null; name: string; full_name: string; sex: string | null; positions: string[];
+  birth_date: string; birth_country: string | null; birth_locality: string | null;
+  nationality: string | null; second_nationality: string | null; dominant_foot: string | null;
+  preferred_number: number | null; practice_years: number | null;
+  previous_club: string | null; previous_club_id: string | null; other_sports: string | null;
+  abdominal_perimeter: number | null; weight_kg: number | null; height_cm: number | null; bmi: number | null;
+  photo_path: string | null; status: PlayerStatus; contact_phone: string | null; contact_email: string | null;
+};
+type GuardianContacts = { father_name: string; father_phone: string; mother_name: string; mother_phone: string; guardian_email: string };
+type CareerEntry = { id?: string; club_name: string; team_name: string; season_label: string; start_date: string; end_date: string; games_played: string; goals: string; assists: string; goals_conceded: string };
+const CURRENT_SEASON_LABEL = "2026/2027";
+const positions = ["GR", "Fixo", "Ala", "Pivot", "Universal"];
+const countries = geo.getCountries().map(country => {
+  const localized = new Intl.DisplayNames(["pt-PT"], { type: "region" }).of(country.shortName);
+  return { code: country.shortName, name: String(localized && localized !== country.shortName ? localized : country.name ?? country.shortName), sourceName: country.name ?? country.shortName, dialCode: country.phone ?? "", emoji: country.emoji ?? "" };
+}).sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
+const countryCodeForName = (name: string | null | undefined) => countries.find(country => country.name === name || country.sourceName === name)?.code ?? "";
+const positionLabels: Record<string, string> = { GR: "Guarda-Redes", Fixo: "Fixo", Ala: "Ala", Pivot: "Pivot", Universal: "Universal" };
+const statusLabels: Record<PlayerStatus, string> = {
+  ativa: "Ativa", lesionada: "Lesionada", inativa: "Inativa", arquivada: "Arquivada",
+};
+const emptyForm = {
+  name: "", full_name: "", sex: "Feminino", positions: [] as string[], birth_date: "",
+  birth_country: "", birth_locality: "", nationality: "Portuguesa", second_nationality: "",
+  dominant_foot: "Direito", preferred_number: "", practice_years: "", previous_club: "",
+  other_sports: "", abdominal_perimeter: "", weight_kg: "", height_cm: "", status: "ativa" as PlayerStatus,
+  contact_phone: "", contact_email: "",
+};
+const emptyGuardianContacts = (): GuardianContacts => ({ father_name: "", father_phone: "", mother_name: "", mother_phone: "", guardian_email: "" });
+const emptyCareer = (): CareerEntry => ({ club_name: "", team_name: "", season_label: "", start_date: "", end_date: "", games_played: "", goals: "", assists: "", goals_conceded: "" });
+
+function parseDatePt(date: string) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date.trim());
+  if (!match) throw new Error("Indica a data no formato dd/mm/aaaa.");
+  const [, day, month, year] = match;
+  const parsed = new Date(Number(year), Number(month)-1, Number(day));
+  if (parsed.getFullYear() !== Number(year) || parsed.getMonth() !== Number(month)-1 || parsed.getDate() !== Number(day)) throw new Error("Indica uma data válida.");
+  return `${year}-${month}-${day}`;
+}
+
+function ageFromDate(date: string) {
+  if (!date) return "—";
+  const birth = new Date(`${date}T00:00:00`);
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) age--;
+  return age >= 0 ? String(age) : "—";
+}
+
+
+type EditableDetailFieldProps = {
+  label: string;
+  value: string | number | null | undefined;
+  canEdit: boolean;
+  type?: "text" | "date" | "number" | "email" | "tel" | "select" | "positions" | "country" | "locality" | "phone";
+  options?: string[];
+  suffix?: string;
+  countryCode?: string;
+  onSave: (value: string) => Promise<void>;
+};
+function EditableDetailField({ label, value, canEdit, type = "text", options = [], suffix = "", countryCode = "", onSave }: EditableDetailFieldProps) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value == null ? "" : String(value));
+  const [secondaryPosition, setSecondaryPosition] = useState((String(value ?? "").split(/[·,]/)[1] ?? "").trim());
+  const [phoneCountry, setPhoneCountry] = useState("PT");
+  const [phoneDraft, setPhoneDraft] = useState("");
+  const [localityOptions, setLocalityOptions] = useState<string[]>([]);
+  const [localitySearch, setLocalitySearch] = useState("");
+  const [localitiesLoading, setLocalitiesLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!editing) {
+      setDraft(value == null ? "" : type === "date" ? formatDatePt(String(value)) : String(value));
+      setSecondaryPosition((String(value ?? "").split(/[·,]/)[1] ?? "").trim());
+      if (type === "phone") {
+        const parsed = value ? parsePhoneNumberFromString(String(value)) : undefined;
+        setPhoneCountry(parsed?.country ?? "PT");
+        setPhoneDraft(parsed?.nationalNumber ?? String(value ?? ""));
+      }
+    }
+  }, [value, editing, type]);
+  useEffect(() => {
+    if (!editing || type !== "locality" || !countryCode) { setLocalityOptions([]); return; }
+    let cancelled = false;
+    setLocalitiesLoading(true);
+    const load = async () => {
+      try {
+        const states = geo.getStatesByShort(countryCode) ?? [];
+        const groups = await Promise.all(states.map((state: string) => geo.getCities(countryCode, state)));
+        const names = [...new Set(groups.flatMap((cities: string[] | null) => cities ?? []))].sort((a,b) => a.localeCompare(b, "pt-PT"));
+        if (!cancelled) setLocalityOptions(names);
+      } catch (e) {
+        console.error("Não foi possível carregar as localidades:", e);
+        if (!cancelled) setLocalityOptions([]);
+      } finally { if (!cancelled) setLocalitiesLoading(false); }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [editing, type, countryCode]);
+  const commit = async () => {
+    setBusy(true); setError("");
+    try {
+      let nextValue = type === "positions" ? [draft, secondaryPosition].filter(Boolean).join(" · ") : type === "date" ? (draft.trim() ? parseDatePt(draft) : "") : draft;
+      if (type === "phone" && phoneDraft.trim()) {
+        const parsed = parsePhoneNumberFromString(phoneDraft, phoneCountry as never);
+        if (!parsed || !parsed.isValid() || parsed.country !== phoneCountry) throw new Error("Indica um número válido para o país selecionado.");
+        nextValue = parsed.number;
+      } else if (type === "phone") nextValue = "";
+      await onSave(nextValue);
+      setEditing(false);
+    }
+    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível guardar."); }
+    finally { setBusy(false); }
+  };
+  return <div className="roster-editable-field">
+    <span>{label}</span>
+    {editing ? <div className="roster-editable-control">
+      {type === "select" || type === "country" ? <select autoFocus value={draft} onChange={e => setDraft(e.target.value)}><option value="">{type === "country" ? (label === "Segunda nacionalidade" ? "Sem segunda nacionalidade" : "Selecionar país") : "Por definir"}</option>{type === "country" && draft && !countries.some(c => c.name === draft) && <option value={draft}>{draft}</option>}{(type === "country" ? countries.map(c => c.name) : options).map(option => <option key={option} value={option}>{type === "select" && label === "Estado desportivo" ? statusLabels[option as PlayerStatus] : option}</option>)}</select>
+        : type === "positions" ? <><label className="roster-position-edit"><span>Posição principal</span><select autoFocus value={draft} onChange={e => { setDraft(e.target.value); if (e.target.value === "Universal") setSecondaryPosition(""); }}><option value="">Selecionar posição</option>{options.map(option => <option key={option} value={option}>{positionLabels[option] ?? option}</option>)}</select></label><label className="roster-position-edit"><span>Posição secundária</span><select value={secondaryPosition} disabled={!draft || draft === "Universal"} onChange={e => setSecondaryPosition(e.target.value)}><option value="">Sem posição secundária</option>{options.filter(option => option !== draft && option !== "Universal").map(option => <option key={option} value={option}>{positionLabels[option] ?? option}</option>)}</select></label></>
+        : type === "locality" ? <><input type="search" value={localitySearch} onChange={e=>setLocalitySearch(e.target.value)} placeholder="Pesquisar localidade…"/><select autoFocus value={draft} onChange={e=>setDraft(e.target.value)} disabled={!countryCode||localitiesLoading}><option value="">{localitiesLoading ? "A carregar localidades…" : !countryCode ? "Seleciona primeiro o país" : "Selecionar localidade"}</option>{localityOptions.filter(city=>city.toLocaleLowerCase("pt-PT").includes(localitySearch.toLocaleLowerCase("pt-PT"))).map(city=><option key={city} value={city}>{city}</option>)}</select></>
+        : type === "phone" ? <div className="roster-phone-control"><select aria-label="Indicativo telefónico" value={phoneCountry} onChange={e=>setPhoneCountry(e.target.value)}>{countries.filter(c=>c.dialCode).map(c=><option key={c.code} value={c.code}>{c.emoji} {c.name} (+{c.dialCode})</option>)}</select><input autoFocus type="tel" inputMode="tel" value={phoneDraft} onChange={e=>setPhoneDraft(e.target.value)} placeholder="Número de telemóvel"/></div>
+        : <input autoFocus type={type === "date" ? "text" : type} inputMode={type === "date" ? "numeric" : undefined} placeholder={type === "date" ? "dd/mm/aaaa" : undefined} min={type === "number" && label === "Número preferido" ? 1 : undefined} max={type === "number" && label === "Número preferido" ? 99 : undefined} step={type === "number" ? "any" : undefined} value={draft} onChange={e => setDraft(e.target.value)} />}
+      <div className="roster-editable-actions">
+        <button type="button" className="roster-field-save" onClick={() => void commit()} disabled={busy}>{busy ? "…" : "Guardar"}</button>
+        <button type="button" className="roster-field-cancel" onClick={() => { setEditing(false); setError(""); }} disabled={busy}>Cancelar</button>
+      </div>
+      {error && <small className="roster-field-error">{error}</small>}
+    </div> : <div className="roster-editable-value">
+      <strong>{value == null || value === "" ? "—" : (type === "positions" ? String(value).split(/[·,]/).map(p=>positionLabels[p.trim()] ?? p.trim()).join(" · ") : type === "phone" && value ? (parsePhoneNumberFromString(String(value))?.formatInternational() ?? value) : type === "date" ? formatDatePt(String(value)) : type === "select" && label === "Estado desportivo" ? (statusLabels[String(value) as PlayerStatus] ?? String(value)) : String(value)) + suffix}</strong>
+      {canEdit && <button type="button" className="roster-field-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={() => setEditing(true)}>✎</button>}
+    </div>}
+  </div>;
+}
+
+export function PlayerRoster({ canManage }: { canManage: boolean }) {
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [teamLeadership, setTeamLeadership] = useState({ captain_player_id: "", vice_captain_player_id: "", third_captain_player_id: "" });
+  const [leadershipLoading, setLeadershipLoading] = useState(true);
+  const [leadershipSaving, setLeadershipSaving] = useState(false);
+  const [leadershipError, setLeadershipError] = useState("");
+  const [leadershipMessage, setLeadershipMessage] = useState("");
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [cropSource, setCropSource] = useState("");
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
+  const [photoPreview, setPhotoPreview] = useState<{ file: File; url: string } | null>(null);
+  const cropStageRef = useRef<HTMLDivElement>(null);
+  const cropImageRef = useRef<HTMLImageElement>(null);
+  const cropDragRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
+  const [accountStatuses, setAccountStatuses] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("Todas");
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [creationEmail, setCreationEmail] = useState("");
+  const [pendingCreatedPlayerId, setPendingCreatedPlayerId] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState<Player | null>(null);
+  useEffect(() => () => {
+    try {
+      sessionStorage.removeItem("futsal-roster-player-id");
+      sessionStorage.removeItem("futsal-roster-detail-tab");
+      sessionStorage.removeItem("futsal-roster-scroll-y");
+    } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+  }, []);
+  const [guardianContacts, setGuardianContacts] = useState<GuardianContacts>(emptyGuardianContacts());
+  const [careerHistory, setCareerHistory] = useState<CareerEntry[]>([]);
+  const [detailGuardianContacts, setDetailGuardianContacts] = useState<GuardianContacts>(emptyGuardianContacts());
+  const [accountInfo,setAccountInfo]=useState<{email:string;status:string}|null>(null);
+  const [accountEmail,setAccountEmail]=useState("");
+  const [accountBusy,setAccountBusy]=useState(false);
+  const [accountMessage,setAccountMessage]=useState("");
+  const [accountError,setAccountError]=useState("");
+  const [confirmDeleteAccount,setConfirmDeleteAccount]=useState(false);
+  const [archiveTarget,setArchiveTarget]=useState<Player|null>(null);
+  const [archiveBusy,setArchiveBusy]=useState(false);
+  const [activeDetailTab,setActiveDetailTab] = useState("dados");
+
+  const loadPlayers = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const { data, error: loadError } = await supabase.from("players")
+        .select("id,profile_id,name,full_name,sex,positions,birth_date,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,practice_years,previous_club,previous_club_id,other_sports,abdominal_perimeter,weight_kg,height_cm,bmi,photo_path,status,contact_phone,contact_email")
+        .order("name", { ascending: true });
+      if (loadError) throw loadError;
+      const rows = (data ?? []) as Player[];
+      const photoPaths = [...new Set(rows.flatMap((player) => player.photo_path ? [player.photo_path] : []))];
+      const photoUrlByPath = new Map<string, string>();
+      if (photoPaths.length) {
+        const { data: signedPhotos, error: photoError } = await supabase.storage.from("profile-photos").createSignedUrls(photoPaths, 3600);
+        if (photoError) console.warn("Não foi possível carregar as fotografias do Plantel:", photoError.message);
+        for (const photo of signedPhotos ?? []) if (photo.path && photo.signedUrl) photoUrlByPath.set(photo.path, photo.signedUrl);
+      }
+      setPhotoUrls(Object.fromEntries(rows.flatMap((player) => {
+        const url = player.photo_path ? photoUrlByPath.get(player.photo_path) : undefined;
+        return url ? [[player.id, url]] : [];
+      })));
+      setPlayers(rows);
+      setLeadershipLoading(true);
+      const leadershipResult = await supabase.from("team_season_leadership")
+        .select("captain_player_id,vice_captain_player_id,third_captain_player_id")
+        .eq("season_label", CURRENT_SEASON_LABEL)
+        .maybeSingle();
+      if (leadershipResult.error) {
+        console.error("Não foi possível carregar as capitanias:", leadershipResult.error);
+        setLeadershipError("Não foi possível carregar as capitanias. Confirma se a migration das capitanias foi aplicada.");
+        setTeamLeadership({ captain_player_id: "", vice_captain_player_id: "", third_captain_player_id: "" });
+      } else {
+        setLeadershipError("");
+        setTeamLeadership({
+          captain_player_id: leadershipResult.data?.captain_player_id ?? "",
+          vice_captain_player_id: leadershipResult.data?.vice_captain_player_id ?? "",
+          third_captain_player_id: leadershipResult.data?.third_captain_player_id ?? "",
+        });
+      }
+      setLeadershipLoading(false);
+      const statusEntries = await Promise.all(rows.map(async (player) => {
+        if (!player.profile_id) return [player.id, "Sem conta"] as const;
+        const { data: account, error: accountError } = await supabase.functions.invoke("manage-player-account", { body: { action: "get", playerId: player.id } });
+        if (accountError || account?.error) {
+          console.warn("Não foi possível carregar o estado da conta:", accountError?.message ?? account?.error);
+          return [player.id, "Indisponível"] as const;
+        }
+        return [player.id, typeof account?.status === "string" ? account.status : "Indisponível"] as const;
+      }));
+      setAccountStatuses(Object.fromEntries(statusEntries));
+    } catch (loadError) {
+      console.error("Erro ao carregar Plantel:", loadError);
+      setError("Não foi possível carregar o Plantel. Confirma se a migration do módulo foi aplicada e se tens permissões.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void loadPlayers(); }, [loadPlayers]);
+
+
+  const saveTeamLeadership = async () => {
+    if (!canManage) return;
+    const assigned = [teamLeadership.captain_player_id, teamLeadership.vice_captain_player_id, teamLeadership.third_captain_player_id].filter(Boolean);
+    if (new Set(assigned).size !== assigned.length) {
+      setLeadershipError("Cada função deve ser atribuída a uma jogadora diferente.");
+      return;
+    }
+    const validPlayerIds = new Set(players.map(player => player.id));
+    if (assigned.some(playerId => !validPlayerIds.has(playerId))) {
+      setLeadershipError("Seleciona jogadoras que pertençam ao plantel.");
+      return;
+    }
+    setLeadershipSaving(true);
+    setLeadershipError("");
+    setLeadershipMessage("");
+    try {
+      const { error: saveError } = await supabase.from("team_season_leadership").upsert({
+        season_label: CURRENT_SEASON_LABEL,
+        captain_player_id: teamLeadership.captain_player_id || null,
+        vice_captain_player_id: teamLeadership.vice_captain_player_id || null,
+        third_captain_player_id: teamLeadership.third_captain_player_id || null,
+      }, { onConflict: "season_label" });
+      if (saveError) throw saveError;
+      setLeadershipMessage("Capitanias guardadas para a época " + CURRENT_SEASON_LABEL + ".");
+    } catch (saveError) {
+      console.error("Erro ao guardar capitanias:", saveError);
+      setLeadershipError(saveError instanceof Error ? saveError.message : "Não foi possível guardar as capitanias.");
+    } finally {
+      setLeadershipSaving(false);
+    }
+  };
+
+  const filtered = useMemo(() => players.filter((player) =>
+    [player.name, player.full_name, ...(player.positions ?? [])].join(" ").toLocaleLowerCase("pt-PT")
+      .includes(query.toLocaleLowerCase("pt-PT")) &&
+    (statusFilter === "Todas" || player.status === statusFilter)
+  ), [players, query, statusFilter]);
+
+
+  const saveBirthCountry = async (countryName: string) => {
+    if (!selected) return;
+    if ((countryName || null) === selected.birth_country) return;
+    const { error } = await supabase.from("players").update({ birth_country: countryName || null, birth_locality: null }).eq("id", selected.id);
+    if (error) throw error;
+    const updated = { ...selected, birth_country: countryName || null, birth_locality: null };
+    setSelected(updated);
+    setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
+  };
+
+  const savePlayerDetailField = async (field: keyof Player, rawValue: string) => {
+    if (!selected) return;
+    let value: unknown = rawValue.trim() || null;
+    if (["preferred_number", "practice_years", "abdominal_perimeter", "weight_kg", "height_cm"].includes(field)) {
+      value = rawValue.trim() === "" ? null : Number(rawValue.replace(",", "."));
+      if (value !== null && !Number.isFinite(value as number)) throw new Error("Indica um valor numérico válido.");
+      if (field === "preferred_number" && value !== null && (!Number.isInteger(value as number) || (value as number) < 1 || (value as number) > 99)) throw new Error("O número preferido tem de estar entre 1 e 99.");
+    }
+    if (field === "positions") value = rawValue.split(/[·,]/).map(x => x.trim()).filter(Boolean);
+    const { error } = await supabase.from("players").update({ [field]: value }).eq("id", selected.id);
+    if (error) throw error;
+    const updated = { ...selected, [field]: value } as Player;
+    if (field === "weight_kg" || field === "height_cm") {
+      const weight = field === "weight_kg" ? value as number | null : selected.weight_kg;
+      const height = field === "height_cm" ? value as number | null : selected.height_cm;
+      const bmi = weight && height ? Number((weight / Math.pow(height / 100, 2)).toFixed(2)) : null;
+      const bmiResult = await supabase.from("players").update({ bmi }).eq("id", selected.id);
+      if (bmiResult.error) throw bmiResult.error;
+      updated.bmi = bmi;
+    }
+    setSelected(updated);
+    setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
+  };
+  const savePlayerClub = async (clubId: string | null, clubName: string) => {
+    if (!selected) return;
+    const payload = { previous_club_id: clubId, previous_club: clubName.trim() || null };
+    const { error } = await supabase.from("players").update(payload).eq("id", selected.id);
+    if (error) throw error;
+    const updated = { ...selected, ...payload };
+    setSelected(updated);
+    setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
+  };
+
+  const saveGuardianDetailField = async (field: keyof GuardianContacts, value: string) => {
+    if (!selected) return;
+    const next = { ...detailGuardianContacts, [field]: value };
+    const payload = { player_id: selected.id, father_name: next.father_name.trim() || null, father_phone: next.father_phone.trim() || null, mother_name: next.mother_name.trim() || null, mother_phone: next.mother_phone.trim() || null, guardian_email: next.guardian_email.trim() || null };
+    const { error } = await supabase.from("player_guardian_contacts").upsert(payload, { onConflict: "player_id" });
+    if (error) throw error;
+    setDetailGuardianContacts(next);
+  };
+
+  const loadRelated = async (playerId: string) => {
+    const [gc, cr] = await Promise.all([
+      supabase.from("player_guardian_contacts").select("father_name,father_phone,mother_name,mother_phone,guardian_email").eq("player_id", playerId).maybeSingle(),
+      supabase.from("player_career_history").select("id,club_name,team_name,season_label,start_date,end_date,games_played,goals,assists,goals_conceded").eq("player_id", playerId).order("season_label", { ascending: false }).order("start_date", { ascending: false }),
+    ]);
+    if (gc.error) throw gc.error;
+    if (cr.error) throw cr.error;
+    return {
+      guardianContacts: {
+        father_name: gc.data?.father_name ?? "", father_phone: gc.data?.father_phone ?? "",
+        mother_name: gc.data?.mother_name ?? "", mother_phone: gc.data?.mother_phone ?? "",
+        guardian_email: gc.data?.guardian_email ?? "",
+      },
+      career: (cr.data ?? []).map((x) => ({...x,team_name:x.team_name ?? "",season_label:x.season_label ?? "",start_date:x.start_date ?? "",end_date:x.end_date ?? "",games_played:x.games_played?.toString() ?? "",goals:x.goals?.toString() ?? "",assists:x.assists?.toString() ?? "",goals_conceded:x.goals_conceded?.toString() ?? ""})) as CareerEntry[],
+    };
+  };
+
+  const managePlayerAccount = async (action:"get"|"create"|"delete", player: Player | null = selected, emailOverride = accountEmail) => {
+    if(!player)return;
+    setAccountBusy(true);setAccountError("");setAccountMessage("");
+    try{
+      const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:player.id,...(action==="create"?{email:emailOverride}:{})}});
+      if(error||data?.error)throw new Error(data?.error||error?.message||"Não foi possível concluir a operação.");
+      setAccountMessage(data?.message||"");
+      if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");setSelected(current=>current?.id===player.id?{...current,contact_email:data.email||null}:current);}
+      else if(action==="create"){const createdEmail=data.email||emailOverride;setAccountInfo({email:createdEmail,status:"convite_pendente"});setSelected(current=>current?.id===player.id?{...current,profile_id:data.profileId||current.profile_id,contact_email:createdEmail}:current);setAccountStatuses(current=>({...current,[player.id]:"convite_pendente"}));await loadPlayers();}
+      else if(action==="delete"){setAccountInfo(null);setSelected(current=>current?.id===player.id?{...current,profile_id:null,contact_email:null}:current);setAccountStatuses(current=>({...current,[player.id]:"Sem conta"}));await loadPlayers();}
+    }catch(e){const message=e instanceof Error?e.message:"Erro inesperado.";setAccountError(message);if(!selected)setError(message);}
+    finally{setAccountBusy(false);}
+  };
+  useEffect(()=>{if(selected?.profile_id)void managePlayerAccount("get");else{setAccountInfo(null);setAccountEmail("");setAccountMessage("");setAccountError("");}},[selected?.id,selected?.profile_id]);
+  const openNew = () => {
+    setEditingId(null); setForm(emptyForm); setCreationEmail(""); setPendingCreatedPlayerId(null); setGuardianContacts(emptyGuardianContacts()); setCareerHistory([]);
+    setFormError(""); setShowForm(true);
+  };
+
+
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setFormError("");
+    if (!editingId) {
+      const email = creationEmail.trim().toLowerCase();
+      if (!form.name.trim() || !form.full_name.trim() || !form.birth_date || !email) {
+        setFormError("Preenche o nome, nome completo, data de nascimento e email.");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+        setFormError("Indica um endereço de email válido.");
+        return;
+      }
+      setSaving(true);
+      try {
+        let playerId = pendingCreatedPlayerId;
+        if (!playerId) {
+          const createdPlayer = await supabase.from("players").insert({
+            name: form.name.trim(),
+            full_name: form.full_name.trim(),
+            birth_date: form.birth_date,
+          }).select("id").single();
+          if (createdPlayer.error) throw createdPlayer.error;
+          playerId = createdPlayer.data.id;
+          setPendingCreatedPlayerId(playerId);
+        }
+        const { data, error: accountError } = await supabase.functions.invoke("manage-player-account", {
+          body: { action: "create", playerId, email },
+        });
+        if (accountError || data?.error) {
+          throw new Error(data?.error || accountError?.message || "A ficha foi criada, mas não foi possível criar a conta. Corrige o email ou tenta novamente.");
+        }
+        setPendingCreatedPlayerId(null);
+        await loadPlayers();
+        setShowForm(false);
+      } catch (saveError) {
+        console.error("Erro ao criar jogadora e conta:", saveError);
+        const message = saveError && typeof saveError === "object" && "message" in saveError && typeof saveError.message === "string"
+          ? saveError.message
+          : "Erro inesperado ao criar a ficha ou a conta de acesso.";
+        setFormError(message);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+    if (!form.name.trim() || !form.full_name.trim() || !form.birth_date) {
+      setFormError("Preenche o nome, nome completo e data de nascimento."); return;
+    }
+    const number = form.preferred_number ? Number(form.preferred_number) : null;
+    const years = form.practice_years ? Number(form.practice_years) : null;
+    const perimeter = form.abdominal_perimeter ? Number(form.abdominal_perimeter.replace(",", ".")) : null;
+    const weight = form.weight_kg ? Number(form.weight_kg.replace(",", ".")) : null;
+    const height = form.height_cm ? Number(form.height_cm.replace(",", ".")) : null;
+    if (number !== null && (!Number.isInteger(number) || number < 1 || number > 99)) { setFormError("O número preferido deve estar entre 1 e 99."); return; }
+    if (years !== null && (!Number.isInteger(years) || years < 0 || years > 80)) { setFormError("Confirma os anos de prática."); return; }
+    if (perimeter !== null && (!Number.isFinite(perimeter) || perimeter <= 0 || perimeter > 300)) { setFormError("Confirma o perímetro abdominal em centímetros."); return; }
+    if (weight !== null && (!Number.isFinite(weight) || weight < 1 || weight > 300)) { setFormError("Confirma o peso em quilogramas (1–300)."); return; }
+    if (height !== null && (!Number.isFinite(height) || height < 50 || height > 250)) { setFormError("Confirma a altura em centímetros (50–250)."); return; }
+    if ((weight === null) !== (height === null)) { setFormError("Para calcular o IMC, preenche o peso e a altura."); return; }
+    if (form.positions.length > 2 || (form.positions[0] === "Universal" && form.positions.length > 1)) { setFormError("Define uma posição principal e, opcionalmente, uma posição secundária. Universal não permite posição secundária."); return; }
+    const invalidCareerStat = careerHistory.some(h => [h.games_played,h.goals,h.assists,h.goals_conceded].some(value => value !== "" && (!Number.isInteger(Number(value)) || Number(value) < 0)));
+    if (invalidCareerStat) { setFormError("Os jogos, golos, assistências e golos sofridos do histórico de carreira têm de ser números inteiros iguais ou superiores a zero."); return; }
+    setSaving(true);
+    try {
+      const payload = {
+        name: form.name.trim(), full_name: form.full_name.trim(), sex: form.sex || null, positions: form.positions,
+        birth_date: form.birth_date, birth_country: form.birth_country.trim() || null,
+        birth_locality: form.birth_locality.trim() || null, nationality: form.nationality.trim() || null,
+        second_nationality: form.second_nationality.trim() || null, dominant_foot: form.dominant_foot || null,
+        preferred_number: number, practice_years: years, previous_club: form.previous_club.trim() || null,
+        other_sports: form.other_sports.trim() || null, abdominal_perimeter: perimeter, weight_kg: weight, height_cm: height, status: form.status,
+        contact_phone: form.contact_phone.trim() || null, contact_email: form.contact_email.trim() || null,
+      };
+      let playerId = editingId;
+      if (editingId) {
+        const result = await supabase.from("players").update(payload).eq("id", editingId);
+        if (result.error) throw result.error;
+      } else {
+        const result = await supabase.from("players").insert(payload).select("id").single();
+        if (result.error) throw result.error;
+        playerId = result.data.id;
+      }
+      if (!playerId) throw new Error("ID da jogadora indisponível.");
+      const guardianValues = { player_id: playerId, father_name: guardianContacts.father_name.trim() || null,
+        father_phone: guardianContacts.father_phone.trim() || null, mother_name: guardianContacts.mother_name.trim() || null,
+        mother_phone: guardianContacts.mother_phone.trim() || null, guardian_email: guardianContacts.guardian_email.trim() || null };
+      const hasGuardianData = Object.entries(guardianValues).some(([key,value]) => key !== "player_id" && value !== null);
+      if (hasGuardianData) {
+        const savedGuardian = await supabase.from("player_guardian_contacts").upsert(guardianValues, { onConflict: "player_id" });
+        if (savedGuardian.error) throw savedGuardian.error;
+      } else {
+        const removedGuardian = await supabase.from("player_guardian_contacts").delete().eq("player_id", playerId);
+        if (removedGuardian.error) throw removedGuardian.error;
+      }
+      const careerRows = careerHistory.filter(h=>h.club_name.trim()).map(h=>({
+        ...(h.id ? {id:h.id}:{}),player_id:playerId,club_name:h.club_name.trim(),team_name:h.team_name.trim() || null,
+        season_label:h.season_label.trim() || null,start_date:h.start_date || null,end_date:h.end_date || null,
+        games_played:h.games_played === "" ? null : Number(h.games_played), goals:h.goals === "" ? null : Number(h.goals),
+        assists:h.assists === "" ? null : Number(h.assists), goals_conceded:h.goals_conceded === "" ? null : Number(h.goals_conceded),
+      }));
+      const syncRows = async (table:"player_career_history",rows:Array<Record<string,unknown>>) => {
+        const ids=rows.flatMap(row=>typeof row.id==="string" ? [row.id] : []);
+        let del=supabase.from(table).delete().eq("player_id",playerId);
+        if(ids.length) del=del.not("id","in","("+ids.join(",")+")");
+        const deleted=await del;if(deleted.error)throw deleted.error;
+        if(rows.length){const saved=await supabase.from(table).upsert(rows);if(saved.error)throw saved.error;}
+      };
+      await syncRows("player_career_history",careerRows);
+      await loadPlayers(); setSelected(current => current ? {...current,...payload} : current); setShowForm(false);
+    } catch (saveError) {
+      console.error("Erro ao guardar jogadora:", saveError);
+      setFormError("Não foi possível guardar a ficha. Verifica os dados e as permissões do Treinador Principal.");
+    } finally { setSaving(false); }
+  };
+
+  const openDetails = async (player: Player) => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    setSelected(player);
+    try { const related=await loadRelated(player.id);setDetailGuardianContacts(related.guardianContacts); }
+    catch(e){console.error("Erro ao carregar detalhe:",e);setError("Não foi possível carregar todos os dados da ficha.");}
+  };
+
+  const createAccountFromRow = async (player: Player) => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    setError("");
+    setAccountEmail("");
+    setAccountMessage("");
+    setAccountError("");
+    setSelected(player);
+    try {
+      const related = await loadRelated(player.id);
+      setDetailGuardianContacts(related.guardianContacts);
+    } catch (e) {
+      console.error("Erro ao abrir gestão da conta:", e);
+      setError("Não foi possível carregar a ficha da atleta.");
+    }
+  };
+
+  const choosePlayerPhoto = (file: File) => {
+    setPhotoError("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setPhotoError("A fotografia tem de estar em formato JPG, PNG ou WEBP.");
+    if (file.size > 5 * 1024 * 1024) return setPhotoError("A fotografia não pode ultrapassar 5 MB.");
+    if (cropSource) URL.revokeObjectURL(cropSource);
+    if (photoPreview?.url) URL.revokeObjectURL(photoPreview.url);
+    setPhotoPreview(null); setCropSource(URL.createObjectURL(file)); setCropZoom(1); setCropOffset({ x: 0, y: 0 });
+  };
+  const closePlayerCrop = () => { if (cropSource) URL.revokeObjectURL(cropSource); setCropSource(""); cropDragRef.current = null; };
+  const startPlayerCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (!cropStageRef.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    cropDragRef.current = { pointerId:event.pointerId,x:event.clientX,y:event.clientY,offsetX:cropOffset.x,offsetY:cropOffset.y };
+  };
+  const movePlayerCropDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag=cropDragRef.current, stage=cropStageRef.current, image=cropImageRef.current;
+    if(!drag||drag.pointerId!==event.pointerId||!stage||!image?.naturalWidth||!image.naturalHeight)return;
+    const size=stage.clientWidth, scale=Math.max(size/image.naturalWidth,size/image.naturalHeight)*cropZoom;
+    const maxX=Math.max(0,(image.naturalWidth*scale-size)/2), maxY=Math.max(0,(image.naturalHeight*scale-size)/2);
+    setCropOffset({x:Math.max(-maxX,Math.min(maxX,drag.offsetX+event.clientX-drag.x)),y:Math.max(-maxY,Math.min(maxY,drag.offsetY+event.clientY-drag.y))});
+  };
+  const finishPlayerCropDrag = (event: PointerEvent<HTMLDivElement>) => { if(cropDragRef.current?.pointerId===event.pointerId)cropDragRef.current=null; };
+  const applyPlayerCrop = () => {
+    const image=cropImageRef.current,stage=cropStageRef.current;
+    if(!image?.naturalWidth||!image.naturalHeight||!stage){setPhotoError("Não foi possível preparar a fotografia. Tenta novamente.");return;}
+    const size=stage.clientWidth,baseScale=Math.max(size/image.naturalWidth,size/image.naturalHeight),scale=baseScale*cropZoom;
+    const left=(size-image.naturalWidth*scale)/2+cropOffset.x,top=(size-image.naturalHeight*scale)/2+cropOffset.y;
+    const sx=Math.max(0,Math.min(image.naturalWidth,-left/scale)),sy=Math.max(0,Math.min(image.naturalHeight,-top/scale));
+    const sourceSize=Math.min(size/scale,image.naturalWidth-sx,image.naturalHeight-sy),outputSize=Math.max(1,Math.min(1024,Math.round(sourceSize)));
+    const canvas=document.createElement("canvas");canvas.width=outputSize;canvas.height=outputSize;
+    const context=canvas.getContext("2d");
+    if(!context||sourceSize<=0){setPhotoError("Não foi possível preparar a fotografia. Tenta novamente.");return;}
+    context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";
+    context.drawImage(image,sx,sy,sourceSize,sourceSize,0,0,outputSize,outputSize);
+    canvas.toBlob(blob=>{
+      if(!blob){setPhotoError("Não foi possível processar a fotografia. Tenta novamente.");return;}
+      setPhotoPreview({file:new File([blob],"fotografia-atleta.jpg",{type:"image/jpeg",lastModified:Date.now()}),url:URL.createObjectURL(blob)});
+      closePlayerCrop();setPhotoError("");
+    },"image/jpeg",0.94);
+  };
+  const cancelPlayerPhotoPreview = () => { if(photoPreview?.url)URL.revokeObjectURL(photoPreview.url);setPhotoPreview(null); };
+  const savePlayerPhoto = async () => {
+    if(!selected||!canManage||!photoPreview)return;
+    setPhotoBusy(true);setPhotoError("");
+    const previousPath=selected.photo_path,path=`players/${selected.id}/${crypto.randomUUID()}.jpg`;
+    try{
+      const uploaded=await supabase.storage.from("profile-photos").upload(path,photoPreview.file,{cacheControl:"3600",contentType:photoPreview.file.type,upsert:false});
+      if(uploaded.error)throw uploaded.error;
+      const updated=await supabase.from("players").update({photo_path:path}).eq("id",selected.id);
+      if(updated.error){await supabase.storage.from("profile-photos").remove([path]);throw updated.error;}
+      const signed=await supabase.storage.from("profile-photos").createSignedUrl(path,3600);
+      if(signed.error||!signed.data?.signedUrl)throw signed.error??new Error("Não foi possível apresentar a fotografia.");
+      setSelected({...selected,photo_path:path});setPlayers(current=>current.map(player=>player.id===selected.id?{...player,photo_path:path}:player));
+      setPhotoUrls(current=>({...current,[selected.id]:signed.data.signedUrl}));cancelPlayerPhotoPreview();
+      if(previousPath?.startsWith(`players/${selected.id}/`)&&previousPath!==path){
+        const removed=await supabase.storage.from("profile-photos").remove([previousPath]);
+        if(removed.error)console.warn("A fotografia anterior não foi removida:",removed.error.message);
+      }
+    }catch(error){console.error("Erro ao guardar fotografia da atleta:",error);setPhotoError(error instanceof Error?error.message:"Não foi possível guardar a fotografia. Confirma as permissões e tenta novamente.");}
+    finally{setPhotoBusy(false);}
+  };
+
+  const closePlayerDetails = () => {
+    setSelected(null);
+    try {
+      sessionStorage.removeItem("futsal-roster-player-id");
+      sessionStorage.removeItem("futsal-roster-detail-tab");
+      sessionStorage.removeItem("futsal-roster-scroll-y");
+    } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+  };
+
+  const archive = (player: Player) => setArchiveTarget(player);
+  const confirmArchive = async () => {
+    if (!archiveTarget || archiveBusy) return;
+    setArchiveBusy(true);
+    const { error: archiveError } = await supabase.from("players").update({ status: "arquivada" }).eq("id", archiveTarget.id);
+    if (archiveError) setError("Não foi possível arquivar a ficha.");
+    else { setArchiveTarget(null); closePlayerDetails(); await loadPlayers(); }
+    setArchiveBusy(false);
+  };
+
+  return <main className="content roster-content">
+    <div className="staff-heading">
+      <div><span className="eyebrow">GESTÃO DESPORTIVA · JOGADORAS</span><h2>Plantel</h2><p>Fichas desportivas permanentes, com consulta pela equipa técnica e gestão exclusiva do Treinador Principal.</p></div>
+      <div className="staff-heading-actions"><button className="secondary-button" onClick={() => void loadPlayers()} disabled={loading}>↻ Atualizar</button>{canManage && <button className="primary-button" onClick={openNew}>+ Adicionar jogadora</button>}</div>
+    </div>
+
+    {!selected && <section className="roster-leadership-panel" aria-label="Capitanias da época atual">
+      <div className="roster-leadership-heading">
+        <div>
+          <span className="eyebrow">LIDERANÇA DA EQUIPA · ÉPOCA 2026/2027</span>
+          <h3>Capitãs</h3>
+          <p>Define três jogadoras diferentes para representar a equipa durante esta época.</p>
+        </div>
+        <span className="roster-leadership-season">2026/2027</span>
+      </div>
+      <div className="roster-leadership-fields">
+        <label>
+          <span><b>01</b> Capitã</span>
+          <select value={teamLeadership.captain_player_id} disabled={!canManage || leadershipLoading || leadershipSaving}
+            onChange={event => { setTeamLeadership(current => ({ ...current, captain_player_id: event.target.value })); setLeadershipMessage(""); }}>
+            <option value="">Por definir</option>
+            {players.map(player => <option key={player.id} value={player.id} disabled={player.id !== teamLeadership.captain_player_id && [teamLeadership.vice_captain_player_id, teamLeadership.third_captain_player_id].includes(player.id)}>{player.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span><b>02</b> Vice-capitã</span>
+          <select value={teamLeadership.vice_captain_player_id} disabled={!canManage || leadershipLoading || leadershipSaving}
+            onChange={event => { setTeamLeadership(current => ({ ...current, vice_captain_player_id: event.target.value })); setLeadershipMessage(""); }}>
+            <option value="">Por definir</option>
+            {players.map(player => <option key={player.id} value={player.id} disabled={player.id !== teamLeadership.vice_captain_player_id && [teamLeadership.captain_player_id, teamLeadership.third_captain_player_id].includes(player.id)}>{player.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span><b>03</b> 3.ª capitã</span>
+          <select value={teamLeadership.third_captain_player_id} disabled={!canManage || leadershipLoading || leadershipSaving}
+            onChange={event => { setTeamLeadership(current => ({ ...current, third_captain_player_id: event.target.value })); setLeadershipMessage(""); }}>
+            <option value="">Por definir</option>
+            {players.map(player => <option key={player.id} value={player.id} disabled={player.id !== teamLeadership.third_captain_player_id && [teamLeadership.captain_player_id, teamLeadership.vice_captain_player_id].includes(player.id)}>{player.name}</option>)}
+          </select>
+        </label>
+      </div>
+      {leadershipLoading && <p className="roster-leadership-feedback">A carregar capitanias…</p>}
+      {leadershipError && <p className="roster-leadership-feedback is-error" role="alert">{leadershipError}</p>}
+      {leadershipMessage && <p className="roster-leadership-feedback is-success" role="status">{leadershipMessage}</p>}
+      {canManage && <div className="roster-leadership-actions">
+        <span>As designações ficam guardadas no histórico da época.</span>
+        <button type="button" className="primary-button" onClick={() => void saveTeamLeadership()} disabled={leadershipLoading || leadershipSaving}>
+          {leadershipSaving ? "A guardar…" : "Guardar capitanias"}
+        </button>
+      </div>}
+      {!canManage && <p className="roster-leadership-readonly">Consulta das designações da época atual.</p>}
+    </section>}
+    <section className="staff-stats roster-stats" aria-label="Resumo do Plantel">
+      <article><span>Total de fichas</span><strong>{players.length}</strong></article>
+      <article><span>Ativas</span><strong>{players.filter(p => p.status === "ativa").length}</strong></article>
+      <article><span>Lesionadas</span><strong>{players.filter(p => p.status === "lesionada").length}</strong></article>
+      <article><span>Inativas / arquivadas</span><strong>{players.filter(p => p.status === "inativa" || p.status === "arquivada").length}</strong></article>
+    </section>
+    <section className="staff-toolbar" aria-label="Pesquisa e filtros do Plantel">
+      <label className="search-field"><span>Pesquisar</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Nome, nacionalidade ou posição..." /></label>
+      <label><span>Estado</span><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="Todas">Todos os estados</option>{Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+    </section>
+    {loading ? <div className="empty-state"><strong>A carregar Plantel…</strong></div> : error && players.length === 0 ? <div className="empty-state"><strong>{error}</strong><button className="secondary-button" onClick={() => void loadPlayers()}>Tentar novamente</button></div> : filtered.length === 0 ? <div className="empty-state"><strong>Não existem jogadoras para apresentar.</strong><span>{canManage ? "Adiciona a primeira ficha ou altera os filtros." : "As fichas serão apresentadas quando forem criadas pelo Treinador Principal."}</span></div> :
+      <section className="staff-table-wrap" aria-label="Lista de jogadoras">
+        <div className="table-title"><div><h3>Jogadoras registadas</h3><span>{filtered.length} resultado(s)</span></div></div>
+        <div className="staff-list staff-directory-list roster-directory-list">
+          <div className="staff-row staff-directory-head" aria-hidden="true"><span>Jogadora</span><span>Posição</span><span>Estado desportivo</span><span>Estado da conta</span><span>Ações</span></div>
+          {filtered.map(player => {
+            const accountStatus = accountStatuses[player.id] ?? (player.profile_id ? "A carregar…" : "Sem conta");
+            const accountStatusLabel: Record<string, string> = { ativo: "Ativa", convite_pendente: "Por ativar", suspenso: "Suspensa", arquivado: "Arquivada", "Sem conta": "Sem conta", "Indisponível": "Indisponível", "A carregar…": "A carregar…" };
+            const accountStatusClass = accountStatus.toLocaleLowerCase("pt-PT").replaceAll(" ", "-").replaceAll("…", "");
+            return <article className="staff-row" key={player.id}>
+              <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.full_name || "Nome completo por preencher"}</span></div></div>
+              <div className="staff-roles">{player.positions?.length ? player.positions.map(position => <span key={position}>{position}</span>) : <span>Por definir</span>}</div>
+              <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
+              <div><span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span></div>
+              <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}</div>
+            </article>;
+          })}
+        </div>
+      </section>}
+    {!canManage && <p className="demo-notice">O Staff pode consultar as fichas. Apenas o Treinador Principal pode criar, editar ou alterar o estado das jogadoras.</p>}
+    {showForm && <div className={editingId ? "roster-edit-inline" : "modal-backdrop"} role={editingId ? undefined : "presentation"} onMouseDown={e => { if (!editingId && e.target === e.currentTarget && !saving) setShowForm(false); }}>
+      <section className={editingId ? "roster-edit-inline-panel" : "staff-modal roster-modal"} {...(!editingId ? {role:"dialog" as const,"aria-modal":true} : {})} aria-labelledby="player-form-title">
+        <div className={editingId ? "roster-edit-inline-heading" : "modal-heading"}><div><span className="eyebrow">{editingId ? "EDIÇÃO NA FICHA INDIVIDUAL" : "FICHA DESPORTIVA PERMANENTE"}</span><h2 id="player-form-title">{editingId ? "Editar dados da atleta" : "Adicionar jogadora"}</h2></div><button type="button" className={editingId ? "secondary-button" : "icon-button"} onClick={() => setShowForm(false)} aria-label={editingId ? "Cancelar edição" : "Fechar"} disabled={saving}>{editingId ? "Cancelar edição" : "×"}</button></div>
+        <form onSubmit={save}>
+          <div className={`roster-form-section ${!editingId ? "roster-create-section" : ""}`}><h3>Identificação</h3><div className={`form-grid ${!editingId ? "roster-create-grid" : ""}`}>
+            <label><span>Nome *</span><input value={form.name} onChange={e => setForm({...form,name:e.target.value})} required maxLength={120}/></label>
+            <label><span>Nome completo *</span><input value={form.full_name} onChange={e => setForm({...form,full_name:e.target.value})} required maxLength={200}/></label>
+            <label><span>Data de nascimento *</span><input type="date" lang="pt-PT" value={form.birth_date} onChange={e => setForm({...form,birth_date:e.target.value})} required/></label>
+            {!editingId && <label><span>Email de acesso *</span><input type="email" value={creationEmail} onChange={e => setCreationEmail(e.target.value)} required maxLength={254}/></label>}
+            {editingId && <>
+            <label><span>Sexo *</span><select value={form.sex} onChange={e => setForm({...form,sex:e.target.value})}><option value="">Por definir</option><option>Feminino</option><option>Masculino</option><option>Outro</option></select></label>
+            <label><span>País de nascimento</span><input value={form.birth_country} onChange={e => setForm({...form,birth_country:e.target.value})}/></label>
+            <label><span>Localidade de nascimento</span><input value={form.birth_locality} onChange={e => setForm({...form,birth_locality:e.target.value})}/></label>
+            <label><span>Nacionalidade *</span><input value={form.nationality} onChange={e => setForm({...form,nationality:e.target.value})} required/></label>
+            <label><span>Segunda nacionalidade</span><input value={form.second_nationality} onChange={e => setForm({...form,second_nationality:e.target.value})}/></label>
+            </>}
+          </div></div>
+          {editingId && <>
+          <div className="roster-form-section"><h3>Contactos da atleta</h3><div className="form-grid">
+            <label><span>Telemóvel</span><input type="tel" value={form.contact_phone} onChange={e=>setForm({...form,contact_phone:e.target.value})} maxLength={40}/></label>
+            <label><span>Email</span><input type="email" value={form.contact_email} onChange={e=>setForm({...form,contact_email:e.target.value})} maxLength={254}/></label>
+          </div></div>
+          <div className="roster-form-section"><h3>Características desportivas</h3><div className="form-grid">
+            <label><span>Pé dominante *</span><select value={form.dominant_foot} onChange={e => setForm({...form,dominant_foot:e.target.value})}><option value="">Por definir</option><option>Direito</option><option>Esquerdo</option><option>Ambidestro</option></select></label>
+            <label><span>Número preferido (1–99)</span><input type="number" min="1" max="99" value={form.preferred_number} onChange={e => setForm({...form,preferred_number:e.target.value})}/></label>
+            <label><span>Anos de prática</span><input type="number" min="0" max="80" value={form.practice_years} onChange={e => setForm({...form,practice_years:e.target.value})}/></label>
+            <label><span>Clube anterior</span><input value={form.previous_club} onChange={e => setForm({...form,previous_club:e.target.value})}/><small>A associação à lista central de clubes será ligada no módulo Clubes.</small></label>
+            <label><span>Outros desportos/atividades</span><input value={form.other_sports} onChange={e => setForm({...form,other_sports:e.target.value})}/></label>
+          </div><div className="form-grid position-selects">
+            <label><span>Posição principal *</span><select required value={form.positions[0] ?? ""} onChange={e=>setForm(current=>({ ...current, positions: e.target.value ? [e.target.value, ...(current.positions[1] && current.positions[1] !== e.target.value && e.target.value !== "Universal" ? [current.positions[1]] : [])] : [] }))}><option value="">Selecionar posição</option>{positions.map(position=><option key={position} value={position}>{position}</option>)}</select></label>
+            <label><span>Posição secundária</span><select value={form.positions[0] === "Universal" ? "" : (form.positions[1] ?? "")} disabled={!form.positions[0] || form.positions[0] === "Universal"} onChange={e=>setForm(current=>({ ...current, positions: [current.positions[0], ...(e.target.value ? [e.target.value] : [])] }))}><option value="">Sem posição secundária</option>{positions.filter(position=>position !== "Universal" && position !== form.positions[0]).map(position=><option key={position} value={position}>{position}</option>)}</select></label>
+          </div><small>Universal é uma posição principal exclusiva e não permite posição secundária.</small></div>
+          <div className="roster-form-section"><h3>Dados antropométricos</h3><div className="form-grid">
+            <label><span>Peso (kg)</span><input type="number" min="1" max="300" step="0.1" value={form.weight_kg} onChange={e=>setForm({...form,weight_kg:e.target.value})}/></label>
+            <label><span>Altura (cm)</span><input type="number" min="50" max="250" step="0.1" value={form.height_cm} onChange={e=>setForm({...form,height_cm:e.target.value})}/></label>
+            <label><span>IMC</span><input value={form.weight_kg && form.height_cm && Number(form.height_cm)>0 ? (Number(form.weight_kg.replace(",",".")) / Math.pow(Number(form.height_cm.replace(",","."))/100,2)).toFixed(2) : "—"} readOnly aria-label="IMC calculado"/></label>
+            <label><span>Perímetro abdominal (cm)</span><input type="number" min="0.1" max="300" step="0.1" value={form.abdominal_perimeter} onChange={e => setForm({...form,abdominal_perimeter:e.target.value})}/></label>
+          </div><small>O IMC é calculado automaticamente a partir do peso e da altura. Estes dados ficam na secção antropométrica/física.</small></div>
+          <div className="roster-form-section"><h3>Encarregados de Educação</h3>
+            <p className="field-note">Contactos do pai, da mãe e endereço de email do Encarregado de Educação. Não são criadas contas de acesso à plataforma.</p>
+            <div className="form-grid">
+              <label><span>Nome do pai</span><input value={guardianContacts.father_name} onChange={e=>setGuardianContacts(v=>({...v,father_name:e.target.value}))} maxLength={200}/></label>
+              <label><span>Contacto do pai</span><input type="tel" value={guardianContacts.father_phone} onChange={e=>setGuardianContacts(v=>({...v,father_phone:e.target.value}))} maxLength={40}/></label>
+              <label><span>Nome da mãe</span><input value={guardianContacts.mother_name} onChange={e=>setGuardianContacts(v=>({...v,mother_name:e.target.value}))} maxLength={200}/></label>
+              <label><span>Contacto da mãe</span><input type="tel" value={guardianContacts.mother_phone} onChange={e=>setGuardianContacts(v=>({...v,mother_phone:e.target.value}))} maxLength={40}/></label>
+              <label><span>Email do EE</span><input type="email" value={guardianContacts.guardian_email} onChange={e=>setGuardianContacts(v=>({...v,guardian_email:e.target.value}))} maxLength={254}/></label>
+            </div>
+          </div>
+          <div className="roster-form-section"><div className="roster-section-heading"><h3>Histórico de carreira</h3><button type="button" className="secondary-button" onClick={()=>setCareerHistory(v=>[...v,emptyCareer()])}>+ Adicionar percurso</button></div>
+            <p className="field-note">Clubes, equipas e épocas anteriores. A ligação à lista central de clubes será integrada no módulo Clubes.</p>
+            {careerHistory.map((h,i)=><div className="roster-related-card" key={h.id ?? ("career-"+i)}><div className="form-grid">
+              <label><span>Clube *</span><input value={h.club_name} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,club_name:e.target.value}:x))}/></label>
+              <label><span>Equipa</span><input value={h.team_name} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,team_name:e.target.value}:x))}/></label>
+              <label><span>Época</span><input value={h.season_label} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,season_label:e.target.value}:x))} placeholder="2024/2025"/></label>
+              <label><span>Data de início</span><input type="date" lang="pt-PT" value={h.start_date} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,start_date:e.target.value}:x))}/></label>
+              <label><span>Data de fim</span><input type="date" lang="pt-PT" value={h.end_date} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,end_date:e.target.value}:x))}/></label>
+              <label><span>Jogos realizados</span><input type="number" min="0" step="1" value={h.games_played} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,games_played:e.target.value}:x))}/></label>
+              <label><span>Golos</span><input type="number" min="0" step="1" value={h.goals} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,goals:e.target.value}:x))}/></label>
+              <label><span>Assistências</span><input type="number" min="0" step="1" value={h.assists} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,assists:e.target.value}:x))}/></label>\n              {form.positions.includes("GR") && <label><span>Golos sofridos</span><input type="number" min="0" step="1" value={h.goals_conceded} onChange={e=>setCareerHistory(v=>v.map((x,j)=>j===i?{...x,goals_conceded:e.target.value}:x))}/></label>}
+            </div><button type="button" className="text-danger-button" onClick={()=>setCareerHistory(v=>v.filter((_,j)=>j!==i))}>Remover registo</button></div>)}
+          </div>
+          <div className="roster-form-section"><h3>Estado desportivo</h3><label className="roster-status-field"><span>Estado</span><select value={form.status} onChange={e => setForm({...form,status:e.target.value as PlayerStatus})}>{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>
+          </>}
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editingId ? "Guardar alterações" : "Criar jogadora e conta"}</button></div>
+        </form>
+      </section>
+    </div>}
+      {cropSource && <div className="trainer-crop-backdrop" role="presentation"><section className="trainer-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="player-crop-title">
+        <div className="trainer-crop-heading"><div><span className="eyebrow">FOTOGRAFIA DA ATLETA</span><h3 id="player-crop-title">Ajustar enquadramento</h3></div><button type="button" className="secondary-button" onClick={closePlayerCrop}>Fechar</button></div>
+        <p>Arrasta a imagem para escolher o enquadramento e ajusta o zoom. A fotografia só será guardada depois da tua confirmação.</p>
+        <div ref={cropStageRef} className="trainer-crop-stage" onPointerDown={startPlayerCropDrag} onPointerMove={movePlayerCropDrag} onPointerUp={finishPlayerCropDrag} onPointerCancel={finishPlayerCropDrag} onLostPointerCapture={finishPlayerCropDrag} role="img" aria-label="Pré-visualização do enquadramento da fotografia; arrasta para posicionar">
+          <img ref={cropImageRef} src={cropSource} alt="Imagem para enquadrar" style={{transform:`translate(${cropOffset.x}px,${cropOffset.y}px) scale(${cropZoom})`}}/><div className="trainer-crop-guide"/>
+        </div>
+        <label className="trainer-crop-zoom">Zoom · {cropZoom.toFixed(2)}×<input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={event=>setCropZoom(Number(event.target.value))}/></label>
+        <div className="trainer-crop-actions"><button type="button" className="secondary-button" onClick={closePlayerCrop}>Cancelar</button><button type="button" className="primary-button" onClick={applyPlayerCrop}>Pré-visualizar fotografia</button></div>
+      </section></div>}
+    {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
+      <div className="roster-detail-topbar">
+        <button className="secondary-button" onClick={closePlayerDetails}>← Voltar ao Plantel</button>
+        <span className={`status-pill status-${selected.status}`}>{statusLabels[selected.status]}</span>
+      </div>
+
+      <header className="roster-profile-hero">
+        <div className="roster-profile-photo-column">
+          <div className="roster-profile-photo-frame">
+            {photoUrls[selected.id]
+              ? <img src={photoUrls[selected.id]} alt={`Fotografia de ${selected.name}`} />
+              : <div className="roster-profile-photo-empty"><span>{selected.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span><small>Sem fotografia</small></div>}
+          </div>
+          {canManage && <label className="roster-photo-upload">
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={event => {
+              const file=event.currentTarget.files?.[0]; if(file) choosePlayerPhoto(file); event.currentTarget.value="";
+            }} />
+            <span>{photoPreview?"Escolher outra fotografia":selected.photo_path?"Alterar fotografia":"＋ Adicionar fotografia"}</span>
+          </label>}
+          {canManage && <small className="roster-photo-hint">JPG, PNG ou WEBP · Máximo 5 MB</small>}
+          {photoPreview && <div className="staff-photo-review"><img src={photoPreview.url} alt="Pré-visualização da fotografia da atleta"/><div><strong>Pré-visualização</strong><span>Confirma o enquadramento antes de guardar.</span></div><div className="staff-photo-review-actions"><button type="button" className="secondary-button" disabled={photoBusy} onClick={cancelPlayerPhotoPreview}>Cancelar</button><button type="button" className="primary-button" disabled={photoBusy} onClick={()=>void savePlayerPhoto()}>{photoBusy?"A guardar…":"Guardar fotografia"}</button></div></div>}
+          {photoError && <p className="form-error" role="alert">{photoError}</p>}
+        </div>
+        <div className="roster-profile-intro">
+          <span className="eyebrow">FICHA DESPORTIVA INDIVIDUAL</span>
+          <h2 id="player-detail-title">{selected.name}</h2>
+          <p className="roster-profile-fullname">{selected.full_name}</p>
+          <div className="roster-profile-quickfacts">
+            <span><small>Idade</small><strong>{ageFromDate(selected.birth_date)} anos</strong></span>
+            <span><small>Posição</small><strong>{selected.positions?.map(p=>positionLabels[p] ?? p).join(" · ") || "Por definir"}</strong></span>
+            <span><small>N.º preferido</small><strong>{selected.preferred_number ?? "—"}</strong></span>
+          </div>
+          
+        </div>
+      </header>
+
+      <nav className="roster-detail-tabs" aria-label="Separadores da ficha da atleta">
+        <button type="button" className={activeDetailTab==="dados"?"active":""} onClick={()=>setActiveDetailTab("dados")}>Dados da atleta</button>
+        <button type="button" className={activeDetailTab==="fisica"?"active":""} onClick={()=>setActiveDetailTab("fisica")}>Avaliação física</button>
+        <button type="button" className={activeDetailTab==="tecnica"?"active":""} onClick={()=>setActiveDetailTab("tecnica")}>Avaliação técnica</button>
+        <button type="button" className={activeDetailTab==="tatica"?"active":""} onClick={()=>setActiveDetailTab("tatica")}>Avaliação tática</button>
+        <button type="button" className={activeDetailTab==="medicos"?"active":""} onClick={()=>setActiveDetailTab("medicos")}>Dados médicos</button>
+        <button type="button" className={activeDetailTab==="estatisticas"?"active":""} onClick={()=>setActiveDetailTab("estatisticas")}>Estatísticas da época</button>
+      </nav>
+      {activeDetailTab==="dados" && <>
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>01</span><div><h3>Identificação</h3><p>Dados pessoais e identificação da atleta</p></div></div>
+        <div className="roster-detail-grid">
+          <EditableDetailField label="Nome" value={selected.name} canEdit={canManage} onSave={v=>savePlayerDetailField("name",v)}/>
+          <EditableDetailField label="Nome completo" value={selected.full_name} canEdit={canManage} onSave={v=>savePlayerDetailField("full_name",v)}/>
+          <EditableDetailField label="Data de nascimento" value={selected.birth_date} type="date" canEdit={canManage} onSave={v=>savePlayerDetailField("birth_date",v)}/>
+          <EditableDetailField label="Sexo" value={selected.sex} type="select" options={["Feminino","Masculino","Outro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("sex",v)}/>
+          <EditableDetailField label="País de nascimento" value={selected.birth_country} type="country" canEdit={canManage} onSave={saveBirthCountry}/><EditableDetailField label="Localidade de nascimento" value={selected.birth_locality} type="locality" countryCode={countryCodeForName(selected.birth_country)} canEdit={canManage} onSave={v=>savePlayerDetailField("birth_locality",v)}/>
+          <EditableDetailField label="Nacionalidade" value={selected.nationality} type="country" canEdit={canManage} onSave={v=>savePlayerDetailField("nationality",v)}/><EditableDetailField label="Segunda nacionalidade" value={selected.second_nationality} type="country" canEdit={canManage} onSave={v=>savePlayerDetailField("second_nationality",v)}/>
+        </div>
+      </section>
+
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>02</span><div><h3>Contactos da atleta</h3><p>Meios de contacto próprios</p></div></div>
+        <div className="roster-detail-grid roster-detail-grid-compact">
+          <EditableDetailField label="Telemóvel" value={selected.contact_phone} type="phone" canEdit={canManage} onSave={v=>savePlayerDetailField("contact_phone",v)}/>
+          <div className="roster-editable-field"><span>Email</span><div className="roster-editable-value"><strong>{accountInfo?.email || (selected.profile_id ? selected.contact_email : "") || "Sem conta de acesso"}</strong></div><small className="roster-field-hint">Sincronizado automaticamente com o email de acesso</small></div>
+        </div>
+      </section>
+
+      <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>03</span><div><h3>Dados desportivos</h3><p>Posicionamento, experiência e percurso na modalidade</p></div></div>
+        <div className="roster-detail-grid">
+          <EditableDetailField label="Posição" value={selected.positions?.join(" · ") ?? ""} type="positions" options={positions} canEdit={canManage} onSave={v=>savePlayerDetailField("positions",v)}/>
+          
+          <EditableDetailField label="Pé dominante" value={selected.dominant_foot} type="select" options={["Direito","Esquerdo","Ambidestro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("dominant_foot",v)}/>
+          <EditableDetailField label="Número preferido" value={selected.preferred_number} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("preferred_number",v)}/>
+          <EditableDetailField label="Anos de prática" value={selected.practice_years} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("practice_years",v)}/>
+          <EditableDetailField label="Estado desportivo" value={selected.status} type="select" options={["ativa","lesionada","inativa","arquivada"]} canEdit={canManage} onSave={v=>savePlayerDetailField("status",v)}/>
+        </div>
+      </section>
+
+      {Number(ageFromDate(selected.birth_date)) < 18 && <section className="roster-detail-section">
+        <div className="roster-detail-section-title"><span>04</span><div><h3>Encarregados de Educação</h3><p>Contactos familiares associados à atleta</p></div></div>
+        <div className="roster-detail-grid roster-detail-grid-compact">
+          <EditableDetailField label="Nome do pai" value={detailGuardianContacts.father_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("father_name",v)}/><EditableDetailField label="Contacto do pai" value={detailGuardianContacts.father_phone} type="phone" canEdit={canManage} onSave={v=>saveGuardianDetailField("father_phone",v)}/>
+          <EditableDetailField label="Nome da mãe" value={detailGuardianContacts.mother_name} canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_name",v)}/><EditableDetailField label="Contacto da mãe" value={detailGuardianContacts.mother_phone} type="phone" canEdit={canManage} onSave={v=>saveGuardianDetailField("mother_phone",v)}/>
+          <EditableDetailField label="Email do EE" value={detailGuardianContacts.guardian_email} type="email" canEdit={canManage} onSave={v=>saveGuardianDetailField("guardian_email",v)}/>
+        </div>
+      </section>}
+
+      <PlayerCareerSection playerId={selected.id} previousClub={selected.previous_club} previousClubId={selected.previous_club_id} canManage={canManage} isGoalkeeper={selected.positions?.includes("GR") ?? false} onPreviousClubChange={savePlayerClub} sectionNumber={Number(ageFromDate(selected.birth_date))<18?"05":"04"}/>
+      <PlayerLifeDetails playerId={selected.id} otherSports={selected.other_sports} canManage={canManage} onSportsChange={value=>savePlayerDetailField("other_sports",value)} sectionNumber={Number(ageFromDate(selected.birth_date))<18?"06":"05"}/>
+
+      {canManage && <section className="roster-detail-section roster-account-section">
+        <div className="roster-detail-section-title"><span>{Number(ageFromDate(selected.birth_date))<18?"07":"06"}</span><div><h3>Conta de acesso</h3><p>Gestão das credenciais da atleta na plataforma</p></div></div>
+        {!selected.profile_id ? <div className="roster-account-create">
+          <p>Esta atleta ainda não tem conta de acesso.</p>
+          <label><span>Email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} placeholder="atleta@exemplo.pt"/></label>
+          <button className="primary-button" disabled={accountBusy||!accountEmail.trim()} onClick={()=>void managePlayerAccount("create")}>{accountBusy?"A criar…":"Criar conta"}</button>
+        </div> : <div className="roster-detail-grid roster-detail-grid-compact">
+          <div><span>Email de acesso</span><strong>{accountInfo?.email||"A carregar…"}</strong></div>
+          <div><span>Estado da conta</span><strong>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="convite_pendente"?"Por ativar":accountInfo?.status||"A carregar…"}</strong></div>
+          <div className="roster-account-action"><button className="danger-button" disabled={accountBusy} onClick={()=>setConfirmDeleteAccount(true)}>Eliminar conta</button></div>
+        </div>}
+        {accountMessage && (accountMessage.startsWith("Conta da atleta criada") ? <div className="roster-account-success" role="status"><span className="roster-account-success-icon" aria-hidden="true">✓</span><div><strong>Conta criada com sucesso</strong><p>Já pode definir a palavra-passe no primeiro acesso.</p></div></div> : <div className="roster-account-notice" role="status">{accountMessage}</div>)}{accountError&&<p className="form-error" role="alert">{accountError}</p>}
+        <small>A gestão da conta não altera o estado desportivo da atleta nem elimina a ficha ou o histórico.</small>
+      </section>}
+
+      </>}
+      {activeDetailTab==="fisica" && <PlayerPhysicalEvaluation playerId={selected.id} canManage={canManage} birthDate={selected.birth_date} sex={selected.sex} />}
+      {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} sectionNumber="10" />}
+      {activeDetailTab==="tatica" && <PlayerTacticalEvaluation playerId={selected.id} canManage={canManage} sectionNumber="11"/>}
+      {activeDetailTab==="medicos" && <PlayerMedicalData playerId={selected.id} canManage={canManage} sectionNumber="12"/>}
+      {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>13</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
+      <div className="roster-detail-footer">
+        {canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}
+        <button className="secondary-button" onClick={closePlayerDetails}>Voltar ao Plantel</button>
+      </div>
+    </section>}
+    <ConfirmDialog open={confirmDeleteAccount} eyebrow="CONFIRMAÇÃO DE SEGURANÇA" title="Eliminar conta de acesso?" message="Apenas a conta de acesso será eliminada. A ficha da atleta, os dados pessoais e todo o histórico serão preservados." confirmLabel="Eliminar conta" busy={accountBusy} error={accountError} onCancel={()=>setConfirmDeleteAccount(false)} onConfirm={()=>{setConfirmDeleteAccount(false);void managePlayerAccount("delete");}}/>
+    <ConfirmDialog open={Boolean(archiveTarget)} title="Arquivar ficha da atleta?" message={archiveTarget ? `Queres arquivar a ficha de ${archiveTarget.name}? O registo histórico será preservado.` : ""} confirmLabel="Arquivar ficha" busy={archiveBusy} error={error} onCancel={()=>setArchiveTarget(null)} onConfirm={()=>void confirmArchive()}/>
+  </main>;
+}

@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "./lib/supabase";
+import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
+
+type Competition = { id: string; name: string; season_label: string };
+type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; order_index: number };
+type Group = { id: string; phase_id: string; name: string; order_index: number };
+type Participant = { id: string; club_id: string; age_group: string | null };
+type Club = { id: string; name: string; short_name: string | null; logo_path: string | null };
+type Match = {
+  id: string; phase_id: string; group_id: string | null;
+  home_participant_id: string | null; away_participant_id: string | null;
+  home_is_own_team: boolean; away_is_own_team: boolean;
+  home_score: number | null; away_score: number | null; status: string;
+};
+type TeamRow = {
+  id: string; name: string; played: number; wins: number; draws: number; losses: number;
+  goalsFor: number; goalsAgainst: number; points: number;
+};
+type TableBlock = { id: string; phase: Phase; group: Group | null; rows: TeamRow[] };
+
+const completedMatch = (match: Match) => match.status === "completed" && match.home_score !== null && match.away_score !== null;
+
+export function CompetitionStandings({ competition, onClose }: { competition: Competition; onClose: () => void }) {
+  const [phases, setPhases] = useState<Phase[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
+  const [ownTeamLogoUrl, setOwnTeamLogoUrl] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [phaseRes, groupRes, participantRes, clubRes, matchRes, settingsRes] = await Promise.all([
+        supabase.from("competition_phases").select("id,name,phase_type,order_index").eq("competition_id", competition.id).order("order_index"),
+        supabase.from("competition_groups").select("id,phase_id,name,order_index").order("order_index"),
+        supabase.from("competition_participants").select("id,club_id,age_group").eq("competition_id", competition.id),
+        supabase.from("clubs").select("id,name,short_name,logo_path").order("name"),
+        supabase.from("competition_matches").select("id,phase_id,group_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status").eq("competition_id", competition.id),
+        supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
+      ]);
+      for (const result of [phaseRes, groupRes, participantRes, clubRes, matchRes]) if (result.error) throw result.error;
+      setPhases((phaseRes.data ?? []) as Phase[]);
+      setGroups((groupRes.data ?? []) as Group[]);
+      setParticipants((participantRes.data ?? []) as Participant[]);
+      setClubs((clubRes.data ?? []) as Club[]);
+      const logoEntries = await Promise.all(((clubRes.data ?? []) as Club[]).filter((club) => club.logo_path).map(async (club) => {
+        const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string, 3600);
+        return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
+      }));
+      setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
+      setMatches((matchRes.data ?? []) as Match[]);
+      const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
+      const ownClub = ((clubRes.data ?? []) as Club[]).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName);
+      setOwnTeamName(ownClub?.short_name || ownClub?.name || "Núcleo Sporting CP Castelo Branco");
+      const { data: ownEmblemPath, error: ownEmblemError } = await supabase.rpc("get_platform_club_emblem_path");
+      if (!ownEmblemError && ownEmblemPath) {
+        const { data: ownEmblem } = supabase.storage.from("platform-branding").getPublicUrl(ownEmblemPath);
+        setOwnTeamLogoUrl(await removeWhiteBackgroundFromImageUrl(ownEmblem.publicUrl));
+      } else {
+        setOwnTeamLogoUrl("");
+      }
+    } catch (loadError) {
+      console.error("Erro ao carregar classificações:", loadError);
+      setError("Não foi possível carregar as classificações. Confirma se as migrations de competições e calendário foram aplicadas.");
+    } finally {
+      setLoading(false);
+    }
+  }, [competition.id]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const participantNames = useMemo(() => new Map(participants.map((participant) => {
+    const club = clubs.find((entry) => entry.id === participant.club_id);
+    const clubName = club?.short_name || club?.name || "Clube não encontrado";
+    return [participant.id, clubName] as const;
+  })), [participants, clubs]);
+
+  const blocks = useMemo<TableBlock[]>(() => {
+    const result: TableBlock[] = [];
+    phases.forEach((phase) => {
+      if (phase.phase_type === "knockout") return;
+      const phaseMatches = matches.filter((match) => match.phase_id === phase.id);
+      const groupList = groups.filter((group) => group.phase_id === phase.id);
+      const buckets: { id: string; group: Group | null; matches: Match[] }[] = phase.phase_type === "groups"
+        ? [
+            ...groupList.map((group) => ({ id: group.id, group, matches: phaseMatches.filter((match) => match.group_id === group.id) })),
+            ...(phaseMatches.some((match) => !match.group_id) ? [{ id: "ungrouped", group: null, matches: phaseMatches.filter((match) => !match.group_id) }] : [])
+          ]
+        : [{ id: "all", group: null, matches: phaseMatches }];
+
+      buckets.forEach((bucket) => {
+        const teamIds = new Set<string>();
+        if (phase.phase_type === "league") {
+          teamIds.add("own");
+          participants.forEach((participant) => teamIds.add(participant.id));
+        }
+        bucket.matches.forEach((match) => {
+          if (match.home_is_own_team) teamIds.add("own");
+          else if (match.home_participant_id) teamIds.add(match.home_participant_id);
+          if (match.away_is_own_team) teamIds.add("own");
+          else if (match.away_participant_id) teamIds.add(match.away_participant_id);
+        });
+        const rows = new Map<string, TeamRow>();
+        teamIds.forEach((id) => rows.set(id, {
+          id, name: id === "own" ? ownTeamName : participantNames.get(id) ?? "Equipa não identificada",
+          played: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, points: 0
+        }));
+        const validMatches = bucket.matches.filter(completedMatch);
+        validMatches.forEach((match) => {
+          const homeId = match.home_is_own_team ? "own" : match.home_participant_id;
+          const awayId = match.away_is_own_team ? "own" : match.away_participant_id;
+          if (!homeId || !awayId) return;
+          const home = rows.get(homeId);
+          const away = rows.get(awayId);
+          if (!home || !away) return;
+          const homeGoals = Number(match.home_score);
+          const awayGoals = Number(match.away_score);
+          home.played += 1; away.played += 1;
+          home.goalsFor += homeGoals; home.goalsAgainst += awayGoals;
+          away.goalsFor += awayGoals; away.goalsAgainst += homeGoals;
+          if (homeGoals > awayGoals) { home.wins += 1; home.points += 3; away.losses += 1; }
+          else if (homeGoals < awayGoals) { away.wins += 1; away.points += 3; home.losses += 1; }
+          else { home.draws += 1; away.draws += 1; home.points += 1; away.points += 1; }
+        });
+
+        const rowList = [...rows.values()];
+        const headToHead = new Map<string, { points: number; goalsFor: number; goalsAgainst: number }>();
+        rowList.forEach((row) => headToHead.set(row.id, { points: 0, goalsFor: 0, goalsAgainst: 0 }));
+        const tiedPoints = new Map<number, Set<string>>();
+        rowList.forEach((row) => tiedPoints.set(row.points, new Set([...(tiedPoints.get(row.points) ?? []), row.id])));
+        validMatches.forEach((match) => {
+          const homeId = match.home_is_own_team ? "own" : match.home_participant_id;
+          const awayId = match.away_is_own_team ? "own" : match.away_participant_id;
+          if (!homeId || !awayId || rows.get(homeId)?.points !== rows.get(awayId)?.points) return;
+          const tied = tiedPoints.get(rows.get(homeId)?.points ?? -1);
+          if (!tied || tied.size < 2 || !tied.has(homeId) || !tied.has(awayId)) return;
+          const home = headToHead.get(homeId);
+          const away = headToHead.get(awayId);
+          if (!home || !away) return;
+          const homeGoals = Number(match.home_score);
+          const awayGoals = Number(match.away_score);
+          home.goalsFor += homeGoals; home.goalsAgainst += awayGoals;
+          away.goalsFor += awayGoals; away.goalsAgainst += homeGoals;
+          if (homeGoals > awayGoals) home.points += 3;
+          else if (homeGoals < awayGoals) away.points += 3;
+          else { home.points += 1; away.points += 1; }
+        });
+
+        rowList.sort((a, b) => {
+          const h2hA = headToHead.get(a.id)!;
+          const h2hB = headToHead.get(b.id)!;
+          const aDiff = a.goalsFor - a.goalsAgainst;
+          const bDiff = b.goalsFor - b.goalsAgainst;
+          const aH2hDiff = h2hA.goalsFor - h2hA.goalsAgainst;
+          const bH2hDiff = h2hB.goalsFor - h2hB.goalsAgainst;
+          return b.points - a.points
+            || h2hB.points - h2hA.points
+            || bH2hDiff - aH2hDiff
+            || h2hB.goalsFor - h2hA.goalsFor
+            || bDiff - aDiff
+            || b.goalsFor - a.goalsFor
+            || a.name.localeCompare(b.name, "pt-PT");
+        });
+        result.push({ id: `${phase.id}:${bucket.id}`, phase, group: bucket.group, rows: rowList });
+      });
+    });
+    return result;
+  }, [phases, groups, matches, participants, ownTeamName, participantNames]);
+
+  const playedCount = matches.filter(completedMatch).length;
+  const phaseCount = phases.filter((phase) => phase.phase_type !== "knockout").length;
+
+  return <section className="competition-standings">
+    <div className="competition-standings-heading">
+      <div><span className="eyebrow">CLASSIFICAÇÕES · {competition.season_label}</span><h3>{competition.name}</h3><p>Atualizadas automaticamente com os resultados dos jogos concluídos.</p></div>
+      <div className="competition-standings-actions"><button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button><button type="button" className="secondary-button" onClick={onClose}>Voltar</button></div>
+    </div>
+    <div className="competition-standings-summary"><article><span>Jogos concluídos</span><strong>{playedCount}</strong></article><article><span>Fases classificativas</span><strong>{phaseCount}</strong></article><article><span>Critérios de desempate</span><strong>4</strong></article></div>
+    <p className="competition-standings-rules"><strong>Desempate:</strong> pontos → confronto direto → diferença de golos → golos marcados.</p>
+    {loading ? <div className="empty-state"><strong>A carregar classificações…</strong></div>
+      : error ? <div className="empty-state"><strong>{error}</strong><button type="button" className="secondary-button" onClick={() => void load()}>Tentar novamente</button></div>
+      : phases.length === 0 ? <div className="empty-state"><strong>Ainda não existem fases.</strong><span>Cria primeiro as fases da competição.</span></div>
+      : <div className="competition-standings-list">
+        {phases.filter((phase) => phase.phase_type === "knockout").map((phase) => <article className="competition-standings-empty" key={phase.id}><strong>{phase.name} · Eliminatórias</strong><span>Esta fase não tem classificação por pontos. Consulta os jogos e resultados no calendário.</span></article>)}
+        {blocks.map((block) => <article className="competition-standings-card" key={block.id}>
+          <header><div><span>{block.phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "FASE REGULAR"}</span><h4>{block.phase.name}{block.group ? ` · ${block.group.name}` : block.phase.phase_type === "groups" ? " · Jogos sem grupo" : ""}</h4></div><small>{block.rows.length} equipas</small></header>
+          {block.rows.length === 0 ? <div className="competition-standings-empty-state">Ainda não existem jogos associados a esta fase/grupo.</div> : <div className="competition-standings-table-wrap"><table className="competition-standings-table">
+            <thead><tr><th>#</th><th className="team-column">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>GS</th><th>DG</th><th>Pts</th></tr></thead>
+            <tbody>{block.rows.map((row, index) => <tr key={row.id} className={row.id === "own" ? "is-own-team" : ""}><td>{index + 1}</td><td className="team-column"><span className="competition-standings-team"><span className="competition-standings-team-crest">{row.id === "own" ? (ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : "NS") : (clubLogoUrls[participants.find((participant) => participant.id === row.id)?.club_id ?? ""] ? <img src={clubLogoUrls[participants.find((participant) => participant.id === row.id)?.club_id ?? ""]} alt={"Emblema " + row.name} /> : row.name.slice(0, 2).toLocaleUpperCase("pt-PT"))}</span>{row.name}{row.id === "own" && <span className="own-team-tag">A tua equipa</span>}</span></td><td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td>{row.goalsFor}</td><td>{row.goalsAgainst}</td><td>{row.goalsFor - row.goalsAgainst > 0 ? "+" : ""}{row.goalsFor - row.goalsAgainst}</td><td><strong>{row.points}</strong></td></tr>)}</tbody>
+          </table></div>}
+        </article>)}
+      </div>}
+    <p className="competition-standings-footnote">J = jogos · V = vitórias · E = empates · D = derrotas · GM = golos marcados · GS = golos sofridos · DG = diferença de golos · Pts = pontos. As equipas são apresentadas quando ficam associadas à fase/grupo através de um jogo no calendário.</p>
+  </section>;
+}
