@@ -209,7 +209,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         <div className="competition-calendar-match-meta"><span>JORNADA {match.round_number}</span><span>{phase?.name ?? "Fase"}</span>{group && <span>{group.name}</span>}<span className={`competition-match-status status-${match.status}`}>{STATUS_LABELS[match.status] ?? match.status}</span></div>
         <div className="competition-calendar-score competition-calendar-score-branded">
           <div className="competition-calendar-team">
-            <span className="competition-calendar-club-crest">{homeClub?.logo_path && clubLogoUrls[homeClub.id] ? <img src={clubLogoUrls[homeClub.id]} alt={"Emblema " + homeClub.name} /> : <span>{(homeClub?.short_name || homeClub?.name || homeTeamName).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
+            <span className="competition-calendar-club-crest">{homeClub?.logo_path && clubLogoUrls[homeClub.id] ? <img src={clubLogoUrls[homeClub.id]} alt={"Emblema " + homeClub.name} /> : <span>{(homeClub?.short_name || homeClub?.name || home).slice(0,2).toLocaleUpperCase("pt-PT")}</span>}</span>
             <strong>{home}</strong>
           </div>
           <span className="competition-calendar-score-value">{match.home_score !== null && match.away_score !== null ? match.home_score + " – " + match.away_score : "VS"}</span>
