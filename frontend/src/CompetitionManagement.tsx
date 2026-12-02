@@ -25,7 +25,7 @@ type CompetitionFormat = Competition["competition_format"];
 type Draft = { name: string; season_label: string; sport: string; other_sport: string; gender: string; age_group: string; competition_format: CompetitionFormat };
 const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino", age_group: "Seniores", competition_format: "championship" });
 
-export function CompetitionManagement({ canManage }: { canManage: boolean }) {
+export function CompetitionManagement({ canManage, initialCompetitionId, onInitialCompetitionOpened }: { canManage: boolean; initialCompetitionId?: string | null; onInitialCompetitionOpened?: () => void }) {
   const [activeTab, setActiveTab] = useState<"competitions" | "clubs">("competitions");
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -260,6 +260,22 @@ export function CompetitionManagement({ canManage }: { canManage: boolean }) {
     setError("");
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   };
+  useEffect(() => {
+    if (!initialCompetitionId || loading) return;
+    const item = competitions.find((competition) => competition.id === initialCompetitionId);
+    if (!item) { onInitialCompetitionOpened?.(); return; }
+    setStructureCompetition(item);
+    setParticipantCompetition(item);
+    setParticipantAgeGroup(item.age_group ?? "Seniores");
+    setParticipantClub("");
+    setStructureTab("standings");
+    setPhaseName("");
+    setPhaseType(item.competition_format === "cup" ? "knockout" : "league");
+    setPhaseLegs(item.competition_format === "cup" ? 2 : 1);
+    setError("");
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    onInitialCompetitionOpened?.();
+  }, [initialCompetitionId, loading, competitions, onInitialCompetitionOpened]);
   const ownClubId = clubs.find((club) => normalizedClubName(club.name) === normalizedClubName(ownClubName))?.id ?? "";
 
   return <div className="content competition-module">
