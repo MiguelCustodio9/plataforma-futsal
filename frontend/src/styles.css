@@ -5234,3 +5234,62 @@ body:has([role="dialog"]){
   .match-live-pro .match-live-card-modal,.match-live-pro .match-live-substitution-modal{padding:21px 16px;border-radius:17px}
   .match-live-pro .match-live-card-player-list{max-height:38dvh}
 }
+
+/* Estatísticas completas do jogo ao vivo */
+.match-live-pro .match-live-statistics-panel{display:grid;gap:18px}
+.match-live-pro .match-live-stat-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.match-live-pro .match-live-stat-kpis article{display:grid;gap:7px;min-width:0;padding:15px;border:1px solid rgba(177,218,194,.16);border-radius:13px;background:linear-gradient(145deg,rgba(30,75,49,.78),rgba(12,39,26,.88))}
+.match-live-pro .match-live-stat-kpis article span{color:#a9c7b4;font-size:10px;font-weight:750}
+.match-live-pro .match-live-stat-kpis article strong{color:#f2fff5;font-size:25px;line-height:1;font-variant-numeric:tabular-nums}
+.match-live-pro .match-live-stats-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.match-live-pro .match-live-stats-card{min-width:0;padding:17px;border:1px solid rgba(177,218,194,.17);border-radius:15px;background:rgba(9,30,19,.68)}
+.match-live-pro .match-live-stats-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+.match-live-pro .match-live-stats-card-heading h3{margin:4px 0 0;color:#f1fff5;font-size:16px}
+.match-live-pro .match-live-stat-grid-detailed{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.match-live-pro .match-live-stat-grid-detailed article{padding:11px;border:1px solid rgba(177,218,194,.12);border-radius:10px;background:rgba(255,255,255,.035)}
+.match-live-pro .match-live-stat-grid-detailed article span{font-size:10px}
+.match-live-pro .match-live-stat-grid-detailed article strong{font-size:19px}
+.match-live-pro .match-live-bars{display:grid;gap:12px}
+.match-live-pro .match-live-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,1.3fr) 24px;align-items:center;gap:10px}
+.match-live-pro .match-live-bar-row>span{overflow:hidden;color:#c5d9cb;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.match-live-pro .match-live-bar-row>div,.match-live-pro .match-live-table-bar{height:8px;overflow:hidden;border-radius:20px;background:#ffffff12}
+.match-live-pro .match-live-bar-row>div i,.match-live-pro .match-live-table-bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#398b5c,#8bdaa5)}
+.match-live-pro .match-live-bar-row>strong{color:#f2fff5;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.match-live-pro .match-live-table-scroll{width:100%;overflow-x:auto}
+.match-live-pro .match-live-action-table{width:100%;border-collapse:collapse;min-width:390px}
+.match-live-pro .match-live-action-table th{padding:10px 12px;border-bottom:1px solid #ffffff20;color:#91b7a0;font-size:9px;font-weight:900;letter-spacing:.09em;text-align:left;text-transform:uppercase}
+.match-live-pro .match-live-action-table td{padding:9px 12px;border-bottom:1px solid #ffffff0d;color:#d9e9de;font-size:11px}
+.match-live-pro .match-live-action-table td:nth-child(2){width:65px;color:#f5fff7;font-weight:850;font-variant-numeric:tabular-nums}
+.match-live-pro .match-live-action-table td:last-child{min-width:130px}
+.match-live-pro .match-live-table-bar{display:inline-block;width:75px;height:6px;margin-right:8px;vertical-align:middle}
+.match-live-pro .match-live-player-stats-select{display:grid;gap:7px;min-width:min(240px,100%);color:#9fc4ac;font-size:10px;font-weight:850}
+.match-live-pro .match-live-player-stats-select select{width:100%;min-height:42px;padding:0 36px 0 12px;border:1px solid rgba(144,211,166,.35);border-radius:10px;background:#102e1e;color:#effbf2;font:inherit;font-size:12px}
+.match-live-pro .match-live-selected-player-heading{display:flex;align-items:center;gap:12px;margin:6px 0 14px;padding:12px;border:1px solid rgba(144,211,166,.2);border-radius:12px;background:rgba(65,145,91,.1)}
+.match-live-pro .match-live-selected-player-heading img,.match-live-pro .match-live-selected-player-heading>.match-live-player-avatar-fallback{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;object-fit:cover}
+.match-live-pro .match-live-selected-player-heading>div{display:grid;gap:4px}
+.match-live-pro .match-live-selected-player-heading strong{color:#f4fff7;font-size:14px}
+.match-live-pro .match-live-selected-player-heading small{color:#9fc2aa;font-size:10px}
+.match-live-pro .match-live-player-efficiency{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}
+.match-live-pro .match-live-player-efficiency article{display:grid;gap:7px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)}
+.match-live-pro .match-live-player-efficiency span{color:#a9c7b4;font-size:10px}
+.match-live-pro .match-live-player-efficiency strong{color:#9be2ae;font-size:21px}
+.match-live-pro .match-live-player-stats-empty{padding:25px 14px;border:1px dashed rgba(160,205,174,.25);border-radius:12px;color:#a8c4b1;font-size:12px;text-align:center}
+.match-live-pro .match-live-confirm-modal{position:relative;display:grid;gap:13px;width:min(460px,100%);max-height:calc(100dvh - 36px);overflow-y:auto;padding:27px;border:1px solid rgba(151,207,169,.25);border-radius:20px;background:linear-gradient(155deg,#143727,#091c14);color:#eff9f2;box-shadow:0 28px 90px #000a;overscroll-behavior:contain}
+.match-live-pro .match-live-confirm-modal h2{margin:0;color:#f5fff7;font-size:22px;letter-spacing:-.03em}
+.match-live-pro .match-live-confirm-modal p{margin:0;color:#b5cbbd;font-size:12px;line-height:1.6}
+.match-live-pro .match-live-confirm-modal .match-live-reset-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:8px}
+.match-live-pro .match-live-confirm-modal .match-live-reset-actions button{min-height:42px}
+.match-live-pro button,.match-live-pro select,.match-live-pro input,.match-live-pro textarea{cursor:inherit!important}
+@media(max-width:850px){
+ .match-live-pro .match-live-stat-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .match-live-pro .match-live-stats-two-col{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+ .match-live-pro .match-live-stat-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .match-live-pro .match-live-stat-grid-detailed{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .match-live-pro .match-live-player-efficiency{grid-template-columns:1fr}
+ .match-live-pro .match-live-stats-card{padding:13px}
+ .match-live-pro .match-live-stats-card-heading{flex-direction:column}
+ .match-live-pro .match-live-player-stats-select{width:100%}
+ .match-live-pro .match-live-confirm-modal{padding:22px 16px}
+}
