@@ -91,7 +91,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
       const { data, error: queryError } = await supabase.from("training_attendance")
         .select("player_id,status,absence_reason,rpe").eq("session_id", sessionId);
       if (queryError) throw queryError;
-      const saved = new Map(((data ?? []) as AttendanceDb[]).map(row => [row.player_id, row]));
+      const saved = new Map(((data ?? []) as AttendanceDb[]).map(row => [row.player_id, row] as const));
       setAttendance(Object.fromEntries(players.map(player => {
         const row = saved.get(player.id);
         return [player.id, {
@@ -99,7 +99,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
           status: row?.status ?? "",
           absence_reason: row?.absence_reason ?? "",
           rpe: row?.rpe ?? null,
-        } satisfies Attendance];
+        } satisfies Attendance] as const;
       })));
     } catch (loadError) {
       console.error("Erro ao carregar assiduidade:", loadError);
@@ -185,8 +185,10 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
           rpe: present ? item.rpe : null,
         }];
       });
-      const { error: saveError } = await supabase.from("training_attendance").upsert(rows, { onConflict: "session_id,player_id" });
-      if (saveError) throw saveError;
+      if (rows.length) {
+        const { error: saveError } = await supabase.from("training_attendance").upsert(rows, { onConflict: "session_id,player_id" });
+        if (saveError) throw saveError;
+      }
       const unrecordedIds = players.filter(player => !attendance[player.id]?.status).map(player => player.id);
       if (unrecordedIds.length) {
         const { error: deleteError } = await supabase.from("training_attendance").delete().eq("session_id", selected.id).in("player_id", unrecordedIds);
