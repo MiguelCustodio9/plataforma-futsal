@@ -202,10 +202,10 @@ export function SportsStatisticsDashboard() {
       <div className="advanced-stat-filters"><label>Época<select value={season} onChange={event => setSeason(event.target.value)}><option value="all">Todas as épocas</option>{seasons.map(value => <option key={value}>{value}</option>)}</select></label><label>Tipo de jogo<select value={kind} onChange={event => setKind(event.target.value as typeof kind)}><option value="all">Todos</option><option value="official">Oficiais</option><option value="friendly">Amigáveis</option></select></label></div>
     </header>
     {error && <p className="form-error" role="alert">{error}</p>}
-    <nav className="analysis-tabs" aria-label="Secções de análise">
-      {[["overview", "Visão geral"], ["players", "Jogadoras"], ["goalkeepers", "Guarda-redes"], ["positions", "Posições e minutos"], ["evolution", "Evolução"], ["matches", "Jogos"]].map(([value, label]) => <button type="button" key={value} className={tab === value ? "active" : ""} onClick={() => setTab(value as Tab)}>{label}</button>)}
+    <div className="analysis-tabs" role="tablist" aria-label="Secções de análise">
+      {[["overview", "Visão geral"], ["players", "Jogadoras"], ["goalkeepers", "Guarda-redes"], ["positions", "Posições e minutos"], ["evolution", "Evolução"], ["matches", "Jogos"]].map(([value, label]) => <button type="button" key={value} className={tab === value ? "active" : ""} role="tab" aria-selected={tab === value} onClick={() => setTab(value as Tab)}>{label}</button>)}
       <span className="analysis-export-actions"><button type="button" onClick={exportCsv}>Exportar Excel (CSV)</button><button type="button" onClick={() => window.print()}>Imprimir / PDF</button></span>
-    </nav>
+    </div>
 
     {tab === "overview" && <>
       <section className="advanced-stat-section"><div className="advanced-stat-section-heading"><div><span className="eyebrow">RESULTADOS</span><h3>Época competitiva</h3></div><span>{played.length} jogos com resultado</span></div><div className="advanced-stat-grid">
