@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 import { MatchLiveCenter } from "./MatchLiveCenter";
