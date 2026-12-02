@@ -15,7 +15,7 @@ type Player = { id: string; name: string; status: string };
 type AttendanceStatus = "present" | "absent" | "injured" | "excused";
 type Attendance = {
   player_id: string;
-  status: AttendanceStatus;
+  status: AttendanceStatus | "";
   absence_reason: string;
   rpe: number | null;
 };
@@ -96,7 +96,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         const row = saved.get(player.id);
         return [player.id, {
           player_id: player.id,
-          status: row?.status ?? "present",
+          status: row?.status ?? "",
           absence_reason: row?.absence_reason ?? "",
           rpe: row?.rpe ?? null,
         } satisfies Attendance];
@@ -173,19 +173,25 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     setError("");
     setNotice("");
     try {
-      const rows = players.map(player => {
+      const rows = players.flatMap(player => {
         const item = attendance[player.id];
+        if (!item || !item.status) return [];
         const present = item.status === "present";
-        return {
+        return [{
           session_id: selected.id,
           player_id: player.id,
           status: item.status,
           absence_reason: present ? null : item.absence_reason.trim() || null,
           rpe: present ? item.rpe : null,
-        };
+        }];
       });
       const { error: saveError } = await supabase.from("training_attendance").upsert(rows, { onConflict: "session_id,player_id" });
       if (saveError) throw saveError;
+      const unrecordedIds = players.filter(player => !attendance[player.id]?.status).map(player => player.id);
+      if (unrecordedIds.length) {
+        const { error: deleteError } = await supabase.from("training_attendance").delete().eq("session_id", selected.id).in("player_id", unrecordedIds);
+        if (deleteError) throw deleteError;
+      }
       setNotice("Assiduidade e RPE guardados.");
     } catch (saveError) {
       console.error("Erro ao guardar assiduidade:", saveError);
@@ -269,9 +275,10 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
               return <div className="training-attendance-row" key={player.id}>
                 <strong>{player.name}</strong>
                 <select aria-label={"Estado de " + player.name} value={item.status} disabled={!canManage} onChange={event => updateAttendance(player.id, { status: event.target.value as AttendanceStatus, rpe: event.target.value === "present" ? item.rpe : null })}>
+                  <option value="">Por registar</option>
                   {(Object.keys(STATUS_LABELS) as AttendanceStatus[]).map(status => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
                 </select>
-                <input aria-label={"Motivo da ausência de " + player.name} value={item.absence_reason} disabled={!canManage || item.status === "present"} onChange={event => updateAttendance(player.id, { absence_reason: event.target.value })} placeholder={item.status === "present" ? "—" : "Indicar motivo"} />
+                <input aria-label={"Motivo da ausência de " + player.name} value={item.absence_reason} disabled={!canManage || !item.status || item.status === "present"} onChange={event => updateAttendance(player.id, { absence_reason: event.target.value })} placeholder={item.status === "present" ? "—" : "Indicar motivo"} />
                 <select aria-label={"RPE de " + player.name} value={item.rpe ?? ""} disabled={!canManage || item.status !== "present"} onChange={event => updateAttendance(player.id, { rpe: event.target.value ? Number(event.target.value) : null })}>
                   <option value="">—</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
                 </select>
