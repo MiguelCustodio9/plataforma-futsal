@@ -363,7 +363,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     if(field==="score"){
       const [home,away]=value.split(":");
       if((home==="")!==(away===""))throw new Error("Preenche os dois valores do resultado ou deixa ambos em branco.");
-      if([home,away].some(v=>v!==""&&(!/^\\d+$/.test(v)||Number(v)<0)))throw new Error("O resultado só pode conter números inteiros iguais ou superiores a zero.");
+      if([home,away].some(v=>v!==""&&(!/^\d+$/.test(v)||Number(v)<0)))throw new Error("O resultado só pode conter números inteiros iguais ou superiores a zero.");
       payload={home_score:home===""?null:Number(home),away_score:away===""?null:Number(away)};
     }else payload={[field]:value||null};
     const {error:updateError}=await supabase.from("competition_matches").update(payload).eq("id",selectedMatch.id);
