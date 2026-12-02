@@ -45,7 +45,7 @@ function ActionIcon({name}:{name:ActionIconName}){
   };
   return <svg className="match-live-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
-const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
+const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),key_pass:"Passe chave",assist:"Assistência",big_chance_converted:"Grande oportunidade aproveitada",big_chance_missed:"Grande oportunidade perdida",keeper_goal_conceded:"Golo sofrido"};
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,emergencyGoalkeeperReplacementId,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];emergencyGoalkeeperReplacementId:string;canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
@@ -79,6 +79,10 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const [pendingAction,setPendingAction]=useState<{label:string;success:string;failure:string;successLabel:string;failureLabel:string}|null>(null);
   const [keeperModal,setKeeperModal]=useState<{group:ActionGroup;playerId:string}|null>(null);
   const [goalModal,setGoalModal]=useState(false);
+  const [shotModal,setShotModal]=useState(false);
+  const [shotPlayer,setShotPlayer]=useState("");
+  const [bigChanceModal,setBigChanceModal]=useState(false);
+  const [bigChancePlayer,setBigChancePlayer]=useState("");
   const [goalFinish,setGoalFinish]=useState("right_foot");
   const [goalContext,setGoalContext]=useState("open_play");
   const [goalZoneDetail,setGoalZoneDetail]=useState("area");
@@ -300,6 +304,16 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     await record(success?pendingAction.success:pendingAction.failure,selectedPlayer);
     setPendingAction(null);
   };
+  const submitShot=async(type:"shot_on_target"|"shot_post"|"shot_off_target")=>{
+    if(!shotPlayer)return;
+    const saved=await record(type,shotPlayer);
+    if(saved){setShotModal(false);setShotPlayer("");}
+  };
+  const submitBigChance=async(converted:boolean)=>{
+    if(!bigChancePlayer)return;
+    const saved=await record(converted?"big_chance_converted":"big_chance_missed",bigChancePlayer);
+    if(saved){setBigChanceModal(false);setBigChancePlayer("");}
+  };
   const submitCard=async()=>{
     if(!cardPlayer||saving)return;
     const fromBench=!activePlayerIds.includes(cardPlayer);
@@ -323,10 +337,10 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const ownEvents=events.filter(e=>e.team_side==="own");
   const count=(rows:EventRow[],types:string[])=>rows.filter(e=>types.includes(e.event_type)).length;
   const statsGroups=[
-    {label:"Passes (certos + errados)",types:["pass_success","pass_failed"]},
+    {label:"Passes (certos + errados + chave)",types:["pass_success","pass_failed","key_pass"]},
     {label:"Dribles (eficazes + falhados)",types:["dribble_success","dribble_failed"]},
     {label:"Remates (enquadrados, fora e poste)",types:["shot_on_target","shot_off_target","shot_post"]},
-    {label:"Grandes oportunidades (falhadas, convertidas e defendidas)",types:["big_chance_missed","big_chance_converted","keeper_big_chance_saved"]},
+    {label:"Grandes oportunidades (aproveitadas + perdidas)",types:["big_chance_converted","big_chance_missed"]},
     {label:"Recuperação de bola (recuperações, interceções e desarmes)",types:["recovery","interception","tackle"]},
     {label:"Faltas (cometidas + sofridas)",types:["foul_committed","foul_suffered"]},
     {label:"Disciplina (amarelos + vermelhos)",types:["yellow_card","red_card"]},
@@ -334,10 +348,14 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     {label:"Guarda-redes (defesas, reposições, saídas e golos sofridos)",types:KEEPER_ACTIONS.flatMap(g=>g.items.map(item=>item[0])).concat("keeper_goal_conceded")}
   ];
   const statValue=(rows:EventRow[],types:string[])=>count(rows,types);
-  const actionRows=[...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(group=>group.items.map(([type,label])=>({type,label}))).concat([{type:"own_goal",label:"Autogolo"},{type:"assist",label:"Assistência"},{type:"big_chance_converted",label:"Grande oportunidade convertida"},{type:"keeper_goal_conceded",label:"Golo sofrido pela GR"}]);
+  const actionRows=[...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(group=>group.items.map(([type,label])=>({type,label}))).concat([{type:"key_pass",label:"Passe chave"},{type:"own_goal",label:"Autogolo"},{type:"assist",label:"Assistência"},{type:"big_chance_converted",label:"Grande oportunidade aproveitada"},{type:"keeper_goal_conceded",label:"Golo sofrido pela GR"}]);
   const maxActionCount=Math.max(1,...actionRows.map(row=>statValue(ownEvents,[row.type])));
   const selectedStatsAthlete=players.find(player=>player.id===selectedStatsPlayer);
   const selectedStatsAthleteEvents=selectedStatsPlayer?ownEvents.filter(event=>event.player_id===selectedStatsPlayer):[];
+  const selectedStatsIsGoalkeeper=Boolean(selectedStatsPlayer&&(Object.entries(onFieldLineup).some(([slot,id])=>slot==="GR"&&id===selectedStatsPlayer)||selectedStatsAthleteEvents.some(event=>event.event_type.startsWith("keeper_"))));
+  const goalkeeperStatsTypes=[...KEEPER_ACTIONS.flatMap(group=>group.items.map(([type])=>type)),"keeper_goal_conceded","pass_success","pass_failed","key_pass","goal","own_goal","assist","foul_committed","foul_suffered"];
+  const visibleIndividualStatsGroups=selectedStatsIsGoalkeeper?statsGroups.filter(group=>group.label.startsWith("Passes")||group.label.startsWith("Faltas")||group.label.startsWith("Produção ofensiva")||group.label.startsWith("Guarda-redes")):statsGroups.filter(group=>!group.label.startsWith("Guarda-redes"));
+  const visibleIndividualActionRows=actionRows.filter(row=>!selectedStatsIsGoalkeeper||goalkeeperStatsTypes.includes(row.type));
   const successRate=(rows:EventRow[],success:string[],failure:string[]):number|null=>{const total=count(rows,[...success,...failure]);return total?Math.round(count(rows,success)/total*100):null;};
   const rateText=(rows:EventRow[],success:string[],failure:string[])=>{const total=count(rows,[...success,...failure]);return total?count(rows,success)+"/"+total:"—";};
   const displayRate=(rate:number|null)=>rate===null?"—":rate+"%";
