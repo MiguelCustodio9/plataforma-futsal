@@ -42,13 +42,16 @@ function MatchSummaryEditableField({label,value,displayValue,canEdit,type="text"
     catch(e){setError(e instanceof Error?e.message:"Não foi possível guardar.");}
     finally{setBusy(false);}
   };
-  return <article className="match-summary-field"><span>{label}</span>{editing?<div className="match-summary-field-editor">
-    {type==="select"?<select autoFocus value={draft} onChange={e=>setDraft(e.target.value)}>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>
-      :type==="score"?<div className="match-summary-score-inputs"><input autoFocus aria-label="Resultado da equipa da casa" type="number" min="0" step="1" value={draft.split(":")[0]??""} onChange={e=>setDraft(e.target.value+":"+((draft.split(":")[1])??""))} placeholder="Casa"/><span>–</span><input aria-label="Resultado da equipa visitante" type="number" min="0" step="1" value={draft.split(":")[1]??""} onChange={e=>setDraft((draft.split(":")[0]??"")+":"+e.target.value)} placeholder="Fora"/></div>
-      :<input autoFocus type={type} value={draft} onChange={e=>setDraft(e.target.value)} />}
-    <div className="match-summary-field-actions"><button type="button" className="roster-field-save" onClick={()=>void commit()} disabled={busy}>{busy?"…":"Guardar"}</button><button type="button" className="roster-field-cancel" onClick={()=>{setEditing(false);setError("");}} disabled={busy}>Cancelar</button></div>
+  return <article className="match-summary-field"><span className="match-summary-field-label">{label}</span>{editing?<div className="match-summary-field-editor">
+    <div className="match-summary-editor-heading"><span className="match-summary-editor-icon">✎</span><div><strong>Editar {label.toLocaleLowerCase("pt-PT")}</strong><small>Altera apenas este campo do jogo.</small></div></div>
+    <div className="match-summary-editor-control">
+      {type==="select"?<select autoFocus value={draft} onChange={e=>setDraft(e.target.value)}>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>
+        :type==="score"?<div className="match-summary-score-inputs"><label><span>Equipa da casa</span><input autoFocus aria-label="Resultado da equipa da casa" type="number" min="0" step="1" value={draft.split(":")[0]??""} onChange={e=>setDraft(e.target.value+":"+((draft.split(":")[1])??""))} placeholder="0"/></label><b>–</b><label><span>Equipa visitante</span><input aria-label="Resultado da equipa visitante" type="number" min="0" step="1" value={draft.split(":")[1]??""} onChange={e=>setDraft((draft.split(":")[0]??"")+":"+e.target.value)} placeholder="0"/></label></div>
+        :<input autoFocus type={type} value={draft} onChange={e=>setDraft(e.target.value)} />}
+    </div>
+    <div className="match-summary-field-actions"><button type="button" className="match-summary-save" onClick={()=>void commit()} disabled={busy}>{busy?"A guardar…":"Guardar alterações"}</button><button type="button" className="match-summary-cancel" onClick={()=>{setEditing(false);setError("");}} disabled={busy}>Cancelar</button></div>
     {error&&<small className="roster-field-error">{error}</small>}
-  </div>:<div className="match-summary-field-value"><strong>{displayValue??(value||"Por definir")}</strong>{canEdit&&<button type="button" className="roster-field-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={()=>{setDraft(value);setEditing(true);}}>✎</button>}</div>}</article>;
+  </div>:<div className="match-summary-field-value"><strong>{displayValue??(value||"Por definir")}</strong>{canEdit&&<button type="button" className="roster-field-pencil match-summary-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={()=>{setDraft(value);setEditing(true);}}>✎</button>}</div>}</article>;
 }
 
 export function MatchManagement({ canManage }: { canManage: boolean }) {
