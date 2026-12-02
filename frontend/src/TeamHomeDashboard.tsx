@@ -163,7 +163,7 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
       </article>
       <article className="team-home-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">COMPETIÇÕES</span><h3>Épocas e competições</h3></div><button onClick={() => onNavigate("Competições")}>Abrir ↗</button></div>
-        {competitions.length === 0 ? <p className="team-home-muted">Ainda não existem competições registadas.</p> : <ul className="team-home-player-list">{competitions.slice(0, 5).map(item => <li key={item.id}><span>{item.name}<small className="team-home-competition-season">{item.season_label}</small></span><button type="button" onClick={() => onOpenCompetition(item.id)}>Classificação ↗</button></li>)}</ul>}
+        {competitions.length === 0 ? <p className="team-home-muted">Ainda não existem competições registadas.</p> : <ul className="team-home-player-list">{competitions.slice(0, 5).map(item => <li key={item.id}><span>{item.name}<small className="team-home-competition-season">{item.season_label}</small></span><button type="button" className="team-home-competition-link" onClick={() => onOpenCompetition(item.id)}>Classificação ↗</button></li>)}</ul>}
       </article>
       <article className="team-home-panel team-home-training-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">MICROCICLO</span><h3>Treinos e assiduidade</h3></div><button disabled>Em preparação</button></div>
