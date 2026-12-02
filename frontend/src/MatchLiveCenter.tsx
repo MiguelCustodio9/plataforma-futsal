@@ -177,18 +177,20 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       if(possessionError)throw possessionError;
       if(activePossession){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",activePossession.id);if(closeError)throw closeError;}
       if(period>=lastPeriod){const next={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(next);setPhaseStatus("completed");setNotice("Jogo terminado.");return;}
-      const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
+      const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
       await persistClock(next);setPeriod(nextPeriod);setElapsed(0);setLineupSlots({});setPossession("none");setPhaseStatus("setup");setNotice("Seleciona o cinco inicial para a parte seguinte.");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível terminar a parte.");}
   };
   const resetMatch=async()=>{
-    if(!canManage||!window.confirm("Reiniciar completamente o registo deste jogo? Serão apagados eventos, estatísticas, alinhamentos, substituições, convocatória, avaliações e cronómetro. O resultado oficial do resumo será preservado."))return;
+    if(!canManage||!window.confirm("Reiniciar completamente o jogo? Serão apagados eventos, estatísticas, alinhamentos, substituições, convocatória, avaliações e cronómetro. O resultado será limpo e o estado voltará a Por disputar; data, hora e pavilhão serão mantidos."))return;
     setSaving(true);setError("");
     try{
       const tables=["match_events","match_heatmap_points","match_player_position_periods","match_possession_segments","match_substitutions","match_lineups","match_player_evaluations","match_squad","match_staff_squad","match_squad_settings"] as const;
       for(const table of tables){const {error:e}=await supabase.from(table).delete().eq("match_id",match.id);if(e)throw e;}
+      const {error:matchResetError}=await supabase.from("competition_matches").update({home_score:null,away_score:null,status:"scheduled"}).eq("id",match.id);
+      if(matchResetError)throw matchResetError;
       const next:ClockRow={period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
-      await persistClock(next);onMatchReset();setEvents([]);setLineupSlots({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Registo do jogo reiniciado. O resultado oficial foi preservado.");
+      await persistClock(next);onMatchReset();setEvents([]);setLineupSlots({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Jogo reiniciado. Resultado limpo e estado reposto para Por disputar.");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível limpar todos os dados do jogo.");}
     setSaving(false);
   };
