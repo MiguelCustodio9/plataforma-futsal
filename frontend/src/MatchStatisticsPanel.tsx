@@ -14,7 +14,7 @@ function ActionBars({rows}:{rows:{label:string;value:number}[]}){const max=Math.
 export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:Player[]}){
  const [events,setEvents]=useState<EventRow[]>([]),[ratings,setRatings]=useState<PlayerRating[]>([]),[teamRating,setTeamRating]=useState<TeamRating|null>(null),[possession,setPossession]=useState<Possession[]>([]),[goalkeepers,setGoalkeepers]=useState<Set<string>>(new Set()),[selected,setSelected]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState("");
  useEffect(()=>{let active=true;void(async()=>{setLoading(true);setError("");try{
-  await recalculateMatchRatings({id:matchId,home_score:null,away_score:null,home_is_own_team:true});
+  await recalculateMatchRatings(matchId);
    const [e,p,t,s,l,positions]=await Promise.all([
    supabase.from("match_events").select("id,player_id,event_type,team_side,period,minute,second,details").eq("match_id",matchId).eq("team_side","own").order("period").order("minute").order("second"),
    supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded,stats").eq("match_id",matchId),
