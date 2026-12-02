@@ -202,7 +202,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
       setError("Não foi possível abrir o documento do plano de treino.");
       return;
     }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    window.location.assign(data.signedUrl);
   };
 
   const counts = useMemo(() => {
