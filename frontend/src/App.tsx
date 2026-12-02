@@ -9,6 +9,7 @@ import { CompetitionManagement } from "./CompetitionManagement";
 import { MatchManagement } from "./MatchManagement";
 import { SportsStatisticsDashboard } from "./SportsStatisticsDashboard";
 import { TeamHomeDashboard } from "./TeamHomeDashboard";
+import { TrainingManagement } from "./TrainingManagement";
 import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
@@ -970,6 +971,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <PlayerRoster canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
           <TeamHomeDashboard onNavigate={setActiveArea} onOpenCompetition={(competitionId) => { setPendingCompetitionId(competitionId); setActiveArea("Competições"); }} />
+        ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Treinos" ? (
+          <TrainingManagement canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Análise" ? (
           <SportsStatisticsDashboard />
         ) : (
