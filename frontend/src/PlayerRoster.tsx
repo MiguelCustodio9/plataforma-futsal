@@ -34,6 +34,10 @@ const positionLabels: Record<string, string> = { GR: "Guarda-Redes", Fixo: "Fixo
 const statusLabels: Record<PlayerStatus, string> = {
   ativa: "Ativa", lesionada: "Lesionada", inativa: "Inativa", arquivada: "Arquivada",
 };
+const statusIcons: Record<PlayerStatus, string> = { ativa: "✓", lesionada: "+", inativa: "Ⅱ", arquivada: "▣" };
+function PlayerSportStatus({ status }: { status: PlayerStatus }) {
+  return <span className={`player-sport-status player-sport-status-${status}`}><span aria-hidden="true">{statusIcons[status]}</span>{statusLabels[status]}</span>;
+}
 const emptyForm = {
   name: "", full_name: "", sex: "Feminino", positions: [] as string[], birth_date: "",
   birth_country: "", birth_locality: "", nationality: "Portuguesa", second_nationality: "",
@@ -676,7 +680,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
             return <article className="staff-row" key={player.id}>
               <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.full_name || "Nome completo por preencher"}</span></div></div>
               <div className="staff-roles">{player.positions?.length ? player.positions.map(position => <span key={position}>{position}</span>) : <span>Por definir</span>}</div>
-              <div><span className={`status-pill status-${player.status}`}>{statusLabels[player.status]}</span></div>
+              <div><PlayerSportStatus status={player.status} /></div>
               <div><span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span></div>
               <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}</div>
             </article>;
@@ -764,7 +768,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
       <div className="roster-detail-topbar">
         <button className="secondary-button" onClick={closePlayerDetails}>← Voltar ao Plantel</button>
-        <span className={`status-pill status-${selected.status}`}>{statusLabels[selected.status]}</span>
+        <PlayerSportStatus status={selected.status} />
       </div>
 
       <header className="roster-profile-hero">
