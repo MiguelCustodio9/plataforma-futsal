@@ -47,7 +47,7 @@ function ActionIcon({name}:{name:ActionIconName}){
 }
 const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
 
-export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
+export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,emergencyGoalkeeperReplacementId,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];emergencyGoalkeeperReplacementId:string;canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
   const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,regular_period_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"});
   const [elapsed,setElapsed]=useState(0);
@@ -294,7 +294,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     if(id)next[slot]=id;else delete next[slot];
     setLineupSlots(next);if(Object.keys(next).length===5)void saveLineup(next);
   };
-  const swapLineupSlots=async(target:string)=>{if(!dragSlot||dragSlot===target)return;const next={...lineupSlots};const a=next[dragSlot],b=next[target];if(b)next[dragSlot]=b;else delete next[dragSlot];if(a)next[target]=a;else delete next[target];setLineupSlots(next);setOnFieldLineup(next);setDragSlot(null);await saveLineup(next);};
+  const swapLineupSlots=async(target:string)=>{if(!dragSlot||dragSlot===target)return;const next={...lineupSlots};const a=next[dragSlot],b=next[target];if(target==="GR"&&a!==emergencyGoalkeeperReplacementId&&dragSlot!=="GR"){setNotice("Só a guarda-redes ou a substituta de GR selecionada pode ocupar a baliza.");setDragSlot(null);return;}if(dragSlot==="GR"&&b&&b!==emergencyGoalkeeperReplacementId){setNotice("Só a guarda-redes ou a substituta de GR selecionada pode ocupar a baliza.");setDragSlot(null);return;}if(b)next[dragSlot]=b;else delete next[dragSlot];if(a)next[target]=a;else delete next[target];setLineupSlots(next);setOnFieldLineup(next);setDragSlot(null);await saveLineup(next);};
   const finishAction=async(success:boolean)=>{
     if(!pendingAction||!selectedPlayer)return;
     await record(success?pendingAction.success:pendingAction.failure,selectedPlayer);
