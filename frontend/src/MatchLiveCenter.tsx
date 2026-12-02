@@ -43,6 +43,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const [showHistory,setShowHistory]=useState(false);
   const [liveTab,setLiveTab]=useState<"record"|"stats">("record");
   const [lineupSlots,setLineupSlots]=useState<Record<string,string>>({});
+  const [onFieldLineup,setOnFieldLineup]=useState<Record<string,string>>({});
   const [dragSlot,setDragSlot]=useState<string|null>(null);
   const [pendingAction,setPendingAction]=useState<{label:string;success:string;failure:string}|null>(null);
   const [goalModal,setGoalModal]=useState(false);
@@ -77,7 +78,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     for(const row of saved){if(!row.is_starting)continue;if(row.position==="GR"||row.position==="Fixo"||row.position==="Pivot")lineup[row.position]=row.player_id;}
     if(alas[0])lineup["Ala E"]=alas[0].player_id;if(alas[1])lineup["Ala D"]=alas[1].player_id;
     for(const sub of substitutionRes.data??[]){const slot=Object.keys(lineup).find(key=>lineup[key]===sub.player_out_id);if(slot)lineup[slot]=sub.player_in_id;}
-    setLineupSlots(lineup);
+    setLineupSlots(lineup);setOnFieldLineup(lineup);
     setPossession((possessionRes.data?.team_side as "own"|"opponent"|undefined)??"none");
     const c=(clockRes.data??null) as ClockRow|null;
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(c.phase_status??"setup");}
@@ -164,7 +165,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     setSaving(true);setError("");
     const saved=await saveLineup(lineupSlots);
     if(!saved){setSaving(false);return;}
-    try{const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};await persistClock(next);setElapsed(0);setPhaseStatus("live");}
+    try{const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};await persistClock(next);setLineupSlots({...lineupSlots});setOnFieldLineup({...lineupSlots});setElapsed(0);setPhaseStatus("live");}
     catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar a parte.");}
     setSaving(false);
   };
@@ -193,7 +194,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       if(activePossession){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",activePossession.id);if(closeError)throw closeError;}
       if(finalPeriod){const completed={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(completed);setPhaseStatus("completed");setNotice("Jogo terminado.");return;}
       const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
-      await persistClock(next);setPeriod(nextPeriod);setDuration(nextPeriod>numberOfPeriods?5:duration);setElapsed(0);setLineupSlots({});setPossession("none");setPhaseStatus("setup");setNotice("Seleciona o cinco inicial para a parte seguinte.");
+      await persistClock(next);setPeriod(nextPeriod);setDuration(nextPeriod>numberOfPeriods?5:duration);setElapsed(0);setLineupSlots({});setOnFieldLineup({});setPossession("none");setPhaseStatus("setup");setNotice("Seleciona o cinco inicial para a parte seguinte.");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível terminar a parte.");}
   };
   const resetMatch=async()=>{
@@ -205,7 +206,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       const {error:matchResetError}=await supabase.from("competition_matches").update({home_score:null,away_score:null,status:"scheduled",administrative_loss_side:null}).eq("id",match.id);
       if(matchResetError)throw matchResetError;
       const next:ClockRow={period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
-      await persistClock(next);onMatchReset();setEvents([]);setLineupSlots({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Jogo reiniciado. Resultado limpo e estado reposto para Por disputar.");
+      await persistClock(next);onMatchReset();setEvents([]);setLineupSlots({});setOnFieldLineup({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Jogo reiniciado. Resultado limpo e estado reposto para Por disputar.");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível limpar todos os dados do jogo.");}
     setSaving(false);
   };
@@ -215,7 +216,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     if(id)next[slot]=id;else delete next[slot];
     setLineupSlots(next);if(Object.keys(next).length===5)void saveLineup(next);
   };
-  const swapLineupSlots=async(target:string)=>{if(!dragSlot||dragSlot===target)return;const next={...lineupSlots};const a=next[dragSlot],b=next[target];if(b)next[dragSlot]=b;else delete next[dragSlot];if(a)next[target]=a;else delete next[target];setLineupSlots(next);setDragSlot(null);await saveLineup(next);};
+  const swapLineupSlots=async(target:string)=>{if(!dragSlot||dragSlot===target)return;const next={...lineupSlots};const a=next[dragSlot],b=next[target];if(b)next[dragSlot]=b;else delete next[dragSlot];if(a)next[target]=a;else delete next[target];setLineupSlots(next);setOnFieldLineup(next);setDragSlot(null);await saveLineup(next);};
   const finishAction=async(success:boolean)=>{
     if(!pendingAction||!selectedPlayer)return;
     await record(success?pendingAction.success:pendingAction.failure,selectedPlayer);
@@ -302,7 +303,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
 
         <section className="match-live-actions-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">REGISTO RÁPIDO</span><h2>Ações em campo</h2></div><span className="match-live-event-time">{mins}</span></div>
           <div className="match-live-player-action-list">
-          {["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=>{const id=lineupSlots[slot];const name=playerMap.get(id??"");return id?<article className={dragSlot===slot?"match-live-action-player is-dragging":"match-live-action-player"} key={slot} draggable onDragStart={()=>setDragSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={()=>void swapLineupSlots(slot)} onDragEnd={()=>setDragSlot(null)}>
+          {["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=>{const id=onFieldLineup[slot];const name=playerMap.get(id??"");return id?<article className={dragSlot===slot?"match-live-action-player is-dragging":"match-live-action-player"} key={slot} draggable onDragStart={()=>setDragSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={()=>void swapLineupSlots(slot)} onDragEnd={()=>setDragSlot(null)}>
             <div className="match-live-action-player-head"><span className="match-live-drag-grip" aria-hidden="true">⠿</span><div><strong>{name}</strong><span>{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot}</span></div></div>
             <div className="match-live-action-balls">
               {[{label:"Passe",icon:"⚽",success:"pass_success",failure:"pass_failed"},{label:"Drible",icon:"👟",success:"dribble_success",failure:"dribble_failed"},{label:"Remate",icon:"🥅",success:"shot_on_target",failure:"shot_off_target"},{label:"Recuperação",icon:"🛡",success:"recovery",failure:"turnover"},{label:"Interceção",icon:"✋",success:"interception",failure:"turnover"},{label:"Desarme",icon:"🦶",success:"tackle",failure:"foul_committed"},{label:"Falta sofrida",icon:"⚑",success:"foul_suffered",failure:"foul_suffered"}].map(a=><div className="match-live-action-choice" key={a.label}>
