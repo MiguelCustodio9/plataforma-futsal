@@ -141,7 +141,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     if (!selectedMatch) return;
     setMatchEditDraft({match_date:selectedMatch.match_date??"",kickoff_time:selectedMatch.kickoff_time?.slice(0,5)??"",pavilion_id:selectedMatch.pavilion_id??"",home_score:selectedMatch.home_score==null?"":String(selectedMatch.home_score),away_score:selectedMatch.away_score==null?"":String(selectedMatch.away_score),status:selectedMatch.status});
     setMatchEditError("");setMatchEditNotice("");
-  },[selectedMatch?.id]);
+  },[selectedMatch]);
   useEffect(() => {
     if (!selectedMatch || detailTab !== "squad") return;
     const previousTitle = document.title;
