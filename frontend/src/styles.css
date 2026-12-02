@@ -5309,3 +5309,45 @@ body:has([role="dialog"]){
 .roster-career-auto-season b{color:var(--text-primary)}
 .roster-career-auto-empty{margin:0;color:var(--text-muted);font-size:.9rem}
 @media(max-width:600px){.roster-career-auto-heading{align-items:flex-start}.roster-career-auto-season{gap:8px 12px}.match-live-rating-score{min-width:64px;padding:7px 9px}}
+
+
+/* Ajuste estritamente mobile: manter as cinco opções da GR dentro do cartão. */
+@media(max-width:620px){
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row{
+    display:flex!important;
+    flex:1 1 100%!important;
+    flex-wrap:wrap!important;
+    align-items:flex-start;
+    align-self:stretch!important;
+    width:100%!important;
+    min-width:0!important;
+    gap:6px 3px!important;
+  }
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-keeper-choice{
+    flex:0 0 calc((100% - 6px)/3)!important;
+    width:calc((100% - 6px)/3)!important;
+    min-width:0!important;
+    max-width:calc((100% - 6px)/3)!important;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-action-ball{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    height:34px!important;
+    min-height:34px!important;
+  }
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-keeper-choice>small{
+    display:block;
+    width:100%;
+    max-width:100%!important;
+    min-height:20px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    text-align:center;
+    font-size:6px!important;
+    line-height:1.1!important;
+  }
+}
