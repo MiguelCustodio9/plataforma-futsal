@@ -4268,3 +4268,46 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-live-pro .match-live-action-grid button,.match-live-pro .match-live-gk-grid button{min-height:48px;padding:10px;font-size:11px}
   .match-live-pro .match-live-stat-grid article{padding:11px}
 }
+
+
+/* Jogo ao vivo — registo operacional por cinco em campo */
+.match-live-tabs{display:flex;gap:8px;width:min(1440px,100%);border-bottom:1px solid rgba(177,218,194,.18);padding:0 2px}
+.match-live-tabs button{border:1px solid rgba(177,218,194,.18);border-bottom:0;border-radius:10px 10px 0 0;background:#102b20;color:#b9d1c2;padding:11px 22px;font-weight:800;cursor:pointer}
+.match-live-tabs button.is-active{background:#65d594;color:#062416;border-color:#65d594}
+.match-live-lineup-panel,.match-live-pro .match-live-actions-panel,.match-live-pro .match-live-goalkeeper-panel,.match-live-pro .match-live-statistics-panel{width:min(1440px,100%);background:linear-gradient(145deg,#102a1f,#0c241a);border:1px solid rgba(177,218,194,.13);border-radius:17px;padding:18px;color:#f0f8f2;box-shadow:0 12px 30px #00000020}
+.match-live-lineup-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.match-live-player-bar{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid rgba(177,218,194,.2);border-radius:12px;background:#143526;cursor:grab}
+.match-live-player-bar>span{font-size:11px;font-weight:900;color:#9ce8bd;text-transform:uppercase;letter-spacing:.06em}
+.match-live-player-bar select,.match-live-detail-modal select,.match-live-choice-modal select{width:100%;min-width:0;background:#081e15;color:#f0f8f2;border:1px solid #ffffff25;border-radius:9px;padding:10px;font:inherit;font-size:12px}
+.match-live-player-action-list{display:grid;gap:12px}
+.match-live-action-player{padding:14px;border:1px solid rgba(177,218,194,.13);border-radius:13px;background:#0b2117}
+.match-live-action-player-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.match-live-action-player-head strong{font-size:14px;color:#f3fff6}
+.match-live-action-player-head span{font-size:10px;color:#9ce8bd;font-weight:800;text-transform:uppercase}
+.match-live-action-balls{display:flex;flex-wrap:wrap;gap:8px}
+.match-live-action-balls button{display:grid;justify-items:center;align-content:center;gap:4px;min-width:66px;min-height:62px;padding:7px;border-radius:12px;border:1px solid #ffffff1c;background:#173b29;color:#e7f5eb;cursor:pointer}
+.match-live-action-balls button>span,.match-live-action-balls button:not(.match-live-goal-ball):not(.match-live-sub-button){font-size:20px}
+.match-live-action-balls button small{font-size:9px;line-height:1.2;color:#b8d0c1}
+.match-live-action-balls button:hover{border-color:#65d594;background:#205239}
+.match-live-action-balls .match-live-goal-ball{background:#174d32;border-color:#65d594;color:#a6f0bf;font-size:22px}
+.match-live-action-balls .match-live-sub-button{background:#203f58;border-color:#477ba1;color:#d4ebff;font-size:19px}
+.match-live-card-fab{position:fixed;left:22px;bottom:22px;z-index:50;width:58px;height:58px;border-radius:50%;border:2px solid #f8d46a;background:#b87a18;color:#fff;font-size:23px;font-weight:900;box-shadow:0 8px 26px #0008;cursor:pointer}
+.match-live-modal-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+.match-live-choice-modal,.match-live-detail-modal{position:relative;width:min(520px,100%);max-height:min(88vh,850px);overflow:auto;display:grid;gap:14px;padding:25px;border:1px solid rgba(177,218,194,.22);border-radius:18px;background:linear-gradient(145deg,#143526,#091d14);color:#f0f8f2;box-shadow:0 25px 80px #0009}
+.match-live-choice-modal h2,.match-live-detail-modal h2{margin:0;color:#f4fff7;font-size:22px}
+.match-live-detail-modal label,.match-live-choice-modal label{display:grid;gap:7px;color:#b8d0c1;font-size:12px;font-weight:750}
+.match-live-modal-close{position:absolute;right:13px;top:10px;border:0;background:transparent;color:#c5ddce;font-size:27px;cursor:pointer}
+.match-live-outcome-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.match-live-outcome-buttons button{display:grid;justify-items:center;gap:8px;padding:18px;border:1px solid #ffffff24;border-radius:14px;background:#173b29;color:#f0f8f2;cursor:pointer}
+.match-live-outcome-buttons button:first-child{border-color:#4dbb7a;background:#123d29}
+.match-live-outcome-buttons button:last-child{border-color:#bd625c;background:#48231f}
+.match-live-outcome-buttons button span{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:#65d594;color:#062416;font-size:30px;font-weight:900}
+.match-live-outcome-buttons button:last-child span{background:#e17b70;color:#35100c}
+.match-live-card-types{display:flex;gap:10px}
+.match-live-card-types button{flex:1;padding:12px;border:1px solid #ffffff25;border-radius:10px;background:#102b20;color:#f0f8f2}
+.match-live-card-types button.is-active{border-color:#e4bd4c;background:#4a3916}
+.match-live-own-goal-check{display:flex;align-items:center;gap:9px;color:#f0f8f2;font-size:13px}
+.match-live-player-stat-row{display:grid;gap:10px;padding:14px 0;border-top:1px solid rgba(177,218,194,.15)}
+.match-live-player-stat-row>strong{color:#a7e7bd}
+@media(max-width:900px){.match-live-lineup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.match-live-lineup-grid .match-live-player-bar:first-child{grid-column:1/-1}}
+@media(max-width:560px){.match-live-lineup-panel,.match-live-pro .match-live-actions-panel,.match-live-pro .match-live-goalkeeper-panel,.match-live-pro .match-live-statistics-panel{padding:13px}.match-live-lineup-grid{grid-template-columns:1fr 1fr;gap:7px}.match-live-player-bar{padding:9px}.match-live-action-balls{gap:6px}.match-live-action-balls button{min-width:56px;min-height:56px}.match-live-card-fab{left:14px;bottom:14px;width:52px;height:52px}.match-live-choice-modal,.match-live-detail-modal{padding:20px 16px}}
