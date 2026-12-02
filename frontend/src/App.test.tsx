@@ -180,7 +180,7 @@ describe("plataforma de futsal", () => {
     expect(screen.getByText("Época competitiva")).toBeInTheDocument();
     expect(screen.getByText("Indicadores coletivos")).toBeInTheDocument();
     expect(screen.getByText("Produção das atletas")).toBeInTheDocument();
-    expect(screen.getByText(/Não são apresentados zeros, estimativas ou estatísticas inventadas/)).toBeInTheDocument();
+    expect(screen.getByText(/Os indicadores individuais dependem dos jogos concluídos/)).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(await screen.findByText("Não foram encontrados elementos.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Adicionar elemento/ })).toBeInTheDocument();
