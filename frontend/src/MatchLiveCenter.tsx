@@ -326,6 +326,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
         </section>
         )}
 
+        <section className="match-live-possession-panel" aria-label="Controlo da posse de bola"><div className="match-live-possession-heading"><span>POSSE DE BOLA</span><small>Atualiza independentemente das ações individuais</small></div><div className="match-live-possession">{(["own","opponent","none"] as const).map(v=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>void changePossession(v)} disabled={!canManage||saving}>{v==="own"?"Nossa equipa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div></section>
         <section className="match-live-actions-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">REGISTO RÁPIDO</span><h2>Ações em campo</h2></div><span className="match-live-event-time">{mins}</span></div>
           <div className="match-live-player-action-list">
           {["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=>{const id=onFieldLineup[slot];const name=playerMap.get(id??"");return id?<article className={dragSlot===slot?"match-live-action-player is-dragging":"match-live-action-player"} key={slot} draggable onDragStart={()=>setDragSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={()=>void swapLineupSlots(slot)} onDragEnd={()=>setDragSlot(null)}>
@@ -343,7 +344,6 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
             </div>
           </article>:null})}
           </div>
-          <div className="match-live-possession"><span>Posse de bola</span><div>{(["own","opponent","none"] as const).map(v=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>void changePossession(v)}>{v==="own"?"Nossa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div></div>
         </section>
 
       </>:<section className="match-live-statistics-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">DADOS ACUMULADOS</span><h2>Resumo das estatísticas</h2></div><span className="match-live-event-time">{ownEvents.length} ações</span></div><div className="match-live-team-summary"><strong>Resumo coletivo</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(ownEvents,g.types)}</strong></article>)}</div></div>{players.filter(p=>calledUpIds.includes(p.id)).map(p=>{const rows=playerStats(p.id);return <article className="match-live-player-stat-row" key={p.id}><strong>{p.name}</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(rows,g.types)}</strong></article>)}</div></article>})}</section>}
