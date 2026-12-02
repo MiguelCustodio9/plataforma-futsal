@@ -4475,3 +4475,19 @@ input[type="checkbox"]:active:not(:disabled) {
 .match-summary-save{border:1px solid #278451;background:linear-gradient(135deg,#278451,#17643b);color:#fff;box-shadow:0 3px 9px rgba(31,119,70,.18)}
 .match-summary-cancel{border:1px solid var(--border,#d8e0da);background:var(--surface,#fff);color:var(--text-muted,#64736a)}
 @media(max-width:560px){.match-summary-field-editor{padding:13px}.match-summary-field-actions{display:grid;grid-template-columns:1fr 1fr}.match-summary-field-actions button{width:100%}.match-summary-score-inputs{gap:7px}}
+
+
+/* Ajuste do editor do resumo à identidade visual escura da plataforma */
+.match-summary-field-label{color:#a9c7b6}
+.match-summary-field-value>strong{color:#f2fff8}
+.match-summary-field-editor{border-color:rgba(0,117,73,.55);background:linear-gradient(145deg,rgba(13,43,30,.98),rgba(8,36,25,.98));box-shadow:inset 0 1px 0 rgba(211,255,230,.05),0 8px 22px rgba(0,0,0,.16)}
+.match-summary-editor-heading{border-bottom-color:rgba(211,255,230,.13)}
+.match-summary-editor-icon{border-color:rgba(0,117,73,.65);background:rgba(0,117,73,.2);color:#f2fff8}
+.match-summary-editor-heading strong{color:#f2fff8}
+.match-summary-editor-heading small{color:#a9c7b6}
+.match-summary-editor-control>input,.match-summary-editor-control>select,.match-summary-score-inputs input{border-color:rgba(211,255,230,.18);background:#0d2b1e;color:#f2fff8;color-scheme:dark}
+.match-summary-score-inputs label>span,.match-summary-score-inputs>b{color:#a9c7b6}
+.match-summary-field-actions .match-summary-cancel{border-color:rgba(211,255,230,.2);background:#123927;color:#d8eee1}
+.match-summary-field-actions .match-summary-save{border-color:#007549;background:linear-gradient(135deg,#008456,#00613e);color:#fff}
+.match-summary-editor-control input[type="date"],.match-summary-editor-control input[type="time"]{color-scheme:dark}
+.match-summary-editor-control input[type="date"]::-webkit-calendar-picker-indicator,.match-summary-editor-control input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(1) brightness(1.35);opacity:1;cursor:pointer}
