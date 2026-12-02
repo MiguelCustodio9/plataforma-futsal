@@ -90,7 +90,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
   const nextMatch = upcoming[0] ?? null;
   const previousMatch = useMemo(() => matches.filter(match => isCompleted(match) && match.match_date).sort((a, b) => (b.match_date || "").localeCompare(a.match_date || ""))[0] ?? null, [matches]);
   const injured = players.filter(player => player.status.toLocaleLowerCase("pt-PT").includes("lesion") || player.status.toLocaleLowerCase("pt-PT").includes("injur"));
-  const activePlayers = players.filter(player => !["arquivada", "inativa", "inactive", "lesionada", "injured"].includes(player.status.toLocaleLowerCase("pt-PT")));
+  const activePlayers = players.filter(player => player.status === "ativa");
   const opponentName = (match: MatchRow) => {
     if (match.opponent_club_id) return clubMap.get(match.opponent_club_id) || "Adversário por identificar";
     const opponentParticipant = match.home_is_own_team ? match.away_participant_id : match.home_participant_id;
