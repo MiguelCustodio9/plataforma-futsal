@@ -3,10 +3,6 @@ name: Publicar plataforma no GitHub Pages
 on:
   push:
     branches: [main]
-  pull_request:
-    paths:
-      - "frontend/**"
-      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
