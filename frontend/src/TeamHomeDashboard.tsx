@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
+import { CompetitionStandings } from "./CompetitionStandings";
 
 type MatchRow = {
   id: string; match_date: string | null; kickoff_time: string | null; status: string;
@@ -11,6 +12,7 @@ type PlayerRow = { id: string; name: string; status: string; positions: string[]
 type ClubRow = { id: string; name: string; short_name: string | null };
 type ParticipantRow = { id: string; club_id: string };
 type NamedRow = { id: string; name: string };
+type CompetitionRow = { id: string; name: string; season_label: string };
 type SquadRow = { player_id: string; status: string; shirt_number: number | null };
 
 const dateLabel = (value: string | null) => value
@@ -23,7 +25,8 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [staffCount, setStaffCount] = useState(0);
-  const [competitions, setCompetitions] = useState<NamedRow[]>([]);
+  const [competitions, setCompetitions] = useState<CompetitionRow[]>([]);
+  const [selectedCompetition, setSelectedCompetition] = useState<CompetitionRow | null>(null);
   const [pavilions, setPavilions] = useState<NamedRow[]>([]);
   const [clubs, setClubs] = useState<ClubRow[]>([]);
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
@@ -41,7 +44,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
           supabase.from("competition_matches").select("id,match_date,kickoff_time,status,home_is_own_team,away_is_own_team,home_score,away_score,competition_id,pavilion_id,home_participant_id,away_participant_id,opponent_club_id,match_type").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date", { ascending: true }),
           supabase.from("players").select("id,name,status,positions").neq("status", "arquivada").order("name"),
           supabase.from("staff_members").select("id", { count: "exact", head: true }).eq("status", "ativo"),
-          supabase.from("competitions").select("id,name").order("name"),
+          supabase.from("competitions").select("id,name,season_label").order("season_label", { ascending: false }),
           supabase.from("pavilions").select("id,name").eq("is_active", true).order("name"),
           supabase.from("clubs").select("id,name,short_name").order("name"),
           supabase.from("competition_participants").select("id,club_id")
@@ -63,7 +66,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
         setMatches(ownMatches);
         setPlayers((playerRes.data ?? []) as PlayerRow[]);
         setStaffCount(staffRes.count ?? 0);
-        setCompetitions((competitionRes.data ?? []) as NamedRow[]);
+        setCompetitions((competitionRes.data ?? []) as CompetitionRow[]);
         setPavilions((pavilionRes.data ?? []) as NamedRow[]);
         setClubs((clubRes.data ?? []) as ClubRow[]);
         setParticipants((participantRes.data ?? []) as ParticipantRow[]);
@@ -162,7 +165,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
       </article>
       <article className="team-home-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">COMPETIÇÕES</span><h3>Épocas e competições</h3></div><button onClick={() => onNavigate("Competições")}>Abrir ↗</button></div>
-        {competitions.length === 0 ? <p className="team-home-muted">Ainda não existem competições registadas.</p> : <ul className="team-home-player-list">{competitions.slice(0, 5).map(item => <li key={item.id}><span>{item.name}</span><b>Registada</b></li>)}</ul>}
+        {competitions.length === 0 ? <p className="team-home-muted">Ainda não existem competições registadas.</p> : <ul className="team-home-player-list">{competitions.slice(0, 5).map(item => <li key={item.id}><span>{item.name}<small className="team-home-competition-season">{item.season_label}</small></span><button type="button" onClick={() => setSelectedCompetition(item)}>Classificação ↗</button></li>)}</ul>}
       </article>
       <article className="team-home-panel team-home-training-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">MICROCICLO</span><h3>Treinos e assiduidade</h3></div><button disabled>Em preparação</button></div>
@@ -175,6 +178,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
         <p className="team-home-muted">O histórico de notificações ainda não está ligado a este painel.</p>
       </article>
     </section>
+    {selectedCompetition && <section className="team-home-standings"><CompetitionStandings competition={selectedCompetition} onClose={() => setSelectedCompetition(null)} /></section>}
     <section className="team-home-shortcuts">
       <div className="team-home-section-heading"><div><span className="eyebrow">ACESSO RÁPIDO</span><h3>Áreas de trabalho</h3></div></div>
       <div>{["Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"].map((item, index) => <button key={item} type="button" onClick={() => onNavigate(item)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item}</strong><i>↗</i></button>)}</div>
