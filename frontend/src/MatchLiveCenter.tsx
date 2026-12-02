@@ -171,12 +171,27 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const finishPeriod=async()=>{
     if(!canManage)return;
     const lastPeriod=numberOfPeriods+(overtimeAllowed?2:0);
-    if(!window.confirm(period>=lastPeriod?"Terminar o jogo?":"Terminar esta parte e preparar o cinco inicial seguinte?"))return;
+    const startsOvertime=period===numberOfPeriods&&overtimeAllowed;
+    const finalPeriod=period>=lastPeriod;
+    if(startsOvertime){
+      if(!window.confirm("A parte regular terminou. Queres iniciar o prolongamento (2 períodos de 5 minutos)?")){
+        try{
+          const {data:activePossession,error:possessionError}=await supabase.from("match_possession_segments").select("id").eq("match_id",match.id).is("end_minute",null).maybeSingle();
+          if(possessionError)throw possessionError;
+          if(activePossession){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",activePossession.id);if(closeError)throw closeError;}
+          const completed={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};
+          await persistClock(completed);setPhaseStatus("completed");setNotice("Jogo terminado.");
+        }catch(e){setError(e instanceof Error?e.message:"Não foi possível terminar o jogo.");}
+        return;
+      }
+    }else if(finalPeriod){
+      if(!window.confirm("Terminar o jogo?"))return;
+    }else if(!window.confirm("Terminar esta parte e preparar o cinco inicial seguinte?"))return;
     try{
       const {data:activePossession,error:possessionError}=await supabase.from("match_possession_segments").select("id").eq("match_id",match.id).is("end_minute",null).maybeSingle();
       if(possessionError)throw possessionError;
       if(activePossession){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",activePossession.id);if(closeError)throw closeError;}
-      if(period>=lastPeriod){const next={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(next);setPhaseStatus("completed");setNotice("Jogo terminado.");return;}
+      if(finalPeriod){const completed={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(completed);setPhaseStatus("completed");setNotice("Jogo terminado.");return;}
       const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
       await persistClock(next);setPeriod(nextPeriod);setDuration(nextPeriod>numberOfPeriods?5:duration);setElapsed(0);setLineupSlots({});setPossession("none");setPhaseStatus("setup");setNotice("Seleciona o cinco inicial para a parte seguinte.");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível terminar a parte.");}
