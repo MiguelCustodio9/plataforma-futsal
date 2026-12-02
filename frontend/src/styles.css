@@ -4574,3 +4574,44 @@ input[type="checkbox"]:active:not(:disabled) {
   width:min(1440px,100%)!important;
   margin:0 auto!important;
 }
+
+
+/* Feedback de sucesso e confirmação: desaparece automaticamente em toda a plataforma. */
+.demo-notice[role="status"],
+.club-notice[role="status"],
+.physical-evaluation-notice[role="status"],
+.match-live-notice[role="status"],
+.roster-leadership-feedback.is-success,
+.roster-account-success[role="status"],
+.roster-account-notice[role="status"],
+.competition-calendar-notice[role="status"],
+.auth-feedback.auth-success[role="status"] {
+  animation: platform-feedback-auto-dismiss 5.5s ease forwards;
+  overflow: hidden;
+}
+
+@keyframes platform-feedback-auto-dismiss {
+  0%, 88% { opacity: 1; max-height: 1000px; }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    max-height: 0;
+    margin-block: 0 !important;
+    padding-block: 0 !important;
+    border-width: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-notice[role="status"],
+  .club-notice[role="status"],
+  .physical-evaluation-notice[role="status"],
+  .match-live-notice[role="status"],
+  .roster-leadership-feedback.is-success,
+  .roster-account-success[role="status"],
+  .roster-account-notice[role="status"],
+  .competition-calendar-notice[role="status"],
+  .auth-feedback.auth-success[role="status"] {
+    animation-duration: 5.5s;
+  }
+}
