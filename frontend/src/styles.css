@@ -4908,3 +4908,76 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-live-pro .match-live-possession-panel .match-live-possession>div{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
   .match-live-pro .match-live-possession-panel .match-live-possession button{padding:7px 4px;font-size:10px}
 }
+
+
+/* Registo em duas colunas: ações individuais à esquerda e posse sempre visível à direita. */
+.match-live-pro .match-live-record-layout{
+  width:min(1440px,100%);max-width:1440px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,1fr) 154px;gap:12px;align-items:stretch;
+}
+.match-live-pro .match-live-record-layout .match-live-actions-panel{width:100%;min-width:0;margin:0}
+.match-live-pro .match-live-record-layout .match-live-possession-panel{
+  width:100%;min-width:0;margin:0;padding:14px 10px;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;
+  border-radius:14px;border:1px solid rgba(135,190,154,.24);
+  background:linear-gradient(160deg,#143c29,#0b2418);
+}
+.match-live-pro .match-live-record-layout .match-live-possession-heading{gap:5px;text-align:center}
+.match-live-pro .match-live-record-layout .match-live-possession-heading>span{font-size:10px;letter-spacing:.1em}
+.match-live-pro .match-live-record-layout .match-live-possession-heading>small{font-size:9px;line-height:1.35}
+.match-live-pro .match-live-record-layout .match-live-possession{
+  display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0;background:none;
+}
+.match-live-pro .match-live-record-layout .match-live-possession>button{
+  width:100%;min-height:44px;padding:8px 6px;white-space:normal;
+  border:1px solid rgba(172,216,187,.25);border-radius:10px;
+  background:#102f20;color:#d4e9dc;font-size:11px;font-weight:800;
+}
+.match-live-pro .match-live-record-layout .match-live-possession>button.is-active{
+  border-color:#70d899;background:#1c5738;color:#f1fff5;box-shadow:inset 0 0 0 1px #70d89944;
+}
+.match-live-pro .match-live-record-layout .match-live-player-action-list{gap:6px}
+.match-live-pro .match-live-record-layout .match-live-action-player{padding:7px 9px!important}
+.match-live-pro .match-live-record-layout .match-live-action-player-head{margin:0 0 5px!important}
+.match-live-pro .match-live-record-layout .match-live-action-player-head strong{font-size:11px}
+.match-live-pro .match-live-record-layout .match-live-action-player-head span{font-size:8px}
+.match-live-pro .match-live-record-layout .match-live-action-balls{flex-wrap:nowrap;align-items:flex-start;gap:4px!important}
+.match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice{
+  flex:0 0 48px;width:48px;min-width:48px;gap:2px!important;
+}
+.match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>.match-live-action-ball{
+  width:46px!important;height:40px!important;min-width:46px!important;min-height:40px!important;
+  border-radius:9px!important;
+}
+.match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>small{
+  max-width:48px!important;min-height:16px!important;font-size:7px!important;line-height:1.05!important;
+}
+.match-live-pro .match-live-record-layout .match-live-keeper-actions-row{display:flex;flex:0 0 auto;flex-wrap:nowrap;gap:3px!important}
+.match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-keeper-choice{
+  flex:0 0 44px;width:44px;min-width:44px;
+}
+.match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-action-ball{
+  width:42px!important;height:40px!important;min-width:42px!important;min-height:40px!important;
+}
+@media(max-width:900px){
+  .match-live-pro .match-live-record-layout{grid-template-columns:minmax(0,1fr) 124px;gap:8px}
+  .match-live-pro .match-live-record-layout .match-live-action-balls{gap:2px!important}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice{flex-basis:42px;width:42px;min-width:42px}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>.match-live-action-ball{width:40px!important;min-width:40px!important}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>small{max-width:42px!important;font-size:6px!important}
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-keeper-choice{flex-basis:38px;width:38px;min-width:38px}
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-action-ball{width:36px!important;min-width:36px!important}
+}
+@media(max-width:620px){
+  .match-live-pro .match-live-record-layout{grid-template-columns:minmax(0,1fr) 96px;gap:6px}
+  .match-live-pro .match-live-record-layout .match-live-possession-panel{padding:9px 5px}
+  .match-live-pro .match-live-record-layout .match-live-possession>button{font-size:9px;min-height:40px;padding:6px 3px}
+  .match-live-pro .match-live-record-layout .match-live-action-player{padding:6px 5px!important}
+  .match-live-pro .match-live-record-layout .match-live-action-player-head{gap:4px}
+  .match-live-pro .match-live-record-layout .match-live-action-player-head strong{font-size:9px}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice{flex-basis:35px;width:35px;min-width:35px}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>.match-live-action-ball{width:33px!important;height:34px!important;min-width:33px!important;min-height:34px!important}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>small{max-width:35px!important;font-size:5.5px!important}
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-keeper-choice{flex-basis:32px;width:32px;min-width:32px}
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-action-ball{width:30px!important;height:34px!important;min-width:30px!important;min-height:34px!important}
+}
