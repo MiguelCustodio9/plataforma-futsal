@@ -197,7 +197,7 @@ describe("plataforma de futsal", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "O trabalho da equipa, num só lugar." })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Próximo jogo" })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Análise/ }));
-    expect(await screen.findByRole("heading", { level: 2, name: "Resumo da equipa" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Desempenho da equipa" })).toBeInTheDocument();
     expect(screen.getByText("Produção das atletas")).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(await screen.findByText("Não foram encontrados elementos.")).toBeInTheDocument();
