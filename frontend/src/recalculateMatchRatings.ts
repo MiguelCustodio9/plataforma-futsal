@@ -120,12 +120,9 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
   const ownScore = match.home_is_own_team ? match.home_score : match.away_score;
   const opponentScore = match.home_is_own_team ? match.away_score : match.home_score;
   const hasResult = ownScore !== null && opponentScore !== null;
-  if (!hasResult && ownEvents.length === 0) {
-    const { error } = await supabase.from("match_team_ratings").delete().eq("match_id", match.id);
-    if (error) throw error;
-    return { playerRatings, teamRating: null };
-  }
-  const team = calculateTeamRating({ ownScore, opponentScore, events: ownEvents });
+  const team = hasResult || ownEvents.length > 0
+    ? calculateTeamRating({ ownScore, opponentScore, events: ownEvents })
+    : null;
   const currentIds = new Set(playerRatings.map(row => row.player_id));
   const staleIds = ((existingResult.data ?? []) as { player_id: string }[]).map(row => row.player_id).filter(id => !currentIds.has(id));
   if (staleIds.length) {
@@ -138,12 +135,17 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     })), { onConflict: "match_id,player_id" });
     if (error) throw error;
   }
-  const { error: teamError } = await supabase.from("match_team_ratings").upsert({
-    match_id: match.id, season_label: seasonLabelFromDate(match.match_date), match_date: match.match_date ?? null,
-    rating: team.rating, components: team.components
-  }, { onConflict: "match_id" });
-  if (teamError) throw teamError;
-  return { playerRatings, teamRating: team.rating };
+  if (team) {
+    const { error: teamError } = await supabase.from("match_team_ratings").upsert({
+      match_id: match.id, season_label: seasonLabelFromDate(match.match_date), match_date: match.match_date ?? null,
+      rating: team.rating, components: team.components
+    }, { onConflict: "match_id" });
+    if (teamError) throw teamError;
+  } else {
+    const { error: teamDeleteError } = await supabase.from("match_team_ratings").delete().eq("match_id", match.id);
+    if (teamDeleteError) throw teamDeleteError;
+  }
+  return { playerRatings, teamRating: team?.rating ?? null };
 }
 
 export async function recalculateCompletedMatchRatings(): Promise<number> {

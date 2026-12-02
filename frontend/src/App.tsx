@@ -368,6 +368,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       return saved && (visibleModules.includes(saved) || saved === "Painel inicial") ? saved : "Painel inicial";
     } catch { return "Painel inicial"; }
   });
+  const [pendingCompetitionId, setPendingCompetitionId] = useState<string | null>(null);
   useEffect(() => {
     try { sessionStorage.setItem("futsal-active-area", activeArea); } catch { /* O armazenamento da sessão pode estar indisponível. */ }
   }, [activeArea]);
@@ -962,13 +963,13 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         ) : profile.role === "treinador_principal" && activeArea === "O meu perfil" ? (
           <TrainerProfile profileId={profile.id ?? ""} displayName={profile.displayName} onProfileUpdated={onProfileUpdated} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Competições" ? (
-          <CompetitionManagement canManage={profile.role === "treinador_principal"} />
+          <CompetitionManagement canManage={profile.role === "treinador_principal"} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Jogos" ? (
           <MatchManagement canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
           <PlayerRoster canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
-          <TeamHomeDashboard onNavigate={setActiveArea} />
+          <TeamHomeDashboard onNavigate={setActiveArea} onOpenCompetition={(competitionId) => { setPendingCompetitionId(competitionId); setActiveArea("Competições"); }} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Análise" ? (
           <SportsStatisticsDashboard />
         ) : (

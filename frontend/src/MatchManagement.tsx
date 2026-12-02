@@ -210,8 +210,9 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       status:draft.administrative_loser || draft.own_score !== "" ? "completed" : "scheduled", notes:draft.notes.trim() || null
     };
     try {
-      const {error:insertError} = await supabase.from("competition_matches").insert(payload);
+      const {data:createdMatch,error:insertError} = await supabase.from("competition_matches").insert(payload).select("id").single();
       if (insertError) throw insertError;
+      if (payload.status === "completed") await recalculateMatchRatings(createdMatch.id);
       setFormOpen(false); setDraft(emptyDraft()); setNotice("Jogo amigável registado.");
       await load();
     } catch (saveError) {
@@ -287,6 +288,10 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
         const {error:removeLineupError} = await supabase.from("match_lineups").delete().eq("match_id",squadMatch.id).eq("period",period).not("player_id","in",calledUpFilter);
         if (removeLineupError) throw removeLineupError;
       }
+      if (squadMatch.status === "completed") {
+        try { await recalculateMatchRatings(squadMatch); }
+        catch (ratingError) { setSquadError("A convocatória foi guardada, mas não foi possível atualizar as classificações: " + (ratingError instanceof Error ? ratingError.message : "")); }
+      }
       setSquadNotice("Convocatória guardada com sucesso.");
     } catch (saveError) {
       setSquadError(saveError instanceof Error ? saveError.message : "Não foi possível guardar a convocatória.");
@@ -316,8 +321,14 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const updated={...selectedMatch,...payload} as Match;
     setSelectedMatch(updated);
     setMatches(current=>current.map(item=>item.id===updated.id?updated:item));
-    if(updated.status==="completed"&&(field==="score"||field==="status")){
+    if(updated.status==="completed"&&(field==="score"||field==="status"||field==="match_date")){
       try{await recalculateMatchRatings(updated);}catch(ratingError){setError("O jogo foi atualizado, mas não foi possível recalcular as classificações: "+(ratingError instanceof Error?ratingError.message:""));}
+    } else if(field==="status"&&updated.status!=="completed") {
+      const [playerRatingsDelete,teamRatingsDelete]=await Promise.all([
+        supabase.from("match_player_ratings").delete().eq("match_id",updated.id),
+        supabase.from("match_team_ratings").delete().eq("match_id",updated.id)
+      ]);
+      if(playerRatingsDelete.error||teamRatingsDelete.error) setError("O estado do jogo foi atualizado, mas não foi possível limpar as classificações automáticas antigas.");
     }
   };
   if (selectedMatch && detailTab === "live") {

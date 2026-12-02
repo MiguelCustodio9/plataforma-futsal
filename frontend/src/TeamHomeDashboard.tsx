@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { CompetitionStandings } from "./CompetitionStandings";
 
 type MatchRow = {
   id: string; match_date: string | null; kickoff_time: string | null; status: string;
@@ -21,12 +20,11 @@ const dateLabel = (value: string | null) => value
 const timeLabel = (value: string | null) => value ? value.slice(0, 5) : "Hora por definir";
 const isCompleted = (match: MatchRow) => match.status === "completed";
 
-export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) => void }) {
+export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigate: (area: string) => void; onOpenCompetition: (competitionId: string) => void }) {
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [staffCount, setStaffCount] = useState(0);
   const [competitions, setCompetitions] = useState<CompetitionRow[]>([]);
-  const [selectedCompetition, setSelectedCompetition] = useState<CompetitionRow | null>(null);
   const [pavilions, setPavilions] = useState<NamedRow[]>([]);
   const [clubs, setClubs] = useState<ClubRow[]>([]);
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
@@ -90,7 +88,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
   const nextMatch = upcoming[0] ?? null;
   const previousMatch = useMemo(() => matches.filter(match => isCompleted(match) && match.match_date).sort((a, b) => (b.match_date || "").localeCompare(a.match_date || ""))[0] ?? null, [matches]);
   const injured = players.filter(player => player.status.toLocaleLowerCase("pt-PT").includes("lesion") || player.status.toLocaleLowerCase("pt-PT").includes("injur"));
-  const activePlayers = players.filter(player => player.status === "ativa");
+  const squadPlayers = players.filter(player => player.status === "ativa" || player.status.toLocaleLowerCase("pt-PT").includes("lesion") || player.status.toLocaleLowerCase("pt-PT").includes("injur"));
   const opponentName = (match: MatchRow) => {
     if (match.opponent_club_id) return clubMap.get(match.opponent_club_id) || "Adversário por identificar";
     const opponentParticipant = match.home_is_own_team ? match.away_participant_id : match.home_participant_id;
@@ -141,7 +139,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
       </article>
     </section>
     <section className="team-home-kpis" aria-label="Estado da equipa">
-      <article><span>Atletas no plantel</span><strong>{activePlayers.length}</strong><button onClick={() => onNavigate("Plantel")}>Abrir plantel ↗</button></article>
+      <article><span>Atletas no plantel</span><strong>{squadPlayers.length}</strong><button onClick={() => onNavigate("Plantel")}>Abrir plantel ↗</button></article>
       <article><span>Indisponibilidades</span><strong>{injured.length}</strong><button onClick={() => onNavigate("Plantel")}>Ver plantel ↗</button></article>
       <article><span>Jogos por disputar</span><strong>{upcoming.length}</strong><button onClick={() => onNavigate("Jogos")}>Abrir calendário ↗</button></article>
       <article><span>Elementos Staff ativos</span><strong>{staffCount}</strong><button onClick={() => onNavigate("Staff")}>Ver Staff ↗</button></article>
@@ -165,7 +163,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
       </article>
       <article className="team-home-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">COMPETIÇÕES</span><h3>Épocas e competições</h3></div><button onClick={() => onNavigate("Competições")}>Abrir ↗</button></div>
-        {competitions.length === 0 ? <p className="team-home-muted">Ainda não existem competições registadas.</p> : <ul className="team-home-player-list">{competitions.slice(0, 5).map(item => <li key={item.id}><span>{item.name}<small className="team-home-competition-season">{item.season_label}</small></span><button type="button" onClick={() => setSelectedCompetition(item)}>Classificação ↗</button></li>)}</ul>}
+        {competitions.length === 0 ? <p className="team-home-muted">Ainda não existem competições registadas.</p> : <ul className="team-home-player-list">{competitions.slice(0, 5).map(item => <li key={item.id}><span>{item.name}<small className="team-home-competition-season">{item.season_label}</small></span><button type="button" onClick={() => onOpenCompetition(item.id)}>Classificação ↗</button></li>)}</ul>}
       </article>
       <article className="team-home-panel team-home-training-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">MICROCICLO</span><h3>Treinos e assiduidade</h3></div><button disabled>Em preparação</button></div>
@@ -178,7 +176,6 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
         <p className="team-home-muted">O histórico de notificações ainda não está ligado a este painel.</p>
       </article>
     </section>
-    {selectedCompetition && <section className="team-home-standings"><CompetitionStandings competition={selectedCompetition} onClose={() => setSelectedCompetition(null)} /></section>}
     <section className="team-home-shortcuts">
       <div className="team-home-section-heading"><div><span className="eyebrow">ACESSO RÁPIDO</span><h3>Áreas de trabalho</h3></div></div>
       <div>{["Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos", "Biblioteca de vídeos"].map((item, index) => <button key={item} type="button" onClick={() => onNavigate(item)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item}</strong><i>↗</i></button>)}</div>

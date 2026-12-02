@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { recalculateMatchRatings } from "./recalculateMatchRatings";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 
 type Competition = { id: string; name: string; season_label: string; age_group: string | null; competition_format: "championship" | "cup" | "groups_final" | "tournament" | "custom" };
@@ -141,8 +142,20 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       status: draft.administrative_loss_side ? "completed" : draft.status, notes: draft.notes.trim() || null
     };
     try {
-      const result = editing ? await supabase.from("competition_matches").update(payload).eq("id", editing) : await supabase.from("competition_matches").insert(payload);
+      const result = editing
+        ? await supabase.from("competition_matches").update(payload).eq("id", editing).select("id").single()
+        : await supabase.from("competition_matches").insert(payload).select("id").single();
       if (result.error) throw result.error;
+      if (payload.home_is_own_team || payload.away_is_own_team) {
+        if (payload.status === "completed") await recalculateMatchRatings(result.data.id);
+        else {
+          const [playerDelete, teamDelete] = await Promise.all([
+            supabase.from("match_player_ratings").delete().eq("match_id", result.data.id),
+            supabase.from("match_team_ratings").delete().eq("match_id", result.data.id)
+          ]);
+          if (playerDelete.error || teamDelete.error) throw playerDelete.error ?? teamDelete.error;
+        }
+      }
       setFormOpen(false); setNotice(editing ? "Jogo atualizado." : "Jogo adicionado ao calendário.");
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível guardar o jogo."); }
