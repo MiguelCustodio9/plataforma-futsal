@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 import { MatchLiveCenter } from "./MatchLiveCenter";
 import { MatchStatisticsPanel } from "./MatchStatisticsPanel";
+import { recalculateMatchRatings } from "./recalculateMatchRatings";
 
 type Club = { id: string; name: string; short_name: string | null; city: string | null; logo_path: string | null };
 type Participant = { id: string; club_id: string; age_group: string | null };
@@ -315,6 +316,9 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const updated={...selectedMatch,...payload} as Match;
     setSelectedMatch(updated);
     setMatches(current=>current.map(item=>item.id===updated.id?updated:item));
+    if(updated.status==="completed"&&(field==="score"||field==="status")){
+      try{await recalculateMatchRatings(updated);}catch(ratingError){setError("O jogo foi atualizado, mas não foi possível recalcular as classificações: "+(ratingError instanceof Error?ratingError.message:""));}
+    }
   };
   if (selectedMatch && detailTab === "live") {
     return <MatchLiveCenter
