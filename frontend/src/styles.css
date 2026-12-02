@@ -4380,3 +4380,14 @@ input[type="checkbox"]:active:not(:disabled) {
   box-sizing:border-box;
   flex:0 0 auto;
 }
+
+
+/* Espaça a instrução do bloco do cinco inicial e mantém ações da GR no mesmo formato. */
+.match-live-pro .match-live-lineup-panel .match-live-hint{
+  margin-top:24px;
+}
+.match-live-pro .match-live-keeper-ball{
+  background:radial-gradient(circle at 30% 25%,#315d7c,#193a52 70%);
+  border-color:#669bc0;
+  color:#e0f2ff;
+}
