@@ -251,6 +251,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const recent=[...events].reverse().slice(0,8);
   return <main className="match-live-screen match-live-pro">
     <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={onBack}>← Ficha do jogo</button><div className="match-live-topbar-right"><span className="match-live-status"><i/> {clock.is_running?"CRONÓMETRO ATIVO":"CENTRO DE JOGO"}</span>{phaseStatus==="live"&&<button type="button" className="match-live-history-toggle" onClick={()=>setShowHistory(v=>!v)}>{showHistory?"Ocultar registo":"Registo de eventos"} · {events.length}</button>}</div></header>
+    <div className="match-live-scoreboard-spacer" aria-hidden="true"/>
     <section className="match-live-scoreboard match-live-scoreboard-pro">
       <div className="match-live-team"><span className="match-live-team-label">{match.home_is_own_team?"NOSSA EQUIPA":"ADVERSÁRIO"}</span><strong>{homeName}</strong></div>
       <div className="match-live-score"><strong>{score.home===null||score.away===null?"VS":<>{score.home} <small>–</small> {score.away}</>}</strong><span>{periodLabel(period)}</span></div>
