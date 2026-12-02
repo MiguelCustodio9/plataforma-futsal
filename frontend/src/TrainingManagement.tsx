@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { summarizeTrainingAttendance } from "./trainingUtils";
 
 type Session = {
   id: string;
@@ -213,14 +214,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     window.location.assign(data.signedUrl);
   };
 
-  const counts = useMemo(() => {
-    const values = Object.values(attendance);
-    return {
-      present: values.filter(item => item.status === "present").length,
-      absent: values.filter(item => item.status === "absent" || item.status === "excused").length,
-      injured: values.filter(item => item.status === "injured").length,
-    };
-  }, [attendance]);
+  const counts = summarizeTrainingAttendance(Object.values(attendance));
 
   if (loading) return <div className="content training-content"><div className="empty-state">A carregar os treinos…</div></div>;
 
