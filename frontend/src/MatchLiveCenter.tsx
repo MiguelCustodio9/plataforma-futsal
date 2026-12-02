@@ -5,6 +5,7 @@ type LivePlayer = { id:string; name:string };
 type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string };
 type EventRow = { id:string; team_side:"own"|"opponent"; player_id:string|null; event_type:string; period:number; minute:number; second:number; details:Record<string,unknown>; created_at:string };
 type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; is_running:boolean; started_at:string|null; number_of_periods:number; overtime_allowed:boolean; phase_status:"setup"|"live"|"completed" };
+type PossessionSegment = {id:string;team_side:"own"|"opponent";period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null};
 
 type ActionItem = readonly [type: string, label: string];
 type ActionGroup = { group: string; items: readonly ActionItem[] };
@@ -61,6 +62,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [possession,setPossession]=useState<"own"|"opponent"|"none">("none");
+  const [possessionSegments,setPossessionSegments]=useState<PossessionSegment[]>([]);
   const [showHistory,setShowHistory]=useState(false);
   const [liveTab,setLiveTab]=useState<"record"|"stats">("record");
   const [lineupSlots,setLineupSlots]=useState<Record<string,string>>({});
@@ -85,7 +87,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     const [eventRes,clockRes,possessionRes,lineupRes,substitutionRes]=await Promise.all([
       supabase.from("match_events").select("id,team_side,player_id,event_type,period,minute,second,details,created_at").eq("match_id",match.id).order("period").order("minute").order("second"),
       supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,is_running,started_at,number_of_periods,overtime_allowed,phase_status").eq("match_id",match.id).maybeSingle(),
-      supabase.from("match_possession_segments").select("id,team_side").eq("match_id",match.id).is("end_minute",null).maybeSingle(),
+      supabase.from("match_possession_segments").select("id,team_side,period,start_minute,start_second,end_minute,end_second").eq("match_id",match.id).order("period").order("start_minute").order("start_second"),
       supabase.from("match_lineups").select("player_id,position,is_starting,created_at").eq("match_id",match.id).eq("period",period).order("created_at"),
       supabase.from("match_substitutions").select("player_out_id,player_in_id,period,created_at").eq("match_id",match.id).eq("period",period).order("created_at")
     ]);
@@ -93,6 +95,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     setEvents((eventRes.data??[]) as EventRow[]);
     if(clockRes.error){setError("Aplica a migration das estatísticas do jogo ao vivo: "+clockRes.error.message);setClockLoading(false);return;}
     if(possessionRes.error){setError("Não foi possível carregar a posse de bola: "+possessionRes.error.message);setClockLoading(false);return;}
+    setPossessionSegments((possessionRes.data??[]) as PossessionSegment[]);
     if(lineupRes.error){setError("Não foi possível carregar o cinco inicial: "+lineupRes.error.message);setClockLoading(false);return;}
     if(substitutionRes.error){setError("Não foi possível carregar as substituições: "+substitutionRes.error.message);setClockLoading(false);return;}
     const saved=lineupRes.data??[];const alas=saved.filter(row=>row.position==="Ala"&&row.is_starting);
@@ -105,7 +108,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     // Nesse caso, não deixar uma resposta antiga/vazia apagar o cinco já colocado em campo.
     setLineupSlots(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
     setOnFieldLineup(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
-    setPossession((possessionRes.data?.team_side as "own"|"opponent"|undefined)??"none");
+    setPossession((possessionRes.data??[]).find((segment:any)=>segment.end_minute===null)?.team_side as "own"|"opponent"|undefined??"none");
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(c.phase_status??"setup");}
     else {setElapsed(0);setPeriod(1);setPhaseStatus("setup");setNumberOfPeriods(2);setOvertimeAllowed(false);}
     setClockLoading(false);
@@ -140,6 +143,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     if(active){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:minute,end_second:second}).eq("id",active.id);if(closeError){setError(closeError.message);return;}}
     if(next!=="none"){const {error:insertError}=await supabase.from("match_possession_segments").insert({match_id:match.id,team_side:next,period,start_minute:minute,start_second:second});if(insertError){setError(insertError.message);return;}}
     setPossession(next);
+    const {data:updated,error:reloadError}=await supabase.from("match_possession_segments").select("id,team_side,period,start_minute,start_second,end_minute,end_second").eq("match_id",match.id).order("period").order("start_minute").order("start_second");
+    if(reloadError)setError(reloadError.message);else setPossessionSegments((updated??[]) as PossessionSegment[]);
   };
   const record=async(type:string,playerId:string|null,side:"own"|"opponent"="own",details:Record<string,unknown>={})=>{
     if(!canManage||saving)return;
@@ -273,6 +278,17 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   ];
   const statValue=(rows:EventRow[],types:string[])=>count(rows,types);
   const mins=fmt(elapsed);
+  const possessionTotals=useMemo(()=>{
+    const totals={own:0,opponent:0};
+    for(const segment of possessionSegments){
+      const start=segment.start_minute*60+segment.start_second;
+      const end=segment.end_minute===null||segment.end_second===null?(segment.period===period?elapsed:start):segment.end_minute*60+segment.end_second;
+      totals[segment.team_side]+=Math.max(0,end-start);
+    }
+    const total=totals.own+totals.opponent;
+    return {own:totals.own,opponent:totals.opponent,ownPct:total?Math.round(totals.own/total*100):0,opponentPct:total?Math.round(totals.opponent/total*100):0};
+  },[possessionSegments,period,elapsed]);
+  const formatPossession=(seconds:number)=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
   const periodLabel=(value:number)=>value<=numberOfPeriods?(value===1?"1.ª parte":value===2?"2.ª parte":value+".ª parte"):(value===numberOfPeriods+1?"Prolongamento 1":"Prolongamento 2");
   const recent=[...events].reverse().slice(0,8);
   return <main className="match-live-screen match-live-pro">
@@ -311,13 +327,6 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
           {(period>1||events.length>0)&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving}>Reiniciar jogo</button>}
         </footer>
       </section>:phaseStatus==="completed"?<section className="match-live-setup-panel"><span className="eyebrow">JOGO TERMINADO</span><h2>Registo concluído</h2><p>As estatísticas ficam guardadas. O resultado oficial é gerido separadamente no resumo do jogo.</p><button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving}>Reiniciar jogo</button></section>:<>
-      <section className="match-live-clock-panel">
-        <div className="match-live-clock-main"><span>CRONÓMETRO OFICIAL</span><strong>{mins}</strong><small>{clock.is_running?"A CONTAR":"PARADO"} · {periodLabel(period)}</small></div>
-        <div className="match-live-clock-controls">
-          {canManage&&<button type="button" className={clock.is_running?"match-live-stop":"match-live-start"} onClick={()=>void toggleClock()}>{clock.is_running?"Pausar relógio":"Iniciar relógio"}</button>}
-          {canManage&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={saving}>Reiniciar jogo</button>}
-        </div>
-      </section>
       <nav className="match-live-tabs"><button type="button" className={liveTab==="record"?"is-active":""} onClick={()=>setLiveTab("record")}>Registo</button><button type="button" className={liveTab==="stats"?"is-active":""} onClick={()=>setLiveTab("stats")}>Estatísticas</button></nav>
       {liveTab==="record"?<>
         {phaseStatus!=="live"&&(<section className="match-live-lineup-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">CINCO INICIAL</span><h2>Jogadoras em campo</h2></div><span>{activePlayerIds.length}/5</span></div>
@@ -343,7 +352,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
             </div></article>:null})}
           </div>
         </section>
-        <aside className="match-live-possession-panel" aria-label="Controlo da posse de bola"><div className="match-live-possession-heading"><span>POSSE DE BOLA</span><small>Registo independente</small></div><div className="match-live-possession">{(["own","opponent","none"] as const).map(v=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>void changePossession(v)} disabled={!canManage||saving}>{v==="own"?"Nossa equipa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div></aside>
+        <aside className="match-live-possession-panel" aria-label="Posse de bola e gestão do tempo"><div className="match-live-possession-heading"><span>POSSE DE BOLA</span><small>Tempo e percentagem acumulados</small></div><div className="match-live-possession-stats"><div><span>Nossa equipa</span><strong>{possessionTotals.ownPct}%</strong><small>{formatPossession(possessionTotals.own)}</small></div><div><span>Adversária</span><strong>{possessionTotals.opponentPct}%</strong><small>{formatPossession(possessionTotals.opponent)}</small></div></div><div className="match-live-possession">{(["own","opponent","none"] as const).map(v=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>void changePossession(v)} disabled={!canManage||saving}>{v==="own"?"Nossa equipa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div><div className="match-live-side-clock"><div><span>CRONÓMETRO · {periodLabel(period)}</span><strong>{mins}</strong><small>{clock.is_running?"A CONTAR":"PARADO"}</small></div>{canManage&&<button type="button" className={clock.is_running?"match-live-stop":"match-live-start"} onClick={()=>void toggleClock()}>{clock.is_running?"Pausar":"Iniciar relógio"}</button>}{canManage&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={saving}>Reiniciar</button>}</div></aside>
         </div>
       </>:<section className="match-live-statistics-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">DADOS ACUMULADOS</span><h2>Resumo das estatísticas</h2></div><span className="match-live-event-time">{ownEvents.length} ações</span></div><div className="match-live-team-summary"><strong>Resumo coletivo</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(ownEvents,g.types)}</strong></article>)}</div></div>{players.filter(p=>calledUpIds.includes(p.id)).map(p=>{const rows=playerStats(p.id);return <article className="match-live-player-stat-row" key={p.id}><strong>{p.name}</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(rows,g.types)}</strong></article>)}</div></article>})}</section>}
       {canManage&&<button type="button" className="match-live-finish-period" onClick={()=>void finishPeriod()} disabled={saving}>{period>=numberOfPeriods+(overtimeAllowed?2:0)?"Terminar jogo":"Terminar "+periodLabel(period)}</button>}
