@@ -117,7 +117,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
     {error && <p className="form-error" role="alert">{error}</p>}
     <section className="team-home-match-grid" aria-label="Resumo de jogos">
       <article className="team-home-feature-card">
-        <div className="team-home-card-heading"><span className="eyebrow">PRÓXIMO COMPROMISSO</span><button type="button" onClick={() => onNavigate("Jogos")}>Ver calendário ↗</button></div>
+        <div className="team-home-card-heading"><h3>Próximo jogo</h3><button type="button" onClick={() => onNavigate("Jogos")}>Ver calendário ↗</button></div>
         {nextMatch ? <>
           <span className="team-home-match-date">{dateLabel(nextMatch.match_date)} · {timeLabel(nextMatch.kickoff_time)}</span>
           <h3>vs {opponentName(nextMatch)}</h3>
@@ -127,7 +127,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
         </> : <div className="team-home-empty"><strong>Sem jogos agendados</strong><span>Quando existir um próximo jogo, aparecerá aqui.</span></div>}
       </article>
       <article className="team-home-feature-card team-home-last-result">
-        <div className="team-home-card-heading"><span className="eyebrow">ÚLTIMO RESULTADO</span><button type="button" onClick={() => onNavigate("Jogos")}>Ver jogos ↗</button></div>
+        <div className="team-home-card-heading"><h3>Último resultado</h3><button type="button" onClick={() => onNavigate("Jogos")}>Ver jogos ↗</button></div>
         {previousMatch ? <>
           <span className="team-home-match-date">{dateLabel(previousMatch.match_date)}</span>
           <h3>{opponentName(previousMatch)}</h3>
