@@ -4359,3 +4359,24 @@ input[type="checkbox"]:active:not(:disabled) {
  .match-live-action-choice>small{font-size:8px}
  .match-live-pro .match-live-lineup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Resultado e abas alinhados; o marcador acompanha o scroll e fica sempre visível. */
+.match-live-pro .match-live-scoreboard-pro{
+  position:sticky;
+  top:0;
+  z-index:60;
+  width:min(1440px,100%);
+  max-width:1440px;
+  margin:0 auto;
+  box-sizing:border-box;
+  flex:0 0 auto;
+  background:linear-gradient(112deg,#14251d 0%,#203d30 58%,#294b39 100%);
+}
+.match-live-pro .match-live-tabs{
+  width:min(1440px,100%);
+  max-width:1440px;
+  margin:0 auto;
+  box-sizing:border-box;
+  flex:0 0 auto;
+}
