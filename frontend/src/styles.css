@@ -4615,3 +4615,12 @@ input[type="checkbox"]:active:not(:disabled) {
     animation-duration: 5.5s;
   }
 }
+
+
+/* Alinha o registo rápido com a largura e o eixo dos restantes painéis da ficha ao vivo. */
+.match-live-pro .match-live-actions-panel {
+  width: min(1440px, 100%);
+  max-width: 1440px;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
