@@ -78,9 +78,12 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     for(const row of saved){if(!row.is_starting)continue;if(row.position==="GR"||row.position==="Fixo"||row.position==="Pivot")lineup[row.position]=row.player_id;}
     if(alas[0])lineup["Ala E"]=alas[0].player_id;if(alas[1])lineup["Ala D"]=alas[1].player_id;
     for(const sub of substitutionRes.data??[]){const slot=Object.keys(lineup).find(key=>lineup[key]===sub.player_out_id);if(slot)lineup[slot]=sub.player_in_id;}
-    setLineupSlots(lineup);setOnFieldLineup(lineup);
-    setPossession((possessionRes.data?.team_side as "own"|"opponent"|undefined)??"none");
     const c=(clockRes.data??null) as ClockRow|null;
+    // Um carregamento iniciado antes do apito pode terminar depois de startPeriod.
+    // Nesse caso, não deixar uma resposta antiga/vazia apagar o cinco já colocado em campo.
+    setLineupSlots(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
+    setOnFieldLineup(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
+    setPossession((possessionRes.data?.team_side as "own"|"opponent"|undefined)??"none");
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(c.phase_status??"setup");}
     else {setElapsed(0);setPeriod(1);setPhaseStatus("setup");setNumberOfPeriods(2);setOvertimeAllowed(false);}
     setClockLoading(false);
