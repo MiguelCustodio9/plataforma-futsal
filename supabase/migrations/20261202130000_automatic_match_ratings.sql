@@ -46,3 +46,8 @@ create policy match_team_ratings_manage on public.match_team_ratings for all to 
 using (public.current_user_can_manage_players()) with check (public.current_user_can_manage_players());
 comment on table public.match_player_ratings is 'Classificação automática por atleta e jogo, recalculável a partir dos eventos.';
 comment on table public.match_team_ratings is 'Classificação coletiva automática da equipa por jogo.';
+
+-- Preserva a duração regulamentar mesmo quando o relógio passa para prolongamento.
+alter table public.match_clock_state
+  add column if not exists regular_period_duration_seconds integer not null default 1200
+  check (regular_period_duration_seconds between 60 and 3600);
