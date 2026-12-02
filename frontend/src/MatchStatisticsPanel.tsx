@@ -23,7 +23,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
   ]);
   for(const x of [e,p,t,s,l,positions])if(x.error&&x.error.code!=="42P01")throw x.error;
   const gk=new Set<string>();for(const x of [...(l.data??[]),...(positions.data??[])])if(x.position==="GR")gk.add(x.player_id);
-  if(active){setEvents((e.data??[]) as EventRow[]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPossession((s.data??[]) as Possession[]);setGoalkeepers(gk);if(!selected&&p.data?.length)setSelected(p.data[0].player_id);}
+  if(active){setEvents((e.data??[]) as EventRow[]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPossession((s.data??[]) as Possession[]);setGoalkeepers(gk);setSelected(p.data?.[0]?.player_id??"");}
  }catch(x){if(active)setError(x instanceof Error?x.message:"Não foi possível carregar as estatísticas do jogo.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[matchId]);
  const own=events.filter(e=>e.team_side==="own"),passAttempts=total(own,["pass_success","pass_failed"]),shotAttempts=total(own,["shot_on_target","shot_off_target","shot_post"]),chanceAttempts=total(own,["big_chance_converted","big_chance_missed"]);
  const possessionTotals=possession.reduce((a,r)=>{if(r.end_minute===null||r.end_second===null)return a;const n=Math.max(0,r.end_minute*60+r.end_second-r.start_minute*60-r.start_second);if(r.team_side==="own")a.own+=n;else a.opponent+=n;return a;},{own:0,opponent:0});
