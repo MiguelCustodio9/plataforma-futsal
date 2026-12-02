@@ -5991,7 +5991,7 @@ body:has([role="dialog"]){
 .training-detail-heading p{margin:6px 0 0;color:#9fbea9;font-size:11px}
 .training-detail-heading .secondary-button{flex:0 0 auto;padding:9px 12px}
 .training-session-notes{margin:14px 0;padding:11px 13px;border-left:2px solid #31845a;background:rgba(255,255,255,.025);color:#bcd3c4;font-size:11px;line-height:1.6}
-.training-attendance-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
+.training-attendance-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:16px 0}
 .training-attendance-kpis article{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0d3021}
 .training-attendance-kpis span{color:#a5c3af;font-size:10px}
 .training-attendance-kpis strong{font:700 22px "Space Grotesk",sans-serif}
