@@ -5513,3 +5513,15 @@ body:has([role="dialog"]){
   .match-live-pro .match-live-stat-efficiency-grid article{padding:9px}
   .match-live-pro .match-live-stat-efficiency-grid article strong{font-size:18px}
 }
+
+/* Modal de remate: três desfechos distintos. */
+.match-live-pro .match-live-shot-outcomes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.match-live-pro .match-live-shot-outcomes button{min-width:0;padding:14px 8px}
+.match-live-pro .match-live-shot-outcomes button:nth-child(2){border-color:#d6b65c;background:#403718}
+.match-live-pro .match-live-shot-outcomes button:nth-child(2) span{background:#e5c76d;color:#302509}
+@media(max-width:480px){
+  .match-live-pro .match-live-shot-outcomes{gap:7px}
+  .match-live-pro .match-live-shot-outcomes button{padding:12px 5px}
+  .match-live-pro .match-live-shot-outcomes button span{width:42px;height:42px;font-size:23px}
+  .match-live-pro .match-live-shot-outcomes button strong{font-size:11px;text-align:center}
+}
