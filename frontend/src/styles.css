@@ -5525,3 +5525,27 @@ body:has([role="dialog"]){
   .match-live-pro .match-live-shot-outcomes button span{width:42px;height:42px;font-size:23px}
   .match-live-pro .match-live-shot-outcomes button strong{font-size:11px;text-align:center}
 }
+
+
+/* Mobile: usar o scroll normal da página no centro de jogo, sem limitar a área fixa. */
+@media(max-width:760px){
+  html,
+  body,
+  #root{
+    min-height:100%;
+    height:auto!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
+  }
+  body{
+    -webkit-overflow-scrolling:touch;
+  }
+  .match-live-screen{
+    position:relative!important;
+    inset:auto!important;
+    min-height:100dvh;
+    height:auto!important;
+    overflow:visible!important;
+    overscroll-behavior: auto!important;
+  }
+}
