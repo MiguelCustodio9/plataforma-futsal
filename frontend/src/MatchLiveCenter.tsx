@@ -131,7 +131,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);if(!historyEditing){setPeriod(c.period);setDuration(Math.round((c.regular_period_duration_seconds??c.half_duration_seconds)/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(match.status==="completed"?"completed":c.phase_status??"setup");}else{setPhaseStatus("live");}}
     else if(!historyEditing){setElapsed(0);setPeriod(1);setPhaseStatus(match.status==="completed"?"completed":"setup");setNumberOfPeriods(2);setOvertimeAllowed(false);}
     setClockLoading(false);
-  },[match.id,period,historyEditing]);
+  },[match.id,match.status,period,historyEditing]);
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{if(phaseStatus!=="completed")return;void(async()=>{const [pr,tr]=await Promise.all([supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded,is_starting,substitute_appearances,position_minutes").eq("match_id",match.id),supabase.from("match_team_ratings").select("rating").eq("match_id",match.id).maybeSingle()]);if(!pr.error)setSavedPlayerRatings((pr.data??[]) as typeof savedPlayerRatings);if(!tr.error&&tr.data)setSavedTeamRating(Number(tr.data.rating));})();},[match.id,phaseStatus]);
   useEffect(()=>{
