@@ -46,6 +46,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const [onFieldLineup,setOnFieldLineup]=useState<Record<string,string>>({});
   const [dragSlot,setDragSlot]=useState<string|null>(null);
   const [pendingAction,setPendingAction]=useState<{label:string;success:string;failure:string}|null>(null);
+  const [openKeeperGroup,setOpenKeeperGroup]=useState<Record<string,string>>({});
   const [goalModal,setGoalModal]=useState(false);
   const [goalFinish,setGoalFinish]=useState("right_foot");
   const [goalContext,setGoalContext]=useState("open_play");
@@ -314,10 +315,12 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
                 {pendingAction?.label===a.label&&selectedPlayer===id&&<div className="match-live-inline-outcomes"><button type="button" aria-label="Certo" title="Certo" disabled={saving} onClick={()=>void finishAction(true)}>✓</button><button type="button" aria-label="Errado" title="Errado" disabled={saving} onClick={()=>void finishAction(false)}>✕</button></div>}
                 <small>{a.label}</small>
               </div>)}
-              {slot==="GR"&&KEEPER_ACTIONS.flatMap(g=>g.items).map(([type,label])=><div className="match-live-action-choice" key={type}>
-                <button type="button" className="match-live-action-ball match-live-keeper-ball" title={label} aria-label={label} disabled={!canManage||saving} onClick={()=>void record(type,id)}>{type.includes("save")?"🧤":type.includes("exit")?"🚪":type.includes("distribution")?"↗":"👟"}</button>
-                <small>{label}</small>
-              </div>)}
+              {slot==="GR"&&<div className="match-live-keeper-groups">{KEEPER_ACTIONS.map(group=><div className="match-live-keeper-group" key={group.group}>
+                <button type="button" className={openKeeperGroup[id]===group.group?"match-live-keeper-group-trigger is-open":"match-live-keeper-group-trigger"} aria-expanded={openKeeperGroup[id]===group.group} disabled={!canManage||saving} onClick={()=>setOpenKeeperGroup(current=>({...current,[id]:current[id]===group.group?"":group.group}))}>
+                  <span className="match-live-keeper-group-icon">{group.group==="Defesas"?"🧤":group.group==="Reposições"?"↗":group.group==="Saídas"?"🚪":"👟"}</span><span>{group.group}</span><b>{openKeeperGroup[id]===group.group?"−":"+"}</b>
+                </button>
+                {openKeeperGroup[id]===group.group&&<div className="match-live-keeper-group-options">{group.items.map(([type,label])=><button type="button" key={type} disabled={!canManage||saving} onClick={()=>void record(type,id)}><span>{label}</span><small>Registar</small></button>)}</div>}
+              </div>)}</div>}
               <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-goal-ball" title="Golo" aria-label="Golo" onClick={()=>{setGoalPlayer(id);setGoalAssist("");setGoalModal(true);}}>⚽</button><small>Golo</small></div>
               <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-sub-button" title="Substituir" aria-label="Substituir" onClick={()=>{setSubOut(id);setSubIn("");}}>⇄</button><small>Trocar</small></div>
             </div>
