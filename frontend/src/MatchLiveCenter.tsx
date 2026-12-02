@@ -22,6 +22,26 @@ const KEEPER_ACTIONS: readonly ActionGroup[] = [
   {group:"Saídas",items:[["keeper_exit_success","Bem sucedida"],["keeper_exit_failed","Mal sucedida"]]},
   {group:"Saídas de pés",items:[["keeper_foot_play_success","Bem sucedida"],["keeper_foot_play_failed","Mal sucedida"]]}
 ];
+type ActionIconName = "pass"|"dribble"|"shot"|"recovery"|"interception"|"tackle"|"foul"|"keeper"|"target"|"distribution"|"exit"|"foot"|"goal"|"substitute";
+function ActionIcon({name}:{name:ActionIconName}){
+  const paths:Record<ActionIconName,React.ReactNode>={
+    pass:<><path d="M5 18 18 5M8 5h10v10"/><path d="M4 20h5"/></>,
+    dribble:<><path d="M12 3 14.8 8.5 21 9.4 16.5 13.8 17.6 20 12 17.1 6.4 20l1.1-6.2L3 9.4l6.2-.9L12 3Z"/><path d="M3 21c2-2 4-2 6 0"/></>,
+    shot:<><path d="M4 5h16v14H4z"/><path d="M8 5v14M16 5v14M4 9h16M4 15h16"/><circle cx="12" cy="12" r="2"/></>,
+    recovery:<><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5"/><path d="m9 12 2 2 4-4"/></>,
+    interception:<><circle cx="12" cy="12" r="9"/><path d="M12 4v16M4 12h16m-12-4 8 8m0-8-8 8"/></>,
+    tackle:<><path d="m4 15 5-5 3 3 7-7"/><path d="M14 6h5v5"/><path d="m4 20 4-4"/></>,
+    foul:<><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></>,
+    keeper:<><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m8 12 2.5 2.5L16 9"/></>,
+    target:<><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><path d="m16 8 5-5"/></>,
+    distribution:<><path d="M4 12h14"/><path d="m13 7 5 5-5 5"/><path d="M4 5v14"/></>,
+    exit:<><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/><path d="M16 4h4v4"/></>,
+    foot:<><path d="M8 4c1 0 2 3 2 5s-1 4-3 5-3 1-3 3 2 3 5 3h7c3 0 5-2 4-4s-3-2-5-3-3-3-3-6c0-2-2-3-4-3Z"/></>,
+    goal:<><path d="M3 5h18v14H3z"/><path d="M7 5v14m10-14v14"/><circle cx="12" cy="12" r="2"/></>,
+    substitute:<><path d="M7 7h13l-3-3"/><path d="m20 7-3 3"/><path d="M17 17H4l3 3"/><path d="m4 17 3-3"/></>
+  };
+  return <svg className="match-live-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+}
 const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
@@ -312,14 +332,14 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
             <div className="match-live-action-player-head"><span className="match-live-drag-grip" aria-hidden="true">⠿</span><div><strong>{name}</strong><span>{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot}</span></div></div>
             <div className="match-live-action-balls">
               {slot==="GR"&&<div className="match-live-keeper-actions-row">{KEEPER_ACTIONS.map(group=><div className="match-live-action-choice match-live-keeper-choice" key={group.group}>
-                <button type="button" className="match-live-action-ball" title={group.group} aria-label={group.group} disabled={!canManage||saving} onClick={()=>setKeeperModal({group,playerId:id})}><span>{group.group==="Defesas"?"🧤":group.group==="Grande oportunidade"?"🎯":group.group==="Reposições"?"↗":group.group==="Saídas"?"🚪":"👟"}</span></button><small>{group.group}</small>
+                <button type="button" className="match-live-action-ball" title={group.group} aria-label={group.group} disabled={!canManage||saving} onClick={()=>setKeeperModal({group,playerId:id})}><span>{<ActionIcon name={group.group==="Defesas"?"keeper":group.group==="Grande oportunidade"?"target":group.group==="Reposições"?"distribution":group.group==="Saídas"?"exit":"foot"}/>}</span></button><small>{group.group}</small>
               </div>)}</div>}
-              {[{label:"Passe",icon:"⚽",success:"pass_success",failure:"pass_failed",successLabel:"Certo",failureLabel:"Errado"},{label:"Drible",icon:"👟",success:"dribble_success",failure:"dribble_failed",successLabel:"Certo",failureLabel:"Errado"},{label:"Remate",icon:"🥅",success:"shot_on_target",failure:"shot_off_target",successLabel:"Certo",failureLabel:"Errado"},{label:"Recuperação",icon:"🛡",success:"recovery",failure:"turnover",successLabel:"Certa",failureLabel:"Errada"},{label:"Interceção",icon:"✋",success:"interception",failure:"turnover",successLabel:"Certa",failureLabel:"Errada"},{label:"Desarme",icon:"🦶",success:"tackle",failure:"foul_committed",successLabel:"Certo",failureLabel:"Errado"},{label:"Falta",icon:"⚑",success:"foul_suffered",failure:"foul_committed",successLabel:"Sofrida",failureLabel:"Cometida"}].map(a=><div className="match-live-action-choice" key={a.label}>
-                <button type="button" className={pendingAction?.label===a.label&&selectedPlayer===id?"match-live-action-ball is-selected":"match-live-action-ball"} title={a.label} aria-label={a.label} disabled={!canManage||saving} onClick={()=>{setSelectedPlayer(id);setPendingAction(pendingAction?.label===a.label&&selectedPlayer===id?null:{...a});}}><span>{a.icon}</span></button>
+              {[{label:"Passe",icon:"pass",success:"pass_success",failure:"pass_failed",successLabel:"Certo",failureLabel:"Errado"},{label:"Drible",icon:"dribble",success:"dribble_success",failure:"dribble_failed",successLabel:"Certo",failureLabel:"Errado"},{label:"Remate",icon:"shot",success:"shot_on_target",failure:"shot_off_target",successLabel:"Certo",failureLabel:"Errado"},{label:"Recuperação",icon:"recovery",success:"recovery",failure:"turnover",successLabel:"Certa",failureLabel:"Errada"},{label:"Interceção",icon:"interception",success:"interception",failure:"turnover",successLabel:"Certa",failureLabel:"Errada"},{label:"Desarme",icon:"tackle",success:"tackle",failure:"foul_committed",successLabel:"Certo",failureLabel:"Errado"},{label:"Falta",icon:"foul",success:"foul_suffered",failure:"foul_committed",successLabel:"Sofrida",failureLabel:"Cometida"}].map(a=><div className="match-live-action-choice" key={a.label}>
+                <button type="button" className={pendingAction?.label===a.label&&selectedPlayer===id?"match-live-action-ball is-selected":"match-live-action-ball"} title={a.label} aria-label={a.label} disabled={!canManage||saving} onClick={()=>{setSelectedPlayer(id);setPendingAction(pendingAction?.label===a.label&&selectedPlayer===id?null:{...a});}}><ActionIcon name={a.icon as ActionIconName}/></button>
                 <small>{a.label}</small>
               </div>)}
-              <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-goal-ball" title="Golo" aria-label="Golo" onClick={()=>{setGoalPlayer(id);setGoalAssist("");setGoalModal(true);}}>⚽</button><small>Golo</small></div>
-              <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-sub-button" title="Substituir" aria-label="Substituir" onClick={()=>{setSubOut(id);setSubIn("");}}>⇄</button><small>Trocar</small></div>
+              <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-goal-ball" title="Golo" aria-label="Golo" onClick={()=>{setGoalPlayer(id);setGoalAssist("");setGoalModal(true);}}><ActionIcon name="goal"/></button><small>Golo</small></div>
+              <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-sub-button" title="Substituir" aria-label="Substituir" onClick={()=>{setSubOut(id);setSubIn("");}}><ActionIcon name="substitute"/></button><small>Trocar</small></div>
             </div>
           </article>:null})}
           </div>
