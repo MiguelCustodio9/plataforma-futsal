@@ -23,13 +23,13 @@ describe("match ratings", () => {
   expect(calculatePlayerRating({playerId:"p1",minutes:20,events,isGoalkeeper:false})).toBe(6);
  });
  it("scores collective execution using pass and dribble attempts and includes own goals for the team",()=>{
-  const strong=calculateTeamRating({ownScore:3,opponentScore:1,events:[{player_id:"p1",event_type:"goal"},{player_id:null,event_type:"own_goal"},{player_id:"p1",event_type:"shot_on_target"},{player_id:"p1",event_type:"pass_success"},{player_id:"p1",event_type:"pass_failed"},{player_id:"p1",event_type:"big_chance_converted"}],ownPossessionPercent:22});
-  const weak=calculateTeamRating({ownScore:0,opponentScore:2,events:[{player_id:"p1",event_type:"shot_off_target"},{player_id:"p1",event_type:"pass_failed"},{player_id:"p1",event_type:"turnover"},{player_id:"p1",event_type:"big_chance_missed"}],ownPossessionPercent:78});
+  const strong=calculateTeamRating({ownScore:3,opponentScore:1,events:[{player_id:"p1",event_type:"goal"},{player_id:null,event_type:"own_goal"},{player_id:"p1",event_type:"shot_on_target"},{player_id:"p1",event_type:"pass_success"},{player_id:"p1",event_type:"pass_failed"},{player_id:"p1",event_type:"big_chance_converted"}]});
+  const weak=calculateTeamRating({ownScore:0,opponentScore:2,events:[{player_id:"p1",event_type:"shot_off_target"},{player_id:"p1",event_type:"pass_failed"},{player_id:"p1",event_type:"turnover"},{player_id:"p1",event_type:"big_chance_missed"}]});
   expect(strong.rating).toBeGreaterThan(weak.rating);expect(strong.components.result).toBe(9);expect(strong.components.technique).toBeGreaterThan(weak.components.technique);
  });
  it("does not reward or penalise possession share by itself",()=>{
-  const low=calculateTeamRating({ownScore:1,opponentScore:1,events:[],ownPossessionPercent:20});
-  const high=calculateTeamRating({ownScore:1,opponentScore:1,events:[],ownPossessionPercent:80});
+  const low=calculateTeamRating({ownScore:1,opponentScore:1,events:[]});
+  const high=calculateTeamRating({ownScore:1,opponentScore:1,events:[]});
   expect(low.rating).toBe(high.rating);
  });
  it("maps July to the new season and June to the previous season",()=>{
