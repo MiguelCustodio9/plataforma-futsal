@@ -280,6 +280,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     try{
       const tables=["match_events","match_heatmap_points","match_player_position_periods","match_possession_segments","match_substitutions","match_lineups","match_player_evaluations"] as const;
       for(const table of tables){resetStep=`apagar dados de ${table}`;const {error:e}=await supabase.from(table).delete().eq("match_id",match.id);if(e)throw e;}
+      for(const table of ["match_player_ratings","match_team_ratings"] as const){const {error:e}=await supabase.from(table).delete().eq("match_id",match.id);if(e&&e.code!=="42P01")throw e;}
+      setSavedPlayerRatings([]);setSavedTeamRating(null);
       resetStep="repor o cronómetro";
       const next:ClockRow={period:1,elapsed_seconds:0,half_duration_seconds:1200,regular_period_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
       await persistClock(next);onMatchReset();setEvents([]);setLineupSlots({});setOnFieldLineup({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setPossessionSegments([]);setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Registo ao vivo reiniciado. Resultado, convocatória e capitãs mantidos.");
