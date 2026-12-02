@@ -4,7 +4,7 @@ import { supabase } from "./lib/supabase";
 type LivePlayer = { id:string; name:string };
 type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string };
 type EventRow = { id:string; team_side:"own"|"opponent"; player_id:string|null; event_type:string; period:number; minute:number; second:number; details:Record<string,unknown>; created_at:string };
-type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; is_running:boolean; started_at:string|null };
+type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; is_running:boolean; started_at:string|null; number_of_periods:number; overtime_allowed:boolean; phase_status:"setup"|"live"|"completed" };
 
 type ActionItem = readonly [type: string, label: string];
 type ActionGroup = { group: string; items: readonly ActionItem[] };
@@ -24,12 +24,16 @@ const KEEPER_ACTIONS: readonly ActionGroup[] = [
 const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
 const PERIODS=[{id:1,label:"1.ª parte"},{id:2,label:"2.ª parte"},{id:3,label:"Prolongamento 1"},{id:4,label:"Prolongamento 2"},{id:5,label:"Penáltis"}];
 
-export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack,onMatchUpdated}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void;onMatchUpdated:(home:number,away:number)=>void}) {
+export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
   const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null});
   const [elapsed,setElapsed]=useState(0);
   const [period,setPeriod]=useState(1);
   const [duration,setDuration]=useState(20);
+  const [numberOfPeriods,setNumberOfPeriods]=useState(2);
+  const [overtimeAllowed,setOvertimeAllowed]=useState(false);
+  const [phaseStatus,setPhaseStatus]=useState<"setup"|"live"|"completed">("setup");
+  const [hasConfiguration,setHasConfiguration]=useState(false);
   const [clockLoading,setClockLoading]=useState(true);
   const [selectedPlayer,setSelectedPlayer]=useState("");
   const [keeperPlayer,setKeeperPlayer]=useState("");
@@ -55,17 +59,12 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const [subOut,setSubOut]=useState("");
   const [subIn,setSubIn]=useState("");
   const playerMap=useMemo(()=>new Map(players.map(p=>[p.id,p.name])),[players]);
-  const score=useMemo(()=>{
-    const own=events.filter(e=>(e.team_side==="own"&&e.event_type==="goal")||(e.team_side==="opponent"&&e.event_type==="own_goal")).length;
-    const opp=events.filter(e=>(e.team_side==="opponent"&&(e.event_type==="goal"||e.event_type==="keeper_goal_conceded"))||(e.team_side==="own"&&e.event_type==="own_goal")).length;
-    if(events.length===0&&match.home_score!==null&&match.away_score!==null)return {home:match.home_score,away:match.away_score};
-    return match.home_is_own_team?{home:own,away:opp}:{home:opp,away:own};
-  },[events,match.home_is_own_team,match.home_score,match.away_score]);
+  const score={home:match.home_score??0,away:match.away_score??0};
   const load=useCallback(async()=>{
     setClockLoading(true);setError("");
     const [eventRes,clockRes,possessionRes,lineupRes,substitutionRes]=await Promise.all([
       supabase.from("match_events").select("id,team_side,player_id,event_type,period,minute,second,details,created_at").eq("match_id",match.id).order("period").order("minute").order("second"),
-      supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,is_running,started_at").eq("match_id",match.id).maybeSingle(),
+      supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,is_running,started_at,number_of_periods,overtime_allowed,phase_status").eq("match_id",match.id).maybeSingle(),
       supabase.from("match_possession_segments").select("id,team_side").eq("match_id",match.id).is("end_minute",null).maybeSingle(),
       supabase.from("match_lineups").select("player_id,position,is_starting,created_at").eq("match_id",match.id).eq("period",period).order("created_at"),
       supabase.from("match_substitutions").select("player_out_id,player_in_id,period,created_at").eq("match_id",match.id).eq("period",period).order("created_at")
@@ -84,8 +83,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     setLineupSlots(lineup);
     setPossession((possessionRes.data?.team_side as "own"|"opponent"|undefined)??"none");
     const c=(clockRes.data??null) as ClockRow|null;
-    if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);}
-    else {setElapsed(0);setPeriod(1);}
+    if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(c.phase_status??"setup");setHasConfiguration(true);}
+    else {setElapsed(0);setPeriod(1);setPhaseStatus("setup");setHasConfiguration(false);setNumberOfPeriods(2);setOvertimeAllowed(false);}
     setClockLoading(false);
   },[match.id,period]);
   useEffect(()=>{void load();},[load]);
@@ -149,41 +148,59 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       if(assistError)setError("Golo registado, mas não foi possível guardar a assistência: "+assistError.message);
       else setEvents(current=>[...current,assistRow as EventRow]);
     }
-    if(type==="goal"||type==="own_goal"||type==="keeper_goal_conceded"){
-      const updated=[...events,row];
-      const nOwn=updated.filter(x=>(x.team_side==="own"&&x.event_type==="goal")||(x.team_side==="opponent"&&x.event_type==="own_goal")).length;
-      const nOpp=updated.filter(x=>(x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="keeper_goal_conceded"))||(x.team_side==="own"&&x.event_type==="own_goal")).length;
-      onMatchUpdated(match.home_is_own_team?nOwn:nOpp,match.home_is_own_team?nOpp:nOwn);
-    }
     setNotice(LABELS[type]??"Acontecimento registado.");setSaving(false);
   };
   const removeEvent=async(id:string)=>{
     if(!canManage)return;const row=events.find(e=>e.id===id);if(!row)return;
-    if(!window.confirm("Eliminar este acontecimento? O resultado e as estatísticas serão recalculados."))return;
+    if(!window.confirm("Eliminar este acontecimento? As estatísticas do jogo serão atualizadas. O resultado oficial não é alterado."))return;
     const relatedAssists=row.event_type==="goal"||row.event_type==="own_goal"?events.filter(x=>["assist","shot_on_target","big_chance_converted"].includes(x.event_type)&&x.details.goal_event_id===id):[];
     const {error:e}=await supabase.from("match_events").delete().eq("id",id);
     if(e){setError(e.message);return;}
     for(const assist of relatedAssists){const {error:assistDeleteError}=await supabase.from("match_events").delete().eq("id",assist.id);if(assistDeleteError){setError("O golo foi eliminado, mas não foi possível eliminar as estatísticas associadas: "+assistDeleteError.message);return;}}
     const removedIds=new Set([id,...relatedAssists.map(x=>x.id)]);
     setEvents(current=>current.filter(x=>!removedIds.has(x.id)));
-    if(row.event_type==="goal"||row.event_type==="own_goal"||row.event_type==="keeper_goal_conceded"){
-      const remaining=events.filter(x=>!removedIds.has(x.id));
-      const own=remaining.filter(x=>(x.team_side==="own"&&x.event_type==="goal")||(x.team_side==="opponent"&&x.event_type==="own_goal")).length;
-      const opp=remaining.filter(x=>(x.team_side==="opponent"&&(x.event_type==="goal"||x.event_type==="keeper_goal_conceded"))||(x.team_side==="own"&&x.event_type==="own_goal")).length;
-      onMatchUpdated(match.home_is_own_team?own:opp,match.home_is_own_team?opp:own);
-    }
   };
   const activePlayerIds=Object.values(lineupSlots).filter(Boolean);
   const benchPlayers=players.filter(p=>calledUpIds.includes(p.id)&&!activePlayerIds.includes(p.id));
-  const saveLineup=async(next:Record<string,string>)=>{
-    if(Object.keys(next).length!==5)return;
+  const saveLineup=async(next:Record<string,string>):Promise<boolean>=>{
+    if(Object.keys(next).length!==5||new Set(Object.values(next)).size!==5)return false;
     const slots=["GR","Fixo","Ala E","Ala D","Pivot"];
     const rows=slots.map((slot,index)=>({match_id:match.id,period,player_id:next[slot],position:slot.startsWith("Ala")?"Ala":slot,is_starting:true,created_at:new Date(Date.now()+index*1000).toISOString()}));
     const {error:delError}=await supabase.from("match_lineups").delete().eq("match_id",match.id).eq("period",period);
-    if(delError){setError(delError.message);return;}
+    if(delError){setError(delError.message);return false;}
     const {error:saveError}=await supabase.from("match_lineups").insert(rows);
-    if(saveError){setError(saveError.message);return;}
-    setNotice("Cinco inicial guardado.");
+    if(saveError){setError(saveError.message);return false;}
+    setNotice("Cinco inicial guardado.");return true;
+  };
+  const startPeriod=async()=>{
+    if(!canManage||new Set(Object.values(lineupSlots).filter(Boolean)).size!==5||Object.keys(lineupSlots).length!==5){setError("Seleciona cinco jogadoras diferentes para iniciar a parte.");return;}
+    setSaving(true);setError("");
+    const saved=await saveLineup(lineupSlots);
+    if(!saved){setSaving(false);return;}
+    try{const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};await persistClock(next);setElapsed(0);setPhaseStatus("live");setHasConfiguration(true);}
+    catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar a parte.");}
+    setSaving(false);
+  };
+  const finishPeriod=async()=>{
+    if(!canManage||clock.is_running)return;
+    const lastPeriod=numberOfPeriods+(overtimeAllowed?2:0);
+    if(!window.confirm(period>=lastPeriod?"Terminar o jogo?":"Terminar esta parte e preparar o cinco inicial seguinte?"))return;
+    try{
+      if(period>=lastPeriod){const next={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(next);setPhaseStatus("completed");setNotice("Jogo terminado.");return;}
+      const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
+      await persistClock(next);setPeriod(nextPeriod);setElapsed(0);setLineupSlots({});setPossession("none");setPhaseStatus("setup");setNotice("Seleciona o cinco inicial para a parte seguinte.");
+    }catch(e){setError(e instanceof Error?e.message:"Não foi possível terminar a parte.");}
+  };
+  const resetMatch=async()=>{
+    if(!canManage||!window.confirm("Reiniciar completamente o registo deste jogo? Serão apagados eventos, estatísticas, alinhamentos, substituições, convocatória, avaliações e cronómetro. O resultado oficial do resumo será preservado."))return;
+    setSaving(true);setError("");
+    try{
+      const tables=["match_events","match_heatmap_points","match_player_position_periods","match_possession_segments","match_substitutions","match_lineups","match_player_evaluations","match_squad","match_staff_squad","match_squad_settings"] as const;
+      for(const table of tables){const {error:e}=await supabase.from(table).delete().eq("match_id",match.id);if(e)throw e;}
+      const next:ClockRow={period:1,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
+      await persistClock(next);setEvents([]);setLineupSlots({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setHasConfiguration(false);setPossession("none");setPendingAction(null);setGoalModal(false);setCardModal(false);setSubOut("");setShowHistory(false);setLiveTab("record");setNotice("Registo do jogo reiniciado. O resultado oficial foi preservado.");
+    }catch(e){setError(e instanceof Error?e.message:"Não foi possível limpar todos os dados do jogo.");}
+    setSaving(false);
   };
   const setLineupSlot=(slot:string,id:string)=>{
     const next={...lineupSlots};
@@ -225,21 +242,19 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const mins=fmt(elapsed);
   const recent=[...events].reverse().slice(0,8);
   return <main className="match-live-screen match-live-pro">
-    <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={onBack}>← Ficha do jogo</button><div className="match-live-topbar-right"><span className="match-live-status"><i/> {clock.is_running?"CRONÓMETRO ATIVO":"CENTRO DE JOGO"}</span><button type="button" className="match-live-history-toggle" onClick={()=>setShowHistory(v=>!v)}>{showHistory?"Ocultar registo":"Registo de eventos"} · {events.length}</button></div></header>
+    <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={onBack}>← Ficha do jogo</button><div className="match-live-topbar-right"><span className="match-live-status"><i/> {clock.is_running?"CRONÓMETRO ATIVO":"CENTRO DE JOGO"}</span>{phaseStatus==="live"&&<button type="button" className="match-live-history-toggle" onClick={()=>setShowHistory(v=>!v)}>{showHistory?"Ocultar registo":"Registo de eventos"} · {events.length}</button>}</div></header>
     <section className="match-live-scoreboard match-live-scoreboard-pro">
       <div className="match-live-team"><span className="match-live-team-label">{match.home_is_own_team?"NOSSA EQUIPA":"ADVERSÁRIO"}</span><strong>{homeName}</strong></div>
       <div className="match-live-score"><strong>{score.home} <small>–</small> {score.away}</strong><span>{PERIODS.find(p=>p.id===period)?.label??"Jogo"}</span></div>
       <div className="match-live-team match-live-team-away"><span className="match-live-team-label">{match.home_is_own_team?"ADVERSÁRIO":"NOSSA EQUIPA"}</span><strong>{awayName}</strong></div>
     </section>
     {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="match-live-notice" role="status">{notice}</p>}
-    {clockLoading?<div className="match-live-empty">A carregar dados do encontro…</div>:<>
+    {clockLoading?<div className="match-live-empty">A carregar dados do encontro…</div>:phaseStatus==="setup"?<section className="match-live-setup-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">PREPARAÇÃO DO JOGO</span><h2>{period===1?"Configuração inicial":"Preparar "+(PERIODS.find(p=>p.id===period)?.label??"parte")}</h2></div><span>{period===1?"ANTES DO APITO INICIAL":"INTERVALO"}</span></div>{period===1&&!hasConfiguration&&<div className="match-live-setup-config"><label>Duração de cada parte (minutos)<input type="number" min="1" max="60" value={duration} onChange={e=>setDuration(Math.max(1,Math.min(60,Number(e.target.value)||1)))}/></label><label>Número de partes<select value={numberOfPeriods} onChange={e=>{const n=Number(e.target.value);setNumberOfPeriods(n);if(n!==2)setOvertimeAllowed(false);}}><option value={2}>2 partes</option><option value={4}>4 partes</option></select></label><label className="match-live-setup-check"><input type="checkbox" checked={overtimeAllowed} disabled={numberOfPeriods!==2} onChange={e=>setOvertimeAllowed(e.target.checked)}/> Permitir prolongamento (2 períodos adicionais)</label></div>}<p>Seleciona o cinco inicial. Só depois de confirmares começa o registo das estatísticas.</p><div className="match-live-lineup-grid">{["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=><label className="match-live-player-bar" key={slot}><span>{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot}</span><select value={lineupSlots[slot]??""} onChange={e=>setLineupSlot(slot,e.target.value)} disabled={!canManage||saving}><option value="">Escolher atleta</option>{players.filter(p=>calledUpIds.includes(p.id)&&(!activePlayerIds.includes(p.id)||p.id===lineupSlots[slot])).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}</div><button type="button" className="match-live-start" disabled={!canManage||saving||Object.keys(lineupSlots).length!==5||new Set(Object.values(lineupSlots)).size!==5} onClick={()=>void startPeriod()}>{saving?"A guardar…":period===1?"Começar 1.ª parte":"Começar "+(PERIODS.find(p=>p.id===period)?.label??"parte")}</button></section>:phaseStatus==="completed"?<section className="match-live-setup-panel"><span className="eyebrow">JOGO TERMINADO</span><h2>Registo concluído</h2><p>As estatísticas ficam guardadas. O resultado oficial é gerido separadamente no resumo do jogo.</p><button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving}>Reiniciar jogo</button></section>:<>
       <section className="match-live-clock-panel">
         <div className="match-live-clock-main"><span>CRONÓMETRO OFICIAL</span><strong>{mins}</strong><small>{clock.is_running?"A CONTAR":"PARADO"} · {PERIODS.find(p=>p.id===period)?.label}</small></div>
         <div className="match-live-clock-controls">
-          <label><span>Período</span><select value={period} disabled={!canManage||clock.is_running} onChange={e=>void setNewPeriod(Number(e.target.value))}>{PERIODS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
-          <label><span>Duração (min)</span><input type="number" min="1" max="60" value={duration} disabled={!canManage||clock.is_running} onChange={e=>setDuration(Math.max(1,Math.min(60,Number(e.target.value)||1)))}/></label>
           {canManage&&<button type="button" className={clock.is_running?"match-live-stop":"match-live-start"} onClick={()=>void toggleClock()}>{clock.is_running?"Pausar relógio":"Iniciar relógio"}</button>}
-          {canManage&&<button type="button" className="match-live-reset" onClick={()=>{if(window.confirm("Reiniciar o cronómetro deste período?")){setElapsed(0);void persistClock({...clock,elapsed_seconds:0,is_running:false,started_at:null});}}}>Reiniciar</button>}
+          {canManage&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={saving}>Reiniciar jogo</button>}
         </div>
       </section>
       <nav className="match-live-tabs"><button type="button" className={liveTab==="record"?"is-active":""} onClick={()=>setLiveTab("record")}>Registo</button><button type="button" className={liveTab==="stats"?"is-active":""} onClick={()=>setLiveTab("stats")}>Estatísticas</button></nav>
@@ -271,6 +286,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
         </section>
 
       </>:<section className="match-live-statistics-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">DADOS ACUMULADOS</span><h2>Resumo das estatísticas</h2></div><span className="match-live-event-time">{ownEvents.length} ações</span></div><div className="match-live-team-summary"><strong>Resumo coletivo</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(ownEvents,g.types)}</strong></article>)}</div></div>{players.filter(p=>calledUpIds.includes(p.id)).map(p=>{const rows=playerStats(p.id);return <article className="match-live-player-stat-row" key={p.id}><strong>{p.name}</strong><div className="match-live-stat-grid">{statsGroups.map(g=><article key={g.label}><span>{g.label}</span><strong>{statValue(rows,g.types)}</strong></article>)}</div></article>})}</section>}
+      {canManage&&<button type="button" className="match-live-finish-period" onClick={()=>void finishPeriod()} disabled={clock.is_running||saving}>{period>=numberOfPeriods+(overtimeAllowed?2:0)?"Terminar jogo":"Terminar "+(PERIODS.find(p=>p.id===period)?.label??"parte")}</button>}
       <button type="button" className="match-live-card-fab" aria-label="Registar cartão" onClick={()=>setCardModal(true)}>▰</button>
       {pendingAction&&<div className="match-live-modal-backdrop"><section className="match-live-choice-modal" role="dialog" aria-modal="true"><button type="button" className="match-live-modal-close" onClick={()=>setPendingAction(null)}>×</button><h2>{pendingAction.label}</h2><p>{playerMap.get(selectedPlayer)}</p><div className="match-live-outcome-buttons"><button type="button" onClick={()=>void finishAction(true)}><span>✓</span><strong>Certo</strong></button><button type="button" onClick={()=>void finishAction(false)}><span>✕</span><strong>Errado</strong></button></div></section></div>}
       {goalModal&&<div className="match-live-modal-backdrop"><section className="match-live-detail-modal" role="dialog" aria-modal="true"><button type="button" className="match-live-modal-close" onClick={()=>setGoalModal(false)}>×</button><h2>Detalhes do golo</h2><label>Marcadora<select value={goalPlayer} onChange={e=>setGoalPlayer(e.target.value)}><option value="">Selecionar</option>{players.filter(p=>activePlayerIds.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Assistente<select value={goalAssist} onChange={e=>setGoalAssist(e.target.value)}><option value="">Sem assistência</option>{players.filter(p=>activePlayerIds.includes(p.id)&&p.id!==goalPlayer).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Zona<select value={goalZoneDetail} onChange={e=>setGoalZoneDetail(e.target.value)}><option value="area">Dentro da área</option><option value="outside_area">Fora da área</option><option value="far_post">Segundo poste</option></select></label><label>Finalização<select value={goalFinish} onChange={e=>setGoalFinish(e.target.value)}><option value="right_foot">Pé direito</option><option value="left_foot">Pé esquerdo</option><option value="head_other">Cabeça / outra</option></select></label><label>Contexto<select value={goalContext} onChange={e=>setGoalContext(e.target.value)}><option value="transition_2v1">Transição 2x1</option><option value="transition_1v0">Transição 1x0</option><option value="transition_3v2">Transição 3x2</option><option value="open_play">Bola corrida</option><option value="5v4_attack">5x4 ofensivo</option><option value="5v4_defence">5x4 defensivo</option><option value="corner">Canto</option><option value="kick_in">Reposição lateral</option><option value="direct_free_kick">Livre direto</option><option value="indirect_free_kick">Livre indireto</option><option value="penalty">Penálti</option><option value="ten_metre_free_kick">Livre de 10 metros</option></select></label><label className="match-live-own-goal-check"><input type="checkbox" checked={goalOwnGoal} onChange={e=>setGoalOwnGoal(e.target.checked)}/> Autogolo</label><button type="button" className="match-live-goal-submit" disabled={!canManage||saving} onClick={()=>void submitGoal()}>Confirmar golo</button></section></div>}
