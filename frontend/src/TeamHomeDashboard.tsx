@@ -18,7 +18,6 @@ const dateLabel = (value: string | null) => value
   : "Data por definir";
 const timeLabel = (value: string | null) => value ? value.slice(0, 5) : "Hora por definir";
 const isCompleted = (match: MatchRow) => match.status === "completed";
-const isOwnMatch = (match: MatchRow) => match.home_is_own_team || match.away_is_own_team;
 
 export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) => void }) {
   const [matches, setMatches] = useState<MatchRow[]>([]);
@@ -121,7 +120,7 @@ export function TeamHomeDashboard({ onNavigate }: { onNavigate: (area: string) =
         <div className="team-home-card-heading"><span className="eyebrow">PRÓXIMO COMPROMISSO</span><button type="button" onClick={() => onNavigate("Jogos")}>Ver calendário ↗</button></div>
         {nextMatch ? <>
           <span className="team-home-match-date">{dateLabel(nextMatch.match_date)} · {timeLabel(nextMatch.kickoff_time)}</span>
-          <h3>{nextMatch.home_is_own_team ? "Núcleo Sporting CP Castelo Branco" : opponentName(nextMatch)}</h3>
+          <h3>vs {opponentName(nextMatch)}</h3>
           <div className="team-home-versus"><span>{nextMatch.home_is_own_team ? "NS" : opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span><b>VS</b><span>{nextMatch.home_is_own_team ? opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT") : "NS"}</span></div>
           <p>{competitionMap.get(nextMatch.competition_id || "") || (nextMatch.match_type === "friendly" ? "Jogo amigável" : "Competição não identificada")}</p>
           <small>{nextMatch.pavilion_id ? pavilionMap.get(nextMatch.pavilion_id) || "Pavilhão não identificado" : "Pavilhão por definir"}</small>
