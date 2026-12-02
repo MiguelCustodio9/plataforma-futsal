@@ -24,7 +24,7 @@ const KEEPER_ACTIONS: readonly ActionGroup[] = [
 const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
 const PERIODS=[{id:1,label:"1.ª parte"},{id:2,label:"2.ª parte"},{id:3,label:"Prolongamento 1"},{id:4,label:"Prolongamento 2"},{id:5,label:"Penáltis"}];
 
-export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void}) {
+export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
   const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"});
   const [elapsed,setElapsed]=useState(0);
@@ -189,7 +189,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       const tables=["match_events","match_heatmap_points","match_player_position_periods","match_possession_segments","match_substitutions","match_lineups","match_player_evaluations","match_squad","match_staff_squad","match_squad_settings"] as const;
       for(const table of tables){const {error:e}=await supabase.from(table).delete().eq("match_id",match.id);if(e)throw e;}
       const next:ClockRow={period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
-      await persistClock(next);setEvents([]);setLineupSlots({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Registo do jogo reiniciado. O resultado oficial foi preservado.");
+      await persistClock(next);onMatchReset();setEvents([]);setLineupSlots({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Registo do jogo reiniciado. O resultado oficial foi preservado.");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível limpar todos os dados do jogo.");}
     setSaving(false);
   };
