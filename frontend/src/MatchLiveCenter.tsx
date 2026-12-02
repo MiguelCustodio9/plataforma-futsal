@@ -35,11 +35,6 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const [keeperPlayer,setKeeperPlayer]=useState("");
   const [goalPlayer,setGoalPlayer]=useState("");
   const [goalAssist,setGoalAssist]=useState("");
-  const [goalKind,setGoalKind]=useState("normal");
-  const [goalZone,setGoalZone]=useState("left_before_10");
-  const [attackingDirection,setAttackingDirection]=useState<"left_to_right"|"right_to_left">("left_to_right");
-  const [goalSide,setGoalSide]=useState<"own"|"opponent">("own");
-  const [activeGroup,setActiveGroup]=useState("Finalização");
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -226,11 +221,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     {label:"Cartões",types:["yellow_card","red_card"]},
     {label:"Golos e assistências",types:["goal","own_goal","assist"]}
   ];
-  const selectedStats=selectedPlayer?playerStats(selectedPlayer):[];
-  const keeperStats=keeperPlayer?events.filter(e=>e.player_id===keeperPlayer):[];
-  const allKeeperTypes=["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_goal_conceded","keeper_exit_success","keeper_exit_failed","keeper_distribution_success","keeper_distribution_failed","keeper_foot_play_success","keeper_foot_play_failed"];
   const statValue=(rows:EventRow[],types:string[])=>count(rows,types);
-  const actions=FIELD_ACTIONS.find(g=>g.group===activeGroup)?.items??FIELD_ACTIONS[2].items;
   const mins=fmt(elapsed);
   const recent=[...events].reverse().slice(0,8);
   return <main className="match-live-screen match-live-pro">
