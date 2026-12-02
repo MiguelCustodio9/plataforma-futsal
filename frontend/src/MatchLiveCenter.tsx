@@ -5,7 +5,7 @@ import { calculatePlayerRating, calculateTeamRating, seasonLabelFromDate, type R
 type LivePlayer = { id:string; name:string; photoUrl?:string };
 type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string; match_date?:string|null };
 type EventRow = { id:string; team_side:"own"|"opponent"; player_id:string|null; event_type:string; period:number; minute:number; second:number; details:Record<string,unknown>; created_at:string };
-type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; is_running:boolean; started_at:string|null; number_of_periods:number; overtime_allowed:boolean; phase_status:"setup"|"live"|"completed" };
+type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; regular_period_duration_seconds:number; is_running:boolean; started_at:string|null; number_of_periods:number; overtime_allowed:boolean; phase_status:"setup"|"live"|"completed" };
 type PossessionSegment = {id:string;team_side:"own"|"opponent";period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null};
 
 type ActionItem = readonly [type: string, label: string];
@@ -49,7 +49,7 @@ const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,..
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
-  const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"});
+  const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,regular_period_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"});
   const [elapsed,setElapsed]=useState(0);
   const [period,setPeriod]=useState(1);
   const [duration,setDuration]=useState(20);
@@ -94,7 +94,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     setClockLoading(true);setError("");
     const [eventRes,clockRes,possessionRes,lineupRes,substitutionRes]=await Promise.all([
       supabase.from("match_events").select("id,team_side,player_id,event_type,period,minute,second,details,created_at").eq("match_id",match.id).order("period").order("minute").order("second"),
-      supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,is_running,started_at,number_of_periods,overtime_allowed,phase_status").eq("match_id",match.id).maybeSingle(),
+      supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,regular_period_duration_seconds,is_running,started_at,number_of_periods,overtime_allowed,phase_status").eq("match_id",match.id).maybeSingle(),
       supabase.from("match_possession_segments").select("id,team_side,period,start_minute,start_second,end_minute,end_second").eq("match_id",match.id).order("period").order("start_minute").order("start_second"),
       supabase.from("match_lineups").select("player_id,position,is_starting,created_at").eq("match_id",match.id).eq("period",period).order("created_at"),
       supabase.from("match_substitutions").select("player_out_id,player_in_id,period,created_at").eq("match_id",match.id).eq("period",period).order("created_at")
@@ -117,7 +117,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     setLineupSlots(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
     setOnFieldLineup(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
     setPossession((possessionRes.data??[]).find(segment=>segment.end_minute===null)?.team_side as "own"|"opponent"|undefined??"none");
-    if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(c.phase_status??"setup");}
+    if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round((c.regular_period_duration_seconds??c.half_duration_seconds)/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(c.phase_status??"setup");}
     else {setElapsed(0);setPeriod(1);setPhaseStatus("setup");setNumberOfPeriods(2);setOvertimeAllowed(false);}
     setClockLoading(false);
   },[match.id,period]);
@@ -204,7 +204,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     setSaving(true);setError("");
     const saved=await saveLineup(lineupSlots);
     if(!saved){setSaving(false);return;}
-    try{const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};await persistClock(next);setLineupSlots({...lineupSlots});setOnFieldLineup({...lineupSlots});setElapsed(0);setPhaseStatus("live");}
+    try{const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,regular_period_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};await persistClock(next);setLineupSlots({...lineupSlots});setOnFieldLineup({...lineupSlots});setElapsed(0);setPhaseStatus("live");}
     catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar a parte.");}
     setSaving(false);
   };
@@ -221,7 +221,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     const goalkeeperIds=new Set<string>();
     const totalPeriods=numberOfPeriods+(overtimeAllowed?2:0);
     for(let p=1;p<=totalPeriods;p++){
-      const durationSeconds=p===period?elapsed:(p<=numberOfPeriods?duration*60:300);
+      const durationSeconds=p===period?elapsed:(p<=numberOfPeriods?(clock.regular_period_duration_seconds??duration*60):300);
       if(durationSeconds<=0)continue;
       const active=new Set(lineupRows.filter(row=>row.period===p&&row.is_starting).map(row=>row.player_id));
       for(const row of lineupRows.filter(row=>row.period===p&&row.position==="GR"))goalkeeperIds.add(row.player_id);
@@ -266,7 +266,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       if(possessionError)throw possessionError;
       if(activePossession){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",activePossession.id);if(closeError)throw closeError;}
       if(finalPeriod){const completed={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(completed);setPhaseStatus("completed");try{await saveAutomaticRatings();setNotice("Jogo terminado. Classificações individuais e coletiva calculadas.");}catch(ratingError){setError("Jogo terminado, mas não foi possível guardar as classificações automáticas. Confirma que aplicaste a migration 20261202130000_automatic_match_ratings.sql. "+(ratingError instanceof Error?ratingError.message:""));setNotice("Jogo terminado.");}setPeriodConfirm(null);setSaving(false);return;}
-      const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
+      const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,regular_period_duration_seconds:clock.regular_period_duration_seconds??duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
       await persistClock(next);setPeriod(nextPeriod);setDuration(nextPeriod>numberOfPeriods?5:duration);setElapsed(0);setLineupSlots({});setOnFieldLineup({});setPossession("none");setPhaseStatus("setup");setNotice(startsOvertime?"Prolongamento preparado. Define o cinco inicial.":"Seleciona o cinco inicial para a parte seguinte.");setPeriodConfirm(null);
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível terminar a parte.");}
     setSaving(false);
@@ -281,7 +281,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       const tables=["match_events","match_heatmap_points","match_player_position_periods","match_possession_segments","match_substitutions","match_lineups","match_player_evaluations"] as const;
       for(const table of tables){resetStep=`apagar dados de ${table}`;const {error:e}=await supabase.from(table).delete().eq("match_id",match.id);if(e)throw e;}
       resetStep="repor o cronómetro";
-      const next:ClockRow={period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
+      const next:ClockRow={period:1,elapsed_seconds:0,half_duration_seconds:1200,regular_period_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
       await persistClock(next);onMatchReset();setEvents([]);setLineupSlots({});setOnFieldLineup({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setPossessionSegments([]);setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Registo ao vivo reiniciado. Resultado, convocatória e capitãs mantidos.");
     }catch(e){const detail=e&&typeof e==="object"&&"message" in e?String((e as {message?:unknown}).message??""):e instanceof Error?e.message:"";setError(detail?`Falha ao ${resetStep}: ${detail}`:`Não foi possível ${resetStep}.`);}
     setSaving(false);
