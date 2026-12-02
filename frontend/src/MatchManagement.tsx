@@ -377,7 +377,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       match={selectedMatch}
       homeName={sideLabel(selectedMatch,"home")}
       awayName={sideLabel(selectedMatch,"away")}
-      players={players.filter(player=>player.status!=="arquivada").map(player=>({id:player.id,name:player.name}))}
+      players={players.filter(player=>player.status!=="arquivada").map(player=>({id:player.id,name:player.name,photoUrl:playerPhotoUrls[player.id]}))}
       calledUpIds={squadIds}
       canManage={canManage}
       onBack={()=>setDetailTab("summary")}
