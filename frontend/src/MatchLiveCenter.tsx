@@ -294,10 +294,12 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       </section>
       <nav className="match-live-tabs"><button type="button" className={liveTab==="record"?"is-active":""} onClick={()=>setLiveTab("record")}>Registo</button><button type="button" className={liveTab==="stats"?"is-active":""} onClick={()=>setLiveTab("stats")}>Estatísticas</button></nav>
       {liveTab==="record"?<>
-        <section className="match-live-lineup-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">CINCO INICIAL</span><h2>Jogadoras em campo</h2></div><span>{activePlayerIds.length}/5</span></div>
+        {phaseStatus!=="live"&&(<section className="match-live-lineup-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">CINCO INICIAL</span><h2>Jogadoras em campo</h2></div><span>{activePlayerIds.length}/5</span></div>
           <div className="match-live-lineup-grid">{["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=><label className="match-live-player-bar" key={slot}><span>{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot}</span><select value={lineupSlots[slot]??""} onChange={e=>setLineupSlot(slot,e.target.value)} disabled={!canManage}><option value="">Escolher atleta</option>{players.filter(p=>calledUpIds.includes(p.id)&&(!activePlayerIds.includes(p.id)||p.id===lineupSlots[slot])).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}</div>
           <p className="match-live-hint">Define o cinco inicial. Durante o jogo, arrasta as barras das jogadoras para trocar posições.</p>
         </section>
+        )}
+
         <section className="match-live-actions-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">REGISTO RÁPIDO</span><h2>Ações em campo</h2></div><span className="match-live-event-time">{mins}</span></div>
           <div className="match-live-player-action-list">
           {["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=>{const id=lineupSlots[slot];const name=playerMap.get(id??"");return id?<article className={dragSlot===slot?"match-live-action-player is-dragging":"match-live-action-player"} key={slot} draggable onDragStart={()=>setDragSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={()=>void swapLineupSlots(slot)} onDragEnd={()=>setDragSlot(null)}>
