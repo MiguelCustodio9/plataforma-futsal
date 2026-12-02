@@ -4361,17 +4361,23 @@ input[type="checkbox"]:active:not(:disabled) {
 }
 
 
-/* Resultado e abas alinhados; o marcador acompanha o scroll e fica sempre visível. */
+/* Marcador do jogo: permanece no topo durante o scroll sem sair do fluxo da página. */
 .match-live-pro .match-live-scoreboard-pro{
   position:sticky;
-  top:0;
-  z-index:60;
+  top:12px;
+  z-index:20;
+  align-self:start;
+  isolation:isolate;
   width:min(1440px,100%);
   max-width:1440px;
   margin:0 auto;
   box-sizing:border-box;
   flex:0 0 auto;
-  background:linear-gradient(112deg,#14251d 0%,#203d30 58%,#294b39 100%);
+  background:linear-gradient(112deg,#14251d 0%,#203d30 58%,#102b20 100%);
+  box-shadow:0 12px 30px rgba(0,0,0,.24);
+}
+@media(max-width:560px){
+  .match-live-pro .match-live-scoreboard-pro{top:8px}
 }
 .match-live-pro .match-live-tabs{
   width:min(1440px,100%);
