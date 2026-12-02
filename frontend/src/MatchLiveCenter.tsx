@@ -265,7 +265,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       const {data:activePossession,error:possessionError}=await supabase.from("match_possession_segments").select("id").eq("match_id",match.id).is("end_minute",null).maybeSingle();
       if(possessionError)throw possessionError;
       if(activePossession){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",activePossession.id);if(closeError)throw closeError;}
-      if(finalPeriod){const completed={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(completed);setPhaseStatus("completed");setNotice("Jogo terminado.");setPeriodConfirm(null);setSaving(false);return;}
+      if(finalPeriod){const completed={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(completed);setPhaseStatus("completed");try{await saveAutomaticRatings();setNotice("Jogo terminado. Classificações individuais e coletiva calculadas.");}catch(ratingError){setError("Jogo terminado, mas não foi possível guardar as classificações automáticas. Confirma que aplicaste a migration 20261202130000_automatic_match_ratings.sql. "+(ratingError instanceof Error?ratingError.message:""));setNotice("Jogo terminado.");}setPeriodConfirm(null);setSaving(false);return;}
       const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
       await persistClock(next);setPeriod(nextPeriod);setDuration(nextPeriod>numberOfPeriods?5:duration);setElapsed(0);setLineupSlots({});setOnFieldLineup({});setPossession("none");setPhaseStatus("setup");setNotice(startsOvertime?"Prolongamento preparado. Define o cinco inicial.":"Seleciona o cinco inicial para a parte seguinte.");setPeriodConfirm(null);
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível terminar a parte.");}
@@ -335,7 +335,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const actionRows=[...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(group=>group.items.map(([type,label])=>({type,label}))).concat([{type:"own_goal",label:"Autogolo"},{type:"assist",label:"Assistência"},{type:"big_chance_converted",label:"Grande oportunidade convertida"},{type:"keeper_goal_conceded",label:"Golo sofrido pela GR"}]);
   const maxActionCount=Math.max(1,...actionRows.map(row=>statValue(ownEvents,[row.type])));
   const selectedStatsAthlete=players.find(player=>player.id===selectedStatsPlayer);
-  const selectedPlayerEvents=selectedStatsPlayer?ownEvents.filter(event=>event.player_id===selectedStatsPlayer):[];
+  const selectedStatsAthleteEvents=selectedStatsPlayer?ownEvents.filter(event=>event.player_id===selectedStatsPlayer):[];
   const successRate=(rows:EventRow[],success:string[],failure:string[])=>{const total=count(rows,[...success,...failure]);return total?Math.round(count(rows,success)/total*100):0;};
   const mins=fmt(elapsed);
   const possessionTotals=useMemo(()=>{
