@@ -165,6 +165,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   };
   const record=async(type:string,playerId:string|null,side:"own"|"opponent"="own",details:Record<string,unknown>={}):Promise<boolean>=>{
     if(!canManage||saving)return false;
+    // Bloqueia a atribuição da mesma atleta como marcadora e assistente.
     if((type==="goal"||type==="own_goal")&&playerId&&details.assist_player_id===playerId){setError("A marcadora do golo não pode ser também a assistente.");return false;}
     setSaving(true);setError("");setNotice("");
     const minute=Math.floor(elapsed/60),second=elapsed%60;
