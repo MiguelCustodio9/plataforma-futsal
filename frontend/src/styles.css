@@ -5124,8 +5124,8 @@ input[type="checkbox"]:active:not(:disabled) {
 }
 
 /* Bloqueio do scroll de fundo para todas as modais da plataforma. */
-html:has([role="dialog"][aria-modal="true"]),
-body:has([role="dialog"][aria-modal="true"]){
+html:has([role="dialog"]),
+body:has([role="dialog"]){
   overflow:hidden!important;
   overscroll-behavior:none;
 }
