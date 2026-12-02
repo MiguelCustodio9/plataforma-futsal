@@ -108,7 +108,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     // Nesse caso, não deixar uma resposta antiga/vazia apagar o cinco já colocado em campo.
     setLineupSlots(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
     setOnFieldLineup(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
-    setPossession((possessionRes.data??[]).find((segment:any)=>segment.end_minute===null)?.team_side as "own"|"opponent"|undefined??"none");
+    setPossession((possessionRes.data??[]).find(segment=>segment.end_minute===null)?.team_side as "own"|"opponent"|undefined??"none");
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);setPeriod(c.period);setDuration(Math.round(c.half_duration_seconds/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(c.phase_status??"setup");}
     else {setElapsed(0);setPeriod(1);setPhaseStatus("setup");setNumberOfPeriods(2);setOvertimeAllowed(false);}
     setClockLoading(false);
