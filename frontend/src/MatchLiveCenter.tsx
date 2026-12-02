@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "./lib/supabase";
 
 type LivePlayer = { id:string; name:string };
@@ -24,7 +24,7 @@ const KEEPER_ACTIONS: readonly ActionGroup[] = [
 ];
 type ActionIconName = "pass"|"dribble"|"shot"|"recovery"|"interception"|"tackle"|"foul"|"keeper"|"target"|"distribution"|"exit"|"foot"|"goal"|"substitute";
 function ActionIcon({name}:{name:ActionIconName}){
-  const paths:Record<ActionIconName,React.ReactNode>={
+  const paths:Record<ActionIconName,ReactNode>={
     pass:<><path d="M5 18 18 5M8 5h10v10"/><path d="M4 20h5"/></>,
     dribble:<><path d="M12 3 14.8 8.5 21 9.4 16.5 13.8 17.6 20 12 17.1 6.4 20l1.1-6.2L3 9.4l6.2-.9L12 3Z"/><path d="M3 21c2-2 4-2 6 0"/></>,
     shot:<><path d="M4 5h16v14H4z"/><path d="M8 5v14M16 5v14M4 9h16M4 15h16"/><circle cx="12" cy="12" r="2"/></>,
