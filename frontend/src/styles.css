@@ -4624,3 +4624,95 @@ input[type="checkbox"]:active:not(:disabled) {
   box-sizing: border-box;
   margin: 0 auto;
 }
+
+
+/* Zona da guarda-redes: ações agrupadas por categoria e resultados claros. */
+.match-live-pro .match-live-keeper-groups{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(130px,1fr));
+  gap:9px;
+  flex:1 1 100%;
+  min-width:0;
+  margin-top:8px;
+}
+.match-live-pro .match-live-keeper-group{
+  min-width:0;
+  border:1px solid rgba(135,184,211,.24);
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(24,54,72,.72),rgba(12,35,49,.92));
+  overflow:hidden;
+}
+.match-live-pro .match-live-keeper-group-trigger{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  min-height:48px;
+  padding:9px 11px;
+  border:0;
+  background:transparent;
+  color:#e7f4fc;
+  text-align:left;
+  font:inherit;
+  font-size:12px;
+  font-weight:850;
+  cursor:pointer;
+}
+.match-live-pro .match-live-keeper-group-trigger:hover,
+.match-live-pro .match-live-keeper-group-trigger.is-open{
+  background:rgba(91,151,188,.18);
+}
+.match-live-pro .match-live-keeper-group-trigger:disabled{opacity:.55;cursor:not-allowed}
+.match-live-pro .match-live-keeper-group-icon{
+  display:grid;
+  place-items:center;
+  flex:0 0 29px;
+  width:29px;
+  height:29px;
+  border-radius:9px;
+  background:rgba(112,174,210,.16);
+  font-size:16px;
+}
+.match-live-pro .match-live-keeper-group-trigger>b{
+  margin-left:auto;
+  color:#9cc8e2;
+  font-size:18px;
+}
+.match-live-pro .match-live-keeper-group-options{
+  display:grid;
+  gap:6px;
+  padding:0 8px 8px;
+}
+.match-live-pro .match-live-keeper-group-options>button{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  min-height:38px;
+  padding:8px 10px;
+  border:1px solid rgba(168,207,229,.14);
+  border-radius:8px;
+  background:rgba(5,22,32,.58);
+  color:#e8f4fb;
+  text-align:left;
+  font:inherit;
+  font-size:11px;
+  font-weight:750;
+  cursor:pointer;
+}
+.match-live-pro .match-live-keeper-group-options>button:hover{
+  border-color:rgba(130,190,224,.55);
+  background:rgba(54,105,137,.32);
+}
+.match-live-pro .match-live-keeper-group-options>button:disabled{opacity:.5;cursor:not-allowed}
+.match-live-pro .match-live-keeper-group-options>button small{
+  flex:0 0 auto;
+  color:#9fc6dc;
+  font-size:9px;
+  font-weight:800;
+}
+@media(max-width:560px){
+  .match-live-pro .match-live-keeper-groups{grid-template-columns:1fr;gap:7px}
+  .match-live-pro .match-live-keeper-group-trigger{min-height:44px}
+}
