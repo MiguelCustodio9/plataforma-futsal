@@ -260,7 +260,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
           <div className="training-attendance-kpis">
             <article><span>Presenças</span><strong>{counts.present}</strong></article>
             <article><span>Faltas</span><strong>{counts.absent}</strong></article>
-            <article><span>Lesionadas</span><strong>{counts.injured}</strong></article>
+            <article><span>Lesionadas</span><strong>{counts.injured}</strong></article><article><span>Por registar</span><strong>{counts.unrecorded}</strong></article>
           </div>
           <div className="training-attendance-heading"><div><h4>Assiduidade das atletas</h4><p>Regista o estado de cada atleta e o RPE de 1 a 5 para quem participou.</p></div>{canManage && <button className="primary-button" type="button" onClick={() => void saveAttendance()} disabled={savingAttendance || loadingAttendance}>{savingAttendance ? "A guardar…" : "Guardar registos"}</button>}</div>
           {loadingAttendance ? <div className="empty-state">A carregar assiduidade…</div> : <div className="training-attendance-list">
