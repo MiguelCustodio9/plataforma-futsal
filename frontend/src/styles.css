@@ -4660,3 +4660,43 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-live-pro .match-live-keeper-modal-options{grid-template-columns:1fr}
   .match-live-pro .match-live-keeper-modal-options>button{min-height:76px;grid-template-columns:42px 1fr;justify-items:start;text-align:left;padding:11px 14px}
 }
+
+
+/* Botões da guarda-redes no mesmo formato visual dos cartões de ação da referência. */
+.match-live-pro .match-live-action-balls .match-live-keeper-choice{
+  min-width:82px;
+  gap:6px;
+}
+.match-live-pro .match-live-action-balls .match-live-keeper-choice .match-live-action-ball{
+  width:82px!important;
+  height:78px!important;
+  min-width:82px!important;
+  min-height:78px!important;
+  padding:0!important;
+  border-radius:14px!important;
+  display:grid!important;
+  place-items:center!important;
+  border:1px solid rgba(168,222,186,.18)!important;
+  background:#153b2b!important;
+  color:#eaffef!important;
+  font-size:23px!important;
+  box-shadow:none!important;
+}
+.match-live-pro .match-live-action-balls .match-live-keeper-choice .match-live-action-ball:hover{
+  transform:translateY(-2px);
+  border-color:rgba(133,230,167,.65)!important;
+  background:#1a4934!important;
+  box-shadow:0 4px 12px #0003!important;
+}
+.match-live-pro .match-live-action-balls .match-live-keeper-choice>small{
+  max-width:82px;
+  font-size:10px;
+  line-height:1.2;
+  color:#a9c5b4;
+  text-align:center;
+}
+@media(max-width:560px){
+  .match-live-pro .match-live-action-balls .match-live-keeper-choice .match-live-action-ball{
+    width:72px!important;height:70px!important;min-width:72px!important;min-height:70px!important;
+  }
+}
