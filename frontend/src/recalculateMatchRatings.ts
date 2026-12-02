@@ -10,7 +10,7 @@ export type StoredPlayerRating = { player_id: string; rating: number; minutes_pl
 const secondsAt = (minute: number | null | undefined, second: number | null | undefined) => (Number(minute) || 0) * 60 + (Number(second) || 0);
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-export async function recalculateMatchRatings(matchInput: MatchForRatings | string): Promise<{ playerRatings: StoredPlayerRating[]; teamRating: number }> {
+export async function recalculateMatchRatings(matchInput: MatchForRatings | string): Promise<{ playerRatings: StoredPlayerRating[]; teamRating: number | null }> {
   let match: MatchForRatings;
   if (typeof matchInput === "string") {
     const { data, error } = await supabase.from("competition_matches").select("id,home_score,away_score,home_is_own_team,match_date,status").eq("id", matchInput).single();
@@ -119,6 +119,12 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
 
   const ownScore = match.home_is_own_team ? match.home_score : match.away_score;
   const opponentScore = match.home_is_own_team ? match.away_score : match.home_score;
+  const hasResult = ownScore !== null && opponentScore !== null;
+  if (!hasResult && ownEvents.length === 0) {
+    const { error } = await supabase.from("match_team_ratings").delete().eq("match_id", match.id);
+    if (error) throw error;
+    return { playerRatings, teamRating: null };
+  }
   const team = calculateTeamRating({ ownScore, opponentScore, events: ownEvents });
   const currentIds = new Set(playerRatings.map(row => row.player_id));
   const staleIds = ((existingResult.data ?? []) as { player_id: string }[]).map(row => row.player_id).filter(id => !currentIds.has(id));
