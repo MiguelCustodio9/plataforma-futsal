@@ -283,7 +283,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const statValue=(rows:EventRow[],types:string[])=>count(rows,types);
   const actionRows=[...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(group=>group.items.map(([type,label])=>({type,label}))).concat([{type:"own_goal",label:"Autogolo"},{type:"assist",label:"Assistência"},{type:"big_chance_converted",label:"Grande oportunidade convertida"},{type:"keeper_goal_conceded",label:"Golo sofrido pela GR"}]);
   const maxActionCount=Math.max(1,...actionRows.map(row=>statValue(ownEvents,[row.type])));
-  const selectedPlayer=players.find(player=>player.id===selectedStatsPlayer);
+  const selectedStatsAthlete=players.find(player=>player.id===selectedStatsPlayer);
   const selectedPlayerEvents=selectedStatsPlayer?ownEvents.filter(event=>event.player_id===selectedStatsPlayer):[];
   const successRate=(rows:EventRow[],success:string[],failure:string[])=>{const total=count(rows,[...success,...failure]);return total?Math.round(count(rows,success)/total*100):0;};
   const mins=fmt(elapsed);
