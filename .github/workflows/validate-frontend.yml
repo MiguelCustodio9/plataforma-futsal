@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: frontend-validation-\${{ github.ref }}
+  group: frontend-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,6 +43,6 @@ jobs:
       - name: Compilar aplicação
         working-directory: frontend
         env:
-          VITE_SUPABASE_URL: \${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: \${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
