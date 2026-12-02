@@ -167,7 +167,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     if(e){setError(e.message);setSaving(false);return false;}
     const row=data as EventRow;setEvents(current=>[...current,row]);
     if(type==="goal"&&side==="own"){
-      const derivedTypes=["shot_on_target",...(details.goal_kind==="big_chance"?["big_chance_converted"]:[])];
+      const alreadyRecordedShot=events.some(event=>event.player_id===playerId&&event.event_type==="shot_on_target"&&event.period===period&&Math.abs((event.minute*60+event.second)-(minute*60+second))<=5);
+      const derivedTypes=[...(alreadyRecordedShot?[]:["shot_on_target"]),...(details.goal_kind==="big_chance"?["big_chance_converted"]:[])];
       for(const derivedType of derivedTypes){
         const {data:derived,error:derivedError}=await supabase.from("match_events").insert({match_id:match.id,team_side:side,player_id:playerId,event_type:derivedType,period,minute,second,details:{goal_event_id:row.id}}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
         if(derivedError)setError("Golo registado, mas uma estatística derivada falhou: "+derivedError.message);
@@ -355,7 +356,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const selectedStatsIsGoalkeeper=Boolean(selectedStatsPlayer&&(Object.entries(onFieldLineup).some(([slot,id])=>slot==="GR"&&id===selectedStatsPlayer)||selectedStatsAthleteEvents.some(event=>event.event_type.startsWith("keeper_"))));
   const goalkeeperStatsTypes=[...KEEPER_ACTIONS.flatMap(group=>group.items.map(([type])=>type)),"keeper_goal_conceded","pass_success","pass_failed","key_pass","goal","own_goal","assist","foul_committed","foul_suffered"];
   const visibleIndividualStatsGroups=selectedStatsIsGoalkeeper?statsGroups.filter(group=>group.label.startsWith("Passes")||group.label.startsWith("Faltas")||group.label.startsWith("Produção ofensiva")||group.label.startsWith("Guarda-redes")):statsGroups.filter(group=>!group.label.startsWith("Guarda-redes"));
-  const visibleIndividualActionRows=actionRows.filter(row=>!selectedStatsIsGoalkeeper||goalkeeperStatsTypes.includes(row.type));
+  const visibleIndividualActionRows=actionRows.filter(row=>selectedStatsIsGoalkeeper?goalkeeperStatsTypes.includes(row.type):!row.type.startsWith("keeper_"));
   const successRate=(rows:EventRow[],success:string[],failure:string[]):number|null=>{const total=count(rows,[...success,...failure]);return total?Math.round(count(rows,success)/total*100):null;};
   const rateText=(rows:EventRow[],success:string[],failure:string[])=>{const total=count(rows,[...success,...failure]);return total?count(rows,success)+"/"+total:"—";};
   const displayRate=(rate:number|null)=>rate===null?"—":rate+"%";
