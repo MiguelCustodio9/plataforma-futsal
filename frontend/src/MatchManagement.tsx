@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 import { MatchLiveCenter } from "./MatchLiveCenter";
@@ -14,7 +14,6 @@ type Match = {
   status: string; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
   opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null;
 };
-type MatchEditDraft = { match_date:string; kickoff_time:string; pavilion_id:string; home_score:string; away_score:string; status:string };
 type Player = { id: string; name: string; full_name: string; status: string; photo_path: string | null };
 type GameStaffMember = { id: string; name: string; full_name: string; status: string; staff_member_roles: { role_name: string }[] | null };
 type PlayerEvaluation = { id: string; match_id: string; player_id: string; criterion: string; score: number };
@@ -29,6 +28,28 @@ const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", 
 const FRIENDLY_TYPES = [["preparation","Preparação"],["presentation","Apresentação"],["tournament","Torneio"],["commemorative","Comemorativo"],["other","Outro"]] as const;
 const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed:"Concluído", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
 const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", notes:"", administrative_loser:"" });
+
+type MatchSummaryEditOption={value:string;label:string};
+function MatchSummaryEditableField({label,value,displayValue,canEdit,type="text",options=[],onSave}:{label:string;value:string;displayValue?:string;canEdit:boolean;type?:"date"|"time"|"number"|"select"|"score"|"text";options?:MatchSummaryEditOption[];onSave:(value:string)=>Promise<void>}){
+  const [editing,setEditing]=useState(false);
+  const [draft,setDraft]=useState(value);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  useEffect(()=>{if(!editing)setDraft(value);},[value,editing]);
+  const commit=async()=>{
+    setBusy(true);setError("");
+    try{await onSave(draft);setEditing(false);}
+    catch(e){setError(e instanceof Error?e.message:"Não foi possível guardar.");}
+    finally{setBusy(false);}
+  };
+  return <article className="match-summary-field"><span>{label}</span>{editing?<div className="match-summary-field-editor">
+    {type==="select"?<select autoFocus value={draft} onChange={e=>setDraft(e.target.value)}>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select>
+      :type==="score"?<div className="match-summary-score-inputs"><input autoFocus aria-label="Resultado da equipa da casa" type="number" min="0" step="1" value={draft.split(":")[0]??""} onChange={e=>setDraft(e.target.value+":"+((draft.split(":")[1])??""))} placeholder="Casa"/><span>–</span><input aria-label="Resultado da equipa visitante" type="number" min="0" step="1" value={draft.split(":")[1]??""} onChange={e=>setDraft((draft.split(":")[0]??"")+":"+e.target.value)} placeholder="Fora"/></div>
+      :<input autoFocus type={type} value={draft} onChange={e=>setDraft(e.target.value)} />}
+    <div className="match-summary-field-actions"><button type="button" className="roster-field-save" onClick={()=>void commit()} disabled={busy}>{busy?"…":"Guardar"}</button><button type="button" className="roster-field-cancel" onClick={()=>{setEditing(false);setError("");}} disabled={busy}>Cancelar</button></div>
+    {error&&<small className="roster-field-error">{error}</small>}
+  </div>:<div className="match-summary-field-value"><strong>{displayValue??(value||"Por definir")}</strong>{canEdit&&<button type="button" className="roster-field-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={()=>{setDraft(value);setEditing(true);}}>✎</button>}</div>}</article>;
+}
 
 export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [matches,setMatches] = useState<Match[]>([]);
@@ -73,10 +94,6 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [formOpen,setFormOpen] = useState(false);
   const [draft,setDraft] = useState<Draft>(emptyDraft());
   const [selectedMatch,setSelectedMatch] = useState<Match|null>(null);
-  const [matchEditDraft,setMatchEditDraft] = useState<MatchEditDraft>({match_date:"",kickoff_time:"",pavilion_id:"",home_score:"",away_score:"",status:"scheduled"});
-  const [matchEditSaving,setMatchEditSaving] = useState(false);
-  const [matchEditError,setMatchEditError] = useState("");
-  const [matchEditNotice,setMatchEditNotice] = useState("");
   const [detailTab,setDetailTab] = useState<"summary"|"squad"|"live"|"stats"|"evaluation">("summary");
 
   const load = useCallback(async () => {
@@ -137,11 +154,6 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     } finally { setLoading(false); }
   },[]);
   useEffect(() => { void load(); },[load]);
-  useEffect(() => {
-    if (!selectedMatch) return;
-    setMatchEditDraft({match_date:selectedMatch.match_date??"",kickoff_time:selectedMatch.kickoff_time?.slice(0,5)??"",pavilion_id:selectedMatch.pavilion_id??"",home_score:selectedMatch.home_score==null?"":String(selectedMatch.home_score),away_score:selectedMatch.away_score==null?"":String(selectedMatch.away_score),status:selectedMatch.status});
-    setMatchEditError("");setMatchEditNotice("");
-  },[selectedMatch]);
   useEffect(() => {
     if (!selectedMatch || detailTab !== "squad") return;
     const previousTitle = document.title;
@@ -342,17 +354,20 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     if (tab === "squad" || tab === "live") await openSquad(selectedMatch);
     if (tab === "evaluation" && selectedMatch.status === "completed") await openEvaluation(selectedMatch);
   };
-  const saveMatchSummary = async (event:FormEvent<HTMLFormElement>) => {
-    event.preventDefault();if(!selectedMatch||!canManage)return;
-    if((matchEditDraft.home_score==="")!==(matchEditDraft.away_score==="")){setMatchEditError("Preenche os dois valores do resultado ou deixa ambos em branco.");return;}
-    const scoreValues=[matchEditDraft.home_score,matchEditDraft.away_score];
-    if(scoreValues.some(value=>value!==""&&(!/^\d+$/.test(value)||Number(value)<0))){setMatchEditError("O resultado só pode conter números inteiros iguais ou superiores a zero.");return;}
-    setMatchEditSaving(true);setMatchEditError("");setMatchEditNotice("");
-    const payload={match_date:matchEditDraft.match_date||null,kickoff_time:matchEditDraft.kickoff_time||null,pavilion_id:matchEditDraft.pavilion_id||null,home_score:matchEditDraft.home_score===""?null:Number(matchEditDraft.home_score),away_score:matchEditDraft.away_score===""?null:Number(matchEditDraft.away_score),status:matchEditDraft.status};
+  const saveMatchSummaryField = async (field:"match_date"|"kickoff_time"|"pavilion_id"|"status"|"score",value:string) => {
+    if(!selectedMatch||!canManage)return;
+    let payload:Record<string,string|number|null>={};
+    if(field==="score"){
+      const [home,away]=value.split(":");
+      if((home==="")!==(away===""))throw new Error("Preenche os dois valores do resultado ou deixa ambos em branco.");
+      if([home,away].some(v=>v!==""&&(!/^\\d+$/.test(v)||Number(v)<0)))throw new Error("O resultado só pode conter números inteiros iguais ou superiores a zero.");
+      payload={home_score:home===""?null:Number(home),away_score:away===""?null:Number(away)};
+    }else payload={[field]:value||null};
     const {error:updateError}=await supabase.from("competition_matches").update(payload).eq("id",selectedMatch.id);
-    if(updateError)setMatchEditError(updateError.message);
-    else{const updated={...selectedMatch,...payload};setSelectedMatch(updated);setMatches(current=>current.map(item=>item.id===updated.id?updated:item));setMatchEditNotice("Resumo do jogo atualizado.");}
-    setMatchEditSaving(false);
+    if(updateError)throw updateError;
+    const updated={...selectedMatch,...payload} as Match;
+    setSelectedMatch(updated);
+    setMatches(current=>current.map(item=>item.id===updated.id?updated:item));
   };
   if (selectedMatch && detailTab === "live") {
     return <MatchLiveCenter
@@ -375,7 +390,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       <button type="button" className="secondary-button match-detail-back" onClick={() => {setSelectedMatch(null);setSquadMatch(null);setEvaluationMatch(null);}}>← Voltar à lista de jogos</button>
       <header className="match-detail-header"><div><span className="eyebrow">FICHA INDIVIDUAL DO JOGO · {selectedMatch.match_type === "friendly" ? "AMIGÁVEL" : "OFICIAL"}</span><h2>{home} – {away}</h2><p>{formatDate(selectedMatch.match_date)}{selectedMatch.kickoff_time ? " · " + selectedMatch.kickoff_time.slice(0,5) : ""} · {pavilion?.name ?? "Pavilhão por definir"}</p>{competition && <p>{competition.name} · {competition.season_label}</p>}</div><div className="match-detail-score"><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "VS" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong><span>{STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</span></div></header>
       <nav className="match-detail-tabs" aria-label="Secções da ficha do jogo">{([["summary","Resumo"],["squad","Convocatória"],["live","Jogo ao vivo"],["stats","Estatísticas"],["evaluation","Avaliação pós-jogo"]] as const).map(([tab,label]) => <button key={tab} type="button" className={detailTab===tab?"is-active":""} onClick={() => void changeDetailTab(tab)}>{label}</button>)}</nav>
-      {detailTab === "summary" && <section className="match-detail-panel"><h3>Resumo do encontro</h3><div className="match-detail-facts"><article><span>Tipo</span><strong>{selectedMatch.match_type === "friendly" ? "Amigável" : "Oficial"}</strong></article><article><span>Data</span><strong>{formatDate(selectedMatch.match_date)}</strong></article><article><span>Hora</span><strong>{selectedMatch.kickoff_time?.slice(0,5) ?? "Por definir"}</strong></article><article><span>Pavilhão</span><strong>{pavilion?.name ?? "Por definir"}</strong></article><article><span>Estado</span><strong>{STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</strong></article><article><span>Resultado</span><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "Por registar" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong></article></div><form className="match-summary-edit" onSubmit={event=>void saveMatchSummary(event)}><h4>Editar dados do jogo</h4><div className="competition-form-grid"><label><span>Data</span><input type="date" value={matchEditDraft.match_date} disabled={!canManage||matchEditSaving} onChange={event=>setMatchEditDraft(current=>({...current,match_date:event.target.value}))}/></label><label><span>Hora</span><input type="time" value={matchEditDraft.kickoff_time} disabled={!canManage||matchEditSaving} onChange={event=>setMatchEditDraft(current=>({...current,kickoff_time:event.target.value}))}/></label><label><span>Pavilhão</span><select value={matchEditDraft.pavilion_id} disabled={!canManage||matchEditSaving} onChange={event=>setMatchEditDraft(current=>({...current,pavilion_id:event.target.value}))}><option value="">Por definir</option>{pavilions.map(item=><option key={item.id} value={item.id}>{item.name}{item.city?" · "+item.city:""}</option>)}</select></label><label><span>Estado do jogo</span><select value={matchEditDraft.status} disabled={!canManage||matchEditSaving} onChange={event=>setMatchEditDraft(current=>({...current,status:event.target.value}))}>{Object.entries(STATUS_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label><span>Resultado · Casa</span><input type="number" min="0" step="1" value={matchEditDraft.home_score} disabled={!canManage||matchEditSaving} onChange={event=>setMatchEditDraft(current=>({...current,home_score:event.target.value}))} placeholder="—"/></label><label><span>Resultado · Fora</span><input type="number" min="0" step="1" value={matchEditDraft.away_score} disabled={!canManage||matchEditSaving} onChange={event=>setMatchEditDraft(current=>({...current,away_score:event.target.value}))} placeholder="—"/></label></div>{matchEditError&&<p className="form-error" role="alert">{matchEditError}</p>}{matchEditNotice&&<p className="club-notice" role="status">{matchEditNotice}</p>}<button type="submit" className="primary-button" disabled={!canManage||matchEditSaving}>{matchEditSaving?"A guardar…":"Guardar alterações do resumo"}</button></form>{selectedMatch.notes && <div className="match-detail-notes"><h4>Notas</h4><p>{selectedMatch.notes}</p></div>}<div className="match-detail-shortcuts"><button className="primary-button" onClick={() => void changeDetailTab("squad")}>Preparar convocatória</button><button className="secondary-button" onClick={() => void changeDetailTab("live")}>Abrir jogo ao vivo</button></div></section>}
+      {detailTab === "summary" && <section className="match-detail-panel"><h3>Resumo do encontro</h3><div className="match-detail-facts match-summary-facts"><MatchSummaryEditableField label="Tipo" value={selectedMatch.match_type} displayValue={selectedMatch.match_type==="friendly"?"Amigável":"Oficial"} canEdit={false} onSave={async()=>{}}/><MatchSummaryEditableField label="Data" value={selectedMatch.match_date??""} displayValue={formatDate(selectedMatch.match_date)} canEdit={canManage} type="date" onSave={value=>saveMatchSummaryField("match_date",value)}/><MatchSummaryEditableField label="Hora" value={selectedMatch.kickoff_time?.slice(0,5)??""} displayValue={selectedMatch.kickoff_time?.slice(0,5)??"Por definir"} canEdit={canManage} type="time" onSave={value=>saveMatchSummaryField("kickoff_time",value)}/><MatchSummaryEditableField label="Pavilhão" value={selectedMatch.pavilion_id??""} displayValue={pavilion?.name??"Por definir"} canEdit={canManage} type="select" options={[{value:"",label:"Por definir"},...pavilions.map(item=>({value:item.id,label:item.name+(item.city?" · "+item.city:"")}))]} onSave={value=>saveMatchSummaryField("pavilion_id",value)}/><MatchSummaryEditableField label="Estado" value={selectedMatch.status} displayValue={STATUS_LABELS[selectedMatch.status]??selectedMatch.status} canEdit={canManage} type="select" options={Object.entries(STATUS_LABELS).map(([value,label])=>({value,label}))} onSave={value=>saveMatchSummaryField("status",value)}/><MatchSummaryEditableField label="Resultado" value={`${selectedMatch.home_score??""}:${selectedMatch.away_score??""}`} displayValue={selectedMatch.home_score===null||selectedMatch.away_score===null?"Por registar":selectedMatch.home_score+" – "+selectedMatch.away_score} canEdit={canManage} type="score" onSave={value=>saveMatchSummaryField("score",value)}/></div>{selectedMatch.notes && <div className="match-detail-notes"><h4>Notas</h4><p>{selectedMatch.notes}</p></div>}<div className="match-detail-shortcuts"><button className="primary-button" onClick={() => void changeDetailTab("squad")}>Preparar convocatória</button><button className="secondary-button" onClick={() => void changeDetailTab("live")}>Abrir jogo ao vivo</button></div></section>}
       {detailTab === "squad" && <section className="match-detail-panel match-squad-workspace">
         <div className="match-squad-hero">
           <div><span className="eyebrow">PREPARAÇÃO DO ENCONTRO</span><h3>Convocatória</h3><p>Adiciona as atletas chamadas para este jogo. Os cinco iniciais serão definidos no ecrã Jogo ao vivo.</p></div>
