@@ -52,5 +52,5 @@ export function seasonLabelFromDate(date: string | null | undefined): string {
   const parsed = new Date(date + "T12:00:00");
   if (Number.isNaN(parsed.getTime())) return "Sem época";
   const year = parsed.getFullYear(), start = parsed.getMonth() >= 6 ? year : year - 1;
-  return \`\${start}/\${start + 1}\`;
+  return start + "/" + (start + 1);
 }
