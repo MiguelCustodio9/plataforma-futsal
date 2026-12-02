@@ -22,7 +22,6 @@ const KEEPER_ACTIONS: readonly ActionGroup[] = [
   {group:"Jogo de pés",items:[["keeper_foot_play_success","Saída de pés bem sucedida"],["keeper_foot_play_failed","Saída de pés mal sucedida"]]}
 ];
 const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
-const PERIODS=[{id:1,label:"1.ª parte"},{id:2,label:"2.ª parte"},{id:3,label:"Prolongamento 1"},{id:4,label:"Prolongamento 2"},{id:5,label:"Penáltis"}];
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
