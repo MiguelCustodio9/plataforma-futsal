@@ -282,7 +282,9 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       setSaving(true);const minute=Math.floor(elapsed/60),second=elapsed%60;
       for(const playerId of [a,b].filter(Boolean) as string[]){const {error:e}=await supabase.from("match_player_position_periods").update({end_minute:minute,end_second:second}).eq("match_id",match.id).eq("period",period).eq("player_id",playerId).is("end_minute",null);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}
       const rows=[{player_id:a,slot:target},{player_id:b,slot:dragSlot}].filter(row=>row.player_id).map(row=>({match_id:match.id,period,player_id:row.player_id!,position:row.slot.startsWith("Ala")?"Ala":row.slot,position_slot:row.slot,start_minute:minute,start_second:second,end_minute:null,end_second:null}));
-      if(rows.length){const {error:e}=await supabase.from("match_player_position_periods").insert(rows);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}setSaving(false);
+      if(rows.length){const {error:e}=await supabase.from("match_player_position_periods").insert(rows);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}
+      if(match.status==="completed"||phaseStatus==="completed"){try{await refreshRatings();}catch(ratingError){setError("A posição foi atualizada, mas não foi possível recalcular as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
+      setSaving(false);
     }else await saveLineup(next);
     setLineupSlots(next);setOnFieldLineup(next);setDragSlot(null);
   };
