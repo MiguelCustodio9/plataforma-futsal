@@ -379,6 +379,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       awayName={sideLabel(selectedMatch,"away")}
       players={players.filter(player=>player.status!=="arquivada").map(player=>({id:player.id,name:player.name,photoUrl:playerPhotoUrls[player.id]}))}
       calledUpIds={squadIds}
+      emergencyGoalkeeperReplacementId={keeperReplacementId}
       canManage={canManage}
       onBack={()=>setDetailTab("summary")}
       onMatchReset={()=>{setStartingByPeriod({1:[],2:[]});setPositionsByPeriod({});}}
