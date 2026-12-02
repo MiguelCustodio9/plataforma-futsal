@@ -1,5 +1,6 @@
 import { useEffect,useMemo,useState } from "react";
 import { supabase } from "./lib/supabase";
+import { recalculateMatchRatings } from "./recalculateMatchRatings";
 type Player={id:string;name:string};
 type EventRow={id:string;player_id:string|null;event_type:string;team_side:string;period:number;minute:number;second:number;details:Record<string,unknown>};
 type PlayerRating={player_id:string;rating:number;minutes_played:number;goals:number;assists:number;goals_conceded:number;stats:Record<string,number>|null};
@@ -13,7 +14,8 @@ function ActionBars({rows}:{rows:{label:string;value:number}[]}){const max=Math.
 export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:Player[]}){
  const [events,setEvents]=useState<EventRow[]>([]),[ratings,setRatings]=useState<PlayerRating[]>([]),[teamRating,setTeamRating]=useState<TeamRating|null>(null),[possession,setPossession]=useState<Possession[]>([]),[goalkeepers,setGoalkeepers]=useState<Set<string>>(new Set()),[selected,setSelected]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState("");
  useEffect(()=>{let active=true;void(async()=>{setLoading(true);setError("");try{
-  const [e,p,t,s,l,positions]=await Promise.all([
+  await recalculateMatchRatings(matchId);
+   const [e,p,t,s,l,positions]=await Promise.all([
    supabase.from("match_events").select("id,player_id,event_type,team_side,period,minute,second,details").eq("match_id",matchId).eq("team_side","own").order("period").order("minute").order("second"),
    supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded,stats").eq("match_id",matchId),
    supabase.from("match_team_ratings").select("rating,components").eq("match_id",matchId).maybeSingle(),
