@@ -5351,3 +5351,25 @@ body:has([role="dialog"]){
     line-height:1.1!important;
   }
 }
+
+
+/* Estatísticas: tabelas compactas e sem linhas de ações a zero. */
+.match-live-pro .match-live-action-table{min-width:0!important;table-layout:fixed}
+.match-live-pro .match-live-action-table th{padding:6px 8px;font-size:8px;letter-spacing:.045em}
+.match-live-pro .match-live-action-table td{padding:5px 8px;font-size:10px;line-height:1.2}
+.match-live-pro .match-live-action-table th:first-child,
+.match-live-pro .match-live-action-table td:first-child{width:auto;overflow-wrap:anywhere}
+.match-live-pro .match-live-action-table th:nth-child(2),
+.match-live-pro .match-live-action-table td:nth-child(2){width:48px;text-align:center}
+.match-live-pro .match-live-action-table th:last-child,
+.match-live-pro .match-live-action-table td:last-child{width:62px;min-width:0;text-align:right;font-variant-numeric:tabular-nums}
+.match-live-pro .match-live-action-table-card .match-live-stats-card-heading{margin-bottom:8px}
+.match-live-pro .match-live-action-table-card .match-live-table-scroll{overflow-x:hidden}
+@media(max-width:560px){
+ .match-live-pro .match-live-action-table th{padding:5px 6px;font-size:7px}
+ .match-live-pro .match-live-action-table td{padding:4px 6px;font-size:9px}
+ .match-live-pro .match-live-action-table th:nth-child(2),
+ .match-live-pro .match-live-action-table td:nth-child(2){width:38px}
+ .match-live-pro .match-live-action-table th:last-child,
+ .match-live-pro .match-live-action-table td:last-child{width:48px}
+}
