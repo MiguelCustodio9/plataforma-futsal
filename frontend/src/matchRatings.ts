@@ -1,7 +1,7 @@
 export type RatingEvent = { player_id: string | null; event_type: string; details?: Record<string, unknown> };
 export type PlayerRatingInput = { playerId: string; minutes: number; events: RatingEvent[]; isGoalkeeper?: boolean };
 const FIELD_WEIGHTS: Record<string, number> = {
-  goal: 1.2, assist: 0.9, shot_on_target: 0.12, shot_off_target: -0.04, shot_post: -0.02,
+  goal: 1.2, assist: 0.9, key_pass: 0.18, shot_on_target: 0.12, shot_off_target: -0.04, shot_post: -0.02,
   dribble_success: 0.08, dribble_failed: -0.08, pass_success: 0.02, pass_failed: -0.05,
   recovery: 0.12, interception: 0.15, tackle: 0.12, turnover: -0.18,
   big_chance_missed: -0.35, foul_committed: -0.1, yellow_card: -0.45, red_card: -1.4,

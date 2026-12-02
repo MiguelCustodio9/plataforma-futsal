@@ -8,6 +8,11 @@ describe("match ratings", () => {
     expect(improved).toBeGreaterThan(baseline);
     expect(calculatePlayerRating({ playerId:"p1", minutes:10, events:Array.from({length:20},()=>({player_id:"p1",event_type:"goal"})) })).toBe(10);
   });
+  it("rewards key passes in the individual rating", () => {
+    const baseline = calculatePlayerRating({ playerId:"p1", minutes:20, events:[] });
+    const withKeyPass = calculatePlayerRating({ playerId:"p1", minutes:20, events:[{player_id:"p1",event_type:"key_pass"}] });
+    expect(withKeyPass).toBeGreaterThan(baseline);
+  });
   it("uses goalkeeper actions only when evaluating a goalkeeper", () => {
     const events=[{player_id:"p1",event_type:"keeper_difficult_save"}];
     expect(calculatePlayerRating({playerId:"p1",minutes:20,events,isGoalkeeper:true})).toBeGreaterThan(6);
