@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { seasonLabelFromDate } from "./matchRatings";
+import { recalculateCompletedMatchRatings } from "./recalculateMatchRatings";
 
 type MatchRow = { id: string; match_date: string | null; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; match_type: "official" | "friendly"; status: string };
 type EventRow = { match_id: string; team_side: string; player_id: string | null; event_type: string; period: number; minute: number; second: number };
@@ -72,6 +73,7 @@ export function SportsStatisticsDashboard() {
       setLoading(true);
       setError("");
       try {
+        await recalculateCompletedMatchRatings();
         const [matchResult, playerResult] = await Promise.all([
           supabase.from("competition_matches").select("id,match_date,home_score,away_score,home_is_own_team,away_is_own_team,match_type,status").or("home_is_own_team.eq.true,away_is_own_team.eq.true").eq("status", "completed").order("match_date", { ascending: true }),
           supabase.from("players").select("id,name").neq("status", "arquivada").order("name")

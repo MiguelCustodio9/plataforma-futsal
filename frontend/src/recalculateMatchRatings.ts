@@ -1,24 +1,24 @@
 import { supabase } from "./lib/supabase";
 import { calculatePlayerRating, calculateTeamRating, seasonLabelFromDate, type RatingEvent } from "./matchRatings";
 
-type MatchForRatings = {
-  id: string;
-  home_score: number | null;
-  away_score: number | null;
-  home_is_own_team: boolean;
-  status?: string;
-  match_date?: string | null;
-};
+type MatchForRatings = { id: string; home_score: number | null; away_score: number | null; home_is_own_team: boolean; status?: string; match_date?: string | null };
 type LineupRow = { player_id: string; period: number; position: string; is_starting: boolean };
 type SubstitutionRow = { player_out_id: string; player_in_id: string; period: number; minute: number; second: number };
 type PositionRow = { player_id: string; period: number; position: string; position_slot: string | null; start_minute: number; start_second: number; end_minute: number | null; end_second: number | null };
 type ClockRow = { period: number; elapsed_seconds: number; regular_period_duration_seconds: number; is_running: boolean; started_at: string | null; number_of_periods: number; overtime_allowed: boolean };
-type StoredPlayerRating = { player_id: string; rating: number; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number>; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> };
-
+export type StoredPlayerRating = { player_id: string; rating: number; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number>; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> };
 const secondsAt = (minute: number | null | undefined, second: number | null | undefined) => (Number(minute) || 0) * 60 + (Number(second) || 0);
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-export async function recalculateMatchRatings(match: MatchForRatings): Promise<{ playerRatings: StoredPlayerRating[]; teamRating: number }> {
+export async function recalculateMatchRatings(matchInput: MatchForRatings | string): Promise<{ playerRatings: StoredPlayerRating[]; teamRating: number }> {
+  let match: MatchForRatings;
+  if (typeof matchInput === "string") {
+    const { data, error } = await supabase.from("competition_matches").select("id,home_score,away_score,home_is_own_team,match_date,status").eq("id", matchInput).single();
+    if (error) throw error;
+    match = data as MatchForRatings;
+    if (match.status !== "completed") return { playerRatings: [], teamRating: 0 };
+  } else match = matchInput;
+
   const [lineupsResult, substitutionsResult, positionsResult, eventsResult, clockResult, existingResult] = await Promise.all([
     supabase.from("match_lineups").select("player_id,period,position,is_starting").eq("match_id", match.id),
     supabase.from("match_substitutions").select("player_out_id,player_in_id,period,minute,second").eq("match_id", match.id).order("period").order("minute").order("second"),
@@ -62,13 +62,9 @@ export async function recalculateMatchRatings(match: MatchForRatings): Promise<{
   for (let period = 1; period <= totalPeriods; period++) {
     const periodPositions = positions.filter(row => row.period === period);
     const lastRecordedEnd = periodPositions.reduce((max, row) => row.end_minute === null ? max : Math.max(max, secondsAt(row.end_minute, row.end_second)), 0);
-    const liveElapsed = clock?.is_running && clock.started_at
-      ? Math.max(0, Math.floor((Date.now() - new Date(clock.started_at).getTime()) / 1000))
-      : 0;
+    const liveElapsed = clock?.is_running && clock.started_at ? Math.max(0, Math.floor((Date.now() - new Date(clock.started_at).getTime()) / 1000)) : 0;
     const configuredDuration = period <= configuredPeriods ? regularDuration : 300;
-    const durationSeconds = clock?.period === period
-      ? Math.max(0, Number(clock.elapsed_seconds) + liveElapsed)
-      : lastRecordedEnd || configuredDuration;
+    const durationSeconds = clock?.period === period ? Math.max(0, Number(clock.elapsed_seconds) + liveElapsed) : lastRecordedEnd || configuredDuration;
     if (durationSeconds <= 0) continue;
 
     const periodSubs = substitutions.filter(row => row.period === period);
@@ -103,25 +99,23 @@ export async function recalculateMatchRatings(match: MatchForRatings): Promise<{
     }
   }
 
-  const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()]
-    .filter(([, minutes]) => minutes > 0)
-    .map(([playerId, minutes]) => {
-      const playerEvents = ownEvents.filter(event => event.player_id === playerId);
-      const isGoalkeeper = goalkeeperIds.has(playerId) || playerEvents.some(event => event.event_type.startsWith("keeper_"));
-      const stats = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
-      return {
-        player_id: playerId,
-        rating: calculatePlayerRating({ playerId, minutes, events: ownEvents, isGoalkeeper }),
-        minutes_played: round2(minutes),
-        goals: playerEvents.filter(event => event.event_type === "goal").length,
-        assists: playerEvents.filter(event => event.event_type === "assist").length,
-        goals_conceded: playerEvents.filter(event => event.event_type === "keeper_goal_conceded").length,
-        stats,
-        is_starting: startingIds.has(playerId),
-        substitute_appearances: substituteAppearances.get(playerId) ?? 0,
-        position_minutes: Object.fromEntries(Object.entries(positionMinutesByPlayer.get(playerId) ?? {}).map(([key, value]) => [key, round2(value)]))
-      };
-    });
+  const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].filter(([, minutes]) => minutes > 0).map(([playerId, minutes]) => {
+    const playerEvents = ownEvents.filter(event => event.player_id === playerId);
+    const isGoalkeeper = goalkeeperIds.has(playerId) || playerEvents.some(event => event.event_type.startsWith("keeper_"));
+    const stats = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
+    return {
+      player_id: playerId,
+      rating: calculatePlayerRating({ playerId, minutes, events: ownEvents, isGoalkeeper }),
+      minutes_played: round2(minutes),
+      goals: playerEvents.filter(event => event.event_type === "goal").length,
+      assists: playerEvents.filter(event => event.event_type === "assist").length,
+      goals_conceded: playerEvents.filter(event => event.event_type === "keeper_goal_conceded").length,
+      stats,
+      is_starting: startingIds.has(playerId),
+      substitute_appearances: substituteAppearances.get(playerId) ?? 0,
+      position_minutes: Object.fromEntries(Object.entries(positionMinutesByPlayer.get(playerId) ?? {}).map(([key, value]) => [key, round2(value)]))
+    };
+  });
 
   const ownScore = match.home_is_own_team ? match.home_score : match.away_score;
   const opponentScore = match.home_is_own_team ? match.away_score : match.home_score;
@@ -134,19 +128,13 @@ export async function recalculateMatchRatings(match: MatchForRatings): Promise<{
   }
   if (playerRatings.length) {
     const { error } = await supabase.from("match_player_ratings").upsert(playerRatings.map(row => ({
-      match_id: match.id,
-      ...row,
-      season_label: seasonLabelFromDate(match.match_date),
-      match_date: match.match_date ?? null
+      match_id: match.id, ...row, season_label: seasonLabelFromDate(match.match_date), match_date: match.match_date ?? null
     })), { onConflict: "match_id,player_id" });
     if (error) throw error;
   }
   const { error: teamError } = await supabase.from("match_team_ratings").upsert({
-    match_id: match.id,
-    season_label: seasonLabelFromDate(match.match_date),
-    match_date: match.match_date ?? null,
-    rating: team.rating,
-    components: team.components
+    match_id: match.id, season_label: seasonLabelFromDate(match.match_date), match_date: match.match_date ?? null,
+    rating: team.rating, components: team.components
   }, { onConflict: "match_id" });
   if (teamError) throw teamError;
   return { playerRatings, teamRating: team.rating };
@@ -156,8 +144,7 @@ export async function recalculateCompletedMatchRatings(): Promise<number> {
   const { data, error } = await supabase.from("competition_matches")
     .select("id,home_score,away_score,home_is_own_team,match_date,status")
     .or("home_is_own_team.eq.true,away_is_own_team.eq.true")
-    .eq("status", "completed")
-    .order("match_date", { ascending: true });
+    .eq("status", "completed").order("match_date", { ascending: true });
   if (error) throw error;
   const matches = (data ?? []) as MatchForRatings[];
   for (const match of matches) await recalculateMatchRatings(match);
