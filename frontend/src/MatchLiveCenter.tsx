@@ -24,13 +24,14 @@ const KEEPER_ACTIONS: readonly ActionGroup[] = [
   {group:"Saídas",items:[["keeper_exit_success","Bem sucedida"],["keeper_exit_failed","Mal sucedida"]]},
   {group:"Saídas de pés",items:[["keeper_foot_play_success","Bem sucedida"],["keeper_foot_play_failed","Mal sucedida"]]}
 ];
-type ActionIconName = "pass"|"dribble"|"shot"|"recovery"|"interception"|"tackle"|"foul"|"keeper"|"target"|"distribution"|"exit"|"foot"|"goal"|"substitute"|"card";
+type ActionIconName = "pass"|"dribble"|"shot"|"recovery"|"turnover"|"interception"|"tackle"|"foul"|"keeper"|"target"|"distribution"|"exit"|"foot"|"goal"|"substitute"|"card";
 function ActionIcon({name}:{name:ActionIconName}){
   const paths:Record<ActionIconName,ReactNode>={
     pass:<><path d="M5 18 18 5M8 5h10v10"/><path d="M4 20h5"/></>,
     dribble:<><path d="M12 3 14.8 8.5 21 9.4 16.5 13.8 17.6 20 12 17.1 6.4 20l1.1-6.2L3 9.4l6.2-.9L12 3Z"/><path d="M3 21c2-2 4-2 6 0"/></>,
     shot:<><path d="M4 5h16v14H4z"/><path d="M8 5v14M16 5v14M4 9h16M4 15h16"/><circle cx="12" cy="12" r="2"/></>,
     recovery:<><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5"/><path d="m9 12 2 2 4-4"/></>,
+    turnover:<><path d="M4 7h15l-3-3"/><path d="m19 7-3 3"/><path d="M20 17H5l3 3"/><path d="m5 17 3-3"/></>,
     interception:<><circle cx="12" cy="12" r="9"/><path d="M12 4v16M4 12h16m-12-4 8 8m0-8-8 8"/></>,
     tackle:<><path d="m4 15 5-5 3 3 7-7"/><path d="M14 6h5v5"/><path d="m4 20 4-4"/></>,
     foul:<><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></>,
@@ -343,6 +344,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     {label:"Remates (enquadrados, fora e poste)",types:["shot_on_target","shot_off_target","shot_post"]},
     {label:"Grandes oportunidades (aproveitadas + perdidas)",types:["big_chance_converted","big_chance_missed"]},
     {label:"Recuperação de bola (recuperações, interceções e desarmes)",types:["recovery","interception","tackle"]},
+    {label:"Perdas de bola",types:["turnover"]},
     {label:"Faltas (cometidas + sofridas)",types:["foul_committed","foul_suffered"]},
     {label:"Disciplina (amarelos + vermelhos)",types:["yellow_card","red_card"]},
     {label:"Produção ofensiva (golos, autogolos e assistências)",types:["goal","own_goal","assist"]},
@@ -436,7 +438,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
               {label:"Drible",icon:"dribble",success:"dribble_success",failure:"dribble_failed",successLabel:"Eficaz",failureLabel:"Falhado"},
               {label:"Remate",icon:"shot",modal:"shot"},
               {label:"Recuperação",icon:"recovery",directType:"recovery"},
-              {label:"Perda de bola",icon:"recovery",directType:"turnover"},
+              {label:"Perda de bola",icon:"turnover",directType:"turnover"},
               {label:"Interceção",icon:"interception",directType:"interception"},
               {label:"Desarme",icon:"tackle",directType:"tackle"},
               {label:"Falta",icon:"foul",success:"foul_suffered",failure:"foul_committed",successLabel:"Sofrida",failureLabel:"Cometida"},
