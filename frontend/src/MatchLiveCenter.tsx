@@ -216,7 +216,13 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     const saved=await saveLineup(lineupSlots);
     if(!saved){setSaving(false);return;}
     setStartingGoalkeeperId(lineupSlots.GR);
-    try{const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,regular_period_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};await persistClock(next);setLineupSlots({...lineupSlots});setOnFieldLineup({...lineupSlots});setElapsed(0);setPhaseStatus("live");}
+    try{
+      const {error:clearPositionsError}=await supabase.from("match_player_position_periods").delete().eq("match_id",match.id).eq("period",period);if(clearPositionsError)throw clearPositionsError;
+      const positionRows=Object.entries(lineupSlots).map(([slot,player_id])=>({match_id:match.id,player_id,period,position:slot.startsWith("Ala")?"Ala":slot,start_minute:0,start_second:0,end_minute:null,end_second:null}));
+      const {error:positionsError}=await supabase.from("match_player_position_periods").insert(positionRows);if(positionsError)throw positionsError;
+      const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,regular_period_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};
+      await persistClock(next);setLineupSlots({...lineupSlots});setOnFieldLineup({...lineupSlots});setElapsed(0);setPhaseStatus("live");
+    }
     catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar a parte.");}
     setSaving(false);
   };
@@ -224,7 +230,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     const [lineupsResult,subsResult,positionsResult]=await Promise.all([
       supabase.from("match_lineups").select("player_id,period,position,is_starting").eq("match_id",match.id),
       supabase.from("match_substitutions").select("player_out_id,player_in_id,period,minute,second").eq("match_id",match.id).order("period").order("minute").order("second"),
-      supabase.from("match_player_position_periods").select("player_id,period,position").eq("match_id",match.id)
+      supabase.from("match_player_position_periods").select("player_id,period,position,start_minute,start_second,end_minute,end_second").eq("match_id",match.id)
     ]);
     if(lineupsResult.error)throw lineupsResult.error;
     if(subsResult.error)throw subsResult.error;
@@ -232,35 +238,40 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     const lineupRows=lineupsResult.data??[];
     const positionRows=positionsResult.data??[];
     const substitutions=subsResult.data??[];
-    const minutesByPlayer=new Map<string,number>();
-    const goalkeeperIds=new Set<string>();
-    for(const row of positionRows)if(row.position==="GR")goalkeeperIds.add(row.player_id);
+    const minutesByPlayer=new Map<string,number>(),positionMinutesByPlayer=new Map<string,Record<string,number>>();
+    const goalkeeperIds=new Set<string>(),startingIds=new Set<string>(),substituteAppearances=new Map<string,number>();
+    for(const row of lineupRows){if(row.is_starting)startingIds.add(row.player_id);if(row.position==="GR")goalkeeperIds.add(row.player_id);}
+    for(const sub of substitutions)substituteAppearances.set(sub.player_in_id,(substituteAppearances.get(sub.player_in_id)??0)+1);
     const totalPeriods=numberOfPeriods+(overtimeAllowed?2:0);
     for(let p=1;p<=totalPeriods;p++){
       const durationSeconds=p===period?elapsed:(p<=numberOfPeriods?(clock.regular_period_duration_seconds??duration*60):300);
       if(durationSeconds<=0)continue;
-      const active=new Set(lineupRows.filter(row=>row.period===p&&row.is_starting).map(row=>row.player_id));
-      for(const row of lineupRows.filter(row=>row.period===p&&row.position==="GR"))goalkeeperIds.add(row.player_id);
-      let cursor=0;
-      for(const sub of substitutions.filter(row=>row.period===p)){
-        const at=Math.min(durationSeconds,Math.max(cursor,sub.minute*60+sub.second));
-        const played=(at-cursor)/60;
-        for(const id of active)minutesByPlayer.set(id,(minutesByPlayer.get(id)??0)+played);
-        cursor=at;active.delete(sub.player_out_id);active.add(sub.player_in_id);
+      const periodPositions=positionRows.filter(row=>row.period===p);
+      if(periodPositions.length){
+        for(const row of periodPositions){
+          const start=(Number(row.start_minute)||0)*60+(Number(row.start_second)||0);
+          const end=row.end_minute===null||row.end_minute===undefined?durationSeconds:Math.min(durationSeconds,(Number(row.end_minute)||0)*60+(Number(row.end_second)||0));
+          const played=Math.max(0,end-start)/60;if(played<=0)continue;
+          minutesByPlayer.set(row.player_id,(minutesByPlayer.get(row.player_id)??0)+played);
+          const byPosition=positionMinutesByPlayer.get(row.player_id)??{};
+          byPosition[row.position]=(byPosition[row.position]??0)+played;positionMinutesByPlayer.set(row.player_id,byPosition);
+          if(row.position==="GR")goalkeeperIds.add(row.player_id);
+        }
+      }else{
+        const active=new Set(lineupRows.filter(row=>row.period===p&&row.is_starting).map(row=>row.player_id));let cursor=0;
+        for(const sub of substitutions.filter(row=>row.period===p)){const at=Math.min(durationSeconds,Math.max(cursor,sub.minute*60+sub.second));for(const id of active)minutesByPlayer.set(id,(minutesByPlayer.get(id)??0)+(at-cursor)/60);cursor=at;active.delete(sub.player_out_id);active.add(sub.player_in_id);}
+        for(const id of active)minutesByPlayer.set(id,(minutesByPlayer.get(id)??0)+(durationSeconds-cursor)/60);
       }
-      const played=(durationSeconds-cursor)/60;
-      for(const id of active)minutesByPlayer.set(id,(minutesByPlayer.get(id)??0)+played);
     }
     const eventRows=events.filter(event=>event.team_side==="own") as RatingEvent[];
     const ratings=[...minutesByPlayer.entries()].filter(([,minutes])=>minutes>0).map(([playerId,minutes])=>{
       const playerEvents=eventRows.filter(event=>event.player_id===playerId);
       const isKeeper=goalkeeperIds.has(playerId)||playerEvents.some(event=>event.event_type.startsWith("keeper_"));
       const rating=calculatePlayerRating({playerId,minutes,events:eventRows,isGoalkeeper:isKeeper});
-      const goals=playerEvents.filter(event=>event.event_type==="goal").length;
-      const assists=playerEvents.filter(event=>event.event_type==="assist").length;
-      const goalsConceded=playerEvents.filter(event=>event.event_type==="keeper_goal_conceded").length;
+      const goals=playerEvents.filter(event=>event.event_type==="goal").length,assists=playerEvents.filter(event=>event.event_type==="assist").length,goalsConceded=playerEvents.filter(event=>event.event_type==="keeper_goal_conceded").length;
       const stats=Object.fromEntries([...new Set(playerEvents.map(event=>event.event_type))].map(type=>[type,playerEvents.filter(event=>event.event_type===type).length]));
-      return {match_id:match.id,player_id:playerId,season_label:seasonLabelFromDate(match.match_date),match_date:match.match_date??null,rating,minutes_played:Math.round(minutes*100)/100,goals,assists,goals_conceded:goalsConceded,stats};
+      const position_minutes=Object.fromEntries(Object.entries(positionMinutesByPlayer.get(playerId)??{}).map(([key,value])=>[key,Math.round(value*100)/100]));
+      return {match_id:match.id,player_id:playerId,season_label:seasonLabelFromDate(match.match_date),match_date:match.match_date??null,rating,minutes_played:Math.round(minutes*100)/100,goals,assists,goals_conceded:goalsConceded,stats,is_starting:startingIds.has(playerId),substitute_appearances:substituteAppearances.get(playerId)??0,position_minutes};
     });
     const ownScore=match.home_is_own_team?match.home_score:match.away_score;
     const opponentScore=match.home_is_own_team?match.away_score:match.home_score;
@@ -280,7 +291,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     try{
       const {data:activePossession,error:possessionError}=await supabase.from("match_possession_segments").select("id").eq("match_id",match.id).is("end_minute",null).maybeSingle();
       if(possessionError)throw possessionError;
-      if(activePossession){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",activePossession.id);if(closeError)throw closeError;}
+      if(activePossession){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",activePossession.id);if(closeError)throw closeError;}const {error:closePositionError}=await supabase.from("match_player_position_periods").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("match_id",match.id).eq("period",period).is("end_minute",null);if(closePositionError)throw closePositionError;
       if(finalPeriod){const completed={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(completed);setPhaseStatus("completed");try{await saveAutomaticRatings();setNotice("Jogo terminado. Classificações individuais e coletiva calculadas.");}catch(ratingError){setError("Jogo terminado, mas não foi possível guardar as classificações automáticas. Confirma que aplicaste a migration 20261202130000_automatic_match_ratings.sql. "+(ratingError instanceof Error?ratingError.message:""));setNotice("Jogo terminado.");}setPeriodConfirm(null);setSaving(false);return;}
       const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,regular_period_duration_seconds:clock.regular_period_duration_seconds??duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
       await persistClock(next);setPeriod(nextPeriod);setDuration(nextPeriod>numberOfPeriods?5:duration);setElapsed(0);setLineupSlots({});setOnFieldLineup({});setPossession("none");setPhaseStatus("setup");setNotice(startsOvertime?"Prolongamento preparado. Define o cinco inicial.":"Seleciona o cinco inicial para a parte seguinte.");setPeriodConfirm(null);
