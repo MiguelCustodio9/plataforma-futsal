@@ -6,7 +6,7 @@ type EventRow={match_id:string;team_side:string;player_id:string|null;event_type
 type RatingRow={match_id:string;player_id:string;season_label:string;rating:number;minutes_played:number;goals:number;assists:number;goals_conceded:number;stats:Record<string,number>|null};
 type TeamRating={match_id:string;rating:number;components:Record<string,number>|null};
 type PlayerRow={id:string;name:string};
-type PossessionRow={team_side:string;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null};
+type PossessionRow={match_id:string;team_side:string;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null};
 const count=(rows:EventRow[],types:string[])=>rows.filter(row=>types.includes(row.event_type)).length;
 const pct=(n:number,d:number)=>d?Math.round(n/d*100):null;
 const fmt=(n:number)=>new Intl.NumberFormat("pt-PT",{maximumFractionDigits:1}).format(n);
@@ -19,7 +19,7 @@ export function SportsStatisticsDashboard(){
   const [m,p]=await Promise.all([supabase.from("competition_matches").select("id,match_date,home_score,away_score,home_is_own_team,away_is_own_team,match_type,status").or("home_is_own_team.eq.true,away_is_own_team.eq.true").eq("status","completed").order("match_date",{ascending:true}),supabase.from("players").select("id,name").neq("status","arquivada").order("name")]);
   if(m.error)throw m.error;if(p.error)throw p.error;const matchRows=(m.data??[]) as MatchRow[];const ids=matchRows.map(x=>x.id);
   let ev:EventRow[]=[],pr:RatingRow[]=[],tr:TeamRating[]=[],ps:PossessionRow[]=[];
-  if(ids.length){const [e,r,t,s]=await Promise.all([supabase.from("match_events").select("match_id,team_side,player_id,event_type,period,minute,second").in("match_id",ids).eq("team_side","own"),supabase.from("match_player_ratings").select("match_id,player_id,season_label,rating,minutes_played,goals,assists,goals_conceded,stats").in("match_id",ids),supabase.from("match_team_ratings").select("match_id,rating,components").in("match_id",ids),supabase.from("match_possession_segments").select("team_side,start_minute,start_second,end_minute,end_second").in("match_id",ids)]);
+  if(ids.length){const [e,r,t,s]=await Promise.all([supabase.from("match_events").select("match_id,team_side,player_id,event_type,period,minute,second").in("match_id",ids).eq("team_side","own"),supabase.from("match_player_ratings").select("match_id,player_id,season_label,rating,minutes_played,goals,assists,goals_conceded,stats").in("match_id",ids),supabase.from("match_team_ratings").select("match_id,rating,components").in("match_id",ids),supabase.from("match_possession_segments").select("match_id,team_side,start_minute,start_second,end_minute,end_second").in("match_id",ids)]);
    if(e.error)throw e.error;if(r.error&&r.error.code!=="42P01")throw r.error;if(t.error&&t.error.code!=="42P01")throw t.error;if(s.error)throw s.error;ev=(e.data??[]) as EventRow[];pr=(r.data??[]) as RatingRow[];tr=(t.data??[]) as TeamRating[];ps=(s.data??[]) as PossessionRow[];}
   if(active){setMatches(matchRows);setPlayers((p.data??[]) as PlayerRow[]);setEvents(ev);setRatings(pr);setTeamRatings(tr);setPossession(ps);}
  }catch(e){if(active)setError(e instanceof Error?e.message:"Não foi possível carregar as estatísticas.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[]);
@@ -29,7 +29,7 @@ export function SportsStatisticsDashboard(){
  const played=filteredMatches.filter(m=>m.home_score!==null&&m.away_score!==null);
  const outcomes=played.reduce((a,m)=>{const own=m.home_is_own_team?m.home_score!:m.away_score!,opp=m.home_is_own_team?m.away_score!:m.home_score!;if(own>opp)a.wins++;else if(own===opp)a.draws++;else a.losses++;a.gf+=own;a.ga+=opp;return a;},{wins:0,draws:0,losses:0,gf:0,ga:0});
  const shots=count(filteredEvents,["shot_on_target","shot_off_target","shot_post"]),shotsOn=count(filteredEvents,["shot_on_target"]),passAttempts=count(filteredEvents,["pass_success","pass_failed"]),passSuccess=count(filteredEvents,["pass_success"]),chanceAttempts=count(filteredEvents,["big_chance_converted","big_chance_missed"]),chancesWon=count(filteredEvents,["big_chance_converted"]);
- const possessionTotals=possession.reduce((a,r)=>{if(r.end_minute===null||r.end_second===null)return a;const seconds=Math.max(0,r.end_minute*60+r.end_second-r.start_minute*60-r.start_second);if(r.team_side==="own")a.own+=seconds;else a.opponent+=seconds;return a;},{own:0,opponent:0});
+ const possessionTotals=possession.filter(r=>matchIds.has(r.match_id)).reduce((a,r)=>{if(r.end_minute===null||r.end_second===null)return a;const seconds=Math.max(0,r.end_minute*60+r.end_second-r.start_minute*60-r.start_second);if(r.team_side==="own")a.own+=seconds;else a.opponent+=seconds;return a;},{own:0,opponent:0});
  const possessionPct=possessionTotals.own+possessionTotals.opponent?Math.round(possessionTotals.own/(possessionTotals.own+possessionTotals.opponent)*100):null;
  const averageTeamRating=filteredTeamRatings.length?filteredTeamRatings.reduce((s,r)=>s+Number(r.rating||0),0)/filteredTeamRatings.length:null;
  const playerMap=new Map(players.map(p=>[p.id,p.name]));
