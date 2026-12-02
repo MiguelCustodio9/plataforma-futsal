@@ -4716,3 +4716,22 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-live-pro .match-live-keeper-groups{grid-template-columns:1fr;gap:7px}
   .match-live-pro .match-live-keeper-group-trigger{min-height:44px}
 }
+
+
+/* Opções das ações da guarda-redes dentro de modal. */
+.match-live-pro .match-live-keeper-modal{width:min(440px,calc(100vw - 32px))}
+.match-live-pro .match-live-keeper-modal>.eyebrow{display:block;margin:0 0 7px;color:#91bfd8;font-size:10px;font-weight:900;letter-spacing:.12em}
+.match-live-pro .match-live-keeper-modal>h2{margin:0 0 6px}
+.match-live-pro .match-live-keeper-modal>p{margin:0 0 18px;color:#a9c5d5}
+.match-live-pro .match-live-keeper-modal-options{display:grid;gap:9px}
+.match-live-pro .match-live-keeper-modal-options>button{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  min-height:48px;padding:11px 14px;border:1px solid rgba(151,197,222,.22);
+  border-radius:11px;background:linear-gradient(135deg,#173b50,#102b3b);
+  color:#edf8ff;text-align:left;font:inherit;font-size:13px;font-weight:800;cursor:pointer
+}
+.match-live-pro .match-live-keeper-modal-options>button:hover{
+  border-color:#79b5d8;background:linear-gradient(135deg,#20516b,#15394d)
+}
+.match-live-pro .match-live-keeper-modal-options>button:disabled{opacity:.55;cursor:not-allowed}
+.match-live-pro .match-live-keeper-modal-options>button b{color:#9bc9e3;font-size:10px;white-space:nowrap}
