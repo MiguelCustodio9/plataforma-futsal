@@ -5016,3 +5016,57 @@ input[type="checkbox"]:active:not(:disabled) {
  .match-live-pro .match-live-record-layout .match-live-side-clock>div>strong{font-size:20px}
  .match-live-pro .match-live-record-layout .match-live-side-clock>button{font-size:8px}
 }
+
+/* Controlos do período junto às abas e dimensões ligeiramente ampliadas. */
+.match-live-pro .match-live-tabs{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.match-live-pro .match-live-tab-buttons{display:flex;flex:1 1 260px;min-width:0}
+.match-live-pro .match-live-tabs .match-live-finish-period{
+  flex:0 0 auto;width:auto;margin:0;padding:11px 18px;white-space:nowrap;
+}
+.match-live-pro .match-live-record-layout{grid-template-columns:minmax(0,1fr) 220px}
+.match-live-pro .match-live-record-layout .match-live-action-player{padding:9px 11px!important}
+.match-live-pro .match-live-record-layout .match-live-action-player-head strong{font-size:12px}
+.match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice{
+  flex-basis:51px;width:51px;min-width:51px;
+}
+.match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>.match-live-action-ball{
+  width:49px!important;height:43px!important;min-width:49px!important;min-height:43px!important;
+}
+.match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>small{
+  max-width:51px!important;font-size:7.5px!important;
+}
+.match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-keeper-choice{
+  flex-basis:47px;width:47px;min-width:47px;
+}
+.match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-action-ball{
+  width:45px!important;height:43px!important;min-width:45px!important;min-height:43px!important;
+}
+.match-live-pro .match-live-record-layout .match-live-possession-stats>div{padding:11px 12px}
+.match-live-pro .match-live-record-layout .match-live-possession-stats>div>span{font-size:11px}
+.match-live-pro .match-live-record-layout .match-live-possession-stats>div>strong{font-size:23px}
+.match-live-pro .match-live-record-layout .match-live-possession-stats>div>small{font-size:11px}
+.match-live-pro .match-live-record-layout .match-live-possession>button{min-height:46px;font-size:12px}
+.match-live-pro .match-live-record-layout .match-live-side-clock>button:not(.match-live-reset){
+  grid-column:1/-1;width:100%;min-height:40px;padding:8px 10px;font-size:11px;
+}
+@media(max-width:900px){
+  .match-live-pro .match-live-record-layout{grid-template-columns:minmax(0,1fr) 174px}
+  .match-live-pro .match-live-record-layout .match-live-action-player{padding:7px 8px!important}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice{flex-basis:42px;width:42px;min-width:42px}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>.match-live-action-ball{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-keeper-choice{flex-basis:38px;width:38px;min-width:38px}
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-action-ball{width:36px!important;min-width:36px!important}
+}
+@media(max-width:620px){
+  .match-live-pro .match-live-tabs{align-items:stretch}
+  .match-live-pro .match-live-tab-buttons{flex-basis:100%}
+  .match-live-pro .match-live-tabs .match-live-finish-period{width:100%;flex:1 1 100%;text-align:center}
+  .match-live-pro .match-live-record-layout{grid-template-columns:minmax(0,1fr) 142px}
+  .match-live-pro .match-live-record-layout .match-live-action-player{padding:6px 5px!important}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice{flex-basis:35px;width:35px;min-width:35px}
+  .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>.match-live-action-ball{width:33px!important;height:34px!important;min-width:33px!important;min-height:34px!important}
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-keeper-choice{flex-basis:32px;width:32px;min-width:32px}
+  .match-live-pro .match-live-record-layout .match-live-keeper-actions-row .match-live-action-ball{width:30px!important;height:34px!important;min-width:30px!important;min-height:34px!important}
+}
