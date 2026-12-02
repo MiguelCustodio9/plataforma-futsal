@@ -22,7 +22,7 @@ export function calculatePlayerRating(input: PlayerRatingInput): number {
 }
 export type TeamRatingInput = {
   ownScore: number | null; opponentScore: number | null;
-  events: RatingEvent[]; ownPossessionPercent: number;
+  events: RatingEvent[]; ownPossessionPercent: number | null;
 };
 export function calculateTeamRating(input: TeamRatingInput): { rating: number; components: Record<string, number> } {
   const goals = input.events.filter(e => e.event_type === "goal").length;
@@ -37,7 +37,7 @@ export function calculateTeamRating(input: TeamRatingInput): { rating: number; c
   const defence = Math.min(10, Math.max(0, 6 + recoveries * 0.12 + keeperSaves * 0.2 - Math.max(0, (input.opponentScore ?? 0)) * 0.7));
   const totalPasses = accuratePasses + failedPasses;
   const technique = totalPasses ? Math.min(10, Math.max(0, 4 + accuratePasses / totalPasses * 6)) : 6;
-  const possession = Math.max(0, Math.min(10, 10 - Math.abs(input.ownPossessionPercent - 55) * 0.12));
+  const possession = input.ownPossessionPercent === null ? 6 : Math.max(0, Math.min(10, 10 - Math.abs(input.ownPossessionPercent - 55) * 0.12));
   const components = { result: round(result), attack: round(attack), defence: round(defence), technique: round(technique), possession: round(possession) };
   return { rating: round(result * 0.35 + attack * 0.25 + defence * 0.2 + technique * 0.15 + possession * 0.05), components };
 }
