@@ -203,14 +203,17 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const resetMatch=async()=>{
     if(!canManage||!window.confirm("Reiniciar completamente o jogo? Serão apagados eventos, estatísticas, alinhamentos, substituições, convocatória, avaliações e cronómetro. O resultado será limpo e o estado voltará a Por disputar; data, hora e pavilhão serão mantidos."))return;
     setSaving(true);setError("");
+    let resetStep="iniciar o reinício";
     try{
       const tables=["match_events","match_heatmap_points","match_player_position_periods","match_possession_segments","match_substitutions","match_lineups","match_player_evaluations","match_squad","match_staff_squad","match_squad_settings"] as const;
-      for(const table of tables){const {error:e}=await supabase.from(table).delete().eq("match_id",match.id);if(e)throw e;}
+      for(const table of tables){resetStep=`apagar dados de ${table}`;const {error:e}=await supabase.from(table).delete().eq("match_id",match.id);if(e)throw e;}
+      resetStep="limpar o resultado do jogo";
       const {error:matchResetError}=await supabase.from("competition_matches").update({home_score:null,away_score:null,status:"scheduled",administrative_loss_side:null}).eq("id",match.id);
       if(matchResetError)throw matchResetError;
+      resetStep="repor o cronómetro";
       const next:ClockRow={period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
       await persistClock(next);onMatchReset();setEvents([]);setLineupSlots({});setOnFieldLineup({});setPeriod(1);setElapsed(0);setDuration(20);setNumberOfPeriods(2);setOvertimeAllowed(false);setPhaseStatus("setup");setPossession("none");setSelectedPlayer("");setGoalPlayer("");setGoalAssist("");setGoalFinish("right_foot");setGoalContext("open_play");setGoalZoneDetail("area");setGoalOwnGoal(false);setPendingAction(null);setGoalModal(false);setCardModal(false);setCardType("yellow_card");setCardPlayer("");setSubOut("");setSubIn("");setDragSlot(null);setShowHistory(false);setLiveTab("record");setNotice("Jogo reiniciado. Resultado limpo e estado reposto para Por disputar.");
-    }catch(e){setError(e instanceof Error?e.message:"Não foi possível limpar todos os dados do jogo.");}
+    }catch(e){const detail=e&&typeof e==="object"&&"message" in e?String((e as {message?:unknown}).message??""):e instanceof Error?e.message:"";setError(detail?`Falha ao ${resetStep}: ${detail}`:`Não foi possível ${resetStep}.`);}
     setSaving(false);
   };
   const setLineupSlot=(slot:string,id:string)=>{
