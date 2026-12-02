@@ -26,7 +26,7 @@ const PERIODS=[{id:1,label:"1.ª parte"},{id:2,label:"2.ª parte"},{id:3,label:"
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,canManage,onBack}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];canManage:boolean;onBack:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
-  const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null});
+  const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"});
   const [elapsed,setElapsed]=useState(0);
   const [period,setPeriod]=useState(1);
   const [duration,setDuration]=useState(20);
@@ -124,7 +124,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
       const {data:active,error:activeError}=await supabase.from("match_possession_segments").select("id").eq("match_id",match.id).is("end_minute",null).maybeSingle();
       if(activeError)throw activeError;
       if(active){const {error:closeError}=await supabase.from("match_possession_segments").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("id",active.id);if(closeError)throw closeError;}
-      const nextClock={period:next,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null};
+      const nextClock:ClockRow={period:next,elapsed_seconds:0,half_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
       await persistClock(nextClock);setElapsed(0);setPeriod(next);setPossession("none");
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível mudar de período.");}
   };
