@@ -4700,3 +4700,118 @@ input[type="checkbox"]:active:not(:disabled) {
     width:72px!important;height:70px!important;min-width:72px!important;min-height:70px!important;
   }
 }
+
+
+/* Unifica dimensões e acabamento de todos os cartões de ação, incluindo GR. */
+.match-live-pro .match-live-action-balls .match-live-action-choice{
+  min-width:82px;
+  width:82px;
+  gap:6px;
+}
+.match-live-pro .match-live-action-balls .match-live-action-choice>.match-live-action-ball{
+  box-sizing:border-box;
+  width:82px!important;height:78px!important;
+  min-width:82px!important;min-height:78px!important;
+  padding:0!important;border-radius:14px!important;
+  display:grid!important;place-items:center!important;
+  box-shadow:none!important;
+  font-size:23px!important;
+}
+.match-live-pro .match-live-action-balls .match-live-action-choice>small{
+  width:100%;max-width:82px;min-height:22px;
+  display:flex;align-items:flex-start;justify-content:center;
+  font-size:10px;line-height:1.2;text-align:center;
+}
+.match-live-pro .match-live-action-balls .match-live-keeper-choice .match-live-action-ball{
+  background:linear-gradient(145deg,#244f70,#173650)!important;
+  border-color:rgba(125,184,224,.42)!important;
+  color:#e4f4ff!important;
+}
+.match-live-pro .match-live-action-balls .match-live-keeper-choice .match-live-action-ball:hover{
+  background:linear-gradient(145deg,#2c638b,#1b4564)!important;
+  border-color:#8bc9f2!important;
+}
+
+/* Modais com hierarquia visual mais cuidada e cores semânticas nas escolhas. */
+.match-live-pro .match-live-choice-modal{
+  width:min(460px,100%);
+  gap:13px;
+  padding:30px;
+  border:1px solid rgba(151,213,177,.28);
+  border-radius:22px;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(61,142,99,.2),transparent 48%),
+    linear-gradient(150deg,#173b2a 0%,#0b2117 78%);
+  box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.match-live-pro .match-live-choice-modal h2{
+  margin:0;font-size:25px;line-height:1.15;letter-spacing:-.025em;color:#f3fff7;
+}
+.match-live-pro .match-live-choice-modal>p{
+  margin:0;color:#a9cbb6;font-size:13px;font-weight:650;
+}
+.match-live-pro .match-live-modal-kicker{
+  color:#83d6a1;font-size:9px;font-weight:950;letter-spacing:.16em;text-transform:uppercase;
+}
+.match-live-pro .match-live-modal-close{
+  top:12px;right:14px;width:34px;height:34px;
+  display:grid;place-items:center;border:1px solid #ffffff1a;border-radius:50%;
+  background:#ffffff0a;color:#d9f0e1;font-size:22px;
+}
+.match-live-pro .match-live-modal-close:hover{background:#ffffff18;color:#fff}
+.match-live-pro .match-live-outcome-buttons{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:5px;
+}
+.match-live-pro .match-live-outcome-buttons>button,
+.match-live-pro .match-live-keeper-modal-options>button{
+  min-width:0;min-height:112px;padding:17px 12px;
+  display:grid;justify-items:center;align-content:center;gap:10px;
+  border:1px solid transparent;border-radius:16px;
+  color:#f4fff7;font:inherit;cursor:pointer;
+  transition:transform .15s,border-color .15s,background .15s,box-shadow .15s;
+}
+.match-live-pro .match-live-outcome-buttons>button:hover,
+.match-live-pro .match-live-keeper-modal-options>button:hover{
+  transform:translateY(-2px);box-shadow:0 8px 20px #0004;
+}
+.match-live-pro .match-live-outcome-buttons>button>span,
+.match-live-pro .match-live-keeper-modal-options>button>span{
+  width:46px;height:46px;display:grid;place-items:center;
+  border-radius:50%;font-size:25px;font-weight:950;
+}
+.match-live-pro .match-live-outcome-buttons>button>strong,
+.match-live-pro .match-live-keeper-modal-options>button>strong{
+  font-size:13px;line-height:1.25;text-align:center;
+}
+.match-live-pro .match-live-outcome-buttons>button.is-positive,
+.match-live-pro .match-live-keeper-modal-options>button.is-positive{
+  border-color:rgba(91,210,137,.55);background:linear-gradient(145deg,#164b31,#103522);
+}
+.match-live-pro .match-live-outcome-buttons>button.is-positive>span,
+.match-live-pro .match-live-keeper-modal-options>button.is-positive>span{
+  background:#65d594;color:#062416;
+}
+.match-live-pro .match-live-outcome-buttons>button.is-negative,
+.match-live-pro .match-live-keeper-modal-options>button.is-negative{
+  border-color:rgba(235,119,108,.55);background:linear-gradient(145deg,#592b27,#3e201d);
+}
+.match-live-pro .match-live-outcome-buttons>button.is-negative>span,
+.match-live-pro .match-live-keeper-modal-options>button.is-negative>span{
+  background:#e87870;color:#35100d;
+}
+.match-live-pro .match-live-keeper-modal-options>button.is-special{
+  border-color:rgba(111,181,224,.48);background:linear-gradient(145deg,#244d6b,#17344b);
+}
+.match-live-pro .match-live-keeper-modal-options>button.is-special>span{
+  background:#83c7ef;color:#102b3c;
+}
+.match-live-pro .match-live-outcome-buttons>button:disabled,
+.match-live-pro .match-live-keeper-modal-options>button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+@media(max-width:560px){
+  .match-live-pro .match-live-action-balls .match-live-action-choice{width:72px;min-width:72px}
+  .match-live-pro .match-live-action-balls .match-live-action-choice>.match-live-action-ball{
+    width:72px!important;height:70px!important;min-width:72px!important;min-height:70px!important;
+  }
+  .match-live-pro .match-live-action-balls .match-live-action-choice>small{max-width:72px}
+  .match-live-pro .match-live-choice-modal{padding:26px 18px 20px;border-radius:18px}
+}
