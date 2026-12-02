@@ -166,8 +166,8 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
         {competitions.length === 0 ? <p className="team-home-muted">Ainda não existem competições registadas.</p> : <ul className="team-home-player-list">{competitions.slice(0, 5).map(item => <li key={item.id}><span>{item.name}<small className="team-home-competition-season">{item.season_label}</small></span><button type="button" className="team-home-competition-link" onClick={() => onOpenCompetition(item.id)}>Classificação ↗</button></li>)}</ul>}
       </article>
       <article className="team-home-panel team-home-training-panel">
-        <div className="team-home-section-heading"><div><span className="eyebrow">MICROCICLO</span><h3>Treinos e assiduidade</h3></div><button disabled>Em preparação</button></div>
-        <p className="team-home-muted">O módulo de Treinos ainda não tem sessões e presenças ligadas à base de dados. Não são apresentados horários ou presenças fictícias.</p>
+        <div className="team-home-section-heading"><div><span className="eyebrow">MICROCICLO</span><h3>Treinos e assiduidade</h3></div><button type="button" onClick={() => onNavigate("Treinos")}>Abrir ↗</button></div>
+        <p className="team-home-muted">Planeia sessões, anexa o documento do plano de treino e regista a assiduidade e o RPE das atletas.</p>
       </article>
       <article className="team-home-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">ALERTAS DA EQUIPA</span><h3>Atenção necessária</h3></div></div>
