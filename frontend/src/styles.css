@@ -5926,3 +5926,5 @@ body:has([role="dialog"]){
  .advanced-statistics { color:#111; background:#fff; }
  .advanced-stat-card,.advanced-chart-card,.advanced-stat-table-wrap { break-inside:avoid; }
 }
+
+.team-home-competition-season { display:block; margin-top:3px; color:#8fac9a; font-size:10px; }
