@@ -356,7 +356,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const selectedStatsAthlete=players.find(player=>player.id===selectedStatsPlayer);
   const selectedStatsAthleteEvents=selectedStatsPlayer?ownEvents.filter(event=>event.player_id===selectedStatsPlayer):[];
   const selectedStatsIsGoalkeeper=Boolean(selectedStatsPlayer&&(Object.entries(onFieldLineup).some(([slot,id])=>slot==="GR"&&id===selectedStatsPlayer)||selectedStatsAthleteEvents.some(event=>event.event_type.startsWith("keeper_"))));
-  const goalkeeperStatsTypes=[...KEEPER_ACTIONS.flatMap(group=>group.items.map(([type])=>type)),"keeper_goal_conceded","pass_success","pass_failed","key_pass","goal","own_goal","assist","foul_committed","foul_suffered"];
+  const goalkeeperStatsTypes=[...KEEPER_ACTIONS.flatMap(group=>group.items.map(([type])=>type)),"keeper_goal_conceded","pass_success","pass_failed","goal","own_goal","assist","foul_committed","foul_suffered"];
   const visibleIndividualStatsGroups=selectedStatsIsGoalkeeper?statsGroups.filter(group=>group.label.startsWith("Passes")||group.label.startsWith("Faltas")||group.label.startsWith("Produção ofensiva")||group.label.startsWith("Guarda-redes")):statsGroups.filter(group=>!group.label.startsWith("Guarda-redes"));
   const visibleIndividualActionRows=actionRows.filter(row=>selectedStatsIsGoalkeeper?goalkeeperStatsTypes.includes(row.type):!row.type.startsWith("keeper_"));
   const successRate=(rows:EventRow[],success:string[],failure:string[]):number|null=>{const total=count(rows,[...success,...failure]);return total?Math.round(count(rows,success)/total*100):null;};
@@ -430,7 +430,6 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
           <div className="match-live-player-action-list">
           {["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=>{const id=onFieldLineup[slot];const name=playerMap.get(id??"");const actionDefinitions:Array<{label:string;icon:ActionIconName;directType?:string;modal?:"shot"|"bigChance";success?:string;failure?:string;successLabel?:string;failureLabel?:string}>=slot==="GR"?[
               {label:"Passe",icon:"pass",success:"pass_success",failure:"pass_failed",successLabel:"Certo",failureLabel:"Errado"},
-              {label:"Passe chave",icon:"pass",directType:"key_pass"},
               {label:"Falta",icon:"foul",success:"foul_suffered",failure:"foul_committed",successLabel:"Sofrida",failureLabel:"Cometida"}
             ]:[
               {label:"Passe",icon:"pass",success:"pass_success",failure:"pass_failed",successLabel:"Certo",failureLabel:"Errado"},
