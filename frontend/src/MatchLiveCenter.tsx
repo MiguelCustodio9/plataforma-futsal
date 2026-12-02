@@ -219,16 +219,20 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setSaving(false);
   };
   const saveAutomaticRatings=async()=>{
-    const [lineupsResult,subsResult]=await Promise.all([
+    const [lineupsResult,subsResult,positionsResult]=await Promise.all([
       supabase.from("match_lineups").select("player_id,period,position,is_starting").eq("match_id",match.id),
-      supabase.from("match_substitutions").select("player_out_id,player_in_id,period,minute,second").eq("match_id",match.id).order("period").order("minute").order("second")
+      supabase.from("match_substitutions").select("player_out_id,player_in_id,period,minute,second").eq("match_id",match.id).order("period").order("minute").order("second"),
+      supabase.from("match_player_position_periods").select("player_id,period,position").eq("match_id",match.id)
     ]);
     if(lineupsResult.error)throw lineupsResult.error;
     if(subsResult.error)throw subsResult.error;
+    if(positionsResult.error)throw positionsResult.error;
     const lineupRows=lineupsResult.data??[];
+    const positionRows=positionsResult.data??[];
     const substitutions=subsResult.data??[];
     const minutesByPlayer=new Map<string,number>();
     const goalkeeperIds=new Set<string>();
+    for(const row of positionRows)if(row.position==="GR")goalkeeperIds.add(row.player_id);
     const totalPeriods=numberOfPeriods+(overtimeAllowed?2:0);
     for(let p=1;p<=totalPeriods;p++){
       const durationSeconds=p===period?elapsed:(p<=numberOfPeriods?(clock.regular_period_duration_seconds??duration*60):300);
