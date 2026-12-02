@@ -5122,3 +5122,115 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-live-pro .match-live-reset-actions{flex-direction:column-reverse}
   .match-live-pro .match-live-reset-actions button{width:100%}
 }
+
+/* Bloqueio do scroll de fundo para todas as modais da plataforma. */
+html:has([role="dialog"][aria-modal="true"]),
+body:has([role="dialog"][aria-modal="true"]){
+  overflow:hidden!important;
+  overscroll-behavior:none;
+}
+.modal-backdrop,.match-live-modal-backdrop{
+  overscroll-behavior:contain;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.modal-backdrop [role="dialog"],.match-live-modal-backdrop [role="dialog"]{
+  max-height:calc(100dvh - 36px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+/* Ícone vetorial de cartão e seleção visual de atleta. */
+.match-live-pro .match-live-card-fab{
+  border:1px solid #f7d986;
+  background:linear-gradient(145deg,#d6a33e 0%,#a86d17 58%,#75470c 100%);
+}
+.match-live-pro .match-live-card-fab .match-live-action-icon{
+  width:27px;height:27px;stroke-width:2.1;
+}
+.match-live-pro .match-live-card-modal,
+.match-live-pro .match-live-substitution-modal{
+  position:relative;width:min(500px,100%);max-height:calc(100dvh - 36px);
+  overflow-y:auto;display:grid;gap:14px;padding:27px;
+  border:1px solid rgba(151,207,169,.25);border-radius:20px;
+  background:linear-gradient(155deg,#143727,#091c14);color:#eff9f2;
+  box-shadow:0 28px 90px #000a;overscroll-behavior:contain;
+}
+.match-live-pro .match-live-card-modal h2,
+.match-live-pro .match-live-substitution-modal h2{
+  margin:0;color:#f5fff7;font-size:23px;letter-spacing:-.03em;
+}
+.match-live-pro .match-live-card-hint{margin:0;color:#aec6b7;font-size:12px}
+.match-live-pro .match-live-card-types{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.match-live-pro .match-live-card-types button{
+  display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;
+  padding:12px;border:1px solid #ffffff20;border-radius:13px;
+  background:#ffffff08;color:#eaf5ed;font:750 13px inherit;cursor:pointer;
+}
+.match-live-pro .match-live-card-symbol{
+  display:block;width:21px;height:29px;border:1px solid #ffffff45;border-radius:4px;
+  box-shadow:0 3px 8px #0005;
+}
+.match-live-pro .match-live-card-symbol.yellow-card-symbol{background:linear-gradient(145deg,#ffe98a,#e7b72d)}
+.match-live-pro .match-live-card-symbol.red-card-symbol{background:linear-gradient(145deg,#ff8580,#c72f35)}
+.match-live-pro .match-live-card-types button.yellow-selected{border-color:#e8c34f;background:rgba(222,174,48,.13);color:#ffe28a}
+.match-live-pro .match-live-card-types button.red-selected{border-color:#e56b66;background:rgba(195,56,56,.15);color:#ffaaa5}
+.match-live-pro .match-live-card-player-list{display:grid;gap:7px;max-height:310px;overflow-y:auto;padding:2px;overscroll-behavior:contain}
+.match-live-pro .match-live-card-list-label{
+  color:#8ebca0;font-size:9px;font-weight:900;letter-spacing:.13em;
+}
+.match-live-pro .match-live-card-player{
+  display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:8px 11px;
+  border:1px solid #ffffff14;border-radius:12px;background:#ffffff06;
+  color:#eff9f2;text-align:left;cursor:pointer;
+}
+.match-live-pro .match-live-card-player>img,
+.match-live-pro .match-live-card-player>.match-live-player-avatar-fallback{
+  display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;
+  border-radius:50%;object-fit:cover;
+}
+.match-live-pro .match-live-card-player-copy{display:grid;gap:3px;min-width:0;flex:1}
+.match-live-pro .match-live-card-player-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.match-live-pro .match-live-card-player-copy small{color:#91b29d;font-size:10px}
+.match-live-pro .match-live-card-player-check{
+  display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;
+  border:1px solid #ffffff2a;border-radius:50%;color:#0a2516;font-size:12px;font-weight:950;
+}
+.match-live-pro .match-live-card-player.is-selected{
+  border-color:#70d99a;background:rgba(65,171,105,.16);
+}
+.match-live-pro .match-live-card-player.is-selected .match-live-card-player-check{
+  border-color:#8de3aa;background:#8de3aa;
+}
+.match-live-pro .match-live-card-modal .match-live-goal-submit,
+.match-live-pro .match-live-substitution-modal .match-live-goal-submit{width:100%;justify-self:stretch}
+.match-live-pro .match-live-own-goal-check{
+  display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;
+  gap:9px!important;width:max-content;cursor:pointer;
+}
+.match-live-pro .match-live-own-goal-check input{width:17px;height:17px;margin:0;accent-color:#69d694}
+.match-live-pro .match-live-detail-modal select:disabled{
+  opacity:.45;cursor:not-allowed;background:#14291f;color:#82978a;
+}
+.match-live-pro .match-live-substitution-flow{
+  display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);align-items:center;gap:10px;
+  padding:15px;border:1px solid #ffffff17;border-radius:15px;background:#ffffff07;
+}
+.match-live-pro .match-live-sub-player{
+  display:grid;justify-items:center;gap:7px;min-width:0;text-align:center;
+}
+.match-live-pro .match-live-sub-player img,
+.match-live-pro .match-live-sub-player>.match-live-player-avatar-fallback{
+  width:58px;height:58px;border-radius:50%;object-fit:cover;display:grid;place-items:center;
+}
+.match-live-pro .match-live-sub-player small{font-size:9px;font-weight:900;letter-spacing:.13em}
+.match-live-pro .match-live-sub-player.is-out small{color:#ff9c91}
+.match-live-pro .match-live-sub-player.is-in small{color:#8fe0a8}
+.match-live-pro .match-live-sub-player strong{
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f2fbf4;font-size:11px;
+}
+.match-live-pro .match-live-sub-arrow{color:#9edcb1;text-align:center;font-size:24px}
+@media(max-width:560px){
+  .match-live-pro .match-live-card-modal,.match-live-pro .match-live-substitution-modal{padding:21px 16px;border-radius:17px}
+  .match-live-pro .match-live-card-player-list{max-height:38dvh}
+}
