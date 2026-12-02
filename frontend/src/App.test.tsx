@@ -177,11 +177,9 @@ describe("plataforma de futsal", () => {
     mockProfile.role = "treinador_principal";
     render(<App />);
     expect(await screen.findByRole("heading", { level: 2, name: "Resumo da equipa" })).toBeInTheDocument();
-    expect(screen.getByText("Próximo jogo")).toBeInTheDocument();
-    expect(screen.getByText("Último resultado")).toBeInTheDocument();
-    expect(screen.getByText("Próximos treinos")).toBeInTheDocument();
-    expect(screen.getByText("Classificações")).toBeInTheDocument();
-    expect(screen.getByText("Estatísticas coletivas")).toBeInTheDocument();
+    expect(screen.getByText("Época competitiva")).toBeInTheDocument();
+    expect(screen.getByText("Indicadores coletivos")).toBeInTheDocument();
+    expect(screen.getByText("Produção das atletas")).toBeInTheDocument();
     expect(screen.getByText(/Não são apresentados zeros, estimativas ou estatísticas inventadas/)).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(await screen.findByText("Não foram encontrados elementos.")).toBeInTheDocument();
@@ -192,8 +190,8 @@ describe("plataforma de futsal", () => {
     mockProfile.role = "staff";
     render(<App />);
     expect(await screen.findByRole("heading", { level: 2, name: "Resumo da equipa" })).toBeInTheDocument();
-    expect(screen.getByText("Próximo jogo")).toBeInTheDocument();
-    expect(screen.getByText("Destaques individuais")).toBeInTheDocument();
+    expect(screen.getByText("Época competitiva")).toBeInTheDocument();
+    expect(screen.getByText("Produção das atletas")).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(await screen.findByText("Não foram encontrados elementos.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Adicionar elemento/ })).not.toBeInTheDocument();
