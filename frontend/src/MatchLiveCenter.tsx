@@ -249,7 +249,9 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       const durationSeconds=p===period?elapsed:(p<=numberOfPeriods?(clock.regular_period_duration_seconds??duration*60):300);
       if(durationSeconds<=0)continue;
       const periodPositions=positionRows.filter(row=>row.period===p);
-      if(periodPositions.length){
+      const expectedPlayers=new Set([...lineupRows.filter(row=>row.period===p&&row.is_starting).map(row=>row.player_id),...substitutions.filter(row=>row.period===p).flatMap(row=>[row.player_out_id,row.player_in_id])]);
+      const positionsComplete=expectedPlayers.size>0&&[...expectedPlayers].every(id=>periodPositions.some(row=>row.player_id===id));
+      if(positionsComplete){
         for(const row of periodPositions){
           const start=(Number(row.start_minute)||0)*60+(Number(row.start_second)||0);
           const end=row.end_minute===null||row.end_minute===undefined?durationSeconds:Math.min(durationSeconds,(Number(row.end_minute)||0)*60+(Number(row.end_second)||0));
