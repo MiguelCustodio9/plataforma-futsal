@@ -208,6 +208,53 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar a parte.");}
     setSaving(false);
   };
+  const saveAutomaticRatings=async()=>{
+    const [lineupsResult,subsResult]=await Promise.all([
+      supabase.from("match_lineups").select("player_id,period,position,is_starting").eq("match_id",match.id),
+      supabase.from("match_substitutions").select("player_out_id,player_in_id,period,minute,second").eq("match_id",match.id).order("period").order("minute").order("second")
+    ]);
+    if(lineupsResult.error)throw lineupsResult.error;
+    if(subsResult.error)throw subsResult.error;
+    const lineupRows=lineupsResult.data??[];
+    const substitutions=subsResult.data??[];
+    const minutesByPlayer=new Map<string,number>();
+    const goalkeeperIds=new Set<string>();
+    const totalPeriods=numberOfPeriods+(overtimeAllowed?2:0);
+    for(let p=1;p<=totalPeriods;p++){
+      const durationSeconds=p===period?elapsed:(p<=numberOfPeriods?duration*60:300);
+      if(durationSeconds<=0)continue;
+      const active=new Set(lineupRows.filter(row=>row.period===p&&row.is_starting).map(row=>row.player_id));
+      for(const row of lineupRows.filter(row=>row.period===p&&row.position==="GR"))goalkeeperIds.add(row.player_id);
+      let cursor=0;
+      for(const sub of substitutions.filter(row=>row.period===p)){
+        const at=Math.min(durationSeconds,Math.max(cursor,sub.minute*60+sub.second));
+        const played=(at-cursor)/60;
+        for(const id of active)minutesByPlayer.set(id,(minutesByPlayer.get(id)??0)+played);
+        cursor=at;active.delete(sub.player_out_id);active.add(sub.player_in_id);
+      }
+      const played=(durationSeconds-cursor)/60;
+      for(const id of active)minutesByPlayer.set(id,(minutesByPlayer.get(id)??0)+played);
+    }
+    const eventRows=events.filter(event=>event.team_side==="own") as RatingEvent[];
+    const ratings=[...minutesByPlayer.entries()].filter(([,minutes])=>minutes>0).map(([playerId,minutes])=>{
+      const playerEvents=eventRows.filter(event=>event.player_id===playerId);
+      const isKeeper=goalkeeperIds.has(playerId)||playerEvents.some(event=>event.event_type.startsWith("keeper_"));
+      const rating=calculatePlayerRating({playerId,minutes,events:eventRows,isGoalkeeper:isKeeper});
+      const goals=playerEvents.filter(event=>event.event_type==="goal").length;
+      const assists=playerEvents.filter(event=>event.event_type==="assist").length;
+      const goalsConceded=playerEvents.filter(event=>event.event_type==="keeper_goal_conceded").length;
+      const stats=Object.fromEntries([...new Set(playerEvents.map(event=>event.event_type))].map(type=>[type,playerEvents.filter(event=>event.event_type===type).length]));
+      return {match_id:match.id,player_id:playerId,season_label:seasonLabelFromDate(match.match_date),match_date:match.match_date??null,rating,minutes_played:Math.round(minutes*100)/100,goals,assists,goals_conceded:goalsConceded,stats};
+    });
+    const ownScore=match.home_is_own_team?match.home_score:match.away_score;
+    const opponentScore=match.home_is_own_team?match.away_score:match.home_score;
+    const team=calculateTeamRating({ownScore,opponentScore,events:eventRows,ownPossessionPercent:possessionTotals.ownPct});
+    if(ratings.length){const saved=await supabase.from("match_player_ratings").upsert(ratings,{onConflict:"match_id,player_id"});if(saved.error)throw saved.error;}
+    const teamSaved=await supabase.from("match_team_ratings").upsert({match_id:match.id,season_label:seasonLabelFromDate(match.match_date),match_date:match.match_date??null,rating:team.rating,components:team.components},{onConflict:"match_id"});
+    if(teamSaved.error)throw teamSaved.error;
+    setSavedPlayerRatings(ratings.map(row=>({player_id:row.player_id,rating:row.rating,minutes_played:row.minutes_played,goals:row.goals,assists:row.assists,goals_conceded:row.goals_conceded})));
+    setSavedTeamRating(team.rating);
+  };
   const finishPeriod=async(choice:"continue"|"end"="continue")=>{
     if(!canManage||!periodConfirm)return;
     setSaving(true);setError("");
