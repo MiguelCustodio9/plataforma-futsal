@@ -6012,3 +6012,5 @@ body:has([role="dialog"]){
 .training-footnote{margin:0;color:#8fac9a;font-size:10px;line-height:1.6}
 @media(max-width:980px){.training-layout{grid-template-columns:1fr}.training-session-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}}
 @media(max-width:620px){.training-heading{align-items:flex-start;flex-direction:column}.training-heading h2{font-size:26px}.training-sessions-panel,.training-detail-panel{padding:14px}.training-session-list{grid-template-columns:1fr}.training-attendance-heading{align-items:stretch;flex-direction:column}.training-attendance-heading .primary-button{width:100%}.training-attendance-row{grid-template-columns:minmax(105px,1fr) minmax(110px,1fr) 58px;gap:7px;min-width:400px}.training-attendance-row>input{grid-column:2/4;grid-row:2}.training-attendance-header{display:none}.training-attendance-kpis{gap:6px}.training-attendance-kpis article{padding:10px}.training-form-pair{grid-template-columns:1fr 1fr}}
+
+@media(max-width:620px){.training-attendance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
