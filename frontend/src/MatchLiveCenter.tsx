@@ -242,13 +242,19 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     const substitutions=subsResult.data??[];
     const minutesByPlayer=new Map<string,number>(),positionMinutesByPlayer=new Map<string,Record<string,number>>();
     const goalkeeperIds=new Set<string>(),startingIds=new Set<string>(),substituteAppearances=new Map<string,number>();
-    for(const row of lineupRows){if(row.is_starting)startingIds.add(row.player_id);if(row.position==="GR")goalkeeperIds.add(row.player_id);}
+    for(const row of lineupRows){if(row.period===1&&row.is_starting)startingIds.add(row.player_id);if(row.position==="GR")goalkeeperIds.add(row.player_id);}
     for(const sub of substitutions)substituteAppearances.set(sub.player_in_id,(substituteAppearances.get(sub.player_in_id)??0)+1);
     const totalPeriods=numberOfPeriods+(overtimeAllowed?2:0);
+    for(let p=2;p<=totalPeriods;p++){
+      const previousParticipants=new Set(lineupRows.filter(row=>row.period<p&&row.is_starting).map(row=>row.player_id));
+      for(const row of lineupRows.filter(row=>row.period===p&&row.is_starting))if(!previousParticipants.has(row.player_id)&&!substitutions.some(sub=>sub.player_in_id===row.player_id))substituteAppearances.set(row.player_id,(substituteAppearances.get(row.player_id)??0)+1);
+    }
     for(let p=1;p<=totalPeriods;p++){
-      const durationSeconds=p===period?elapsed:(p<=numberOfPeriods?(clock.regular_period_duration_seconds??duration*60):300);
-      if(durationSeconds<=0)continue;
       const periodPositions=positionRows.filter(row=>row.period===p);
+      const lastRecordedEnd=periodPositions.reduce((max,row)=>row.end_minute===null||row.end_minute===undefined?max:Math.max(max,(Number(row.end_minute)||0)*60+(Number(row.end_second)||0)),0);
+      const configuredDuration=p<=numberOfPeriods?(clock.regular_period_duration_seconds??duration*60):300;
+      const durationSeconds=p===period?elapsed:(lastRecordedEnd||configuredDuration);
+      if(durationSeconds<=0)continue;
       const expectedPlayers=new Set([...lineupRows.filter(row=>row.period===p&&row.is_starting).map(row=>row.player_id),...substitutions.filter(row=>row.period===p).flatMap(row=>[row.player_out_id,row.player_in_id])]);
       const positionsComplete=expectedPlayers.size>0&&[...expectedPlayers].every(id=>periodPositions.some(row=>row.player_id===id));
       if(positionsComplete){
@@ -335,19 +341,6 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       setSaving(true);const minute=Math.floor(elapsed/60),second=elapsed%60;
       for(const playerId of [a,b].filter(Boolean) as string[]){const {error:e}=await supabase.from("match_player_position_periods").update({end_minute:minute,end_second:second}).eq("match_id",match.id).eq("period",period).eq("player_id",playerId).is("end_minute",null);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}
       const rows=[{player_id:a,slot:target},{player_id:b,slot:dragSlot}].filter(row=>row.player_id).map(row=>({match_id:match.id,period,player_id:row.player_id!,position:row.slot.startsWith("Ala")?"Ala":row.slot,position_slot:row.slot,start_minute:minute,start_second:second,end_minute:null,end_second:null}));
-      if(rows.length){const {error:e}=await supabase.from("match_player_position_periods").insert(rows);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}setSaving(false);
-    }else await saveLineup(next);
-    setLineupSlots(next);setOnFieldLineup(next);setDragSlot(null);
-  };
-    if(!dragSlot||dragSlot===target)return;
-    const next={...lineupSlots},a=next[dragSlot],b=next[target];
-    if(target==="GR"&&a!==emergencyGoalkeeperReplacementId&&dragSlot!=="GR"){setNotice("Só a guarda-redes ou a substituta de GR selecionada pode ocupar a baliza.");setDragSlot(null);return;}
-    if(dragSlot==="GR"&&b&&b!==emergencyGoalkeeperReplacementId){setNotice("Só a guarda-redes ou a substituta de GR selecionada pode ocupar a baliza.");setDragSlot(null);return;}
-    if(b)next[dragSlot]=b;else delete next[dragSlot];if(a)next[target]=a;else delete next[target];
-    if(phaseStatus==="live"){
-      setSaving(true);const minute=Math.floor(elapsed/60),second=elapsed%60;
-      for(const playerId of [a,b].filter(Boolean) as string[]){const {error:e}=await supabase.from("match_player_position_periods").update({end_minute:minute,end_second:second}).eq("match_id",match.id).eq("period",period).eq("player_id",playerId).is("end_minute",null);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}
-      const rows=[{player_id:a,position:target.startsWith("Ala")?"Ala":target},{player_id:b,position:dragSlot.startsWith("Ala")?"Ala":dragSlot}].filter(row=>row.player_id).map(row=>({match_id:match.id,period,player_id:row.player_id!,position:row.position,position_slot:row.position_slot,start_minute:minute,start_second:second,end_minute:null,end_second:null}));
       if(rows.length){const {error:e}=await supabase.from("match_player_position_periods").insert(rows);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}setSaving(false);
     }else await saveLineup(next);
     setLineupSlots(next);setOnFieldLineup(next);setDragSlot(null);
