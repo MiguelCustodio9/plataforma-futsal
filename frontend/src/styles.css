@@ -4432,3 +4432,16 @@ input[type="checkbox"]:active:not(:disabled) {
   .match-live-finish-period{width:100%}
   .match-summary-edit{padding:14px}
 }
+
+
+/* Estado desportivo das jogadoras: distinto do estado da conta */
+.player-sport-status{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:27px;padding:5px 10px;border:1px solid transparent;border-radius:999px;font-size:10px;font-weight:750;line-height:1;white-space:nowrap}
+.player-sport-status>span{display:grid;place-items:center;width:14px;height:14px;border-radius:50%;font-size:11px;font-weight:900;line-height:1}
+.player-sport-status-ativa{color:#a8e8bd;background:rgba(38,166,91,.13);border-color:rgba(75,190,117,.34)}
+.player-sport-status-ativa>span{color:#65d98d;background:rgba(65,190,112,.16)}
+.player-sport-status-lesionada{color:#ffd18a;background:rgba(218,139,35,.14);border-color:rgba(232,166,75,.38)}
+.player-sport-status-lesionada>span{color:#ffc36d;background:rgba(218,139,35,.2)}
+.player-sport-status-inativa{color:#c6d0dc;background:rgba(112,130,151,.14);border-color:rgba(145,160,180,.32)}
+.player-sport-status-inativa>span{color:#b4c1d0;background:rgba(145,160,180,.18)}
+.player-sport-status-arquivada{color:#c7c4d2;background:rgba(125,116,145,.14);border-color:rgba(157,148,177,.32)}
+.player-sport-status-arquivada>span{color:#c4bbd8;background:rgba(157,148,177,.2)}
