@@ -16,10 +16,11 @@ const FIELD_ACTIONS: readonly ActionGroup[] = [
   {group:"Disciplina",items:[["foul_committed","Falta cometida"],["foul_suffered","Falta sofrida"],["yellow_card","Amarelo"],["red_card","Vermelho"]]}
 ];
 const KEEPER_ACTIONS: readonly ActionGroup[] = [
-  {group:"Defesas",items:[["keeper_save_incomplete","Defesa incompleta"],["keeper_save_complete","Defesa completa"],["keeper_difficult_save","Defesa difícil"],["keeper_big_chance_saved","Grande oportunidade defendida"]]},
-  {group:"Saídas",items:[["keeper_exit_success","Saída bem sucedida"],["keeper_exit_failed","Saída mal sucedida"]]},
-  {group:"Reposições",items:[["keeper_distribution_success","Reposição com sucesso"],["keeper_distribution_failed","Reposição sem sucesso"]]},
-  {group:"Jogo de pés",items:[["keeper_foot_play_success","Saída de pés bem sucedida"],["keeper_foot_play_failed","Saída de pés mal sucedida"]]}
+  {group:"Defesas",items:[["keeper_save_incomplete","Defesa incompleta"],["keeper_save_complete","Defesa completa"],["keeper_difficult_save","Defesa difícil"]]},
+  {group:"Grande oportunidade",items:[["keeper_big_chance_saved","Grande oportunidade defendida"]]},
+  {group:"Reposições",items:[["keeper_distribution_success","Com sucesso"],["keeper_distribution_failed","Sem sucesso"]]},
+  {group:"Saídas",items:[["keeper_exit_success","Bem sucedida"],["keeper_exit_failed","Mal sucedida"]]},
+  {group:"Saídas de pés",items:[["keeper_foot_play_success","Bem sucedida"],["keeper_foot_play_failed","Mal sucedida"]]}
 ];
 const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade convertida",keeper_goal_conceded:"Golo sofrido"};
 
@@ -317,7 +318,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
               </div>)}
               {slot==="GR"&&<div className="match-live-keeper-groups">{KEEPER_ACTIONS.map(group=><div className="match-live-keeper-group" key={group.group}>
                 <button type="button" className={openKeeperGroup[id]===group.group?"match-live-keeper-group-trigger is-open":"match-live-keeper-group-trigger"} aria-expanded={openKeeperGroup[id]===group.group} disabled={!canManage||saving} onClick={()=>setOpenKeeperGroup(current=>({...current,[id]:current[id]===group.group?"":group.group}))}>
-                  <span className="match-live-keeper-group-icon">{group.group==="Defesas"?"🧤":group.group==="Reposições"?"↗":group.group==="Saídas"?"🚪":"👟"}</span><span>{group.group}</span><b>{openKeeperGroup[id]===group.group?"−":"+"}</b>
+                  <span className="match-live-keeper-group-icon">{group.group==="Defesas"?"🧤":group.group==="Grande oportunidade"?"🎯":group.group==="Reposições"?"↗":group.group==="Saídas"?"🚪":"👟"}</span><span>{group.group}</span><b>{openKeeperGroup[id]===group.group?"−":"+"}</b>
                 </button>
                 {openKeeperGroup[id]===group.group&&<div className="match-live-keeper-group-options">{group.items.map(([type,label])=><button type="button" key={type} disabled={!canManage||saving} onClick={()=>void record(type,id)}><span>{label}</span><small>Registar</small></button>)}</div>}
               </div>)}</div>}
