@@ -363,7 +363,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       calledUpIds={squadIds}
       canManage={canManage}
       onBack={()=>setDetailTab("summary")}
-      onMatchReset={()=>{setSquadIds([]);setSquadStaffIds([]);setSquadStatuses(Object.fromEntries(players.filter(player=>player.status!=="arquivada").map(player=>[player.id,"not_called"])));setSquadStatusExplicit({});setSquadNumbers({});setSquadLeadership({});setKeeperReplacementId("");setStartingByPeriod({1:[],2:[]});setPositionsByPeriod({});}}
+      onMatchReset={()=>{setSelectedMatch(current=>current?{...current,home_score:null,away_score:null,status:"scheduled"}:current);setMatches(current=>current.map(item=>item.id===selectedMatch.id?{...item,home_score:null,away_score:null,status:"scheduled"}:item));setSquadIds([]);setSquadStaffIds([]);setSquadStatuses(Object.fromEntries(players.filter(player=>player.status!=="arquivada").map(player=>[player.id,"not_called"])));setSquadStatusExplicit({});setSquadNumbers({});setSquadLeadership({});setKeeperReplacementId("");setStartingByPeriod({1:[],2:[]});setPositionsByPeriod({});}}
     />;
   }
   if (selectedMatch) {
