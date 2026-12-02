@@ -4361,22 +4361,32 @@ input[type="checkbox"]:active:not(:disabled) {
 }
 
 
-/* Marcador do jogo: permanece no topo durante o scroll sem sair do fluxo da página. */
+/* Marcador fixo à janela; o espaçador mantém o conteúdo abaixo sem sobreposição inicial. */
+.match-live-pro .match-live-scoreboard-spacer{
+  height:124px;
+  flex:0 0 124px;
+  width:100%;
+}
 .match-live-pro .match-live-scoreboard-pro{
-  position:sticky;
+  position:fixed;
   top:12px;
-  z-index:20;
-  align-self:start;
-  isolation:isolate;
-  width:min(1440px,100%);
+  left:50%;
+  transform:translateX(-50%);
+  z-index:1100;
+  width:calc(100% - clamp(28px,6vw,68px));
   max-width:1440px;
-  margin:0 auto;
+  margin:0;
   box-sizing:border-box;
-  flex:0 0 auto;
   background:linear-gradient(112deg,#14251d 0%,#203d30 58%,#102b20 100%);
-  box-shadow:0 12px 30px rgba(0,0,0,.24);
+  box-shadow:0 12px 30px rgba(0,0,0,.38);
+  isolation:isolate;
+}
+@media(max-width:760px){
+  .match-live-pro .match-live-scoreboard-spacer{height:108px;flex-basis:108px}
+  .match-live-pro .match-live-scoreboard-pro{top:8px;width:calc(100% - 28px)}
 }
 @media(max-width:560px){
+  .match-live-pro .match-live-scoreboard-spacer{height:92px;flex-basis:92px}
   .match-live-pro .match-live-scoreboard-pro{top:8px}
 }
 .match-live-pro .match-live-tabs{
