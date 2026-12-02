@@ -98,12 +98,13 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const score={home:match.home_score,away:match.away_score};
   const load=useCallback(async()=>{
     setClockLoading(true);setError("");
-    const [eventRes,clockRes,possessionRes,lineupRes,substitutionRes]=await Promise.all([
+    const [eventRes,clockRes,possessionRes,lineupRes,substitutionRes,positionRes]=await Promise.all([
       supabase.from("match_events").select("id,team_side,player_id,event_type,period,minute,second,details,created_at").eq("match_id",match.id).order("period").order("minute").order("second"),
       supabase.from("match_clock_state").select("period,elapsed_seconds,half_duration_seconds,regular_period_duration_seconds,is_running,started_at,number_of_periods,overtime_allowed,phase_status").eq("match_id",match.id).maybeSingle(),
       supabase.from("match_possession_segments").select("id,team_side,period,start_minute,start_second,end_minute,end_second").eq("match_id",match.id).order("period").order("start_minute").order("start_second"),
       supabase.from("match_lineups").select("player_id,position,is_starting,created_at").eq("match_id",match.id).eq("period",period).order("created_at"),
-      supabase.from("match_substitutions").select("player_out_id,player_in_id,period,created_at").eq("match_id",match.id).eq("period",period).order("created_at")
+      supabase.from("match_substitutions").select("player_out_id,player_in_id,period,created_at").eq("match_id",match.id).eq("period",period).order("created_at"),
+      supabase.from("match_player_position_periods").select("player_id,position_slot,end_minute,created_at").eq("match_id",match.id).eq("period",period).order("created_at")
     ]);
     if(eventRes.error){setError("Não foi possível carregar os acontecimentos: "+eventRes.error.message);setClockLoading(false);return;}
     setEvents((eventRes.data??[]) as EventRow[]);
@@ -111,7 +112,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     if(possessionRes.error){setError("Não foi possível carregar a posse de bola: "+possessionRes.error.message);setClockLoading(false);return;}
     setPossessionSegments((possessionRes.data??[]) as PossessionSegment[]);
     if(lineupRes.error){setError("Não foi possível carregar o cinco inicial: "+lineupRes.error.message);setClockLoading(false);return;}
-    if(substitutionRes.error){setError("Não foi possível carregar as substituições: "+substitutionRes.error.message);setClockLoading(false);return;}
+    if(substitutionRes.error){setError("Não foi possível carregar as substituições: "+substitutionRes.error.message);setClockLoading(false);return;}if(positionRes.error){setError("Não foi possível carregar o histórico de posições: "+positionRes.error.message);setClockLoading(false);return;}
     const saved=lineupRes.data??[];const alas=saved.filter(row=>row.position==="Ala"&&row.is_starting);
     const startingKeeper=saved.find(row=>row.position==="GR"&&row.is_starting)?.player_id??"";
     if(startingKeeper)setStartingGoalkeeperId(startingKeeper);
@@ -119,6 +120,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     for(const row of saved){if(!row.is_starting)continue;if(row.position==="GR"||row.position==="Fixo"||row.position==="Pivot")lineup[row.position]=row.player_id;}
     if(alas[0])lineup["Ala E"]=alas[0].player_id;if(alas[1])lineup["Ala D"]=alas[1].player_id;
     for(const sub of substitutionRes.data??[]){const slot=Object.keys(lineup).find(key=>lineup[key]===sub.player_out_id);if(slot)lineup[slot]=sub.player_in_id;}
+     for(const row of positionRes.data??[]){if(row.end_minute===null&&row.position_slot)lineup[row.position_slot]=row.player_id;}
     const c=(clockRes.data??null) as ClockRow|null;
     // Um carregamento iniciado antes do apito pode terminar depois de startPeriod.
     // Nesse caso, não deixar uma resposta antiga/vazia apagar o cinco já colocado em campo.
