@@ -346,7 +346,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     event.preventDefault();if(!selectedMatch||!canManage)return;
     if((matchEditDraft.home_score==="")!==(matchEditDraft.away_score==="")){setMatchEditError("Preenche os dois valores do resultado ou deixa ambos em branco.");return;}
     const scoreValues=[matchEditDraft.home_score,matchEditDraft.away_score];
-    if(scoreValues.some(value=>value!==""&&(!/^\\d+$/.test(value)||Number(value)<0))){setMatchEditError("O resultado só pode conter números inteiros iguais ou superiores a zero.");return;}
+    if(scoreValues.some(value=>value!==""&&(!/^\d+$/.test(value)||Number(value)<0))){setMatchEditError("O resultado só pode conter números inteiros iguais ou superiores a zero.");return;}
     setMatchEditSaving(true);setMatchEditError("");setMatchEditNotice("");
     const payload={match_date:matchEditDraft.match_date||null,kickoff_time:matchEditDraft.kickoff_time||null,pavilion_id:matchEditDraft.pavilion_id||null,home_score:matchEditDraft.home_score===""?null:Number(matchEditDraft.home_score),away_score:matchEditDraft.away_score===""?null:Number(matchEditDraft.away_score),status:matchEditDraft.status};
     const {error:updateError}=await supabase.from("competition_matches").update(payload).eq("id",selectedMatch.id);
