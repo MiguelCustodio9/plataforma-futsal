@@ -4490,4 +4490,7 @@ input[type="checkbox"]:active:not(:disabled) {
 .match-summary-field-actions .match-summary-cancel{border-color:rgba(211,255,230,.2);background:#123927;color:#d8eee1}
 .match-summary-field-actions .match-summary-save{border-color:#007549;background:linear-gradient(135deg,#008456,#00613e);color:#fff}
 .match-summary-editor-control input[type="date"],.match-summary-editor-control input[type="time"]{color-scheme:dark}
-.match-summary-editor-control input[type="date"]::-webkit-calendar-picker-indicator,.match-summary-editor-control input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(1) brightness(1.35);opacity:1;cursor:pointer}
+.match-summary-editor-control input[type="date"],.match-summary-editor-control input[type="time"]{color-scheme:dark!important;accent-color:#fff}
+.match-summary-editor-control input[type="date"]::-webkit-calendar-picker-indicator,.match-summary-editor-control input[type="time"]::-webkit-calendar-picker-indicator{-webkit-filter:brightness(0) invert(1)!important;filter:brightness(0) invert(1)!important;opacity:1!important;cursor:pointer;background-color:transparent}
+.match-summary-editor-control input[type="date"]::-webkit-clear-button,.match-summary-editor-control input[type="time"]::-webkit-clear-button{filter:brightness(0) invert(1)!important}
+.match-summary-editor-control input[type="date"]::-webkit-datetime-edit,.match-summary-editor-control input[type="time"]::-webkit-datetime-edit{color:#f2fff8}
