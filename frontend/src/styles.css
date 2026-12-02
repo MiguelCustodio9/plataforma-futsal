@@ -4856,3 +4856,26 @@ input[type="checkbox"]:active:not(:disabled) {
     width:46px!important;height:42px!important;min-width:46px!important;min-height:42px!important;
   }
 }
+
+
+/* Ícones vetoriais consistentes para as ações do jogo ao vivo. */
+.match-live-pro .match-live-action-balls .match-live-action-icon{
+  display:block;
+  width:23px;height:23px;flex:0 0 23px;
+  color:currentColor;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.2));
+  transition:transform .16s ease,color .16s ease;
+}
+.match-live-pro .match-live-action-balls .match-live-action-ball:hover .match-live-action-icon{
+  transform:scale(1.1);
+}
+.match-live-pro .match-live-action-balls .match-live-action-choice:nth-child(1) .match-live-action-icon{color:#8ed8ff}
+.match-live-pro .match-live-action-balls .match-live-action-choice:nth-child(2) .match-live-action-icon{color:#d5b5ff}
+.match-live-pro .match-live-action-balls .match-live-action-choice:nth-child(3) .match-live-action-icon{color:#ffc77c}
+.match-live-pro .match-live-action-balls .match-live-action-choice:nth-child(4) .match-live-action-icon{color:#8fe0b0}
+.match-live-pro .match-live-action-balls .match-live-action-choice:nth-child(5) .match-live-action-icon{color:#91d6dc}
+.match-live-pro .match-live-action-balls .match-live-action-choice:nth-child(6) .match-live-action-icon{color:#f0a2a2}
+.match-live-pro .match-live-action-balls .match-live-action-choice:nth-child(7) .match-live-action-icon{color:#ffcf77}
+.match-live-pro .match-live-action-balls .match-live-keeper-choice .match-live-action-icon{color:#a7d8ff}
+.match-live-pro .match-live-action-balls .match-live-goal-ball .match-live-action-icon{color:#9df0b8}
+.match-live-pro .match-live-action-balls .match-live-sub-button .match-live-action-icon{color:#b7ddff}
