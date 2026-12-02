@@ -262,7 +262,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     });
     const ownScore=match.home_is_own_team?match.home_score:match.away_score;
     const opponentScore=match.home_is_own_team?match.away_score:match.home_score;
-    const team=calculateTeamRating({ownScore,opponentScore,events:eventRows,ownPossessionPercent:possessionTotals.own+possessionTotals.opponent>0?possessionTotals.ownPct:null});
+    const team=calculateTeamRating({ownScore,opponentScore,events:eventRows});
     if(ratings.length){const saved=await supabase.from("match_player_ratings").upsert(ratings,{onConflict:"match_id,player_id"});if(saved.error)throw saved.error;}
     const teamSaved=await supabase.from("match_team_ratings").upsert({match_id:match.id,season_label:seasonLabelFromDate(match.match_date),match_date:match.match_date??null,rating:team.rating,components:team.components},{onConflict:"match_id"});
     if(teamSaved.error)throw teamSaved.error;
