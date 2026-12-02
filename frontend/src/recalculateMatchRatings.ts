@@ -16,6 +16,7 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     const { data, error } = await supabase.from("competition_matches").select("id,home_score,away_score,home_is_own_team,match_date,status").eq("id", matchInput).single();
     if (error) throw error;
     match = data as MatchForRatings;
+    if (match.status !== "completed") return { playerRatings: [], teamRating: 0 };
   } else match = matchInput;
 
   const [lineupsResult, substitutionsResult, positionsResult, eventsResult, clockResult, existingResult] = await Promise.all([
