@@ -32,6 +32,10 @@ export function SportsStatisticsDashboard(){
  const possessionTotals=possession.filter(r=>matchIds.has(r.match_id)).reduce((a,r)=>{if(r.end_minute===null||r.end_second===null)return a;const seconds=Math.max(0,r.end_minute*60+r.end_second-r.start_minute*60-r.start_second);if(r.team_side==="own")a.own+=seconds;else a.opponent+=seconds;return a;},{own:0,opponent:0});
  const possessionPct=possessionTotals.own+possessionTotals.opponent?Math.round(possessionTotals.own/(possessionTotals.own+possessionTotals.opponent)*100):null;
  const averageTeamRating=filteredTeamRatings.length?filteredTeamRatings.reduce((s,r)=>s+Number(r.rating||0),0)/filteredTeamRatings.length:null;
+ const dribbleAttempts=count(filteredEvents,["dribble_success","dribble_failed"]),dribbleSuccess=count(filteredEvents,["dribble_success"]);
+ const keeperSaves=count(filteredEvents,["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]);
+ const goalsConcededByKeepers=filteredRatings.reduce((sum,row)=>sum+Number(row.goals_conceded||0),0);
+ const foulsCommitted=count(filteredEvents,["foul_committed"]),yellowCards=count(filteredEvents,["yellow_card"]),redCards=count(filteredEvents,["red_card"]);
  const playerMap=new Map(players.map(p=>[p.id,p.name]));
  const playerTotals=filteredRatings.reduce((map,r)=>{const v=map.get(r.player_id)??{id:r.player_id,name:playerMap.get(r.player_id)??"Atleta",games:0,minutes:0,goals:0,assists:0,rating:0,ratings:0,conceded:0};v.games++;v.minutes+=Number(r.minutes_played)||0;v.goals+=Number(r.goals)||0;v.assists+=Number(r.assists)||0;v.rating+=Number(r.rating)||0;v.ratings++;v.conceded+=Number(r.goals_conceded)||0;map.set(r.player_id,v);return map;},new Map<string,{id:string;name:string;games:number;minutes:number;goals:number;assists:number;rating:number;ratings:number;conceded:number}>());
  const leaders=[...playerTotals.values()];
@@ -54,8 +58,11 @@ export function SportsStatisticsDashboard(){
    <StatCard label="Taxa de concretização" value={chanceAttempts?(pct(chancesWon,chanceAttempts)+"%"):"—"}/>
    <StatCard label="Posse de bola" value={possessionPct===null?"—":possessionPct+"%"} detail={possessionTotals.own+possessionTotals.opponent?"Duração dos segmentos de posse":"Sem segmentos de posse guardados"}/>
    <StatCard label="Passes chave" value={count(filteredEvents,["key_pass"])}/>
+   <StatCard label="Dribles eficazes" value={dribbleAttempts?(pct(dribbleSuccess,dribbleAttempts)+"%"):"—"} detail={dribbleAttempts?dribbleSuccess+" eficazes / "+dribbleAttempts+" tentados":"Sem tentativas registadas"}/>
    <StatCard label="Ações defensivas" value={count(filteredEvents,["recovery","interception","tackle"])} detail="Recuperações + interceções + desarmes"/>
    <StatCard label="Perdas de bola" value={count(filteredEvents,["turnover"])}/>
+   <StatCard label="Defesas das GR" value={keeperSaves}/><StatCard label="Golos sofridos pela GR" value={goalsConcededByKeepers}/>
+   <StatCard label="Faltas cometidas" value={foulsCommitted}/><StatCard label="Cartões" value={yellowCards+redCards} detail={yellowCards+" amarelos · "+redCards+" vermelhos"}/>
   </div></section>
   <section className="advanced-stat-charts"><BarChart title="Golos por jogo · marcados (adversário)" items={trend}/><BarChart title="Evolução da classificação coletiva" items={teamTrend}/><BarChart title="Ações defensivas e criação" items={actionBars}/></section>
   <section className="advanced-stat-section"><div className="advanced-stat-section-heading"><div><span className="eyebrow">DESTAQUES INDIVIDUAIS</span><h3>Produção das atletas</h3></div><span>Dados dos jogos com classificações guardadas</span></div><div className="advanced-stat-leader-grid">
