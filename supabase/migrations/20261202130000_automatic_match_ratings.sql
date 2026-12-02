@@ -51,3 +51,6 @@ comment on table public.match_team_ratings is 'Classificação coletiva automát
 alter table public.match_clock_state
   add column if not exists regular_period_duration_seconds integer not null default 1200
   check (regular_period_duration_seconds between 60 and 3600);
+update public.match_clock_state
+set regular_period_duration_seconds = half_duration_seconds
+where period <= number_of_periods;
