@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "./lib/supabase";
-import { calculatePlayerRating, calculateTeamRating, seasonLabelFromDate, type RatingEvent } from "./matchRatings";
+import { recalculateMatchRatings } from "./recalculateMatchRatings";
 
 type LivePlayer = { id:string; name:string; photoUrl?:string };
 type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string; match_date?:string|null };
@@ -146,6 +146,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     const {error:e}=await supabase.from("match_clock_state").upsert({match_id:match.id,...next},{onConflict:"match_id"});
     if(e)throw e;setClock(next);
   };
+  const refreshRatings=async()=>{const result=await recalculateMatchRatings(match);setSavedPlayerRatings(result.playerRatings);setSavedTeamRating(result.teamRating);};
   const toggleClock=async()=>{
     if(!canManage)return;setError("");
     try{
@@ -188,6 +189,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       if(assistError)setError("Golo registado, mas não foi possível guardar a assistência: "+assistError.message);
       else setEvents(current=>[...current,assistRow as EventRow]);
     }
+    if(match.status==="completed"||phaseStatus==="completed"){try{await refreshRatings();}catch(ratingError){setError("A ação foi registada, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
     setNotice(LABELS[type]??"Acontecimento registado.");setSaving(false);return true;
   };
   const removeEvent=async(id:string)=>{
@@ -199,6 +201,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     for(const assist of relatedAssists){const {error:assistDeleteError}=await supabase.from("match_events").delete().eq("id",assist.id);if(assistDeleteError){setError("O golo foi eliminado, mas não foi possível eliminar as estatísticas associadas: "+assistDeleteError.message);return;}}
     const removedIds=new Set([id,...relatedAssists.map(x=>x.id)]);
     setEvents(current=>current.filter(x=>!removedIds.has(x.id)));
+    if(match.status==="completed"||phaseStatus==="completed"){try{await refreshRatings();}catch(ratingError){setError("O acontecimento foi eliminado, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
   };
   const activePlayerIds=Object.values(lineupSlots).filter(Boolean);
   const benchPlayers=players.filter(p=>calledUpIds.includes(p.id)&&!activePlayerIds.includes(p.id));
@@ -210,6 +213,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     if(delError){setError(delError.message);return false;}
     const {error:saveError}=await supabase.from("match_lineups").insert(rows);
     if(saveError){setError(saveError.message);return false;}
+    if(match.status==="completed"||phaseStatus==="completed"){try{await refreshRatings();}catch(ratingError){setError("O cinco inicial foi guardado, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
     setNotice("Cinco inicial guardado.");return true;
   };
   const startPeriod=async()=>{
@@ -228,70 +232,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar a parte.");}
     setSaving(false);
   };
-  const saveAutomaticRatings=async()=>{
-    const [lineupsResult,subsResult,positionsResult]=await Promise.all([
-      supabase.from("match_lineups").select("player_id,period,position,is_starting").eq("match_id",match.id),
-      supabase.from("match_substitutions").select("player_out_id,player_in_id,period,minute,second").eq("match_id",match.id).order("period").order("minute").order("second"),
-      supabase.from("match_player_position_periods").select("player_id,period,position,position_slot,start_minute,start_second,end_minute,end_second").eq("match_id",match.id)
-    ]);
-    if(lineupsResult.error)throw lineupsResult.error;
-    if(subsResult.error)throw subsResult.error;
-    if(positionsResult.error)throw positionsResult.error;
-    const lineupRows=lineupsResult.data??[];
-    const positionRows=positionsResult.data??[];
-    const substitutions=subsResult.data??[];
-    const minutesByPlayer=new Map<string,number>(),positionMinutesByPlayer=new Map<string,Record<string,number>>();
-    const goalkeeperIds=new Set<string>(),startingIds=new Set<string>(),substituteAppearances=new Map<string,number>();
-    for(const row of lineupRows){if(row.period===1&&row.is_starting)startingIds.add(row.player_id);if(row.position==="GR")goalkeeperIds.add(row.player_id);}
-    for(const sub of substitutions)substituteAppearances.set(sub.player_in_id,(substituteAppearances.get(sub.player_in_id)??0)+1);
-    const totalPeriods=numberOfPeriods+(overtimeAllowed?2:0);
-    for(let p=2;p<=totalPeriods;p++){
-      const previousParticipants=new Set(lineupRows.filter(row=>row.period<p&&row.is_starting).map(row=>row.player_id));
-      for(const row of lineupRows.filter(row=>row.period===p&&row.is_starting))if(!previousParticipants.has(row.player_id)&&!substitutions.some(sub=>sub.player_in_id===row.player_id))substituteAppearances.set(row.player_id,(substituteAppearances.get(row.player_id)??0)+1);
-    }
-    for(let p=1;p<=totalPeriods;p++){
-      const periodPositions=positionRows.filter(row=>row.period===p);
-      const lastRecordedEnd=periodPositions.reduce((max,row)=>row.end_minute===null||row.end_minute===undefined?max:Math.max(max,(Number(row.end_minute)||0)*60+(Number(row.end_second)||0)),0);
-      const configuredDuration=p<=numberOfPeriods?(clock.regular_period_duration_seconds??duration*60):300;
-      const durationSeconds=p===period?elapsed:(lastRecordedEnd||configuredDuration);
-      if(durationSeconds<=0)continue;
-      const expectedPlayers=new Set([...lineupRows.filter(row=>row.period===p&&row.is_starting).map(row=>row.player_id),...substitutions.filter(row=>row.period===p).flatMap(row=>[row.player_out_id,row.player_in_id])]);
-      const positionsComplete=expectedPlayers.size>0&&[...expectedPlayers].every(id=>periodPositions.some(row=>row.player_id===id));
-      if(positionsComplete){
-        for(const row of periodPositions){
-          const start=(Number(row.start_minute)||0)*60+(Number(row.start_second)||0);
-          const end=row.end_minute===null||row.end_minute===undefined?durationSeconds:Math.min(durationSeconds,(Number(row.end_minute)||0)*60+(Number(row.end_second)||0));
-          const played=Math.max(0,end-start)/60;if(played<=0)continue;
-          minutesByPlayer.set(row.player_id,(minutesByPlayer.get(row.player_id)??0)+played);
-          const byPosition=positionMinutesByPlayer.get(row.player_id)??{};
-          const positionKey=row.position_slot??row.position;byPosition[positionKey]=(byPosition[positionKey]??0)+played;positionMinutesByPlayer.set(row.player_id,byPosition);
-          if(row.position==="GR")goalkeeperIds.add(row.player_id);
-        }
-      }else{
-        const active=new Set(lineupRows.filter(row=>row.period===p&&row.is_starting).map(row=>row.player_id));let cursor=0;
-        for(const sub of substitutions.filter(row=>row.period===p)){const at=Math.min(durationSeconds,Math.max(cursor,sub.minute*60+sub.second));for(const id of active)minutesByPlayer.set(id,(minutesByPlayer.get(id)??0)+(at-cursor)/60);cursor=at;active.delete(sub.player_out_id);active.add(sub.player_in_id);}
-        for(const id of active)minutesByPlayer.set(id,(minutesByPlayer.get(id)??0)+(durationSeconds-cursor)/60);
-      }
-    }
-    const eventRows=events.filter(event=>event.team_side==="own") as RatingEvent[];
-    const ratings=[...minutesByPlayer.entries()].filter(([,minutes])=>minutes>0).map(([playerId,minutes])=>{
-      const playerEvents=eventRows.filter(event=>event.player_id===playerId);
-      const isKeeper=goalkeeperIds.has(playerId)||playerEvents.some(event=>event.event_type.startsWith("keeper_"));
-      const rating=calculatePlayerRating({playerId,minutes,events:eventRows,isGoalkeeper:isKeeper});
-      const goals=playerEvents.filter(event=>event.event_type==="goal").length,assists=playerEvents.filter(event=>event.event_type==="assist").length,goalsConceded=playerEvents.filter(event=>event.event_type==="keeper_goal_conceded").length;
-      const stats=Object.fromEntries([...new Set(playerEvents.map(event=>event.event_type))].map(type=>[type,playerEvents.filter(event=>event.event_type===type).length]));
-      const position_minutes=Object.fromEntries(Object.entries(positionMinutesByPlayer.get(playerId)??{}).map(([key,value])=>[key,Math.round(value*100)/100]));
-      return {match_id:match.id,player_id:playerId,season_label:seasonLabelFromDate(match.match_date),match_date:match.match_date??null,rating,minutes_played:Math.round(minutes*100)/100,goals,assists,goals_conceded:goalsConceded,stats,is_starting:startingIds.has(playerId),substitute_appearances:substituteAppearances.get(playerId)??0,position_minutes};
-    });
-    const ownScore=match.home_is_own_team?match.home_score:match.away_score;
-    const opponentScore=match.home_is_own_team?match.away_score:match.home_score;
-    const team=calculateTeamRating({ownScore,opponentScore,events:eventRows});
-    if(ratings.length){const saved=await supabase.from("match_player_ratings").upsert(ratings,{onConflict:"match_id,player_id"});if(saved.error)throw saved.error;}
-    const teamSaved=await supabase.from("match_team_ratings").upsert({match_id:match.id,season_label:seasonLabelFromDate(match.match_date),match_date:match.match_date??null,rating:team.rating,components:team.components},{onConflict:"match_id"});
-    if(teamSaved.error)throw teamSaved.error;
-    setSavedPlayerRatings(ratings.map(row=>({player_id:row.player_id,rating:row.rating,minutes_played:row.minutes_played,goals:row.goals,assists:row.assists,goals_conceded:row.goals_conceded,is_starting:row.is_starting,substitute_appearances:row.substitute_appearances,position_minutes:row.position_minutes})));
-    setSavedTeamRating(team.rating);
-  };
+  const saveAutomaticRatings=refreshRatings;
   const finishPeriod=async(choice:"continue"|"end"="continue")=>{
     if(!canManage||!periodConfirm)return;
     setSaving(true);setError("");
