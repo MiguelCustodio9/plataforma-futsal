@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "./lib/supabase";
+import { calculatePlayerRating, calculateTeamRating, seasonLabelFromDate, type RatingEvent } from "./matchRatings";
 
 type LivePlayer = { id:string; name:string; photoUrl?:string };
-type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string };
+type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string; match_date?:string|null };
 type EventRow = { id:string; team_side:"own"|"opponent"; player_id:string|null; event_type:string; period:number; minute:number; second:number; details:Record<string,unknown>; created_at:string };
 type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; is_running:boolean; started_at:string|null; number_of_periods:number; overtime_allowed:boolean; phase_status:"setup"|"live"|"completed" };
 type PossessionSegment = {id:string;team_side:"own"|"opponent";period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null};
@@ -69,6 +70,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
   const [periodConfirm,setPeriodConfirm]=useState<"next"|"final"|"overtime"|null>(null);
   const [startConfirm,setStartConfirm]=useState(false);
   const [selectedStatsPlayer,setSelectedStatsPlayer]=useState("");
+  const [savedPlayerRatings,setSavedPlayerRatings]=useState<Array<{player_id:string;rating:number;minutes_played:number;goals:number;assists:number;goals_conceded:number}>>([]);
+  const [savedTeamRating,setSavedTeamRating]=useState<number|null>(null);
   const [liveTab,setLiveTab]=useState<"record"|"stats">("record");
   const [lineupSlots,setLineupSlots]=useState<Record<string,string>>({});
   const [onFieldLineup,setOnFieldLineup]=useState<Record<string,string>>({});
@@ -119,6 +122,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,can
     setClockLoading(false);
   },[match.id,period]);
   useEffect(()=>{void load();},[load]);
+  useEffect(()=>{if(phaseStatus!=="completed")return;void(async()=>{const [pr,tr]=await Promise.all([supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded").eq("match_id",match.id),supabase.from("match_team_ratings").select("rating").eq("match_id",match.id).maybeSingle()]);if(!pr.error)setSavedPlayerRatings((pr.data??[]) as typeof savedPlayerRatings);if(!tr.error&&tr.data)setSavedTeamRating(Number(tr.data.rating));})();},[match.id,phaseStatus]);
   useEffect(()=>{
     if(!clock.is_running||!clock.started_at)return;
     const base=clock.elapsed_seconds;
