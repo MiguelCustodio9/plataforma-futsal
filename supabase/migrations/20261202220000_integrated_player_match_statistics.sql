@@ -15,7 +15,7 @@ create index if not exists match_player_position_periods_open_idx
 comment on column public.match_player_ratings.minutes_played is
   'Minutos acumulados a partir dos intervalos de presença em campo, com precisão ao segundo.';
 comment on column public.match_player_ratings.is_starting is
-  'Indica se a atleta integrou o cinco inicial em pelo menos um período do encontro.';
+  'Indica se a atleta integrou o cinco inicial do primeiro período do encontro.';
 comment on column public.match_player_ratings.substitute_appearances is
   'Número de entradas em campo como suplente registadas no encontro.';
 comment on column public.match_player_ratings.position_minutes is
