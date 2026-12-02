@@ -1,0 +1,287 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { supabase } from "./lib/supabase";
+
+type Session = {
+  id: string;
+  session_date: string;
+  start_time: string | null;
+  duration_minutes: number | null;
+  location: string | null;
+  session_type: string;
+  notes: string | null;
+  plan_document_path: string | null;
+};
+type Player = { id: string; name: string; status: string };
+type AttendanceStatus = "present" | "absent" | "injured" | "excused";
+type Attendance = {
+  player_id: string;
+  status: AttendanceStatus;
+  absence_reason: string;
+  rpe: number | null;
+};
+type AttendanceDb = {
+  player_id: string;
+  status: AttendanceStatus;
+  absence_reason: string | null;
+  rpe: number | null;
+};
+const STATUS_LABELS: Record<AttendanceStatus, string> = {
+  present: "Presente",
+  absent: "Falta",
+  injured: "Lesionada",
+  excused: "Falta justificada",
+};
+const SESSION_TYPES = [
+  ["training", "Treino"],
+  ["physical", "Preparação física"],
+  ["tactical", "Treino tático"],
+  ["recovery", "Recuperação"],
+  ["other", "Outro"],
+] as const;
+const today = () => new Date().toLocaleDateString("sv-SE");
+const emptyDraft = () => ({
+  session_date: today(), start_time: "19:00", duration_minutes: "90",
+  location: "", session_type: "training", notes: "",
+});
+
+export function TrainingManagement({ canManage }: { canManage: boolean }) {
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [attendance, setAttendance] = useState<Record<string, Attendance>>({});
+  const [draft, setDraft] = useState(emptyDraft);
+  const [planFile, setPlanFile] = useState<File | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [savingAttendance, setSavingAttendance] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadingAttendance, setLoadingAttendance] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [sessionRes, playerRes] = await Promise.all([
+        supabase.from("training_sessions").select("id,session_date,start_time,duration_minutes,location,session_type,notes,plan_document_path").order("session_date", { ascending: false }).order("start_time", { ascending: false }),
+        supabase.from("players").select("id,name,status").neq("status", "arquivada").order("name"),
+      ]);
+      if (sessionRes.error) throw sessionRes.error;
+      if (playerRes.error) throw playerRes.error;
+      const sessionRows = (sessionRes.data ?? []) as Session[];
+      setSessions(sessionRows);
+      setPlayers((playerRes.data ?? []) as Player[]);
+      setSelectedId(current => current && sessionRows.some(item => item.id === current) ? current : (sessionRows[0]?.id ?? ""));
+    } catch (loadError) {
+      console.error("Erro ao carregar treinos:", loadError);
+      setError("Não foi possível carregar o módulo. Confirma se a migration de Treinos já foi aplicada.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const selected = useMemo(() => sessions.find(item => item.id === selectedId) ?? null, [sessions, selectedId]);
+
+  const loadAttendance = useCallback(async (sessionId: string) => {
+    setLoadingAttendance(true);
+    setError("");
+    try {
+      const { data, error: queryError } = await supabase.from("training_attendance")
+        .select("player_id,status,absence_reason,rpe").eq("session_id", sessionId);
+      if (queryError) throw queryError;
+      const saved = new Map(((data ?? []) as AttendanceDb[]).map(row => [row.player_id, row]));
+      setAttendance(Object.fromEntries(players.map(player => {
+        const row = saved.get(player.id);
+        return [player.id, {
+          player_id: player.id,
+          status: row?.status ?? "present",
+          absence_reason: row?.absence_reason ?? "",
+          rpe: row?.rpe ?? null,
+        } satisfies Attendance];
+      })));
+    } catch (loadError) {
+      console.error("Erro ao carregar assiduidade:", loadError);
+      setError("Não foi possível carregar a assiduidade deste treino.");
+    } finally {
+      setLoadingAttendance(false);
+    }
+  }, [players]);
+
+  useEffect(() => {
+    if (selectedId && players.length) void loadAttendance(selectedId);
+  }, [selectedId, players, loadAttendance]);
+
+  const updateAttendance = (playerId: string, patch: Partial<Attendance>) => {
+    setAttendance(current => ({
+      ...current,
+      [playerId]: { ...current[playerId], ...patch },
+    }));
+  };
+
+  const createSession = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canManage) return;
+    if (!draft.session_date || !draft.session_type) {
+      setError("Indica a data e o tipo de sessão.");
+      return;
+    }
+    setCreating(true);
+    setError("");
+    setNotice("");
+    let createdId = "";
+    let uploadedPath = "";
+    try {
+      const { data, error: insertError } = await supabase.from("training_sessions").insert({
+        session_date: draft.session_date,
+        start_time: draft.start_time || null,
+        duration_minutes: draft.duration_minutes ? Number(draft.duration_minutes) : null,
+        location: draft.location.trim() || null,
+        session_type: draft.session_type,
+        notes: draft.notes.trim() || null,
+      }).select("id").single();
+      if (insertError) throw insertError;
+      createdId = data.id;
+      if (planFile) {
+        const safeName = planFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "-");
+        uploadedPath = createdId + "/" + Date.now() + "-" + safeName;
+        const { error: uploadError } = await supabase.storage.from("training-plans").upload(uploadedPath, planFile, { upsert: false });
+        if (uploadError) throw uploadError;
+        const { error: pathError } = await supabase.from("training_sessions").update({ plan_document_path: uploadedPath }).eq("id", createdId);
+        if (pathError) throw pathError;
+      }
+      setDraft(emptyDraft());
+      setPlanFile(null);
+      setSelectedId(createdId);
+      setNotice("Sessão de treino criada.");
+      await load();
+      setSelectedId(createdId);
+    } catch (saveError) {
+      console.error("Erro ao criar sessão:", saveError);
+      if (uploadedPath) await supabase.storage.from("training-plans").remove([uploadedPath]);
+      if (createdId) await supabase.from("training_sessions").delete().eq("id", createdId);
+      setError(saveError instanceof Error ? saveError.message : "Não foi possível criar a sessão.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const saveAttendance = async () => {
+    if (!canManage || !selected) return;
+    setSavingAttendance(true);
+    setError("");
+    setNotice("");
+    try {
+      const rows = players.map(player => {
+        const item = attendance[player.id];
+        const present = item.status === "present";
+        return {
+          session_id: selected.id,
+          player_id: player.id,
+          status: item.status,
+          absence_reason: present ? null : item.absence_reason.trim() || null,
+          rpe: present ? item.rpe : null,
+        };
+      });
+      const { error: saveError } = await supabase.from("training_attendance").upsert(rows, { onConflict: "session_id,player_id" });
+      if (saveError) throw saveError;
+      setNotice("Assiduidade e RPE guardados.");
+    } catch (saveError) {
+      console.error("Erro ao guardar assiduidade:", saveError);
+      setError(saveError instanceof Error ? saveError.message : "Não foi possível guardar a assiduidade.");
+    } finally {
+      setSavingAttendance(false);
+    }
+  };
+
+  const openPlan = async (session: Session) => {
+    if (!session.plan_document_path) return;
+    const { data, error: urlError } = await supabase.storage.from("training-plans").createSignedUrl(session.plan_document_path, 300);
+    if (urlError || !data?.signedUrl) {
+      setError("Não foi possível abrir o documento do plano de treino.");
+      return;
+    }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const counts = useMemo(() => {
+    const values = Object.values(attendance);
+    return {
+      present: values.filter(item => item.status === "present").length,
+      absent: values.filter(item => item.status === "absent" || item.status === "excused").length,
+      injured: values.filter(item => item.status === "injured").length,
+    };
+  }, [attendance]);
+
+  if (loading) return <div className="content training-content"><div className="empty-state">A carregar os treinos…</div></div>;
+
+  return <div className="content training-content">
+    <header className="training-heading">
+      <div><span className="eyebrow">MÓDULO · PREPARAÇÃO</span><h2>Treinos</h2><p>Planeamento das sessões, assiduidade e perceção subjetiva de esforço.</p></div>
+      <span className="training-phase-tag">GESTÃO DA EQUIPA</span>
+    </header>
+    {error && <p className="form-error" role="alert">{error}</p>}
+    {notice && <p className="training-notice" role="status">{notice}</p>}
+    <section className="training-layout">
+      <aside className="training-sessions-panel">
+        <div className="training-panel-heading"><div><span className="eyebrow">AGENDA</span><h3>Sessões de treino</h3></div><strong>{sessions.length}</strong></div>
+        {canManage && <form className="training-create-form" onSubmit={createSession}>
+          <h4>Nova sessão</h4>
+          <label><span>Data</span><input type="date" value={draft.session_date} onChange={event => setDraft(current => ({ ...current, session_date: event.target.value }))} required /></label>
+          <div className="training-form-pair">
+            <label><span>Hora</span><input type="time" value={draft.start_time} onChange={event => setDraft(current => ({ ...current, start_time: event.target.value }))} /></label>
+            <label><span>Duração (min)</span><input type="number" min="1" max="600" value={draft.duration_minutes} onChange={event => setDraft(current => ({ ...current, duration_minutes: event.target.value }))} /></label>
+          </div>
+          <label><span>Tipo</span><select value={draft.session_type} onChange={event => setDraft(current => ({ ...current, session_type: event.target.value }))}>{SESSION_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label><span>Local</span><input value={draft.location} onChange={event => setDraft(current => ({ ...current, location: event.target.value }))} placeholder="Pavilhão / local" /></label>
+          <label><span>Documento do plano de treino (opcional)</span><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} /></label>
+          <label><span>Observações</span><textarea rows={2} value={draft.notes} onChange={event => setDraft(current => ({ ...current, notes: event.target.value }))} placeholder="Informação complementar da sessão" /></label>
+          <button className="primary-button" type="submit" disabled={creating}>{creating ? "A criar…" : "＋ Criar sessão"}</button>
+        </form>}
+        <div className="training-session-list">
+          {sessions.length === 0 ? <p className="training-empty">Ainda não existem sessões registadas.</p> : sessions.map(session => <button type="button" key={session.id} className={selectedId === session.id ? "training-session-item active" : "training-session-item"} onClick={() => setSelectedId(session.id)}>
+            <span>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "short", year: "numeric" })}</span>
+            <strong>{SESSION_TYPES.find(item => item[0] === session.session_type)?.[1] ?? "Treino"}</strong>
+            <small>{session.start_time ? session.start_time.slice(0, 5) : "Hora por definir"}{session.location ? " · " + session.location : ""}</small>
+            {session.plan_document_path && <em>Plano anexado</em>}
+          </button>)}
+        </div>
+      </aside>
+      <section className="training-detail-panel">
+        {!selected ? <div className="training-empty-state"><strong>Seleciona uma sessão</strong><span>Os detalhes e a assiduidade serão apresentados aqui.</span></div> : <>
+          <div className="training-detail-heading">
+            <div><span className="eyebrow">REGISTO DA SESSÃO</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "Hora por definir"}{selected.duration_minutes ? " · " + selected.duration_minutes + " min" : ""}{selected.location ? " · " + selected.location : ""}</p></div>
+            {selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir plano ↗</button>}
+          </div>
+          {selected.notes && <p className="training-session-notes">{selected.notes}</p>}
+          <div className="training-attendance-kpis">
+            <article><span>Presenças</span><strong>{counts.present}</strong></article>
+            <article><span>Faltas</span><strong>{counts.absent}</strong></article>
+            <article><span>Lesionadas</span><strong>{counts.injured}</strong></article>
+          </div>
+          <div className="training-attendance-heading"><div><h4>Assiduidade das atletas</h4><p>Regista o estado de cada atleta e o RPE de 1 a 5 para quem participou.</p></div>{canManage && <button className="primary-button" type="button" onClick={() => void saveAttendance()} disabled={savingAttendance || loadingAttendance}>{savingAttendance ? "A guardar…" : "Guardar registos"}</button>}</div>
+          {loadingAttendance ? <div className="empty-state">A carregar assiduidade…</div> : <div className="training-attendance-list">
+            <div className="training-attendance-row training-attendance-header"><span>Atleta</span><span>Estado</span><span>Motivo da ausência</span><span>RPE</span></div>
+            {players.map(player => {
+              const item = attendance[player.id];
+              if (!item) return null;
+              return <div className="training-attendance-row" key={player.id}>
+                <strong>{player.name}</strong>
+                <select aria-label={"Estado de " + player.name} value={item.status} disabled={!canManage} onChange={event => updateAttendance(player.id, { status: event.target.value as AttendanceStatus, rpe: event.target.value === "present" ? item.rpe : null })}>
+                  {(Object.keys(STATUS_LABELS) as AttendanceStatus[]).map(status => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+                </select>
+                <input aria-label={"Motivo da ausência de " + player.name} value={item.absence_reason} disabled={!canManage || item.status === "present"} onChange={event => updateAttendance(player.id, { absence_reason: event.target.value })} placeholder={item.status === "present" ? "—" : "Indicar motivo"} />
+                <select aria-label={"RPE de " + player.name} value={item.rpe ?? ""} disabled={!canManage || item.status !== "present"} onChange={event => updateAttendance(player.id, { rpe: event.target.value ? Number(event.target.value) : null })}>
+                  <option value="">—</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </div>;
+            })}
+            {players.length === 0 && <p className="training-empty">Não existem atletas no plantel.</p>}
+          </div>}
+        </>}
+      </section>
+    </section>
+    <p className="training-footnote">O RPE é registado numa escala de 1 (muito leve) a 5 (máximo). Não é calculada carga interna/TRIMP.</p>
+  </div>;
+}
