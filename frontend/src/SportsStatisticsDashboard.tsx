@@ -33,7 +33,11 @@ const actionGroups = [
   { label: "Cartões amarelos", types: ["yellow_card"] },
   { label: "Cartões vermelhos", types: ["red_card"] },
   { label: "Golos", types: ["goal"] },
-  { label: "Assistências", types: ["assist"] }
+  { label: "Assistências", types: ["assist"] },
+  { label: "Defesas da GR", types: ["keeper_save_incomplete", "keeper_save_complete", "keeper_difficult_save", "keeper_big_chance_saved"] },
+  { label: "Reposições da GR", types: ["keeper_distribution_success", "keeper_distribution_failed"] },
+  { label: "Saídas da GR", types: ["keeper_exit_success", "keeper_exit_failed"] },
+  { label: "Saídas de pés da GR", types: ["keeper_foot_play_success", "keeper_foot_play_failed"] }
 ];
 function StatCard({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
   return <article className="advanced-stat-card"><span>{label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</article>;
@@ -139,7 +143,6 @@ export function SportsStatisticsDashboard() {
   }, { own: 0, opponent: 0 });
   const possessionPct = possessionTotals.own + possessionTotals.opponent ? Math.round(possessionTotals.own / (possessionTotals.own + possessionTotals.opponent) * 100) : null;
   const averageTeamRating = filteredTeamRatings.length ? filteredTeamRatings.reduce((sum, row) => sum + Number(row.rating || 0), 0) / filteredTeamRatings.length : null;
-  const keeperEvents = filteredEvents.filter(event => event.event_type.startsWith("keeper_"));
   const keeperSaves = count(filteredEvents, ["keeper_save_incomplete", "keeper_save_complete", "keeper_difficult_save", "keeper_big_chance_saved"]);
   const goalsConcededByKeepers = filteredRatings.reduce((sum, row) => sum + Number(row.goals_conceded || 0), 0);
   const yellowCards = count(filteredEvents, ["yellow_card"]), redCards = count(filteredEvents, ["red_card"]);
@@ -154,7 +157,7 @@ export function SportsStatisticsDashboard() {
       map.set(row.player_id, current);
     });
     filteredEvents.forEach(event => {
-      if (!event.player_id) return;
+      if (!event.player_id || filteredRatings.some(rating => rating.match_id === event.match_id && rating.player_id === event.player_id)) return;
       const current = map.get(event.player_id) ?? { id: event.player_id, name: playerMap.get(event.player_id) ?? "Atleta", games: 0, minutes: 0, goals: 0, assists: 0, ratingTotal: 0, ratedGames: 0, starts: 0, substituteEntries: 0, conceded: 0 };
       if (event.event_type === "goal") current.goals++;
       if (event.event_type === "assist") current.assists++;
@@ -167,10 +170,6 @@ export function SportsStatisticsDashboard() {
   const selectedRatings = filteredRatings.filter(row => row.player_id === selectedPlayer);
   const selectedTotal = playerTotals.find(row => row.id === selectedPlayer);
   const selectedActions = actionGroups.map(group => ({ label: group.label, value: count(selectedEvents, group.types) })).filter(row => row.value > 0);
-  const positionTotals = filteredRatings.filter(row => row.player_id === selectedPlayer).reduce((totals, row) => {
-    Object.entries(row.position_minutes ?? {}).forEach(([position, minutes]) => { totals[position] = (totals[position] ?? 0) + Number(minutes || 0); });
-    return totals;
-  }, {} as Record<string, number>);
   const positionEventTotals = filteredPositions.filter(row => row.player_id === selectedPlayer).reduce((totals, row) => {
     if (row.end_minute === null || row.end_second === null) return totals;
     const minutes = Math.max(0, (row.end_minute * 60 + row.end_second - row.start_minute * 60 - row.start_second) / 60);
@@ -246,9 +245,9 @@ export function SportsStatisticsDashboard() {
       <p className="advanced-stat-footnote">As métricas específicas de GR não são misturadas com as ações das jogadoras de campo. Só são contabilizadas ações e classificações identificadas no registo do jogo.</p>
     </section>}
 
-    {tab === "positions" && <section className="advanced-stat-section"><div className="advanced-stat-section-heading"><div><span className="eyebrow">UTILIZAÇÃO TÁTICA</span><h3>Minutos e posições</h3></div></div>
+    {tab === "positions" && <section className="advanced-stat-section"><div className="advanced-stat-section-heading"><div><span className="eyebrow">UTILIZAÇÃO TÁTICA</span><h3>Minutos e posições</h3></div><label className="analysis-player-select">Atleta<select value={selectedPlayer} onChange={event => setSelectedPlayer(event.target.value)}>{players.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label></div>
       {filteredRatings.length === 0 && filteredPositions.length === 0 ? <p className="advanced-stat-empty">Ainda não existem intervalos de presença ou classificações automáticas com minutagem para estes jogos. Os jogos históricos sem esses registos não são estimados.</p> : <>
-        <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Atleta</th><th>Minutos</th><th>Titularidades</th><th>Entradas suplente</th><th>GR</th><th>Fixo</th><th>Ala E.</th><th>Ala D.</th><th>Pivot</th><th>Universal</th></tr></thead><tbody>{playerTotals.map(row => { const minutes = filteredRatings.filter(item => item.player_id === row.id).reduce((sum, item) => sum + Number(item.minutes_played || 0), 0); const positions = filteredRatings.filter(item => item.player_id === row.id).reduce((acc, item) => { Object.entries(item.position_minutes ?? {}).forEach(([key, value]) => { acc[key] = (acc[key] || 0) + Number(value || 0); }); return acc; }, {} as Record<string, number>); return <tr key={row.id}><td>{row.name}</td><td>{fmtMinutes(minutes)}</td><td>{row.starts}</td><td>{row.substituteEntries}</td>{["GR", "Fixo", "Ala E", "Ala D", "Pivot", "Universal"].map(position => <td key={position}>{positions[position] ? fmtMinutes(positions[position]) : "—"}</td>)}</tr>; })}</tbody></table></div>
+        <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Atleta</th><th>Minutos</th><th>Titularidades</th><th>Entradas suplente</th><th>GR</th><th>Fixo</th><th>Ala E.</th><th>Ala D.</th><th>Pivot</th><th>Universal</th></tr></thead><tbody>{players.map(player => { const ownRatings = filteredRatings.filter(item => item.player_id === player.id); const ownIntervals = filteredPositions.filter(item => item.player_id === player.id && item.end_minute !== null && item.end_second !== null); const minutes = ownRatings.length ? ownRatings.reduce((sum, item) => sum + Number(item.minutes_played || 0), 0) : ownIntervals.reduce((sum, item) => sum + Math.max(0, (Number(item.end_minute) * 60 + Number(item.end_second) - item.start_minute * 60 - item.start_second) / 60), 0); const hasSavedPositions = ownRatings.some(item => Object.keys(item.position_minutes ?? {}).length > 0); const positions = hasSavedPositions ? ownRatings.reduce((acc, item) => { Object.entries(item.position_minutes ?? {}).forEach(([key, value]) => { acc[key] = (acc[key] || 0) + Number(value || 0); }); return acc; }, {} as Record<string, number>) : ownIntervals.reduce((acc, item) => { const key = item.position_slot || item.position; const value = Math.max(0, (Number(item.end_minute) * 60 + Number(item.end_second) - item.start_minute * 60 - item.start_second) / 60); acc[key] = (acc[key] || 0) + value; return acc; }, {} as Record<string, number>); const starts = ownRatings.filter(item => item.is_starting).length; const substitutes = ownRatings.reduce((sum, item) => sum + Number(item.substitute_appearances || 0), 0); return <tr key={player.id}><td>{player.name}</td><td>{minutes ? fmtMinutes(minutes) : "—"}</td><td>{ownRatings.length ? starts : "—"}</td><td>{ownRatings.length ? substitutes : "—"}</td>{["GR", "Fixo", "Ala E", "Ala D", "Pivot", "Universal"].map(position => <td key={position}>{positions[position] ? fmtMinutes(positions[position]) : "—"}</td>)}</tr>; })}</tbody></table></div>
         {Object.keys(positionEventTotals).length > 0 && <BarChart title="Posições da atleta selecionada" items={Object.entries(positionEventTotals).map(([label, value]) => ({ label, value, detail: fmtMinutes(value) }))}/>}
       </>}
     </section>}
