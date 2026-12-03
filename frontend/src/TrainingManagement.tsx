@@ -257,22 +257,13 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     {notice && <p className="training-notice" role="status">{notice}</p>}
     <section className="training-layout">
       <aside className="training-sessions-panel">
-        <div className="training-panel-heading"><div><span className="eyebrow">AGENDA</span><h3>Treinos</h3></div><strong>{sessions.length}</strong></div>
-        {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setShowCreateForm(value => !value); setDraft(current => ({ ...current, session_number: String(nextSessionNumber) })); }}>{showCreateForm ? "Fechar criação" : "＋ Criar treino"}</button>}
-        {canManage && showCreateForm && <form className="training-create-form" onSubmit={createSession}>
-          <h4>Novo treino</h4>
-          <label><span>Número do treino</span><input type="number" min="1" step="1" value={draft.session_number} onChange={event => setDraft(current => ({ ...current, session_number: event.target.value }))} required /></label>
-          <label><span>Descrição do conteúdo do treino</span><textarea rows={4} value={draft.content} onChange={event => setDraft(current => ({ ...current, content: event.target.value }))} placeholder="Descreve os exercícios, objetivos e conteúdos a trabalhar…" required /></label>
-          <label><span>Dia</span><input type="date" value={draft.session_date} onChange={event => setDraft(current => ({ ...current, session_date: event.target.value }))} required /></label>
-          <div className="training-form-pair">
-            <label><span>Hora de início</span><input type="time" value={draft.start_time} onChange={event => setDraft(current => ({ ...current, start_time: event.target.value }))} required /></label>
-            <label><span>Hora de fim</span><input type="time" value={draft.end_time} onChange={event => setDraft(current => ({ ...current, end_time: event.target.value }))} required /></label>
+        <div className="training-panel-heading training-list-heading">
+          <div><span className="eyebrow">AGENDA</span><h3>Treinos</h3></div>
+          <div className="training-list-actions">
+            <strong>{sessions.length}</strong>
+            {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setDraft(current => ({ ...current, session_number: String(nextSessionNumber) })); setShowCreateForm(true); }}>＋ Criar treino</button>}
           </div>
-          <div className="training-duration-preview"><span>Duração calculada</span><strong>{calculatedDuration ? `${Math.floor(calculatedDuration / 60)}h${String(calculatedDuration % 60).padStart(2, "0")}` : "Verifica as horas"}</strong></div>
-          <label><span>Pavilhão</span><select value={draft.pavilion_id} onChange={event => setDraft(current => ({ ...current, pavilion_id: event.target.value }))}><option value="">Pavilhão por definir</option>{pavilions.filter(pavilion => ownClubPavilionIds.includes(pavilion.id)).map(pavilion => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select>{ownClubPavilionIds.length === 0 && <small className="training-footnote">Ainda não existem pavilhões associados ao nosso clube.</small>}</label>
-          <label className="training-document-field"><span>Documento do treino</span><small>PDF, Word ou imagem · opcional</small><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} />{planFile && <small className="training-selected-file">Documento selecionado: {planFile.name}</small>}</label>
-          <button className="primary-button" type="submit" disabled={creating}>{creating ? "A criar…" : "Guardar treino"}</button>
-        </form>}
+        </div>
         <div className="training-session-list">
           {sessions.length === 0 ? <p className="training-empty">Ainda não existem sessões registadas.</p> : sessions.map(session => <button type="button" key={session.id} className={selectedId === session.id ? "training-session-item active" : "training-session-item"} onClick={() => setSelectedId(session.id)}>
             <span>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "short", year: "numeric" })}</span>
@@ -282,6 +273,30 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
             {session.plan_document_path && <em>Plano anexado</em>}
           </button>)}
         </div>
+        {canManage && showCreateForm && <div className="training-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !creating) setShowCreateForm(false); }}>
+          <section className="training-create-modal" role="dialog" aria-modal="true" aria-labelledby="training-create-modal-title">
+            <header className="training-create-modal-heading">
+              <div><span className="eyebrow">AGENDA · NOVA SESSÃO</span><h3 id="training-create-modal-title">Criar treino</h3><p>Preenche os dados do treino e guarda a sessão.</p></div>
+              <button type="button" className="training-modal-close" aria-label="Fechar" disabled={creating} onClick={() => setShowCreateForm(false)}>×</button>
+            </header>
+            <form className="training-create-form" onSubmit={createSession}>
+              <label><span>Número do treino</span><input type="number" min="1" step="1" value={draft.session_number} onChange={event => setDraft(current => ({ ...current, session_number: event.target.value }))} required /></label>
+              <label><span>Descrição do conteúdo do treino</span><textarea rows={4} value={draft.content} onChange={event => setDraft(current => ({ ...current, content: event.target.value }))} placeholder="Descreve os exercícios, objetivos e conteúdos a trabalhar…" required /></label>
+              <label><span>Dia</span><input type="date" value={draft.session_date} onChange={event => setDraft(current => ({ ...current, session_date: event.target.value }))} required /></label>
+              <div className="training-form-pair">
+                <label><span>Hora de início</span><input type="time" value={draft.start_time} onChange={event => setDraft(current => ({ ...current, start_time: event.target.value }))} required /></label>
+                <label><span>Hora de fim</span><input type="time" value={draft.end_time} onChange={event => setDraft(current => ({ ...current, end_time: event.target.value }))} required /></label>
+              </div>
+              <div className="training-duration-preview"><span>Duração calculada</span><strong>{calculatedDuration ? `${Math.floor(calculatedDuration / 60)}h${String(calculatedDuration % 60).padStart(2, "0")}` : "Verifica as horas"}</strong></div>
+              <label><span>Pavilhão</span><select value={draft.pavilion_id} onChange={event => setDraft(current => ({ ...current, pavilion_id: event.target.value }))}><option value="">Pavilhão por definir</option>{pavilions.filter(pavilion => ownClubPavilionIds.includes(pavilion.id)).map(pavilion => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select>{ownClubPavilionIds.length === 0 && <small className="training-footnote">Ainda não existem pavilhões associados ao nosso clube.</small>}</label>
+              <label className="training-document-field"><span>Documento do treino</span><small>PDF, Word ou imagem · opcional</small><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} />{planFile && <small className="training-selected-file">Documento selecionado: {planFile.name}</small>}</label>
+              <footer className="training-create-modal-actions">
+                <button className="secondary-button" type="button" disabled={creating} onClick={() => setShowCreateForm(false)}>Cancelar</button>
+                <button className="primary-button" type="submit" disabled={creating}>{creating ? "A criar…" : "Guardar treino"}</button>
+              </footer>
+            </form>
+          </section>
+        </div>}
       </aside>
       <section className="training-detail-panel">
         {!selected ? <div className="training-empty-state"><strong>Seleciona uma sessão</strong><span>Os detalhes e a assiduidade serão apresentados aqui.</span></div> : <>
