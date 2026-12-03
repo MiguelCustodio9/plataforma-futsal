@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
-import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 
 type Competition = { id: string; name: string; season_label: string; age_group: string | null; competition_format: "championship" | "cup" | "groups_final" | "tournament" | "custom" };
 type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; legs_per_tie: 1 | 2; order_index: number };
@@ -9,6 +8,7 @@ type Group = { id: string; phase_id: string; name: string; order_index: number }
 type Participant = { id: string; club_id: string; age_group: string | null };
 type Club = { id: string; name: string; short_name: string | null; logo_path: string | null };
 type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
+type PavilionAssociation = { pavilion_id: string; club_id: string };
 type Match = {
   id: string; competition_id: string; phase_id: string; group_id: string | null; round_number: number;
   match_date: string | null; kickoff_time: string | null; pavilion_id: string | null;
@@ -32,6 +32,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [clubs, setClubs] = useState<Club[]>([]);
   const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
+  const [pavilionAssociations, setPavilionAssociations] = useState<PavilionAssociation[]>([]);
   const [ownClubId, setOwnClubId] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
@@ -49,34 +50,32 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [phaseRes, groupRes, participantRes, clubRes, pavilionRes, matchRes, settingsRes] = await Promise.all([
+      const [phaseRes, groupRes, participantRes, clubRes, pavilionRes, pavilionClubRes, matchRes, settingsRes] = await Promise.all([
         supabase.from("competition_phases").select("id,name,phase_type,legs_per_tie,order_index").eq("competition_id", competition.id).order("order_index"),
         supabase.from("competition_groups").select("id,phase_id,name,order_index").order("order_index"),
         supabase.from("competition_participants").select("id,club_id,age_group").eq("competition_id", competition.id),
         supabase.from("clubs").select("id,name,short_name,logo_path").order("name"),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
+        supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("competition_matches").select("*").eq("competition_id", competition.id).order("match_date", { ascending: true, nullsFirst: false }).order("kickoff_time", { ascending: true, nullsFirst: false }).order("round_number"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
       ]);
-      for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,matchRes]) if (result.error) throw result.error;
+      for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,pavilionClubRes,matchRes]) if (result.error) throw result.error;
       setPhases((phaseRes.data ?? []) as Phase[]); setGroups((groupRes.data ?? []) as Group[]);
       setParticipants((participantRes.data ?? []) as Participant[]); setClubs((clubRes.data ?? []) as Club[]);
       const logoEntries = await Promise.all(((clubRes.data ?? []) as Club[]).filter((club) => club.logo_path).map(async (club) => {
         const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string, 3600);
         return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
       }));
-      setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
-      setPavilions((pavilionRes.data ?? []) as Pavilion[]); setMatches((matchRes.data ?? []) as Match[]);
+      const clubLogoUrlMap = Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null));
+      setClubLogoUrls(clubLogoUrlMap);
+      setPavilions((pavilionRes.data ?? []) as Pavilion[]);
+      setPavilionAssociations((pavilionClubRes.data ?? []) as PavilionAssociation[]);
+      setMatches((matchRes.data ?? []) as Match[]);
       const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
       const ownClub = ((clubRes.data ?? []) as Club[]).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName);
       setOwnTeamName(ownClub?.short_name || ownClub?.name || "Núcleo Sporting CP Castelo Branco");
-      const { data: ownEmblemPath, error: ownEmblemError } = await supabase.rpc("get_platform_club_emblem_path");
-      if (!ownEmblemError && ownEmblemPath) {
-        const { data: ownEmblem } = supabase.storage.from("platform-branding").getPublicUrl(ownEmblemPath);
-        setOwnTeamLogoUrl(await removeWhiteBackgroundFromImageUrl(ownEmblem.publicUrl));
-      } else {
-        setOwnTeamLogoUrl("");
-      }
+      setOwnTeamLogoUrl(ownClub?.logo_path ? clubLogoUrlMap[ownClub.id] ?? "" : "");
       setOwnClubId(ownClub?.id ?? null);
     } catch (e) {
       console.error("Erro ao carregar calendário:", e);
@@ -96,9 +95,12 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     const club = clubs.find((entry) => entry.id === participant.club_id);
     return club?.short_name || club?.name || "Clube";
   }, [participants, clubs]);
-  // O calendário permite escolher qualquer pavilhão ativo da lista central.
-  // A associação do pavilhão ao clube é informativa e não deve bloquear o registo do jogo.
-  const availablePavilions = pavilions;
+  const pavilionsForClubIds = (clubIds: string[]) => pavilions.filter(pavilion =>
+    pavilionAssociations.some(association => association.pavilion_id === pavilion.id && clubIds.includes(association.club_id))
+  );
+  const draftHomeClubId = draft.home_team === "own" ? ownClubId ?? "" : participants.find(participant => participant.id === draft.home_team)?.club_id ?? "";
+  const draftAwayClubId = draft.away_team === "own" ? ownClubId ?? "" : participants.find(participant => participant.id === draft.away_team)?.club_id ?? "";
+  const availablePavilions = pavilionsForClubIds([draftHomeClubId, draftAwayClubId].filter(Boolean));
   const teamOptions = useMemo(() => [
     { id: "own", label: ownTeamName + " (equipa própria)" },
     ...participants.map((participant) => ({ id: participant.id, label: participantLabel(participant.id) }))
@@ -124,6 +126,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     event.preventDefault();
     if (!canManage) return;
     if (!draft.phase_id || !draft.home_team || !draft.away_team || draft.home_team === draft.away_team) { setError("Seleciona a fase e duas equipas diferentes."); return; }
+    if (draft.pavilion_id && !availablePavilions.some(pavilion => pavilion.id === draft.pavilion_id)) { setError("O pavilhão selecionado não está associado a nenhum dos clubes deste jogo."); return; }
     const selectedPhase = phases.find((phase) => phase.id === draft.phase_id);
     const isCupKnockout = competition.competition_format === "cup";
     const maxNumber = isCupKnockout ? selectedPhase?.legs_per_tie ?? 1 : Number.MAX_SAFE_INTEGER;
@@ -253,9 +256,9 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         <section className="competition-match-form-section">
           <div className="competition-match-form-section-heading"><span>02</span><div><h3>Equipas em confronto</h3><p>Escolhe a equipa da casa e a equipa visitante.</p></div></div>
           <div className="competition-match-teams">
-            <label className="competition-match-team-field"><span><small>CASA</small> Equipa da casa</span><select required value={draft.home_team} onChange={(event) => setDraft((d) => ({...d,home_team:event.target.value}))}><option value="">Selecionar equipa da casa</option>{teamOptions.filter((team) => team.id !== draft.away_team || team.id === draft.home_team).map((team) => <option key={team.id} value={team.id}>{team.label}</option>)}</select></label>
+            <label className="competition-match-team-field"><span><small>CASA</small> Equipa da casa</span><select required value={draft.home_team} onChange={(event) => setDraft((d) => ({...d,home_team:event.target.value,pavilion_id:""}))}><option value="">Selecionar equipa da casa</option>{teamOptions.filter((team) => team.id !== draft.away_team || team.id === draft.home_team).map((team) => <option key={team.id} value={team.id}>{team.label}</option>)}</select></label>
             <div className="competition-match-vs" aria-hidden="true">VS</div>
-            <label className="competition-match-team-field"><span><small>FORA</small> Equipa visitante</span><select required value={draft.away_team} onChange={(event) => setDraft((d) => ({...d,away_team:event.target.value}))}><option value="">Selecionar equipa visitante</option>{teamOptions.filter((team) => team.id !== draft.home_team || team.id === draft.away_team).map((team) => <option key={team.id} value={team.id}>{team.label}</option>)}</select></label>
+            <label className="competition-match-team-field"><span><small>FORA</small> Equipa visitante</span><select required value={draft.away_team} onChange={(event) => setDraft((d) => ({...d,away_team:event.target.value,pavilion_id:""}))}><option value="">Selecionar equipa visitante</option>{teamOptions.filter((team) => team.id !== draft.home_team || team.id === draft.away_team).map((team) => <option key={team.id} value={team.id}>{team.label}</option>)}</select></label>
           </div>
         </section>
         <section className="competition-match-form-section">
