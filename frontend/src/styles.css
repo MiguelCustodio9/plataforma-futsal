@@ -6204,3 +6204,16 @@ body:has([role="dialog"]){
 .training-create-form input[type="date"]::-webkit-calendar-picker-indicator,
 .training-create-form input[type="time"]::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);opacity:1;cursor:pointer}
 @media(max-width:620px){.training-session-list{grid-template-columns:1fr}.training-session-item{grid-template-columns:56px minmax(0,1fr) 12px;gap:10px;padding:11px}}
+
+/* Indicadores de assiduidade e esforço dos treinos na análise e ficha individual. */
+.training-analysis-metrics{margin:12px 0 18px}
+.roster-training-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.roster-training-stats-grid article{display:grid;gap:6px;min-width:0;padding:15px;border:1px solid rgba(173,220,190,.15);border-radius:11px;background:linear-gradient(145deg,rgba(20,76,49,.55),rgba(7,34,22,.75))}
+.roster-training-stats-grid article>span{color:#b4d2bf;font-size:11px;font-weight:600}
+.roster-training-stats-grid article>strong{color:#f0fff4;font:700 23px "Space Grotesk",sans-serif}
+.roster-training-stats-grid article>small{color:#91b39d;font-size:10px;line-height:1.4}
+.training-player-profile-heading{margin:12px 0}
+.training-player-profile-heading h4,.roster-training-history h4{margin:5px 0 0;color:#eaf7ee;font:600 16px "Space Grotesk",sans-serif}
+.roster-training-history{margin-top:22px}
+.roster-training-history h4{margin-bottom:12px}
+@media(max-width:720px){.roster-training-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
