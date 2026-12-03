@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { seasonLabelFromDate } from "./matchRatings";
 import { recalculateCompletedMatchRatings } from "./recalculateMatchRatings";
+import { openClubPdf } from "./lib/pdfExport";
 
 type MatchRow = { id: string; match_date: string | null; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; match_type: "official" | "friendly"; status: string };
 type EventRow = { match_id: string; team_side: string; player_id: string | null; event_type: string; period: number; minute: number; second: number };
