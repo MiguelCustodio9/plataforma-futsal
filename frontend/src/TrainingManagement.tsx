@@ -59,6 +59,8 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const [draft, setDraft] = useState(() => emptyDraft());
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showAllSessions, setShowAllSessions] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletingSession, setDeletingSession] = useState(false);
   const [editingSession, setEditingSession] = useState<Session | null>(null);
   const [planFile, setPlanFile] = useState<File | null>(null);
   const [creating, setCreating] = useState(false);
@@ -244,6 +246,31 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     }
   };
 
+  const deleteSelectedSession = async () => {
+    if (!canManage || !selected || deletingSession) return;
+    setDeletingSession(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error: deleteError } = await supabase.rpc("delete_training_session_and_renumber", { p_session_id: selected.id });
+      if (deleteError) throw deleteError;
+      if (selected.plan_document_path) {
+        const { error: storageError } = await supabase.storage.from("training-plans").remove([selected.plan_document_path]);
+        if (storageError) console.error("Não foi possível remover o documento do treino:", storageError);
+      }
+      setShowDeleteConfirm(false);
+      setSelectedId("");
+      setAttendance({});
+      await load();
+      setNotice("Treino eliminado. A numeração dos treinos seguintes foi atualizada.");
+    } catch (deleteError) {
+      console.error("Erro ao eliminar treino:", deleteError);
+      setError(deleteError instanceof Error ? deleteError.message : "Não foi possível eliminar o treino. Confirma se a migration de eliminação de treinos já foi aplicada.");
+    } finally {
+      setDeletingSession(false);
+    }
+  };
+
   const openPlan = async (session: Session) => {
     if (!session.plan_document_path) return;
     const { data, error: urlError } = await supabase.storage.from("training-plans").createSignedUrl(session.plan_document_path, 300);
@@ -318,10 +345,16 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
           </section>
         </div>}
       </aside>
+      {showDeleteConfirm && selected && <div className="training-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !deletingSession) setShowDeleteConfirm(false); }}>
+        <section className="training-create-modal training-delete-modal" role="dialog" aria-modal="true" aria-labelledby="training-delete-title">
+          <header className="training-create-modal-heading"><div><span className="eyebrow">AGENDA · ELIMINAR</span><h3 id="training-delete-title">Eliminar treino #{selected.session_number ?? "—"}?</h3><p>Esta ação elimina também os registos de assiduidade e esforço desta sessão. Os números de todos os treinos seguintes serão reduzidos em uma unidade.</p></div><button type="button" className="training-modal-close" aria-label="Fechar" disabled={deletingSession} onClick={() => setShowDeleteConfirm(false)}>×</button></header>
+          <footer className="training-create-modal-actions"><button className="secondary-button" type="button" disabled={deletingSession} onClick={() => setShowDeleteConfirm(false)}>Cancelar</button><button className="training-delete-confirm-button" type="button" disabled={deletingSession} onClick={() => void deleteSelectedSession()}>{deletingSession ? "A eliminar…" : "Eliminar treino"}</button></footer>
+        </section>
+      </div>}
       {selected && <section className="training-detail-panel">
           <div className="training-detail-heading">
             <div><span className="eyebrow">TREINO #{selected.session_number ?? "—"}</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "—"} – {selected.end_time ? selected.end_time.slice(0, 5) : "—"} · {selected.duration_minutes ? selected.duration_minutes + " min" : "Duração não disponível"}{selected.location ? " · " + selected.location : ""}</p></div>
-            <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir documento ↗</button>}{canManage && <button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button>}</div>
+            <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir documento ↗</button>}{canManage && <><button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button><button className="training-delete-button" type="button" aria-label="Eliminar treino" title="Eliminar treino" onClick={() => setShowDeleteConfirm(true)}>▤</button></>}</div>
           </div>
           {selected.content && <p className="training-session-notes">{selected.content}</p>}
           <div className="training-attendance-kpis">
