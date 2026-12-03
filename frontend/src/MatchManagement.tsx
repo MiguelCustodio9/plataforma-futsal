@@ -264,7 +264,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     if (keeperReplacementId && !calledUpIds.includes(keeperReplacementId)) { setSquadError("A substituta da guarda-redes tem de estar convocada."); return; }
     for (const period of [1,2] as const) {
       const keeperId = startingByPeriod[period].find(id => positionsByPeriod[period + ":" + id] === "GR");
-      if (keeperId && players.find(player => player.id === keeperId)?.positions?.[0] !== "GR" && keeperId !== keeperReplacementId) {
+      if (keeperId && players.find(player => player.id === keeperId)?.positions?.[0] !== "GR" && keeperId !== keeperReplacementId && keeperId !== advancedGoalkeeperId) {
         setSquadError("Na posição de guarda-redes só pode estar a GR da equipa ou a substituta de GR selecionada.");
         return;
       }
@@ -518,7 +518,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               <div className="match-squad-starters">{squadIds.map((id) => {
                 const player=players.find((item) => item.id === id); if(!player) return null;
                 const selected=startingByPeriod[period].includes(id);
-                return <div className="match-squad-starter-row" key={id}><label><input type="checkbox" checked={selected} onChange={(event) => setStartingByPeriod((current) => ({...current,[period]:event.target.checked ? current[period].length < 5 ? [...current[period],id] : current[period] : current[period].filter((value) => value !== id)}))}/><span>{player.name}</span></label>{selected && <select value={positionsByPeriod[period + ":" + id] ?? ""} onChange={(event) => setPositionsByPeriod((current) => ({...current,[period + ":" + id]:event.target.value}))} aria-label={"Posição de " + player.name}><option value="">Posição</option>{["GR","Fixo","Ala","Pivot","Universal"].filter(position => position !== "GR" || player.positions?.[0] === "GR" || player.id === keeperReplacementId).map((position) => <option key={position} value={position}>{position === "GR" ? "Guarda-Redes" : position}</option>)}</select>}</div>;
+                return <div className="match-squad-starter-row" key={id}><label><input type="checkbox" checked={selected} onChange={(event) => setStartingByPeriod((current) => ({...current,[period]:event.target.checked ? current[period].length < 5 ? [...current[period],id] : current[period] : current[period].filter((value) => value !== id)}))}/><span>{player.name}</span></label>{selected && <select value={positionsByPeriod[period + ":" + id] ?? ""} onChange={(event) => setPositionsByPeriod((current) => ({...current,[period + ":" + id]:event.target.value}))} aria-label={"Posição de " + player.name}><option value="">Posição</option>{["GR","Fixo","Ala","Pivot","Universal"].filter(position => position !== "GR" || player.positions?.[0] === "GR" || player.id === keeperReplacementId || player.id === advancedGoalkeeperId).map((position) => <option key={position} value={position}>{position === "GR" ? "Guarda-Redes" : position}</option>)}</select>}</div>;
               })}</div>
             </section>)}
           </>}
