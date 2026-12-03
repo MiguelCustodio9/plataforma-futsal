@@ -114,13 +114,14 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setPossessionSegments((possessionRes.data??[]) as PossessionSegment[]);
     if(lineupRes.error){setError("Não foi possível carregar o cinco inicial: "+lineupRes.error.message);setClockLoading(false);return;}
     if(substitutionRes.error){setError("Não foi possível carregar as substituições: "+substitutionRes.error.message);setClockLoading(false);return;}if(positionRes.error){setError("Não foi possível carregar o histórico de posições: "+positionRes.error.message);setClockLoading(false);return;}
-    const saved=lineupRes.data??[];const alas=saved.filter(row=>row.position==="Ala"&&row.is_starting);
+    const dismissedOnLoad=new Set((eventRes.data??[]).filter(row=>row.team_side==="own"&&row.event_type==="red_card"&&row.player_id).map(row=>row.player_id as string));
+    const saved=(lineupRes.data??[]).filter(row=>!dismissedOnLoad.has(row.player_id));const alas=saved.filter(row=>row.position==="Ala"&&row.is_starting);
     const startingKeeper=saved.find(row=>row.position==="GR"&&row.is_starting)?.player_id??"";
     if(startingKeeper)setStartingGoalkeeperId(startingKeeper);
     const lineup:Record<string,string>={};
     for(const row of saved){if(!row.is_starting)continue;if(row.position==="GR"||row.position==="Fixo"||row.position==="Pivot")lineup[row.position]=row.player_id;}
     if(alas[0])lineup["Ala E"]=alas[0].player_id;if(alas[1])lineup["Ala D"]=alas[1].player_id;
-    for(const sub of substitutionRes.data??[]){const slot=Object.keys(lineup).find(key=>lineup[key]===sub.player_out_id);if(slot)lineup[slot]=sub.player_in_id;}
+    for(const sub of substitutionRes.data??[]){const slot=Object.keys(lineup).find(key=>lineup[key]===sub.player_out_id);if(slot)lineup[slot]=dismissedOnLoad.has(sub.player_in_id)?"":sub.player_in_id;}
      for(const row of positionRes.data??[]){if(row.end_minute===null&&row.position_slot)lineup[row.position_slot]=row.player_id;}
     const c=(clockRes.data??null) as ClockRow|null;
     // Um carregamento iniciado antes do apito pode terminar depois de startPeriod.
