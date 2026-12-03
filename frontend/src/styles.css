@@ -6164,3 +6164,28 @@ img[alt*="Logo do clube"] {
 .training-selected-file{overflow-wrap:anywhere;color:#c5e8d1!important}
 .training-session-item>small{line-height:1.45;overflow-wrap:anywhere}
 .training-session-notes{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Agenda de treinos: ação no canto superior direito e lista imediatamente abaixo. */
+.training-list-heading{align-items:center;gap:12px}
+.training-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.training-open-create{width:auto;min-height:38px;margin:0;padding:9px 13px;white-space:nowrap}
+.training-session-list{margin-top:4px}
+.training-modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(1,12,7,.78);backdrop-filter:blur(7px)}
+.training-create-modal{width:min(620px,100%);max-height:min(90vh,900px);overflow:auto;border:1px solid rgba(181,230,197,.2);border-radius:18px;background:linear-gradient(155deg,#103b28 0%,#092719 100%);box-shadow:0 24px 80px rgba(0,0,0,.5);padding:clamp(17px,3vw,26px)}
+.training-create-modal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding-bottom:17px;border-bottom:1px solid rgba(211,255,230,.12)}
+.training-create-modal-heading h3{margin:6px 0 5px;font:600 23px "Space Grotesk",sans-serif;color:#f0fff4}
+.training-create-modal-heading p{margin:0;color:#a8c6b2;font-size:12px;line-height:1.5}
+.training-modal-close{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid rgba(211,255,230,.17);border-radius:10px;background:rgba(255,255,255,.06);color:#eaffef;font-size:25px;line-height:1;cursor:pointer}
+.training-modal-close:hover{background:rgba(255,255,255,.13)}
+.training-create-modal .training-create-form{margin:17px 0 0;padding:0;border:0;background:transparent}
+.training-create-modal-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:5px}
+.training-create-modal-actions button{min-width:125px;min-height:42px}
+@media(max-width:620px){
+ .training-list-heading{align-items:flex-start}
+ .training-list-actions{flex-wrap:wrap}
+ .training-open-create{font-size:11px;padding:8px 10px}
+ .training-modal-backdrop{padding:10px;align-items:center}
+ .training-create-modal{max-height:94vh;padding:16px;border-radius:14px}
+ .training-create-modal-actions{flex-direction:column-reverse}
+ .training-create-modal-actions button{width:100%}
+}
