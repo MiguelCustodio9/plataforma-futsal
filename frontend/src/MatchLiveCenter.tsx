@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
 
 type LivePlayer = { id:string; name:string; photoUrl?:string };
-type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string; match_date?:string|null };
+type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string; statistics_recorded?:boolean; match_date?:string|null };
 type EventRow = { id:string; team_side:"own"|"opponent"; player_id:string|null; event_type:string; period:number; minute:number; second:number; details:Record<string,unknown>; created_at:string };
 type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; regular_period_duration_seconds:number; is_running:boolean; started_at:string|null; number_of_periods:number; overtime_allowed:boolean; phase_status:"setup"|"live"|"completed" };
 type PossessionSegment = {id:string;team_side:"own"|"opponent";period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null};
