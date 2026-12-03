@@ -47,7 +47,7 @@ export function CalendarManagement({ canManage }: { canManage: boolean }) {
   useEffect(()=>{void load();},[load]);
 
   const items=useMemo<CalendarItem[]>(()=>{
-    const clubMap=new Map(clubs.map(club=>[club.id,club.short_name||club.name]));
+    
     return [
       ...events.map(event=>({id:event.id,title:event.title,type:event.event_type,date:event.event_date,time:event.start_time?.slice(0,5)??"",location:event.location??"",detail:event.description??"",source:"event" as const})),
       ...matches.map(match=>({id:match.id,title:match.match_type==="friendly"?"Jogo amigável":"Jogo oficial",type:"match",date:match.match_date??"",time:match.kickoff_time?.slice(0,5)??"",location:"",detail:match.home_score!==null&&match.away_score!==null?match.home_score+" – "+match.away_score:match.status,source:"match" as const})),
@@ -56,7 +56,7 @@ export function CalendarManagement({ canManage }: { canManage: boolean }) {
   },[events,matches,trainings,clubs]);
   const filtered=useMemo(()=>items.filter(item=>typeFilter==="all"||item.type===typeFilter),[items,typeFilter]);
   const monthStart=new Date(cursor.getFullYear(),cursor.getMonth(),1);
-  const gridStart=new Date(monthStart);gridStart.setDate(1-monthStart.getDay()+1);
+  const gridStart=new Date(monthStart);gridStart.setDate(1-((monthStart.getDay()+6)%7));
   const days=Array.from({length:42},(_,index)=>{const date=new Date(gridStart);date.setDate(gridStart.getDate()+index);return date;});
   const saveEvent=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();if(!canManage)return;
