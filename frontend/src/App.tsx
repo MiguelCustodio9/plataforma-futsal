@@ -1023,12 +1023,16 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           </div>
         ) : profile.role === "treinador_principal" && activeArea === "O meu perfil" ? (
           <TrainerProfile profileId={profile.id ?? ""} displayName={profile.displayName} onProfileUpdated={onProfileUpdated} />
+        ) : profile.role === "jogadora" && activeArea === "Competições" ? (
+          <CompetitionManagement canManage={false} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Competições" ? (
           <CompetitionManagement canManage={profile.role === "treinador_principal"} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
         ) : profile.role === "jogadora" && activeArea === "Os meus jogos" ? (
           <PlayerGames profileId={profile.id ?? ""} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Jogos" ? (
           <MatchManagement canManage={profile.role === "treinador_principal"} />
+         ) : profile.role === "jogadora" && activeArea === "Calendário" ? (
+          <CalendarManagement canManage={false} />
          ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Calendário" ? (
           <CalendarManagement canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
