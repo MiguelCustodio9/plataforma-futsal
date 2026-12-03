@@ -39,7 +39,7 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
 const today = () => new Date().toLocaleDateString("sv-SE");
 const emptyDraft = (nextNumber = 1) => ({
   session_number: String(nextNumber), content: "", session_date: today(),
-  start_time: "19:00", end_time: "20:30", pavilion_id: "",
+  start_time: "20:30", end_time: "22:00", pavilion_id: "",
 });
 const durationBetween = (start: string, end: string) => {
   if (!start || !end) return null;
@@ -256,7 +256,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const counts = summarizeTrainingAttendance(Object.values(attendance));
   const openEditSession = (session: Session) => {
     setEditingSession(session);
-    setDraft({ session_number: String(session.session_number ?? nextSessionNumber), content: session.content ?? "", session_date: session.session_date, start_time: session.start_time?.slice(0,5) ?? "19:00", end_time: session.end_time?.slice(0,5) ?? "20:30", pavilion_id: session.pavilion_id ?? "" });
+    setDraft({ session_number: String(session.session_number ?? nextSessionNumber), content: session.content ?? "", session_date: session.session_date, start_time: session.start_time?.slice(0,5) ?? "20:30", end_time: session.end_time?.slice(0,5) ?? "22:00", pavilion_id: session.pavilion_id ?? "" });
     setPlanFile(null);
     setShowCreateForm(true);
   };
