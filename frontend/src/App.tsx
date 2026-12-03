@@ -969,7 +969,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         ) : activeArea === "Staff" ? (
           <div className="content staff-content">
             <div className="staff-heading">
-              <div><span className="eyebrow">MÓDULO 01 · EQUIPA TÉCNICA</span><h2>Staff</h2><p>{canManageStaff ? "Gere os elementos da equipa técnica, as suas funções e o estado dos acessos." : "Consulta os elementos da equipa técnica, as suas funções e o estado dos acessos."}</p></div>
+              <div><h2>Staff</h2><p>{canManageStaff ? "Gere os elementos da equipa técnica, as suas funções e o estado dos acessos." : "Consulta os elementos da equipa técnica, as suas funções e o estado dos acessos."}</p></div>
               {canManageStaff && <button className="primary-button" onClick={openNewForm}>＋ Adicionar elemento</button>}
             </div>
 
