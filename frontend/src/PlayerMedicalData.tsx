@@ -142,25 +142,51 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
   </section>;
 }
 
+type PlayerSelfProfile = {
+  id:string; name:string; full_name:string; birth_date:string; birth_country:string|null; birth_locality:string|null;
+  nationality:string|null; second_nationality:string|null; dominant_foot:string|null; preferred_number:number|null;
+  positions:string[]|null; status:string; photo_path:string|null; contact_phone:string|null; contact_email:string|null;
+  weight_kg:number|null; height_cm:number|null; abdominal_perimeter:number|null; bmi:number|null;
+};
 export function PlayerMedicalProfile({ profileId }: { profileId: string }) {
-  const [player,setPlayer] = useState<{id:string;name:string;full_name:string}|null>(null);
+  const [player,setPlayer] = useState<PlayerSelfProfile|null>(null);
+  const [photoUrl,setPhotoUrl] = useState("");
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   useEffect(()=>{
     let cancelled=false;
     const load=async()=>{
       setLoading(true);setError("");
-      const {data,error:loadError}=await supabase.from("players").select("id,name,full_name").eq("profile_id",profileId).maybeSingle();
+      const {data,error:loadError}=await supabase.from("players").select("id,name,full_name,birth_date,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,positions,status,photo_path,contact_phone,contact_email,weight_kg,height_cm,abdominal_perimeter,bmi").eq("profile_id",profileId).maybeSingle();
       if(cancelled)return;
       if(loadError){setError("Não foi possível carregar a tua ficha.");setPlayer(null);}
-      else setPlayer(data as {id:string;name:string;full_name:string}|null);
+      else {
+        const row=data as PlayerSelfProfile|null; setPlayer(row);
+        if(row?.photo_path){const {data:signed,error:signedError}=await supabase.storage.from("profile-photos").createSignedUrl(row.photo_path,3600);if(!cancelled&&!signedError)setPhotoUrl(signed.signedUrl);}
+      }
       setLoading(false);
     };
     if(profileId)void load();else{setError("Não foi possível identificar a conta da atleta.");setLoading(false);}
     return()=>{cancelled=true;};
   },[profileId]);
-  return <div className="content">
-    <div className="section-heading"><div><span className="eyebrow">ÁREA DA ATLETA</span><h2>O meu perfil</h2><p>{player?.name??"Consulta dos teus registos médicos pessoais"}</p></div></div>
-    {loading?<div className="roster-empty-history">A carregar a tua ficha…</div>:error?<p className="form-error" role="alert">{error}</p>:!player?<div className="roster-empty-history">Não foi encontrada uma ficha de atleta associada a esta conta.</div>:<PlayerMedicalData playerId={player.id} canManage={false}/>}
+  const age=player?.birth_date?(()=>{const birth=new Date(player.birth_date+"T00:00:00");const now=new Date();let value=now.getFullYear()-birth.getFullYear();if(now.getMonth()<birth.getMonth()||(now.getMonth()===birth.getMonth()&&now.getDate()<birth.getDate()))value--;return value;})():null;
+  return <div className="content player-self-profile">
+    <div className="section-heading"><div><span className="eyebrow">ÁREA DA ATLETA</span><h2>O meu perfil</h2><p>Consulta a tua ficha individual e os teus registos médicos.</p></div></div>
+    {loading?<div className="roster-empty-history">A carregar a tua ficha…</div>:error?<p className="form-error" role="alert">{error}</p>:!player?<div className="roster-empty-history">Não foi encontrada uma ficha de atleta associada a esta conta. Contacta o Treinador Principal.</div>:<>
+      <section className="staff-profile-header player-self-header">
+        {photoUrl?<img className="staff-profile-photo" src={photoUrl} alt={`Fotografia de ${player.name}`}/>:<span className="staff-profile-photo staff-profile-photo-placeholder">{player.name.split(" ").map(part=>part[0]).slice(0,2).join("").toLocaleUpperCase("pt-PT")}</span>}
+        <div><strong>{player.full_name||player.name}</strong><span>{(player.positions??[]).join(" · ")||"Posição por definir"}</span><span className={`status-pill status-${player.status}`}>{player.status.charAt(0).toLocaleUpperCase("pt-PT")+player.status.slice(1)}</span></div>
+      </section>
+      <section className="staff-profile-grid player-self-fields">
+        <div><span>Nome apresentado</span><strong>{player.name}</strong></div><div><span>Nome completo</span><strong>{player.full_name||"—"}</strong></div>
+        <div><span>Data de nascimento</span><strong>{formatDatePt(player.birth_date)}</strong></div><div><span>Idade</span><strong>{age===null?"—":age+" anos"}</strong></div>
+        <div><span>Naturalidade</span><strong>{[player.birth_locality,player.birth_country].filter(Boolean).join(", ")||"—"}</strong></div><div><span>Nacionalidade</span><strong>{[player.nationality,player.second_nationality].filter(Boolean).join(" · ")||"—"}</strong></div>
+        <div><span>Pé dominante</span><strong>{player.dominant_foot||"—"}</strong></div><div><span>Número preferido</span><strong>{player.preferred_number??"—"}</strong></div>
+        <div><span>Contacto telefónico</span><strong>{player.contact_phone||"—"}</strong></div><div><span>Email de contacto</span><strong>{player.contact_email||"—"}</strong></div>
+        <div><span>Peso</span><strong>{player.weight_kg===null?"—":player.weight_kg+" kg"}</strong></div><div><span>Altura</span><strong>{player.height_cm===null?"—":player.height_cm+" cm"}</strong></div>
+        <div><span>Perímetro abdominal</span><strong>{player.abdominal_perimeter===null?"—":player.abdominal_perimeter+" cm"}</strong></div><div><span>IMC</span><strong>{player.bmi??"—"}</strong></div>
+      </section>
+      <PlayerMedicalData playerId={player.id} canManage={false}/>
+    </>}
   </div>;
 }
