@@ -57,7 +57,10 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
       setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
       setMatches((matchRes.data ?? []) as Match[]);
       const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
-      const ownClub = ((clubRes.data ?? []) as Club[]).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName);
+      const ownClub = ((clubRes.data ?? []) as Club[]).find((club) =>
+        (configuredClubName !== "" && String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName) ||
+        String(club.short_name ?? "").trim().toLocaleLowerCase("pt-PT") === "núcleo scp cb"
+      );
       setOwnTeamName(ownClub?.short_name || ownClub?.name || "Núcleo Sporting CP Castelo Branco");
       setOwnTeamLogoUrl(ownClub?.logo_path ? clubLogoUrlMap[ownClub.id] ?? "" : "");
     } catch (loadError) {
