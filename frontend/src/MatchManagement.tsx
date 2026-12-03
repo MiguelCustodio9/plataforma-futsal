@@ -490,7 +490,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
             </div>
             <div className="match-management-card-score">
               <div className="match-management-team">
-                <span className={"match-management-team-crest"+(home.toLocaleLowerCase("pt-PT").includes("avisenses")?" match-management-team-crest-avisenses":"")}>{homeLogo ? <img src={homeLogo} alt={home + " — logótipo"} loading="lazy"/> : <b>{home.slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+                <span className={"match-management-team-crest"+(match.home_is_own_team?" match-management-team-crest-own":"")+(home.toLocaleLowerCase("pt-PT").includes("avisenses")?" match-management-team-crest-avisenses":"")}>{homeLogo ? <img src={homeLogo} alt={home + " — logótipo"} loading="lazy"/> : <b>{home.slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
                 <strong>{home}</strong>
                 {match.match_type === "friendly" && !match.home_is_own_team && <small>{opponent?.city || ""} · {match.opponent_age_group}</small>}
               </div>
@@ -499,7 +499,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
                 <small>{scoreAvailable ? "RESULTADO" : "PRÓXIMO JOGO"}</small>
               </div>
               <div className="match-management-team">
-                <span className={"match-management-team-crest"+(away.toLocaleLowerCase("pt-PT").includes("avisenses")?" match-management-team-crest-avisenses":"")}>{awayLogo ? <img src={awayLogo} alt={away + " — logótipo"} loading="lazy"/> : <b>{away.slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+                <span className={"match-management-team-crest"+(match.away_is_own_team?" match-management-team-crest-own":"")+(away.toLocaleLowerCase("pt-PT").includes("avisenses")?" match-management-team-crest-avisenses":"")}>{awayLogo ? <img src={awayLogo} alt={away + " — logótipo"} loading="lazy"/> : <b>{away.slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
                 <strong>{away}</strong>
                 {match.match_type === "friendly" && !match.away_is_own_team && <small>{opponent?.city || ""} · {match.opponent_age_group}</small>}
               </div>
