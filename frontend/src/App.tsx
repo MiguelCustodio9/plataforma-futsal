@@ -13,6 +13,7 @@ import { TrainingManagement } from "./TrainingManagement";
 import { VideoLibrary } from "./VideoLibrary";
 import { CalendarManagement } from "./CalendarManagement";
 import { PlayerGames } from "./PlayerGames";
+import { PlayerTeamAnalysis } from "./PlayerTeamAnalysis";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 import { openClubPdf } from "./lib/pdfExport";
@@ -1045,6 +1046,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <TrainingManagement canManage={false} playerId={profile.id ?? ""} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Treinos" ? (
           <TrainingManagement canManage={profile.role === "treinador_principal"} />
+        ) : profile.role === "jogadora" && activeArea === "Análise coletiva" ? (
+          <PlayerTeamAnalysis />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Análise" ? (
           <SportsStatisticsDashboard />
         ) : (
