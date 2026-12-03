@@ -286,7 +286,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
                 {club.logo_path && logoUrls[club.logo_path] ? <img src={logoUrls[club.logo_path]} alt={`Emblema de ${club.name}`} /> : <span className="club-logo-placeholder" aria-hidden="true">{club.name.slice(0,1).toLocaleUpperCase("pt-PT")}</span>}
                 <div><strong>{club.name}</strong><span>{[club.short_name, club.sport || "Modalidade por identificar", club.city, club.country].filter(Boolean).join(" · ")}</span></div>
               </div>
-              <div className="club-row-actions">{canManage ? <button className="secondary-button" type="button" onClick={() => openEdit(club)}>Editar</button> : <span className="club-readonly-label">Consulta</span>}</div>
+              <div className="club-row-actions">{canManage ? <button className="secondary-button" type="button" onClick={() => openEdit(club)}>Editar</button> : null}</div>
             </article>)}
           </div>}
       </section>
