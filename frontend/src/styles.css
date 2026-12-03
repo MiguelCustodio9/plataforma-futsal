@@ -8854,10 +8854,10 @@ body:has([role="dialog"]){
 }
 
 
-/* Alinhar o marcador superior com a largura real do painel de preparação. */
+/* O marcador superior acompanha a mesma largura do painel de preparação. */
 .match-live-pro .match-live-scoreboard-pro{
-  width:min(1180px,100%);
-  max-width:1180px;
+  width:min(1440px,100%);
+  max-width:1440px;
   box-sizing:border-box;
   margin-left:auto;
   margin-right:auto;
