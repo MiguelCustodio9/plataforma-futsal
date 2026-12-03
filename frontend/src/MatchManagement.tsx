@@ -51,7 +51,7 @@ function MatchSummaryEditableField({label,value,displayValue,canEdit,type="text"
     </div>
     <div className="match-summary-field-actions"><button type="button" className="match-summary-save" onClick={()=>void commit()} disabled={busy}>{busy?"A guardar…":"Guardar alterações"}</button><button type="button" className="match-summary-cancel" onClick={()=>{setEditing(false);setError("");}} disabled={busy}>Cancelar</button></div>
     {error&&<small className="roster-field-error">{error}</small>}
-  </div>:<div className="match-summary-field-value"><strong>{displayValue??(value||"Por definir")}</strong>{canEdit&&<button type="button" className="roster-field-pencil match-summary-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={()=>{setDraft(value);setEditing(true);}}>✎</button>}</div>}</article>;
+  </div>:<div className="match-summary-field-value">{type==="url"&&value.trim()?<a className="match-summary-url-link" href={value} target="_blank" rel="noreferrer">{displayValue??"Abrir link associado"} ↗</a>:<strong>{displayValue??(value||"Por definir")}</strong>}{canEdit&&<button type="button" className="roster-field-pencil match-summary-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={()=>{setDraft(value);setEditing(true);}}>✎</button>}</div>}</article>;
 }
 
 export function MatchManagement({ canManage }: { canManage: boolean }) {
