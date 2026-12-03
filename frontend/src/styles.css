@@ -6281,16 +6281,3 @@ body:has([role="dialog"]){
 .training-session-list:not(.expanded){max-height:none;overflow:visible}
 .training-session-list.expanded{max-height:560px;overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:620px){.training-list-actions{gap:7px}.training-list-toggle{min-height:36px;padding:0 10px;font-size:10px}}
-
-/* Próximo jogo: equipas, nomes e informação reunidos sem espaços vazios. */
-.team-home-next-match-card .team-home-match-date{margin-top:7px;margin-bottom:3px}
-.team-home-next-match-card .team-home-versus-named{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:9px 0 7px}
-.team-home-next-match-card .team-home-team-identity{display:flex;align-items:center;gap:8px;min-width:0}
-.team-home-next-match-card .team-home-team-identity:last-child{justify-content:flex-end;text-align:right}
-.team-home-next-match-card .team-home-versus-named .team-home-crest{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;overflow:hidden;padding:4px;border-radius:11px}
-.team-home-next-match-card .team-home-team-identity strong{min-width:0;color:#eaf7ee;font:600 11px "DM Sans",sans-serif;line-height:1.35;overflow-wrap:anywhere}
-.team-home-next-match-card .team-home-versus-named>b{font-size:10px;white-space:nowrap}
-.team-home-next-match-info{display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;margin-top:3px}
-.team-home-next-match-info p{margin:0;color:#c2d8ca;font-size:11px;line-height:1.4}
-.team-home-next-match-info small{color:#8fac9a;font-size:10px;line-height:1.4}
-@media(max-width:420px){.team-home-next-match-card .team-home-versus-named{gap:6px}.team-home-next-match-card .team-home-versus-named .team-home-crest{width:36px;height:36px;flex-basis:36px}.team-home-next-match-card .team-home-team-identity{gap:5px}.team-home-next-match-card .team-home-team-identity strong{font-size:10px}}
