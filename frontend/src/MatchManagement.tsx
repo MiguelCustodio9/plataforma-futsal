@@ -16,7 +16,7 @@ type Match = {
   status: string; statistics_recorded: boolean; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
   opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null;
 };
-type Player = { id: string; name: string; full_name: string; status: string; photo_path: string | null };
+type Player = { id: string; name: string; full_name: string; status: string; photo_path: string | null; positions: string[] | null };
 type GameStaffMember = { id: string; name: string; full_name: string; status: string; staff_member_roles: { role_name: string }[] | null };
 type SquadRow = { player_id: string; shirt_number: number | null; leadership_role: "captain" | "vice_captain" | null; status: "called_up" | "not_called" | "injured" };
 type LineupRow = { player_id: string; period: number; position: string; is_starting: boolean };
@@ -101,7 +101,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
         supabase.from("competitions").select("id,name,season_label").order("season_label",{ascending:false}),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle(),
-        supabase.from("players").select("id,name,full_name,status,photo_path").order("name"),
+        supabase.from("players").select("id,name,full_name,status,photo_path,positions").order("name"),
         supabase.from("staff_members").select("id,name,full_name,status,staff_member_roles(role_name)").order("name")
       ]);
       for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,playerRes,staffRes]) if (result.error) throw result.error;
@@ -262,6 +262,13 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const viceCount = calledUpIds.filter((id) => squadLeadership[id] === "vice_captain").length;
     if (captainCount !== 1 || viceCount !== 1) { setSquadError("Define uma capitã e uma vice-capitã para o jogo."); return; }
     if (keeperReplacementId && !calledUpIds.includes(keeperReplacementId)) { setSquadError("A substituta da guarda-redes tem de estar convocada."); return; }
+    for (const period of [1,2] as const) {
+      const keeperId = startingByPeriod[period].find(id => positionsByPeriod[period + ":" + id] === "GR");
+      if (keeperId && players.find(player => player.id === keeperId)?.positions?.[0] !== "GR" && keeperId !== keeperReplacementId) {
+        setSquadError("Na posição de guarda-redes só pode estar a GR da equipa ou a substituta de GR selecionada.");
+        return;
+      }
+    }
     setSquadSaving(true); setSquadError(""); setSquadNotice("");
     try {
       const rosterPlayers = players.filter(player=>player.status!=="arquivada");
@@ -337,7 +344,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       match={selectedMatch}
       homeName={sideLabel(selectedMatch,"home")}
       awayName={sideLabel(selectedMatch,"away")}
-      players={players.filter(player=>player.status!=="arquivada").map(player=>({id:player.id,name:player.name,photoUrl:playerPhotoUrls[player.id]}))}
+      players={players.filter(player=>player.status!=="arquivada").map(player=>({id:player.id,name:player.name,photoUrl:playerPhotoUrls[player.id],positions:player.positions??[]}))}
       calledUpIds={squadIds}
       emergencyGoalkeeperReplacementId={keeperReplacementId}
       canManage={canManage}
@@ -511,7 +518,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               <div className="match-squad-starters">{squadIds.map((id) => {
                 const player=players.find((item) => item.id === id); if(!player) return null;
                 const selected=startingByPeriod[period].includes(id);
-                return <div className="match-squad-starter-row" key={id}><label><input type="checkbox" checked={selected} onChange={(event) => setStartingByPeriod((current) => ({...current,[period]:event.target.checked ? current[period].length < 5 ? [...current[period],id] : current[period] : current[period].filter((value) => value !== id)}))}/><span>{player.name}</span></label>{selected && <select value={positionsByPeriod[period + ":" + id] ?? ""} onChange={(event) => setPositionsByPeriod((current) => ({...current,[period + ":" + id]:event.target.value}))} aria-label={"Posição de " + player.name}><option value="">Posição</option>{["GR","Fixo","Ala","Pivot","Universal"].map((position) => <option key={position} value={position}>{position === "GR" ? "Guarda-Redes" : position}</option>)}</select>}</div>;
+                return <div className="match-squad-starter-row" key={id}><label><input type="checkbox" checked={selected} onChange={(event) => setStartingByPeriod((current) => ({...current,[period]:event.target.checked ? current[period].length < 5 ? [...current[period],id] : current[period] : current[period].filter((value) => value !== id)}))}/><span>{player.name}</span></label>{selected && <select value={positionsByPeriod[period + ":" + id] ?? ""} onChange={(event) => setPositionsByPeriod((current) => ({...current,[period + ":" + id]:event.target.value}))} aria-label={"Posição de " + player.name}><option value="">Posição</option>{["GR","Fixo","Ala","Pivot","Universal"].filter(position => position !== "GR" || player.positions?.[0] === "GR" || player.id === keeperReplacementId).map((position) => <option key={position} value={position}>{position === "GR" ? "Guarda-Redes" : position}</option>)}</select>}</div>;
               })}</div>
             </section>)}
           </>}
