@@ -115,10 +115,7 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
   const opponentName = (match: MatchRow) => {
     const clubId = opponentClubId(match);
     if (clubId) return clubMap.get(clubId) || "Adversário por identificar";
-    /* opponent club may be unavailable for historical fixtures */
-    const unusedOpponentParticipant = match.home_is_own_team ? match.away_participant_id : match.home_participant_id;
-    const unusedClubId = unusedOpponentParticipant ? participantClubMap.get(unusedOpponentParticipant) : null;
-    return clubId ? clubMap.get(clubId) || "Adversário por identificar" : "Adversário por identificar";
+    return "Adversário por identificar";
   };
   const resultFor = (match: MatchRow) => {
     const own = match.home_is_own_team ? match.home_score : match.away_score;
