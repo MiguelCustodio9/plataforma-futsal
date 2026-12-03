@@ -8305,3 +8305,89 @@ body:has([role="dialog"]){
     scrollbar-gutter: auto;
   }
 }
+
+
+/* Jogos — refinamento visual sem alterar a geometria dos cartões ou filtros. */
+.match-management > .staff-heading h2 {
+  color: #f3fff6;
+  letter-spacing: -.035em;
+  text-shadow: 0 2px 18px rgba(61,166,99,.13);
+}
+.match-management > .staff-heading p {
+  color: #a9c7b5;
+}
+.match-management .match-management-stats > article {
+  border-color: rgba(139,204,157,.2);
+  background: linear-gradient(145deg,rgba(17,58,37,.82),rgba(7,29,19,.94));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035),0 8px 22px rgba(0,0,0,.12);
+}
+.match-management .match-management-stats > article strong {
+  color: #d9f6e1;
+  text-shadow: 0 0 18px rgba(82,190,119,.14);
+}
+.match-management .match-management-toolbar {
+  border-color: rgba(139,204,157,.16);
+}
+.match-management .match-management-filters button {
+  transition: background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.match-management .match-management-filters button.is-active {
+  box-shadow: 0 5px 15px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.13);
+}
+.match-management .match-management-card-meta .match-management-card-type {
+  border-color: rgba(121,205,147,.28);
+  background: rgba(24,111,62,.17);
+  color: #c9efd3;
+}
+.match-management .match-management-card-meta .match-management-card-competition {
+  border-color: rgba(185,220,197,.16);
+  background: rgba(255,255,255,.045);
+}
+.match-management .match-management-team-crest {
+  border-color: rgba(157,219,174,.26);
+  background: radial-gradient(circle at 35% 20%,rgba(113,190,137,.16),rgba(255,255,255,.025) 72%);
+}
+.match-management .match-management-score-block b {
+  border-color: rgba(145,211,164,.27);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06),0 8px 20px rgba(0,0,0,.18);
+}
+.match-management .match-management-card:hover .match-management-team-crest {
+  border-color: rgba(157,225,174,.42);
+}
+
+/* Registo amigável — scroll único, previsível e com cabeçalho sempre visível. */
+.match-friendly-modal {
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+.match-friendly-modal > .modal-heading {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+}
+.match-friendly-modal > .match-friendly-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  touch-action: pan-y;
+  padding: 4px 10px 8px 0;
+  margin: 0 -5px 0 0;
+}
+.match-friendly-modal .competition-match-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding: 14px 4px 6px;
+  background: linear-gradient(180deg,rgba(7,30,20,0),#0b291c 28%);
+}
