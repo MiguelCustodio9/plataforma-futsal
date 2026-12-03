@@ -517,7 +517,7 @@ describe("definição de palavra-passe", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar palavra-passe" }));
     await waitFor(() => expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: "FutsalSeguro2026!" }));
     await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("accept-staff-invite", { body: {} }));
-    expect(await screen.findByRole("heading", { name: "Centro de controlo" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "O meu perfil" })).toBeInTheDocument();
   });
 
   it("conclui a ativação de Staff pendente após recuperar a palavra-passe", async () => {
