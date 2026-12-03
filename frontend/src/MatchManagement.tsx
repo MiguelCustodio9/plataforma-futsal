@@ -22,12 +22,12 @@ type SquadRow = { player_id: string; shirt_number: number | null; leadership_rol
 type LineupRow = { player_id: string; period: number; position: string; is_starting: boolean };
 type Draft = {
   opponent_club_id: string; opponent_age_group: string; friendly_type: string; own_team_location: "home" | "away";
-  match_date: string; kickoff_time: string; pavilion_id: string; own_score: string; opponent_score: string; notes: string; administrative_loser: "" | "own" | "opponent";
+  match_date: string; kickoff_time: string; pavilion_id: string; own_score: string; opponent_score: string; administrative_loser: "" | "own" | "opponent";
 };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"];
 const FRIENDLY_TYPES = [["preparation","Preparação"],["presentation","Apresentação"],["tournament","Torneio"],["commemorative","Comemorativo"],["other","Outro"]] as const;
 const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed:"Concluído", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
-const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", notes:"", administrative_loser:"" });
+const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", administrative_loser:"" });
 
 type MatchSummaryEditOption={value:string;label:string};
 function MatchSummaryEditableField({label,value,displayValue,canEdit,type="text",options=[],onSave}:{label:string;value:string;displayValue?:string;canEdit:boolean;type?:"date"|"time"|"number"|"select"|"score"|"text"|"url";options?:MatchSummaryEditOption[];onSave:(value:string)=>Promise<void>}){
@@ -212,7 +212,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       home_score:draft.administrative_loser ? (draft.administrative_loser === "own" ? (ownHome ? 0 : 3) : (ownHome ? 3 : 0)) : draft.own_score === "" ? null : ownHome ? Number(draft.own_score) : Number(draft.opponent_score),
       away_score:draft.administrative_loser ? (draft.administrative_loser === "own" ? (ownHome ? 3 : 0) : (ownHome ? 0 : 3)) : draft.own_score === "" ? null : ownHome ? Number(draft.opponent_score) : Number(draft.own_score),
       administrative_loss_side:draft.administrative_loser ? (draft.administrative_loser === "own" ? (ownHome ? "home" : "away") : (ownHome ? "away" : "home")) : null,
-      status:draft.administrative_loser || draft.own_score !== "" ? "completed" : "scheduled", notes:draft.notes.trim() || null
+      status:draft.administrative_loser || draft.own_score !== "" ? "completed" : "scheduled", notes:null
     };
     try {
       const {error:insertError} = await supabase.from("competition_matches").insert(payload);
@@ -446,7 +446,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
 
   return <div className="content match-management">
     <div className="staff-heading">
-      <div><span className="eyebrow">MÓDULO 5 · JOGOS</span><h2>Jogos</h2><p>Todos os encontros da equipa, com separação clara entre jogos oficiais e amigáveis.</p></div>
+      <div><h2>Jogos</h2><p>Todos os encontros da equipa, com separação clara entre jogos oficiais e amigáveis.</p></div>
       <div className="staff-heading-actions">
         {canManage && <button type="button" className="primary-button" onClick={() => {setDraft(emptyDraft());setError("");setFormOpen(true);}}>+ Registar amigável</button>}
         <button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button>
@@ -578,7 +578,6 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               <label><span>Golos do adversário</span><input type="number" min="0" inputMode="numeric" value={draft.opponent_score} disabled={!!draft.administrative_loser} onChange={(event) => setDraft((current) => ({...current,opponent_score:event.target.value}))} placeholder="—"/></label>
             </div>
           </section>
-          <label className="competition-match-notes"><span>Notas <small>Opcional</small></span><textarea rows={4} maxLength={1000} value={draft.notes} onChange={(event) => setDraft((current) => ({...current,notes:event.target.value}))} placeholder="Informação adicional sobre o encontro…"/></label>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="modal-actions competition-match-form-actions"><button type="button" className="secondary-button" onClick={() => setFormOpen(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : "Registar amigável"}</button></div>
         </form>
