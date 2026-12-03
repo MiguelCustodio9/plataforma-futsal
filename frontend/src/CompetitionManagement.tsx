@@ -347,9 +347,9 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
       </section>}
       {error && <p className="form-error" role="alert">{error}</p>}
     </section> : <>
-    <div className="staff-heading">
-      <div><span className="eyebrow">COMPETIÇÕES · ORGANIZAÇÃO DESPORTIVA</span><h2>Competições</h2><p>Regista as provas oficiais, associa as equipas e organiza fases, grupos, jornadas, calendário e resultados.</p></div>
-      <div className="staff-heading-actions">{canManage && <button className="primary-button" type="button" onClick={openCreate}>+ Criar competição</button>}<button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
+    <div className="staff-heading competition-management-heading">
+      <div className="competition-management-heading-copy"><span className="eyebrow">COMPETIÇÕES · ORGANIZAÇÃO DESPORTIVA</span><h2>Competições</h2><p>Regista as provas oficiais, associa as equipas e organiza fases, grupos, jornadas, calendário e resultados.</p></div>
+      <div className="staff-heading-actions competition-management-heading-actions">{canManage && <button className="primary-button" type="button" onClick={openCreate}>+ Criar competição</button>}<button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
     </div>
     <section className="staff-stats competition-stats" aria-label="Resumo de competições">
       <article><span>Total de competições</span><strong>{competitions.length}</strong></article>
