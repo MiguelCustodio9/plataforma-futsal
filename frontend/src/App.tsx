@@ -556,7 +556,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           .eq("staff_member_id", viewingStaff.id);
         if (error) throw error;
         if (active) setStaffGameHistory(((data ?? []) as StaffGameHistoryRow[]).sort((a,b) =>
-          String(b.competition_matches?.match_date ?? "").localeCompare(String(a.competition_matches?.match_date ?? ""))
+          String(b.competition_matches?.[0]?.match_date ?? "").localeCompare(String(a.competition_matches?.[0]?.match_date ?? ""))
         ));
       } catch (error) {
         console.warn("Não foi possível carregar o histórico de jogos do Staff:", error);
@@ -564,7 +564,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       } finally { if (active) setStaffGamesLoading(false); }
     })();
     return () => { active = false; };
-  }, [viewingStaff?.id]);
+  }, [viewingStaff]);
 
   const filteredStaff = useMemo(() => staff.filter((member) => {
     const matchesQuery = [member.name, member.fullName, member.email, ...member.roles]
@@ -870,8 +870,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const exportStaffPdf = () => {
     if (!viewingStaff) return;
     const games = staffGameHistory.map(row => {
-      const match = row.competition_matches;
-      return [match?.match_date ? formatDatePt(match.match_date) : "—", match?.match_type === "friendly" ? "Amigável" : "Oficial", match?.home_score === null || match?.away_score === null ? "—" : match.home_score + " – " + match.away_score, match?.status ?? "—"];
+      const match = row.competition_matches?.[0] ?? null;
+      return [match?.match_date ? formatDatePt(match.match_date) : "—", match?.match_type === "friendly" ? "Amigável" : "Oficial", !match || match.home_score === null || match.away_score === null ? "—" : match.home_score + " – " + match.away_score, match?.status ?? "—"];
     });
     openClubPdf("Ficha individual · Staff", viewingStaff.fullName || viewingStaff.name, [
       { title: "Identificação e funções", rows: [["Nome",viewingStaff.name],["Nome completo",viewingStaff.fullName],["Email",viewingStaff.email],["Nascimento",viewingStaff.birthDate?formatDatePt(viewingStaff.birthDate):"Não indicado"],["Idade",calculateAge(viewingStaff.birthDate)===null?"—":calculateAge(viewingStaff.birthDate)+" anos"],["Estado",viewingStaff.status],["Funções",viewingStaff.roles.join(", ")||"Sem funções"]] },
