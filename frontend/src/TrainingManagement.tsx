@@ -75,9 +75,11 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
     setLoading(true);
     setError("");
     try {
+      const playerQuery = supabase.from("players").select("id,name,status").neq("status", "arquivada").order("name");
+      if (playerId) playerQuery.eq("profile_id", playerId);
       const [sessionRes, playerRes, pavilionRes, associationRes, settingsRes, clubRes] = await Promise.all([
         supabase.from("training_sessions").select("id,session_number,content,session_date,start_time,end_time,duration_minutes,location,pavilion_id,plan_document_path").order("session_date", { ascending: true }).order("start_time", { ascending: true }),
-        supabase.from("players").select("id,name,status").neq("status", "arquivada").order("name"),
+        playerQuery,
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("platform_settings").select("club_name").eq("singleton", true).maybeSingle(),
@@ -89,11 +91,8 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
       if (associationRes.error) throw associationRes.error;
       if (clubRes.error) throw clubRes.error;
       const sessionRows = (sessionRes.data ?? []) as Session[];
-      const visiblePlayers = (playerRes.data ?? []) as Player[];
-      const ownPlayer = playerId ? await supabase.from("players").select("id,name,status").eq("profile_id", playerId).maybeSingle() : null;
-      if (ownPlayer?.error) throw ownPlayer.error;
       setSessions(sessionRows);
-      setPlayers(playerId ? (ownPlayer?.data ? [ownPlayer.data as Player] : []) : visiblePlayers);
+      setPlayers((playerRes.data ?? []) as Player[]);
       const ownClubName = String(settingsRes.data?.club_name ?? "").trim().toLocaleLowerCase("pt-PT");
       const ownClub = (clubRes.data ?? []).find(club => String(club.name).trim().toLocaleLowerCase("pt-PT") === ownClubName || String((club as { short_name?: string }).short_name ?? "").trim() === "Núcleo SCP CB");
       const associatedIds = ((associationRes.data ?? []) as PavilionAssociation[]).filter(item => item.club_id === ownClub?.id).map(item => item.pavilion_id);
@@ -106,7 +105,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
     } finally {
       setLoading(false);
     }
-  }, [playerId]);;
+  }, [playerId]);
 
   useEffect(() => { void load(); }, [load]);
 
