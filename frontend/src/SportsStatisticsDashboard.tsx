@@ -8,6 +8,8 @@ type EventRow = { match_id: string; team_side: string; player_id: string | null;
 type RatingRow = { match_id: string; player_id: string; season_label: string; rating: number; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number> | null; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> | null };
 type TeamRating = { match_id: string; rating: number; components: Record<string, number> | null };
 type PlayerRow = { id: string; name: string };
+type TrainingAttendanceRow = { player_id: string; session_id: string; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
+type TrainingSessionRow = { id: string; session_date: string; session_number: number | null };
 type PossessionRow = { match_id: string; team_side: string; start_minute: number; start_second: number; end_minute: number | null; end_second: number | null };
 type PositionRow = { match_id: string; player_id: string; position: string; position_slot: string | null; start_minute: number; start_second: number; end_minute: number | null; end_second: number | null };
 type Tab = "overview" | "players" | "goalkeepers" | "positions" | "evolution" | "matches";
@@ -60,6 +62,8 @@ export function SportsStatisticsDashboard() {
   const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [possession, setPossession] = useState<PossessionRow[]>([]);
   const [positionPeriods, setPositionPeriods] = useState<PositionRow[]>([]);
+  const [trainingAttendance, setTrainingAttendance] = useState<TrainingAttendanceRow[]>([]);
+  const [trainingSessions, setTrainingSessions] = useState<TrainingSessionRow[]>([]);
   const [season, setSeason] = useState("all");
   const [kind, setKind] = useState<"all" | "official" | "friendly">("all");
   const [tab, setTab] = useState<Tab>("overview");
@@ -74,12 +78,22 @@ export function SportsStatisticsDashboard() {
       setError("");
       try {
         await recalculateCompletedMatchRatings();
-        const [matchResult, playerResult] = await Promise.all([
+        const [matchResult, playerResult, trainingAttendanceResult] = await Promise.all([
           supabase.from("competition_matches").select("id,match_date,home_score,away_score,home_is_own_team,away_is_own_team,match_type,status").or("home_is_own_team.eq.true,away_is_own_team.eq.true").eq("status", "completed").order("match_date", { ascending: true }),
-          supabase.from("players").select("id,name").neq("status", "arquivada").order("name")
+          supabase.from("players").select("id,name").neq("status", "arquivada").order("name"),
+          supabase.from("training_attendance").select("player_id,session_id,status,rpe")
         ]);
         if (matchResult.error) throw matchResult.error;
         if (playerResult.error) throw playerResult.error;
+        if (trainingAttendanceResult.error && trainingAttendanceResult.error.code !== "42P01") throw trainingAttendanceResult.error;
+        const trainingRows = (trainingAttendanceResult.data ?? []) as TrainingAttendanceRow[];
+        const trainingSessionIds = [...new Set(trainingRows.map(row => row.session_id))];
+        let trainingSessionRows: TrainingSessionRow[] = [];
+        if (trainingSessionIds.length) {
+          const trainingSessionResult = await supabase.from("training_sessions").select("id,session_date,session_number").in("id", trainingSessionIds);
+          if (trainingSessionResult.error && trainingSessionResult.error.code !== "42P01") throw trainingSessionResult.error;
+          trainingSessionRows = (trainingSessionResult.data ?? []) as TrainingSessionRow[];
+        }
         const matchRows = (matchResult.data ?? []) as MatchRow[];
         const ids = matchRows.map(match => match.id);
         let eventRows: EventRow[] = [], ratingRows: RatingRow[] = [], teamRows: TeamRating[] = [], possessionRows: PossessionRow[] = [], positionRows: PositionRow[] = [];
@@ -101,6 +115,7 @@ export function SportsStatisticsDashboard() {
         if (active) {
           setMatches(matchRows); setPlayers((playerResult.data ?? []) as PlayerRow[]); setEvents(eventRows);
           setRatings(ratingRows); setTeamRatings(teamRows); setPossession(possessionRows); setPositionPeriods(positionRows);
+          setTrainingAttendance(trainingRows); setTrainingSessions(trainingSessionRows);
           setSelectedPlayer((playerResult.data?.[0] as PlayerRow | undefined)?.id ?? "");
         }
       } catch (loadError) {
@@ -120,6 +135,29 @@ export function SportsStatisticsDashboard() {
   const filteredTeamRatings = useMemo(() => teamRatings.filter(rating => matchIds.has(rating.match_id)), [teamRatings, matchIds]);
   const filteredPossession = useMemo(() => possession.filter(row => matchIds.has(row.match_id)), [possession, matchIds]);
   const filteredPositions = useMemo(() => positionPeriods.filter(row => matchIds.has(row.match_id)), [positionPeriods, matchIds]);
+  const trainingSessionMap = useMemo(() => new Map(trainingSessions.map(row => [row.id, row])), [trainingSessions]);
+  const filteredTrainingAttendance = useMemo(() => trainingAttendance.filter(row => {
+    const session = trainingSessionMap.get(row.session_id);
+    return session && (season === "all" || seasonLabelFromDate(session.session_date) === season);
+  }), [trainingAttendance, trainingSessionMap, season]);
+  const trainingMetricsByPlayer = useMemo(() => {
+    const map = new Map<string, { present: number; absent: number; injured: number; excused: number; recorded: number; rpeTotal: number; rpeCount: number }>();
+    filteredTrainingAttendance.forEach(row => {
+      const value = map.get(row.player_id) ?? { present: 0, absent: 0, injured: 0, excused: 0, recorded: 0, rpeTotal: 0, rpeCount: 0 };
+      value[row.status]++; value.recorded++;
+      if (row.status === "present" && row.rpe !== null) { value.rpeTotal += Number(row.rpe); value.rpeCount++; }
+      map.set(row.player_id, value);
+    });
+    return map;
+  }, [filteredTrainingAttendance]);
+  const teamTrainingMetrics = useMemo(() => {
+    const rows = [...trainingMetricsByPlayer.values()];
+    const present = rows.reduce((sum, row) => sum + row.present, 0);
+    const recorded = rows.reduce((sum, row) => sum + row.recorded, 0);
+    const rpeCount = rows.reduce((sum, row) => sum + row.rpeCount, 0);
+    const rpeTotal = rows.reduce((sum, row) => sum + row.rpeTotal, 0);
+    return { present, recorded, rate: recorded ? Math.round(present / recorded * 100) : null, averageRpe: rpeCount ? rpeTotal / rpeCount : null };
+  }, [trainingMetricsByPlayer]);
   const hasEventData = filteredEvents.length > 0;
   const played = filteredMatches.filter(match => match.home_score !== null && match.away_score !== null);
   const outcomes = played.reduce((totals, match) => {
@@ -211,7 +249,7 @@ export function SportsStatisticsDashboard() {
 
     {tab === "overview" && <>
       <section className="advanced-stat-section"><div className="advanced-stat-section-heading"><div><span className="eyebrow">RESULTADOS</span><h3>Época competitiva</h3></div><span>{played.length} jogos com resultado</span></div><div className="advanced-stat-grid">
-        <StatCard label="Jogos concluídos" value={filteredMatches.length}/><StatCard label="Vitórias" value={outcomes.wins}/><StatCard label="Empates" value={outcomes.draws}/><StatCard label="Derrotas" value={outcomes.losses}/><StatCard label="Golos marcados" value={outcomes.goalsFor}/><StatCard label="Golos sofridos" value={outcomes.goalsAgainst}/><StatCard label="Média de golos marcados" value={played.length ? fmt(outcomes.goalsFor / played.length) : "—"}/><StatCard label="Saldo de golos" value={outcomes.goalsFor - outcomes.goalsAgainst}/>
+        <StatCard label="Jogos concluídos" value={filteredMatches.length}/><StatCard label="Presenças nos treinos" value={teamTrainingMetrics.present} detail={teamTrainingMetrics.recorded ? teamTrainingMetrics.rate + "% dos registos" : "Sem assiduidade registada"}/><StatCard label="Esforço médio (RPE)" value={teamTrainingMetrics.averageRpe === null ? "—" : teamTrainingMetrics.averageRpe.toFixed(2) + "/5"} detail="Escala de 1 (muito leve) a 5 (máximo)"/><StatCard label="Vitórias" value={outcomes.wins}/><StatCard label="Empates" value={outcomes.draws}/><StatCard label="Derrotas" value={outcomes.losses}/><StatCard label="Golos marcados" value={outcomes.goalsFor}/><StatCard label="Golos sofridos" value={outcomes.goalsAgainst}/><StatCard label="Média de golos marcados" value={played.length ? fmt(outcomes.goalsFor / played.length) : "—"}/><StatCard label="Saldo de golos" value={outcomes.goalsFor - outcomes.goalsAgainst}/>
       </div></section>
       <section className="advanced-stat-section"><div className="advanced-stat-section-heading"><div><span className="eyebrow">EXECUÇÃO TÉCNICA E TÁTICA</span><h3>Indicadores coletivos</h3></div><span>{hasEventData ? filteredEvents.length + " ações registadas" : "Sem registo detalhado de ações"}</span></div><div className="advanced-stat-grid">
         <StatCard label="Classificação média" value={averageTeamRating === null ? "—" : averageTeamRating.toFixed(2) + "/10"} detail={filteredTeamRatings.length + " jogos avaliados"}/>
@@ -237,8 +275,10 @@ export function SportsStatisticsDashboard() {
 
     {tab === "players" && <section className="advanced-stat-section">
       <div className="advanced-stat-section-heading"><div><span className="eyebrow">ANÁLISE INDIVIDUAL</span><h3>Produção por atleta</h3></div><label className="analysis-player-select">Atleta<select value={selectedPlayer} onChange={event => setSelectedPlayer(event.target.value)}>{players.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label></div>
+      {(() => { const training = trainingMetricsByPlayer.get(selectedPlayer); return <div className="advanced-stat-grid training-analysis-metrics"><StatCard label="Presenças nos treinos" value={training?.present ?? 0} detail={(training?.recorded ?? 0) ? `${Math.round((training!.present / training!.recorded) * 100)}% dos registos` : "Sem registos de assiduidade"}/><StatCard label="Faltas" value={(training?.absent ?? 0) + (training?.excused ?? 0)}/><StatCard label="Lesionada nos treinos" value={training?.injured ?? 0}/><StatCard label="Esforço médio (RPE)" value={training?.rpeCount ? (training.rpeTotal / training.rpeCount).toFixed(2) + "/5" : "—"} detail="Média dos RPE registados"/></div>; })()}
       {!selectedTotal ? <p className="advanced-stat-empty">Não existem ações individuais ou classificações automáticas guardadas para a atleta selecionada.</p> : <>
         <div className="advanced-stat-grid"><StatCard label="Jogos com classificação" value={selectedTotal.games || "—"}/><StatCard label="Minutos em campo" value={selectedTotal.minutes ? fmtMinutes(selectedTotal.minutes) : "—"}/><StatCard label="Titularidades" value={selectedTotal.games ? selectedTotal.starts : "—"}/><StatCard label="Entradas como suplente" value={selectedTotal.games ? selectedTotal.substituteEntries : "—"}/><StatCard label="Golos" value={selectedTotal.goals}/><StatCard label="Assistências" value={selectedTotal.assists}/><StatCard label="Classificação média" value={selectedTotal.ratedGames ? (selectedTotal.ratingTotal / selectedTotal.ratedGames).toFixed(2) + "/10" : "—"}/></div>
+        <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Atleta</th><th>Presenças</th><th>Faltas</th><th>Lesionada</th><th>RPE médio</th></tr></thead><tbody>{players.map(player => { const item = trainingMetricsByPlayer.get(player.id); return <tr key={player.id}><td>{player.name}</td><td>{item?.present ?? 0}</td><td>{(item?.absent ?? 0) + (item?.excused ?? 0)}</td><td>{item?.injured ?? 0}</td><td>{item?.rpeCount ? (item.rpeTotal / item.rpeCount).toFixed(2) + "/5" : "—"}</td></tr>; })}</tbody></table></div>
         <div className="analysis-detail-grid"><BarChart title="Ações registadas" items={selectedActions}/><section className="advanced-chart-card"><h3>Eficácia técnica</h3><p>Passes: {pct(count(selectedEvents, ["pass_success"]), count(selectedEvents, ["pass_success", "pass_failed"])) === null ? "—" : pct(count(selectedEvents, ["pass_success"]), count(selectedEvents, ["pass_success", "pass_failed"])) + "%"}</p><p>Dribles: {pct(count(selectedEvents, ["dribble_success"]), count(selectedEvents, ["dribble_success", "dribble_failed"])) === null ? "—" : pct(count(selectedEvents, ["dribble_success"]), count(selectedEvents, ["dribble_success", "dribble_failed"])) + "%"}</p><p>Remates enquadrados: {pct(count(selectedEvents, ["shot_on_target"]), count(selectedEvents, ["shot_on_target", "shot_off_target", "shot_post"])) === null ? "—" : pct(count(selectedEvents, ["shot_on_target"]), count(selectedEvents, ["shot_on_target", "shot_off_target", "shot_post"])) + "%"}</p></section></div>
         <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Jogo</th><th>Data</th><th>Minutos</th><th>Golos</th><th>Assist.</th><th>Classificação</th></tr></thead><tbody>{selectedRatings.map(row => { const match = filteredMatches.find(item => item.id === row.match_id); return <tr key={row.match_id}><td>{match ? (match.home_is_own_team ? match.home_score + " – " + match.away_score : match.away_score + " – " + match.home_score) : "Jogo"}</td><td>{match?.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT") : "—"}</td><td>{fmtMinutes(Number(row.minutes_played) || 0)}</td><td>{row.goals}</td><td>{row.assists}</td><td>{Number(row.rating).toFixed(2)}</td></tr>; })}</tbody></table></div>
       </>}
