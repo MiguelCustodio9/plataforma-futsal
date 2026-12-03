@@ -368,7 +368,9 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [activeArea, setActiveArea] = useState(() => {
     try {
       const saved = sessionStorage.getItem("futsal-active-area");
-      return saved && (visibleModules.includes(saved) || (saved === "Painel inicial" && profile.role !== "jogadora")) ? saved : profile.role === "jogadora" ? "O meu perfil" : "Painel inicial";
+      return profile.role === "jogadora"
+        ? (saved && visibleModules.includes(saved) ? saved : "O meu perfil")
+        : saved && (visibleModules.includes(saved) || saved === "Painel inicial") ? saved : "Painel inicial";
     } catch { return "Painel inicial"; }
   });
   const [pendingCompetitionId, setPendingCompetitionId] = useState<string | null>(null);
@@ -872,15 +874,17 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   return (
     <main className="app-shell">
       <aside className="sidebar" aria-label="Navegação principal">
-        <a className="brand" href="#inicio" aria-label="Plataforma Futsal, início" onClick={() => setActiveArea("Painel inicial")}>
+        <a className="brand" href="#inicio" aria-label="Plataforma Futsal, início" onClick={() => setActiveArea(profile.role === "jogadora" ? "O meu perfil" : "Painel inicial")}>
           <PlatformLogo />
           <span><strong>PLATAFORMA</strong><small>FUTSAL</small></span>
         </a>
         <div className="sidebar-label">{profile.role === "administrador_principal" ? "ESPAÇO DE ADMINISTRAÇÃO" : "ESPAÇO DESPORTIVO"}</div>
         <nav>
-          <button className={activeArea === "Painel inicial" ? "nav-link active" : "nav-link"} onClick={() => setActiveArea("Painel inicial")}>
-            <span aria-hidden="true">◈</span> Painel inicial
-          </button>
+          {profile.role !== "jogadora" && (
+            <button className={activeArea === "Painel inicial" ? "nav-link active" : "nav-link"} onClick={() => setActiveArea("Painel inicial")}>
+              <span aria-hidden="true">◈</span> Painel inicial
+            </button>
+          )}
           {visibleModules.map((module) => (
             <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => setActiveArea(module)} aria-current={activeArea === module ? "page" : undefined}>
               <span aria-hidden="true">◇</span> {module}
