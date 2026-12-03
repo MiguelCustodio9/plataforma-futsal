@@ -258,7 +258,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     <section className="training-layout">
       <aside className="training-sessions-panel">
         <div className="training-panel-heading"><div><span className="eyebrow">AGENDA</span><h3>Treinos</h3></div><strong>{sessions.length}</strong></div>
-        {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setShowCreateForm(value => !value); setDraft(current => ({ ...current, session_number: current.session_number || String(nextSessionNumber) })); }}>{showCreateForm ? "Fechar criação" : "＋ Criar treino"}</button>}
+        {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setShowCreateForm(value => !value); setDraft(current => ({ ...current, session_number: String(nextSessionNumber) })); }}>{showCreateForm ? "Fechar criação" : "＋ Criar treino"}</button>}
         {canManage && showCreateForm && <form className="training-create-form" onSubmit={createSession}>
           <h4>Novo treino</h4>
           <label><span>Número do treino</span><input type="number" min="1" step="1" value={draft.session_number} onChange={event => setDraft(current => ({ ...current, session_number: event.target.value }))} required /></label>
