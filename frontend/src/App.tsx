@@ -543,12 +543,6 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     }
   }, [loadStaff, profile.role]);
 
-  useEffect(() => {
-    if (profile.role !== "staff" || activeArea !== "O meu perfil" || staffLoading) return;
-    const ownStaffProfile = staff.find((member) => member.profileId === profile.id);
-    if (ownStaffProfile) setViewingStaff(ownStaffProfile);
-    else setStaffError("Não foi encontrada uma ficha Staff associada a esta conta.");
-  }, [activeArea, profile.id, profile.role, staff, staffLoading]);
 
   useEffect(() => {
     if (!viewingStaff) { setStaffGameHistory([]); return; }
@@ -884,6 +878,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     ],"ficha-staff-"+viewingStaff.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
   };
 
+  const ownStaffProfile = staff.find((member) => member.profileId === profile.id) ?? null;
   const statusCount = (status: StaffStatus) => staff.filter((member) => member.status === status).length;
 
   return (
@@ -955,10 +950,32 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           </div>
         ) : profile.role === "jogadora" && activeArea === "O meu perfil" ? (
           <PlayerMedicalProfile profileId={profile.id ?? ""} />
+        ) : profile.role === "staff" && activeArea === "O meu perfil" ? (
+          <div className="content staff-content">
+            <div className="staff-heading">
+              <div><span className="eyebrow">ÁREA PESSOAL · EQUIPA TÉCNICA</span><h2>O meu perfil</h2><p>Consulta os teus dados e o teu registo de participação nos jogos.</p></div>
+              {ownStaffProfile && <button className="secondary-button pdf-export-button" onClick={() => setViewingStaff(ownStaffProfile)}>Ver ficha completa</button>}
+            </div>
+            {staffLoading ? <div className="empty-state"><strong>A carregar o teu perfil…</strong></div> : ownStaffProfile ? (
+              <>
+                <section className="staff-profile-header">
+                  {ownStaffProfile.photoUrl ? <img className="staff-profile-photo" src={ownStaffProfile.photoUrl} alt={`Fotografia de ${ownStaffProfile.name}`} /> : <span className="staff-profile-photo staff-profile-photo-placeholder">{ownStaffProfile.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}
+                  <div><strong>{ownStaffProfile.fullName || ownStaffProfile.name}</strong><span>{ownStaffProfile.roles.join(" · ") || "Sem função atribuída"}</span><span className={`status-pill status-${ownStaffProfile.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{ownStaffProfile.status}</span></div>
+                </section>
+                <section className="staff-profile-grid">
+                  <div><span>Nome apresentado</span><strong>{ownStaffProfile.name}</strong></div>
+                  <div><span>Nome completo</span><strong>{ownStaffProfile.fullName || "Não indicado"}</strong></div>
+                  <div><span>Email de acesso</span><strong>{ownStaffProfile.email}</strong></div>
+                  <div><span>Data de nascimento</span><strong>{ownStaffProfile.birthDate ? formatDatePt(ownStaffProfile.birthDate) : "Não indicada"}</strong></div>
+                  <div><span>Funções permanentes</span><div className="staff-roles">{ownStaffProfile.roles.length ? ownStaffProfile.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem função atribuída</strong>}</div></div>
+                </section>
+              </>
+            ) : <div className="empty-state"><strong>Não foi encontrada uma ficha Staff associada a esta conta.</strong><span>Contacta o Treinador Principal para verificar a associação da conta.</span></div>}
+          </div>
         ) : activeArea === "Staff" ? (
           <div className="content staff-content">
             <div className="staff-heading">
-              <div><span className="eyebrow">MÓDULO 01 · EQUIPA TÉCNICA</span><h2>Staff</h2><p>Gere os elementos da equipa técnica, as suas funções e o estado dos acessos.</p></div>
+              <div><span className="eyebrow">MÓDULO 01 · EQUIPA TÉCNICA</span><h2>Staff</h2><p>{canManageStaff ? "Gere os elementos da equipa técnica, as suas funções e o estado dos acessos." : "Consulta os elementos da equipa técnica, as suas funções e o estado dos acessos."}</p></div>
               {canManageStaff && <button className="primary-button" onClick={openNewForm}>＋ Adicionar elemento</button>}
             </div>
 
@@ -977,7 +994,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
             <section className="staff-table-wrap" aria-label="Lista de Staff">
               <div className="table-title"><div><h3>Elementos registados</h3><span>{filteredStaff.length} resultado(s)</span></div></div>
-              {staffLoading ? <div className="empty-state"><strong>A carregar elementos do Staff…</strong></div> : staffError ? <div className="empty-state"><strong>{staffError}</strong><button className="secondary-button" onClick={() => void loadStaff()}>Tentar novamente</button></div> : filteredStaff.length === 0 ? <div className="empty-state"><strong>Não foram encontrados elementos.</strong><span>Altera os filtros ou adiciona um novo elemento ao Staff.</span></div> : (
+              {staffLoading ? <div className="empty-state"><strong>A carregar elementos do Staff…</strong></div> : staffError ? <div className="empty-state"><strong>{staffError}</strong><button className="secondary-button" onClick={() => void loadStaff()}>Tentar novamente</button></div> : filteredStaff.length === 0 ? <div className="empty-state"><strong>Não foram encontrados elementos.</strong><span>Altera os filtros para consultar outros elementos do Staff.</span></div> : (
                 <div className="staff-list staff-directory-list">
                   <div className="staff-row staff-directory-head" aria-hidden="true"><span>Elemento</span><span>Funções</span><span>Estado</span><span>Ações</span></div>
                   {filteredStaff.map((member) => (
