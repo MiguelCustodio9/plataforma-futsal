@@ -77,27 +77,31 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
     try {
       const playerQuery = supabase.from("players").select("id,name,status").neq("status", "arquivada").order("name");
       if (playerId) playerQuery.eq("profile_id", playerId);
-      const [sessionRes, playerRes, pavilionRes, associationRes, settingsRes, clubRes] = await Promise.all([
+      const [sessionRes, playerRes] = await Promise.all([
         supabase.from("training_sessions").select("id,session_number,content,session_date,start_time,end_time,duration_minutes,location,pavilion_id,plan_document_path").order("session_date", { ascending: true }).order("start_time", { ascending: true }),
         playerQuery,
-        supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
-        supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
-        supabase.from("platform_settings").select("club_name").eq("singleton", true).maybeSingle(),
-        supabase.from("clubs").select("id,name,short_name"),
       ]);
       if (sessionRes.error) throw sessionRes.error;
       if (playerRes.error) throw playerRes.error;
-      if (pavilionRes.error) throw pavilionRes.error;
-      if (associationRes.error) throw associationRes.error;
-      if (clubRes.error) throw clubRes.error;
       const sessionRows = (sessionRes.data ?? []) as Session[];
       setSessions(sessionRows);
       setPlayers((playerRes.data ?? []) as Player[]);
-      const ownClubName = String(settingsRes.data?.club_name ?? "").trim().toLocaleLowerCase("pt-PT");
-      const ownClub = (clubRes.data ?? []).find(club => String(club.name).trim().toLocaleLowerCase("pt-PT") === ownClubName || String((club as { short_name?: string }).short_name ?? "").trim() === "Núcleo SCP CB");
-      const associatedIds = ((associationRes.data ?? []) as PavilionAssociation[]).filter(item => item.club_id === ownClub?.id).map(item => item.pavilion_id);
-      setPavilions((pavilionRes.data ?? []) as Pavilion[]);
-      setOwnClubPavilionIds(associatedIds);
+      if (!playerId) {
+        const [pavilionRes, associationRes, settingsRes, clubRes] = await Promise.all([
+          supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
+          supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
+          supabase.from("platform_settings").select("club_name").eq("singleton", true).maybeSingle(),
+          supabase.from("clubs").select("id,name,short_name"),
+        ]);
+        if (pavilionRes.error) throw pavilionRes.error;
+        if (associationRes.error) throw associationRes.error;
+        if (clubRes.error) throw clubRes.error;
+        const ownClubName = String(settingsRes.data?.club_name ?? "").trim().toLocaleLowerCase("pt-PT");
+        const ownClub = (clubRes.data ?? []).find(club => String(club.name).trim().toLocaleLowerCase("pt-PT") === ownClubName || String((club as { short_name?: string }).short_name ?? "").trim() === "Núcleo SCP CB");
+        const associatedIds = ((associationRes.data ?? []) as PavilionAssociation[]).filter(item => item.club_id === ownClub?.id).map(item => item.pavilion_id);
+        setPavilions((pavilionRes.data ?? []) as Pavilion[]);
+        setOwnClubPavilionIds(associatedIds);
+      }
       setSelectedId(current => current && sessionRows.some(item => item.id === current) ? current : "");
     } catch (loadError) {
       console.error("Erro ao carregar treinos:", loadError);
