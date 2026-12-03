@@ -190,7 +190,7 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
         <div className="team-home-section-heading"><div><span className="eyebrow">ESTADO DO PLANTEL</span><h3>Indisponibilidades</h3></div><button onClick={() => onNavigate("Plantel")}>Ver todas ↗</button></div>
         {injured.length === 0 ? <p className="team-home-muted">Não existem indisponibilidades por lesão registadas.</p> : <ul className="team-home-player-list team-home-player-visual-list">{injured.map(player => <li key={player.id}><span className="team-home-player-identity">{playerPhotoUrls[player.id] ? <img src={playerPhotoUrls[player.id]} alt="" /> : <span className="team-home-player-placeholder">{player.name.slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<span>{player.name}</span></span><b>Lesionada</b></li>)}</ul>}
       </article>
-      <article className="team-home-panel">
+      <article className="team-home-panel team-home-upcoming-games-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">CALENDÁRIO</span><h3>Próximos jogos</h3></div><button onClick={() => onNavigate("Jogos")}>Calendário ↗</button></div>
         {upcoming.length === 0 ? <p className="team-home-muted">Não existem jogos futuros agendados.</p> : <ul className="team-home-fixture-list">{upcoming.slice(0, 4).map(match => {
           const opponentId = opponentClubId(match) || "";
