@@ -6178,3 +6178,29 @@ body:has([role="dialog"]){
  .training-detail-heading{gap:12px}
  .training-detail-actions{flex-wrap:wrap}
 }
+
+
+/* Lista de treinos: cartões com data em destaque e informação organizada. */
+.training-session-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px;max-height:none;overflow:visible}
+.training-session-item{display:grid;grid-template-columns:62px minmax(0,1fr) 16px;align-items:center;gap:13px;min-height:112px;padding:13px;border:1px solid rgba(173,220,190,.13);border-radius:13px;background:linear-gradient(125deg,rgba(20,76,49,.46),rgba(7,34,22,.72));transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.training-session-item:hover{transform:translateY(-1px);border-color:rgba(117,205,149,.48);background:linear-gradient(125deg,rgba(25,91,57,.58),rgba(8,40,26,.86))}
+.training-session-item.active{border-color:#65bd85;background:linear-gradient(125deg,rgba(31,111,68,.65),rgba(9,48,30,.9));box-shadow:inset 3px 0 #72cf94}
+.training-session-date-block{display:grid;align-content:center;justify-items:center;gap:2px;min-height:65px;padding:7px 3px;border:1px solid rgba(137,207,160,.2);border-radius:10px;background:rgba(4,24,15,.46)}
+.training-session-date-block strong{font:700 24px "Space Grotesk",sans-serif;color:#f0fff4;line-height:1.05}
+.training-session-date-block small{color:#a9d2b7;font-size:10px;text-transform:capitalize}
+.training-session-main{display:grid;gap:4px;min-width:0}
+.training-session-main>strong{font:700 13px "Space Grotesk",sans-serif;color:#f0fff4}
+.training-session-weekday{color:#9fc6ac;font-size:10px;text-transform:capitalize}
+.training-session-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;color:#c3dfcd;font-size:10px}
+.training-session-meta>span{display:inline-flex;align-items:center;gap:5px}
+.training-session-content{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#a8c7b3;font-size:10px;line-height:1.4}
+.training-session-chevron{color:#83c99a;font-size:24px;line-height:1}
+.training-mini-icon{position:relative;display:inline-block;width:13px;height:13px;flex:0 0 13px}
+.training-clock-icon{border:1.5px solid #fff;border-radius:50%}
+.training-clock-icon:before{position:absolute;left:5px;top:2px;width:1px;height:4px;background:#fff;content:""}
+.training-clock-icon:after{position:absolute;left:5px;top:5px;width:4px;height:1px;background:#fff;content:""}
+.training-create-form input[type="date"],
+.training-create-form input[type="time"]{color-scheme:dark}
+.training-create-form input[type="date"]::-webkit-calendar-picker-indicator,
+.training-create-form input[type="time"]::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);opacity:1;cursor:pointer}
+@media(max-width:620px){.training-session-list{grid-template-columns:1fr}.training-session-item{grid-template-columns:56px minmax(0,1fr) 12px;gap:10px;padding:11px}}
