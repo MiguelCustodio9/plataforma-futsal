@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 
-type VideoCategory = "jogo" | "treino" | "exercicio" | "analise_tatica" | "analise_individual" | "outro";
+type VideoCategory = "jogo" | "treino" | "exercicio" | "analise_tatica" | "analise_individual" | "bolas_paradas" | "outro";
 const VIDEO_CATEGORIES: { value: VideoCategory; label: string }[] = [
   { value: "jogo", label: "Jogos" }, { value: "treino", label: "Treinos" },
   { value: "exercicio", label: "Exercícios" }, { value: "analise_tatica", label: "Análise tática" },
-  { value: "analise_individual", label: "Análise individual" }, { value: "outro", label: "Outros" }
+  { value: "analise_individual", label: "Análise individual" }, { value: "bolas_paradas", label: "Bolas paradas" }, { value: "outro", label: "Outros" }
 ];
 const categoryLabel = (category: VideoCategory) => VIDEO_CATEGORIES.find(item => item.value === category)?.label ?? "Outros";
 
@@ -182,7 +182,7 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
           <div className="video-library-media">
             {video.source_type === "upload" && video.playbackUrl
               ? <video src={video.playbackUrl} controls preload="metadata" />
-              : <div className="video-library-link-preview"><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Vídeo externo" : "Ficheiro de vídeo"}</strong></div>}
+              : <a className="video-library-link-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={`Abrir vídeo ${video.title}`}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
           </div>
           <div className="video-library-card-body">
             <div className="video-library-card-meta"><span>{categoryLabel(video.category)}</span><time dateTime={video.created_at}>{new Date(video.created_at).toLocaleDateString("pt-PT")}</time></div>
