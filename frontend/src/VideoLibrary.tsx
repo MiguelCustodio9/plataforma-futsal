@@ -20,7 +20,21 @@ type VideoRow = {
   created_at: string;
 };
 
-type VideoItem = VideoRow & { playbackUrl: string };
+type VideoItem = VideoRow & { playbackUrl: string; isMatch?: boolean; thumbnailUrl?: string | null };
+
+const youtubeThumbnail = (rawUrl: string | null) => {
+  if (!rawUrl) return null;
+  try {
+    const url = new URL(rawUrl);
+    const host = url.hostname.replace(/^www\./, "");
+    let id = "";
+    if (host === "youtu.be") id = url.pathname.split("/").filter(Boolean)[0] ?? "";
+    else if (host.endsWith("youtube.com") || host === "youtube-nocookie.com") {
+      id = url.searchParams.get("v") ?? url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] ?? "";
+    }
+    return id ? "https://img.youtube.com/vi/" + id + "/hqdefault.jpg" : null;
+  } catch { return null; }
+};
 
 export function VideoLibrary({ canManage }: { canManage: boolean }) {
   const [videos, setVideos] = useState<VideoItem[]>([]);
@@ -42,13 +56,17 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
     setLoading(true);
     setError("");
     try {
-      const { data, error: queryError } = await supabase.from("video_library")
-        .select("id,title,description,category,source_type,video_url,storage_path,created_at")
-        .order("created_at", { ascending: false });
-      if (queryError) throw queryError;
-      const rows = (data ?? []) as VideoRow[];
+      const [libraryRes, matchRes, participantRes, clubRes] = await Promise.all([
+        supabase.from("video_library").select("id,title,description,category,source_type,video_url,storage_path,created_at").order("created_at", { ascending: false }),
+        supabase.from("competition_matches").select("id,video_url,match_date,home_score,away_score,home_is_own_team,away_is_own_team,home_participant_id,away_participant_id,opponent_club_id,opponent_age_group,match_type").not("video_url", "is", null).or("home_is_own_team.eq.true,away_is_own_team.eq.true"),
+        supabase.from("competition_participants").select("id,club_id,age_group"),
+        supabase.from("clubs").select("id,name,short_name")
+      ]);
+      if (libraryRes.error) throw libraryRes.error;
+      if (matchRes.error) throw matchRes.error;
+      const rows = (libraryRes.data ?? []) as VideoRow[];
       const items = await Promise.all(rows.map(async row => {
-        if (row.source_type === "link") return { ...row, playbackUrl: row.video_url ?? "" };
+        if (row.source_type === "link") return { ...row, playbackUrl: row.video_url ?? "", thumbnailUrl: youtubeThumbnail(row.video_url) };
         if (!row.storage_path) return { ...row, playbackUrl: "" };
         const { data: signed, error: signedError } = await supabase.storage.from("match-videos").createSignedUrl(row.storage_path, 3600);
         if (signedError) {
@@ -57,7 +75,23 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
         }
         return { ...row, playbackUrl: signed.signedUrl };
       }));
-      setVideos(items);
+      const participants = new Map((participantRes.data ?? []).map((item: any) => [item.id, item]));
+      const clubs = new Map((clubRes.data ?? []).map((item: any) => [item.id, item]));
+      const matchVideos: VideoItem[] = (matchRes.data ?? []).filter((match: any) => match.video_url).map((match: any) => {
+        const opponentParticipantId = match.home_is_own_team ? match.away_participant_id : match.home_participant_id;
+        const participant: any = opponentParticipantId ? participants.get(opponentParticipantId) : null;
+        const opponent: any = match.opponent_club_id ? clubs.get(match.opponent_club_id) : participant ? clubs.get(participant.club_id) : null;
+        const dateLabel = match.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT") : "";
+        const title = opponent?.name ? "Jogo frente a " + opponent.name : "Vídeo de jogo";
+        const score = match.home_score !== null && match.away_score !== null ? "Resultado: " + match.home_score + " – " + match.away_score : "";
+        return {
+          id: "match-" + match.id, title, description: [dateLabel, score].filter(Boolean).join(" · ") || "Vídeo associado à ficha do jogo",
+          category: "jogo" as VideoCategory, source_type: "link" as const, video_url: match.video_url,
+          storage_path: null, created_at: match.match_date ?? new Date().toISOString(), playbackUrl: match.video_url,
+          isMatch: true, thumbnailUrl: youtubeThumbnail(match.video_url)
+        };
+      });
+      setVideos([...items, ...matchVideos].sort((a, b) => b.created_at.localeCompare(a.created_at)));
     } catch (loadError) {
       console.error("Erro ao carregar biblioteca de vídeos:", loadError);
       setError("Não foi possível carregar a biblioteca. Confirma se a migration da biblioteca de vídeos foi aplicada.");
@@ -182,14 +216,16 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
           <div className="video-library-media">
             {video.source_type === "upload" && video.playbackUrl
               ? <video src={video.playbackUrl} controls preload="metadata" />
-              : <a className="video-library-link-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={`Abrir vídeo ${video.title}`}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
+              : video.thumbnailUrl
+                ? <a className="video-library-thumbnail" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><img src={video.thumbnailUrl} alt="" loading="lazy" /><span aria-hidden="true">▶</span></a>
+                : <a className="video-library-link-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
           </div>
           <div className="video-library-card-body">
-            <div className="video-library-card-meta"><span>{categoryLabel(video.category)}</span><time dateTime={video.created_at}>{new Date(video.created_at).toLocaleDateString("pt-PT")}</time></div>
+            <div className="video-library-card-meta"><span>{video.isMatch ? "Vídeo de jogo" : categoryLabel(video.category)}</span><time dateTime={video.created_at}>{new Date(video.created_at).toLocaleDateString("pt-PT")}</time></div>
             <h3>{video.title}</h3>
             {video.description && <p>{video.description}</p>}
             {video.playbackUrl && <a className="video-library-open" href={video.playbackUrl} target="_blank" rel="noreferrer">{video.source_type === "link" ? "Abrir vídeo ↗" : "Abrir ficheiro ↗"}</a>}
-            {canManage && <button type="button" className="video-library-delete" onClick={() => setDeleteTarget(video)} aria-label={`Eliminar vídeo ${video.title}`}>Eliminar</button>}
+            {canManage && !video.isMatch && <button type="button" className="video-library-delete" onClick={() => setDeleteTarget(video)} aria-label={`Eliminar vídeo ${video.title}`}>Eliminar</button>}
           </div>
         </article>)}
       </section>}
