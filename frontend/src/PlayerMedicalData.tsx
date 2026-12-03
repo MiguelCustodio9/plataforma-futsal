@@ -2,6 +2,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { PlayerPhysicalEvaluation } from "./PlayerPhysicalEvaluation";
+import { PlayerTechnicalEvaluation } from "./PlayerTechnicalEvaluation";
+import { PlayerTacticalEvaluation } from "./PlayerTacticalEvaluation";
+import { PlayerCareerSection } from "./PlayerCareerSection";
+import { PlayerLifeDetails } from "./PlayerLifeDetails";
 
 type MedicalType = "injury" | "health" | "medication";
 type MedicalRecord = {
@@ -143,9 +148,10 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
 }
 
 type PlayerSelfProfile = {
-  id:string; name:string; full_name:string; birth_date:string; birth_country:string|null; birth_locality:string|null;
+  id:string; name:string; full_name:string; birth_date:string; sex:string|null; birth_country:string|null; birth_locality:string|null;
   nationality:string|null; second_nationality:string|null; dominant_foot:string|null; preferred_number:number|null;
   positions:string[]|null; status:string; photo_path:string|null; contact_phone:string|null; contact_email:string|null;
+  previous_club:string|null; previous_club_id:string|null; other_sports:string|null;
   weight_kg:number|null; height_cm:number|null; abdominal_perimeter:number|null; bmi:number|null;
 };
 export function PlayerMedicalProfile({ profileId }: { profileId: string }) {
@@ -157,7 +163,7 @@ export function PlayerMedicalProfile({ profileId }: { profileId: string }) {
     let cancelled=false;
     const load=async()=>{
       setLoading(true);setError("");
-      const {data,error:loadError}=await supabase.from("players").select("id,name,full_name,birth_date,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,positions,status,photo_path,contact_phone,contact_email,weight_kg,height_cm,abdominal_perimeter,bmi").eq("profile_id",profileId).maybeSingle();
+      const {data,error:loadError}=await supabase.from("players").select("id,name,full_name,birth_date,sex,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,positions,status,photo_path,contact_phone,contact_email,previous_club,previous_club_id,other_sports,weight_kg,height_cm,abdominal_perimeter,bmi").eq("profile_id",profileId).maybeSingle();
       if(cancelled)return;
       if(loadError){setError("Não foi possível carregar a tua ficha.");setPlayer(null);}
       else {
@@ -186,6 +192,11 @@ export function PlayerMedicalProfile({ profileId }: { profileId: string }) {
         <div><span>Peso</span><strong>{player.weight_kg===null?"—":player.weight_kg+" kg"}</strong></div><div><span>Altura</span><strong>{player.height_cm===null?"—":player.height_cm+" cm"}</strong></div>
         <div><span>Perímetro abdominal</span><strong>{player.abdominal_perimeter===null?"—":player.abdominal_perimeter+" cm"}</strong></div><div><span>IMC</span><strong>{player.bmi??"—"}</strong></div>
       </section>
+      <PlayerCareerSection playerId={player.id} previousClub={player.previous_club} previousClubId={player.previous_club_id} canManage={false} isGoalkeeper={(player.positions??[]).includes("GR")} onPreviousClubChange={async()=>{}} sectionNumber="05"/>
+      <PlayerLifeDetails playerId={player.id} otherSports={player.other_sports} canManage={false} onSportsChange={async()=>{}} sectionNumber="06"/>
+      <PlayerPhysicalEvaluation playerId={player.id} canManage={false} birthDate={player.birth_date} sex={player.sex}/>
+      <PlayerTechnicalEvaluation playerId={player.id} canManage={false} sectionNumber="10"/>
+      <PlayerTacticalEvaluation playerId={player.id} canManage={false} sectionNumber="11"/>
       <PlayerMedicalData playerId={player.id} canManage={false}/>
     </>}
   </div>;
