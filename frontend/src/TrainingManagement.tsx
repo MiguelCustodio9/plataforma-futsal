@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { summarizeTrainingAttendance } from "./trainingUtils";
-import { openClubPdf } from "./lib/pdfExport";
 
 type Session = {
   id: string;
@@ -288,22 +287,6 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
     window.location.assign(data.signedUrl);
   };
 
-  const exportTrainingPdf = () => {
-    if (!selected) return;
-    const attendanceRows=players.map(player=>{
-      const record=attendance[player.id];
-      const status=record?.status?STATUS_LABELS[record.status]:"Por registar";
-      return [player.name,status,record?.rpe===null||record?.rpe===undefined?"—":record.rpe+"/5",record?.absence_reason||"—"];
-    });
-    const pavilion=pavilions.find(item=>item.id===selected.pavilion_id);
-    const date=new Date(selected.session_date+"T12:00:00").toLocaleDateString("pt-PT");
-    openClubPdf("Ficha individual do treino","Treino #"+(selected.session_number??"—")+" · "+date,[
-      {title:"Dados da sessão",rows:[["Número do treino",String(selected.session_number??"—")],["Data",date],["Horário",(selected.start_time?.slice(0,5)??"—")+" – "+(selected.end_time?.slice(0,5)??"—")],["Duração",selected.duration_minutes?selected.duration_minutes+" minutos":"—"],["Pavilhão",pavilion?.name??selected.location??"Por definir"],["Conteúdo",selected.content??"Não indicado"],["Documento de apoio",selected.plan_document_path?"Documento anexado":"Sem documento"]]},
-      {title:"Resumo da assiduidade",rows:[["Presenças",String(counts.present)],["Faltas injustificadas",String(counts.absent)],["Faltas justificadas",String(Object.values(attendance).filter(item=>item.status==="excused").length)],["Lesionadas",String(counts.injured)],["Por registar",String(counts.unrecorded)]]},
-      {title:"Registo individual das atletas",table:{headers:["Atleta","Estado","RPE","Motivo / observações"],rows:attendanceRows}}
-    ],"ficha-treino-"+(selected.session_number??"sessao")+"-"+selected.session_date);
-  };
-
   const counts = summarizeTrainingAttendance(Object.values(attendance));
   const upcomingSessions = sessions.filter(session => session.session_date >= today());
   const visibleSessions = showAllSessions ? sessions : upcomingSessions.slice(0, 3);
@@ -379,7 +362,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
       {selected && <section className="training-detail-panel">
           <div className="training-detail-heading">
             <div><span className="eyebrow">TREINO #{selected.session_number ?? "—"}</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "—"} – {selected.end_time ? selected.end_time.slice(0, 5) : "—"} · {selected.duration_minutes ? selected.duration_minutes + " min" : "Duração não disponível"}{selected.location ? " · " + selected.location : ""}</p></div>
-            <div className="training-detail-actions"><button className="secondary-button pdf-export-button" type="button" onClick={exportTrainingPdf}>↓ Exportar PDF</button>{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir documento ↗</button>}{canManage && <><button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button><button className="training-delete-button" type="button" aria-label="Eliminar treino" title="Eliminar treino" onClick={() => setShowDeleteConfirm(true)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></>}</div>
+            <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir documento ↗</button>}{canManage && <><button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button><button className="training-delete-button" type="button" aria-label="Eliminar treino" title="Eliminar treino" onClick={() => setShowDeleteConfirm(true)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></>}</div>
           </div>
           {selected.content && <p className="training-session-notes">{selected.content}</p>}
           <div className="training-attendance-kpis">
