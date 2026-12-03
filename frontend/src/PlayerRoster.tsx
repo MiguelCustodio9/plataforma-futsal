@@ -841,6 +841,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <button type="button" className={activeDetailTab==="tecnica"?"active":""} onClick={()=>setActiveDetailTab("tecnica")}>Avaliação técnica</button>
         <button type="button" className={activeDetailTab==="tatica"?"active":""} onClick={()=>setActiveDetailTab("tatica")}>Avaliação tática</button>
         <button type="button" className={activeDetailTab==="medicos"?"active":""} onClick={()=>setActiveDetailTab("medicos")}>Dados médicos</button>
+        <button type="button" className={activeDetailTab==="estatisticas"?"active":""} onClick={()=>setActiveDetailTab("estatisticas")}>Estatísticas da época</button>
         <button type="button" className={activeDetailTab==="treinos"?"active":""} onClick={()=>setActiveDetailTab("treinos")}>Treinos</button>
       </nav>
       {activeDetailTab==="dados" && <>
@@ -908,8 +909,12 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} sectionNumber="10" />}
       {activeDetailTab==="tatica" && <PlayerTacticalEvaluation playerId={selected.id} canManage={canManage} sectionNumber="11"/>}
       {activeDetailTab==="medicos" && <PlayerMedicalData playerId={selected.id} canManage={canManage} sectionNumber="12"/>}
+      {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel">
+        <div className="roster-detail-section-title"><span>13</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div>
+        <div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div>
+      </section>}
       {activeDetailTab==="treinos" && <section className="roster-detail-section roster-evaluation-panel">
-        <div className="roster-detail-section-title"><span>13</span><div><h3>Treinos</h3><p>Assiduidade e esforço registados nas sessões de treino</p></div></div>
+        <div className="roster-detail-section-title"><span>14</span><div><h3>Treinos</h3><p>Assiduidade e esforço registados nas sessões de treino</p></div></div>
         <div className="training-player-profile-heading"><span className="eyebrow">PREPARAÇÃO · TREINOS</span><h4>Assiduidade e esforço</h4></div>
         {trainingStatsLoading ? <div className="roster-empty-history">A carregar os registos de treinos…</div> : trainingStatsError ? <p className="form-error" role="alert">{trainingStatsError}</p> : (() => {
           const present = playerTrainingStats.filter(row => row.status === "present").length;
