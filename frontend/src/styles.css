@@ -9110,3 +9110,59 @@ body:has([role="dialog"]){
   .advanced-statistics{gap:22px}
   .advanced-statistics-header{padding:27px 30px}
 }
+
+
+/* Treinos — scroll contido no formulário aberto, mantendo o cabeçalho visível. */
+.training-modal-backdrop{
+  align-items:center;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.training-create-modal{
+  display:flex;
+  flex-direction:column;
+  width:min(620px,100%);
+  max-height:calc(100dvh - 40px);
+  min-height:0;
+  overflow:hidden;
+  box-sizing:border-box;
+}
+.training-create-modal-heading{
+  flex:0 0 auto;
+}
+.training-create-modal .training-create-form{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:100%;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(112,196,139,.55) rgba(3,20,12,.3);
+  padding:0 7px 8px 0;
+  margin:17px 0 0;
+}
+.training-create-modal .training-create-form::-webkit-scrollbar{width:8px}
+.training-create-modal .training-create-form::-webkit-scrollbar-track{
+  border-radius:10px;
+  background:rgba(3,20,12,.3);
+}
+.training-create-modal .training-create-form::-webkit-scrollbar-thumb{
+  border:2px solid transparent;
+  border-radius:10px;
+  background:rgba(112,196,139,.5);
+  background-clip:padding-box;
+}
+.training-create-modal .training-create-form::-webkit-scrollbar-thumb:hover{
+  background:rgba(133,218,157,.75);
+  background-clip:padding-box;
+}
+@media(max-width:620px){
+  .training-create-modal{
+    max-height:calc(100dvh - 20px);
+    min-height:0;
+  }
+  .training-create-modal .training-create-form{
+    padding-right:5px;
+  }
+}
