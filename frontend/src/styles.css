@@ -7340,3 +7340,148 @@ body:has([role="dialog"]){
  .staff-modal .form-grid,.staff-modal .role-picker>div{grid-template-columns:1fr}
  .staff-modal .modal-actions{flex-wrap:wrap}
 }
+
+
+/* Plantel — experiência de consulta para Treinador Principal e Staff. */
+.roster-content:not(:has(.roster-detail-page)){
+  width:min(100%,1500px);
+  margin:0 auto;
+  padding:22px 0 46px;
+  gap:17px;
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading{
+  position:relative;
+  align-items:flex-end;
+  gap:22px;
+  margin:0;
+  padding:27px 30px;
+  overflow:hidden;
+  border:1px solid rgba(126,197,146,.24);
+  border-radius:19px;
+  background:radial-gradient(ellipse at 92% 0%,rgba(71,167,100,.22),transparent 40%),linear-gradient(118deg,#103923 0%,#092719 60%,#071d13 100%);
+  box-shadow:0 16px 38px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading:after{
+  content:"";
+  position:absolute;
+  right:-54px;bottom:-130px;
+  width:300px;height:300px;
+  border:1px solid rgba(150,218,165,.12);
+  border-radius:50%;
+  box-shadow:0 0 0 34px rgba(150,218,165,.025),0 0 0 70px rgba(150,218,165,.018);
+  pointer-events:none;
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading>div,
+.roster-content:not(:has(.roster-detail-page))>.staff-heading .staff-heading-actions{position:relative;z-index:1}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading .eyebrow{color:#a8d7b6;font-size:9px;font-weight:850;letter-spacing:.16em}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading h2{margin:8px 0 7px;color:#f3fff6;font-size:clamp(27px,3vw,35px);letter-spacing:-.04em}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading p{max-width:690px;color:#b5d1be;font-size:12px;line-height:1.7}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading .staff-heading-actions{display:flex;flex-wrap:wrap;gap:9px}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading .staff-heading-actions button{min-height:43px;padding:0 16px;border-radius:10px}
+.roster-content:not(:has(.roster-detail-page))>.roster-leadership-panel{
+  position:relative;
+  padding:22px 23px;
+  border:1px solid rgba(126,197,146,.22);
+  border-radius:16px;
+  background:radial-gradient(ellipse at 100% 0%,rgba(47,131,77,.13),transparent 42%),linear-gradient(145deg,rgba(13,47,30,.97),rgba(7,29,19,.98));
+  box-shadow:0 10px 26px rgba(0,0,0,.12);
+}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-heading{align-items:flex-start;margin-bottom:17px}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-heading .eyebrow{color:#9ed2ad;font-size:9px;font-weight:850;letter-spacing:.13em}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-heading h3{margin:6px 0;color:#f0fff4;font:700 19px "Space Grotesk",sans-serif}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-heading p{color:#a9c8b2;font-size:11px;line-height:1.6}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-season{padding:7px 11px;border:1px solid rgba(119,194,140,.23);border-radius:8px;background:rgba(28,112,62,.17);color:#c9f0d2;font-size:10px;font-weight:800}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-fields label{padding:13px;border-color:rgba(133,190,148,.17);background:rgba(4,25,15,.36)}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-actions{align-items:center;margin-top:15px;padding-top:14px;border-top:1px solid rgba(132,190,146,.13)}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-actions>span,
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-readonly{color:#91b59b;font-size:10px;line-height:1.5}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:11px;
+  margin:0;
+}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats article{
+  position:relative;
+  display:grid;
+  align-content:center;
+  gap:9px;
+  min-height:94px;
+  padding:17px 19px;
+  overflow:hidden;
+  border:1px solid rgba(132,190,146,.18);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(16,54,34,.88),rgba(7,29,19,.96));
+  box-shadow:0 8px 22px rgba(0,0,0,.11);
+}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats article:after{content:"";position:absolute;right:-24px;bottom:-43px;width:100px;height:100px;border:1px solid rgba(140,210,157,.1);border-radius:50%;pointer-events:none}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats article>span{color:#a5c5ae;font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats article>strong{color:#f0fff4;font:750 27px "Space Grotesk",sans-serif;line-height:1}
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar{
+  grid-template-columns:minmax(240px,1fr) minmax(180px,230px);
+  gap:13px;
+  margin:0;
+  padding:15px;
+  border:1px solid rgba(132,190,146,.17);
+  border-radius:13px;
+  background:linear-gradient(135deg,rgba(13,45,29,.97),rgba(8,31,20,.98));
+  box-shadow:0 8px 22px rgba(0,0,0,.1);
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar label>span{color:#a9cdb3;font-size:9px;font-weight:850;letter-spacing:.09em;text-transform:uppercase}
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar input,
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar select{
+  min-height:43px;
+  border:1px solid rgba(137,190,150,.22);
+  border-radius:9px;
+  background:#0b2a1b;
+  color:#effff2;
+  transition:border-color .18s,box-shadow .18s;
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar input:focus,
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar select:focus{border-color:#65bd7e;box-shadow:0 0 0 3px rgba(75,170,103,.14);outline:none}
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar input::placeholder{color:#789987}
+.roster-content:not(:has(.roster-detail-page))>.staff-table-wrap{
+  overflow:hidden;
+  border:1px solid rgba(132,190,146,.18);
+  border-radius:15px;
+  background:linear-gradient(145deg,#0b291b,#071d13);
+  box-shadow:0 12px 28px rgba(0,0,0,.13);
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-table-wrap .table-title{padding:17px 20px;border-bottom:1px solid rgba(132,190,146,.15)}
+.roster-content:not(:has(.roster-detail-page))>.staff-table-wrap .table-title h3{color:#effff2;font-size:14px}
+.roster-content:not(:has(.roster-detail-page))>.staff-table-wrap .table-title span{color:#9cbaa5}
+.roster-directory-list .staff-directory-head{position:sticky;top:0;z-index:1;background:#103522;color:#a9d2b5;font-size:9px;font-weight:850;letter-spacing:.075em;text-transform:uppercase}
+.roster-directory-list .staff-row{min-height:76px;padding-top:12px;padding-bottom:12px;border-bottom:1px solid rgba(132,190,146,.12);transition:background .16s ease}
+.roster-directory-list .staff-row:not(.staff-directory-head):hover{background:rgba(34,112,62,.12)}
+.roster-directory-list .staff-person{gap:13px}
+.roster-directory-list .staff-avatar{width:45px;height:45px;flex-basis:45px;border:1px solid rgba(137,210,155,.25);background:linear-gradient(145deg,#28794a,#123d28);color:#effff2;font-size:12px}
+.roster-directory-list .staff-person>div{gap:5px}
+.roster-directory-list .staff-person>div>strong{color:#effff2;font-size:12px;font-weight:750}
+.roster-directory-list .staff-person>div>span{color:#91ae99;font-size:10px}
+.roster-directory-list .staff-roles{gap:5px}
+.roster-directory-list .staff-roles span{padding:5px 8px;border:1px solid rgba(119,194,140,.22);border-radius:7px;background:rgba(28,112,62,.18);color:#c9f0d2;font-size:9px;font-weight:750}
+.roster-directory-list .player-sport-status{padding:6px 9px;border:1px solid rgba(127,211,149,.2);border-radius:8px;background:rgba(25,112,62,.18);font-size:10px;font-weight:750}
+.roster-directory-list .status-pill{padding:6px 9px;border:1px solid rgba(127,211,149,.2);border-radius:8px;background:rgba(25,112,62,.18);color:#d9ffe2;font-size:9px;font-weight:750}
+.roster-directory-list .status-pill.status-convite-pendente,
+.roster-directory-list .status-pill.status-por-ativar{border-color:rgba(176,190,135,.24);background:rgba(105,103,43,.18);color:#e4e6bd}
+.roster-directory-list .status-pill.status-suspensa,
+.roster-directory-list .status-pill.status-suspenso{border-color:rgba(169,181,157,.2);background:rgba(70,83,70,.22);color:#d1dfd3}
+.roster-directory-list .roster-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}
+.roster-directory-list .roster-actions button{min-height:34px;padding:7px 10px;border:1px solid rgba(137,190,150,.23);border-radius:8px;background:rgba(255,255,255,.025);color:#dff3e5;font-size:10px;font-weight:750;transition:background .16s,border-color .16s,transform .16s}
+.roster-directory-list .roster-actions button:hover{transform:translateY(-1px);border-color:rgba(119,205,144,.5);background:rgba(28,112,62,.2);color:#fff}
+.roster-content:not(:has(.roster-detail-page))>.demo-notice{margin:0;padding:12px 15px;border:1px solid rgba(132,190,146,.15);border-radius:10px;background:rgba(8,31,20,.65);color:#9fbea8;font-size:10px;line-height:1.6}
+@media(max-width:900px){
+  .roster-content:not(:has(.roster-detail-page))>.roster-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .roster-content:not(:has(.roster-detail-page)) .roster-leadership-fields{grid-template-columns:1fr}
+  .roster-directory-list .staff-directory-head,.roster-directory-list .staff-row{min-width:920px}
+}
+@media(max-width:680px){
+  .roster-content:not(:has(.roster-detail-page))>.staff-heading{align-items:flex-start;flex-direction:column;padding:21px}
+  .roster-content:not(:has(.roster-detail-page))>.staff-heading .staff-heading-actions{width:100%}
+  .roster-content:not(:has(.roster-detail-page))>.staff-heading .staff-heading-actions button{flex:1}
+  .roster-content:not(:has(.roster-detail-page))>.staff-toolbar{grid-template-columns:1fr}
+  .roster-content:not(:has(.roster-detail-page))>.roster-stats article{min-height:82px;padding:14px}
+  .roster-content:not(:has(.roster-detail-page))>.roster-leadership-panel{padding:18px 15px}
+  .roster-content:not(:has(.roster-detail-page)) .roster-leadership-actions{align-items:stretch;flex-direction:column}
+  .roster-directory-list .roster-actions{justify-content:flex-start}
+}
