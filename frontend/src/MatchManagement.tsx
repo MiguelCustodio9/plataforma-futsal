@@ -13,7 +13,7 @@ type Match = {
   id: string; competition_id: string | null; match_date: string | null; kickoff_time: string | null;
   pavilion_id: string | null; home_participant_id: string | null; away_participant_id: string | null;
   home_is_own_team: boolean; away_is_own_team: boolean; home_score: number | null; away_score: number | null;
-  status: string; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
+  status: string; statistics_recorded: boolean; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
   opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null;
 };
 type Player = { id: string; name: string; full_name: string; status: string; photo_path: string | null };
@@ -210,9 +210,9 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       status:draft.administrative_loser || draft.own_score !== "" ? "completed" : "scheduled", notes:draft.notes.trim() || null
     };
     try {
-      const {data:createdMatch,error:insertError} = await supabase.from("competition_matches").insert(payload).select("id").single();
+      const {error:insertError} = await supabase.from("competition_matches").insert(payload);
       if (insertError) throw insertError;
-      if (payload.status === "completed") await recalculateMatchRatings(createdMatch.id);
+      
       setFormOpen(false); setDraft(emptyDraft()); setNotice("Jogo amigável registado.");
       await load();
     } catch (saveError) {
@@ -321,7 +321,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const updated={...selectedMatch,...payload} as Match;
     setSelectedMatch(updated);
     setMatches(current=>current.map(item=>item.id===updated.id?updated:item));
-    if(updated.status==="completed"&&(field==="score"||field==="status"||field==="match_date")){
+    if(updated.status==="completed"&&updated.statistics_recorded&&(field==="score"||field==="status"||field==="match_date")){
       try{await recalculateMatchRatings(updated);}catch(ratingError){setError("O jogo foi atualizado, mas não foi possível recalcular as classificações: "+(ratingError instanceof Error?ratingError.message:""));}
     } else if(field==="status"&&updated.status!=="completed") {
       const [playerRatingsDelete,teamRatingsDelete]=await Promise.all([
@@ -340,7 +340,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       calledUpIds={squadIds}
       emergencyGoalkeeperReplacementId={keeperReplacementId}
       canManage={canManage}
-      onBack={()=>setDetailTab("summary")}
+      onBack={async()=>{setDetailTab("summary");void load();const {data}=await supabase.from("competition_matches").select("*").eq("id",selectedMatch.id).single();if(data)setSelectedMatch(data as Match);}}
       onMatchReset={()=>{setStartingByPeriod({1:[],2:[]});setPositionsByPeriod({});}}
     />;
   }
@@ -351,7 +351,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const competition = selectedMatch.competition_id ? competitionById.get(selectedMatch.competition_id) : null;
     return <div className="content match-management match-detail-page">
       <button type="button" className="secondary-button match-detail-back" onClick={() => {setSelectedMatch(null);setSquadMatch(null);}}>← Voltar à lista de jogos</button>
-      <header className="match-detail-header"><div><span className="eyebrow">FICHA INDIVIDUAL DO JOGO · {selectedMatch.match_type === "friendly" ? "AMIGÁVEL" : "OFICIAL"}</span><h2>{home} – {away}</h2><p>{formatDate(selectedMatch.match_date)}{selectedMatch.kickoff_time ? " · " + selectedMatch.kickoff_time.slice(0,5) : ""} · {pavilion?.name ?? "Pavilhão por definir"}</p>{competition && <p>{competition.name} · {competition.season_label}</p>}</div><div className="match-detail-score"><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "VS" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong><span>{STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</span></div></header>
+      <header className="match-detail-header"><div><span className="eyebrow">FICHA INDIVIDUAL DO JOGO · {selectedMatch.match_type === "friendly" ? "AMIGÁVEL" : "OFICIAL"}</span><h2>{home} – {away}</h2><p>{formatDate(selectedMatch.match_date)}{selectedMatch.kickoff_time ? " · " + selectedMatch.kickoff_time.slice(0,5) : ""} · {pavilion?.name ?? "Pavilhão por definir"}</p>{competition && <p>{competition.name} · {competition.season_label}</p>}</div><div className="match-detail-score"><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "VS" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong><span>{selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"Concluído · sem estatísticas":STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</span></div></header>
       <nav className="match-detail-tabs" aria-label="Secções da ficha do jogo">{([["summary","Resumo"],["squad","Convocatória"],["live","Jogo ao vivo"],["stats","Estatísticas"]] as const).map(([tab,label]) => <button key={tab} type="button" className={detailTab===tab?"is-active":""} onClick={() => void changeDetailTab(tab)}>{label}</button>)}</nav>
       {detailTab === "summary" && <section className="match-detail-panel"><h3>Resumo do encontro</h3><div className="match-detail-facts match-summary-facts"><MatchSummaryEditableField label="Tipo" value={selectedMatch.match_type} displayValue={selectedMatch.match_type==="friendly"?"Amigável":"Oficial"} canEdit={false} onSave={async()=>{}}/><MatchSummaryEditableField label="Data" value={selectedMatch.match_date??""} displayValue={formatDate(selectedMatch.match_date)} canEdit={canManage} type="date" onSave={value=>saveMatchSummaryField("match_date",value)}/><MatchSummaryEditableField label="Hora" value={selectedMatch.kickoff_time?.slice(0,5)??""} displayValue={selectedMatch.kickoff_time?.slice(0,5)??"Por definir"} canEdit={canManage} type="time" onSave={value=>saveMatchSummaryField("kickoff_time",value)}/><MatchSummaryEditableField label="Pavilhão" value={selectedMatch.pavilion_id??""} displayValue={pavilion?.name??"Por definir"} canEdit={canManage} type="select" options={[{value:"",label:"Por definir"},...pavilions.map(item=>({value:item.id,label:item.name+(item.city?" · "+item.city:"")}))]} onSave={value=>saveMatchSummaryField("pavilion_id",value)}/><MatchSummaryEditableField label="Estado" value={selectedMatch.status} displayValue={STATUS_LABELS[selectedMatch.status]??selectedMatch.status} canEdit={canManage} type="select" options={Object.entries(STATUS_LABELS).map(([value,label])=>({value,label}))} onSave={value=>saveMatchSummaryField("status",value)}/><MatchSummaryEditableField label="Resultado" value={`${selectedMatch.home_score??""}:${selectedMatch.away_score??""}`} displayValue={selectedMatch.home_score===null||selectedMatch.away_score===null?"Por registar":selectedMatch.home_score+" – "+selectedMatch.away_score} canEdit={canManage} type="score" onSave={value=>saveMatchSummaryField("score",value)}/></div>{selectedMatch.notes && <div className="match-detail-notes"><h4>Notas</h4><p>{selectedMatch.notes}</p></div>}<div className="match-detail-shortcuts"><button className="primary-button" onClick={() => void changeDetailTab("squad")}>Preparar convocatória</button><button className="secondary-button" onClick={() => void changeDetailTab("live")}>Abrir jogo ao vivo</button></div></section>}
       {detailTab === "squad" && <section className="match-detail-panel match-squad-workspace">
@@ -464,7 +464,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               {friendlyLabel && <span className="match-management-card-type">{friendlyLabel}</span>}
               {match.administrative_loss_side && <span className="competition-administrative-loss-badge">Derrota administrativa</span>}
               {competition && <span className="match-management-card-competition">{competition.name} · {competition.season_label}</span>}
-              <span className={"match-card-status status-" + match.status}><i aria-hidden="true"/>{STATUS_LABELS[match.status] ?? match.status}</span>
+              <span className={"match-card-status status-" + match.status}><i aria-hidden="true"/>{match.status==="completed"&&!match.statistics_recorded?"Concluído · sem estatísticas":STATUS_LABELS[match.status] ?? match.status}</span>
 
             </div>
             <div className="match-management-card-score">
