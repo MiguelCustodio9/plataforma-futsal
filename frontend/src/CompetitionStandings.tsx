@@ -176,7 +176,7 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
 
   return <section className="competition-standings">
     <div className="competition-standings-heading">
-      <div><span className="eyebrow">CLASSIFICAÇÕES · {competition.season_label}</span><h3>{competition.name}</h3><p>Atualizadas automaticamente com os resultados dos jogos concluídos.</p></div>
+      <div className="competition-standings-heading-copy"><span className="eyebrow">CLASSIFICAÇÕES · {competition.season_label}</span><h3>{competition.name}</h3><p>Atualizadas automaticamente com os resultados dos jogos concluídos.</p></div>
       <div className="competition-standings-actions"><button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button><button type="button" className="secondary-button" onClick={onClose}>Voltar</button></div>
     </div>
     <div className="competition-standings-summary"><article><span>Jogos concluídos</span><strong>{playedCount}</strong></article><article><span>Fases classificativas</span><strong>{phaseCount}</strong></article><article><span>Critérios de desempate</span><strong>4</strong></article></div>
