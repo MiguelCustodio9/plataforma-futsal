@@ -7242,3 +7242,101 @@ body:has([role="dialog"]){
  .trainer-profile-redesign .trainer-profile-fields{grid-template-columns:1fr}
  .trainer-profile-redesign .trainer-profile-actions{position:static;flex-wrap:wrap}
 }
+
+
+/* Refinamento do módulo Staff e dos respetivos modais — identidade Núcleo. */
+.staff-content{max-width:1480px;margin:0 auto;padding-top:24px;padding-bottom:42px}
+.staff-content .staff-heading{position:relative;align-items:flex-end;margin:0 0 22px;padding:24px 26px;border:1px solid rgba(126,190,148,.22);border-radius:17px;background:radial-gradient(ellipse at 92% 0%,rgba(49,135,81,.2),transparent 42%),linear-gradient(125deg,#0b2a1c,#0d3824 58%,#102d20);box-shadow:0 12px 30px rgba(0,0,0,.14)}
+.staff-content .staff-heading h2{color:#f3fff6;font-size:clamp(25px,3vw,32px);letter-spacing:-.035em}
+.staff-content .staff-heading p{max-width:650px;color:#b5d1be;line-height:1.6}
+.staff-content .staff-heading .eyebrow{color:#a8d7b6;font-size:9px;font-weight:800;letter-spacing:.16em}
+.staff-content .staff-heading .primary-button{min-height:43px;padding:0 17px;border:1px solid rgba(151,222,171,.32);border-radius:10px;background:linear-gradient(135deg,#27834c,#145d36);box-shadow:0 7px 18px rgba(0,0,0,.18);transition:transform .18s,filter .18s}
+.staff-content .staff-heading .primary-button:hover{transform:translateY(-1px);filter:brightness(1.12)}
+.staff-content .staff-stats{gap:11px;margin-bottom:16px}
+.staff-content .staff-stats article{position:relative;overflow:hidden;min-height:91px;padding:17px 19px;border:1px solid rgba(132,190,146,.17);border-radius:13px;background:linear-gradient(145deg,rgba(16,54,34,.86),rgba(7,29,19,.94));box-shadow:0 8px 20px rgba(0,0,0,.1)}
+.staff-content .staff-stats article:after{content:"";position:absolute;right:-20px;bottom:-37px;width:90px;height:90px;border:1px solid rgba(140,210,157,.1);border-radius:50%;pointer-events:none}
+.staff-content .staff-stats span{color:#a5c5ae;font-size:10px;font-weight:700;letter-spacing:.045em}
+.staff-content .staff-stats strong{margin-top:9px;color:#f0fff4;font-size:26px}
+.staff-content .staff-toolbar{grid-template-columns:minmax(240px,1fr) minmax(150px,190px) minmax(150px,190px);gap:13px;padding:16px;border:1px solid rgba(132,190,146,.17);border-radius:13px;background:linear-gradient(135deg,rgba(13,45,29,.97),rgba(8,31,20,.98));box-shadow:0 8px 22px rgba(0,0,0,.1)}
+.staff-content .staff-toolbar label>span{color:#a9cdb3;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.staff-content .staff-toolbar input,.staff-content .staff-toolbar select{height:42px;border:1px solid rgba(137,190,150,.22);border-radius:9px;background:#0b2a1b;color:#effff2;transition:border-color .18s,box-shadow .18s}
+.staff-content .staff-toolbar input:focus,.staff-content .staff-toolbar select:focus{border-color:#65bd7e;box-shadow:0 0 0 3px rgba(75,170,103,.14);outline:none}
+.staff-content .staff-toolbar input::placeholder{color:#789987}
+.staff-content .staff-table-wrap{border:1px solid rgba(132,190,146,.18);border-radius:14px;background:linear-gradient(145deg,#0b291b,#071d13);box-shadow:0 12px 28px rgba(0,0,0,.13)}
+.staff-content .table-title{padding:17px 19px;border-bottom:1px solid rgba(132,190,146,.15)}
+.staff-content .table-title h3{color:#effff2;font-size:14px}
+.staff-content .table-title span{color:#9cbaa5}
+.staff-content .staff-row{border-bottom-color:rgba(132,190,146,.12);transition:background .16s}
+.staff-content .staff-row:not(.staff-directory-head):hover{background:rgba(34,112,62,.1)}
+.staff-content .staff-directory-head{background:#103522;color:#a9d2b5}
+.staff-content .staff-avatar{border:1px solid rgba(137,210,155,.22);background:linear-gradient(145deg,#28794a,#123d28);color:#effff2}
+.staff-content .staff-roles span{border-color:rgba(119,194,140,.22);background:rgba(28,112,62,.18);color:#c9f0d2}
+.staff-content .staff-actions button,.staff-content .icon-button{border:1px solid rgba(137,190,150,.22);border-radius:8px;background:rgba(255,255,255,.025);color:#dff3e5;transition:background .16s,border-color .16s,transform .16s}
+.staff-content .staff-actions button:hover,.staff-content .icon-button:hover{border-color:rgba(119,205,144,.5);background:rgba(28,112,62,.2);color:#fff;transform:translateY(-1px)}
+.staff-content .status-pill{border:1px solid rgba(127,211,149,.2);background:rgba(25,112,62,.22);color:#d9ffe2}
+.staff-content .status-pill.status-convite-pendente,.staff-content .status-pill.status-por-ativar{border-color:rgba(176,190,135,.24);background:rgba(105,103,43,.18);color:#e4e6bd}
+.staff-content .status-pill.status-suspenso{border-color:rgba(169,181,157,.2);background:rgba(70,83,70,.22);color:#d1dfd3}
+.staff-content .status-pill.status-arquivado{border-color:rgba(132,155,139,.2);background:rgba(65,83,70,.18);color:#b8cbbd}
+
+/* Formulários e confirmações em modal. */
+.modal-backdrop{z-index:1000;padding:22px;background:rgba(0,9,5,.82);backdrop-filter:blur(8px)}
+.staff-modal{width:min(700px,100%);max-height:min(90vh,880px);padding:27px;border:1px solid rgba(133,202,151,.27);border-radius:18px;background:radial-gradient(ellipse at 100% 0%,rgba(38,120,67,.16),transparent 38%),linear-gradient(145deg,#0d3020,#071e14 78%);box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.035);scrollbar-color:#286b43 #092217}
+.staff-modal .modal-heading{align-items:flex-start;gap:15px;margin-bottom:21px;padding-bottom:17px;border-bottom:1px solid rgba(132,190,146,.16)}
+.staff-modal .modal-heading .eyebrow{color:#9fd2ad;font-size:9px;font-weight:800;letter-spacing:.14em}
+.staff-modal .modal-heading h2{color:#f2fff5;font-size:23px;letter-spacing:-.025em}
+.staff-modal .icon-button{flex:0 0 36px;width:36px;height:36px;border:1px solid rgba(137,190,150,.24);border-radius:10px;background:rgba(255,255,255,.035);color:#eaffef;font-size:21px}
+.staff-modal .icon-button:hover{border-color:#68bd81;background:rgba(28,112,62,.2)}
+.staff-modal form{display:grid;gap:18px}
+.staff-modal .form-grid{gap:15px}
+.staff-modal .form-grid label{gap:8px}
+.staff-modal .form-grid label>span{color:#b7d5c0;font-size:10px;font-weight:800;letter-spacing:.045em}
+.staff-modal .form-grid input{height:44px;padding:0 12px;border:1px solid rgba(137,190,150,.22);border-radius:9px;background:rgba(3,22,13,.62);color:#effff2;font-size:12px;transition:border-color .18s,box-shadow .18s}
+.staff-modal .form-grid input:focus{border-color:#65bd7e;box-shadow:0 0 0 3px rgba(75,170,103,.14);outline:none}
+.staff-modal .form-grid input::placeholder{color:#789987}
+.staff-modal .role-picker{margin:0;padding:17px;border:1px solid rgba(133,190,148,.2);border-radius:12px;background:rgba(4,25,15,.35)}
+.staff-modal .role-picker legend{padding:0 8px;color:#c5e0cc;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.staff-modal .role-picker>div{gap:8px}
+.staff-modal .role-picker label{min-height:39px;padding:8px 10px;border:1px solid rgba(132,190,146,.13);border-radius:8px;background:rgba(18,61,37,.4);color:#dcefe2;transition:border-color .16s,background .16s}
+.staff-modal .role-picker label:has(input:checked){border-color:rgba(110,197,135,.42);background:rgba(28,112,62,.22);color:#f0fff4}
+.staff-modal .role-picker input{width:16px;height:16px;accent-color:#27834c}
+.staff-modal .form-error{margin:0;padding:11px 13px;border:1px solid rgba(221,117,105,.3);border-radius:9px;background:rgba(117,35,28,.16);color:#ffc1b8;line-height:1.5}
+.staff-modal>p{color:#c2d9c9;font-size:12px;line-height:1.75}
+.staff-modal>p strong{color:#f2fff5}
+.staff-modal .modal-actions{gap:10px;margin-top:8px;padding-top:16px;border-top:1px solid rgba(132,190,146,.14)}
+.staff-modal .modal-actions button{min-height:42px;min-width:112px;border-radius:9px}
+.staff-modal .secondary-button{border:1px solid rgba(151,194,162,.25);background:rgba(255,255,255,.035);color:#e5f4e9}
+.staff-modal .secondary-button:hover{border-color:rgba(130,204,150,.48);background:rgba(28,112,62,.15)}
+.staff-modal .primary-button{border:1px solid rgba(151,222,171,.32);background:linear-gradient(135deg,#27834c,#145d36);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.staff-modal .primary-button:hover{filter:brightness(1.1)}
+.staff-modal .danger-button{border:1px solid rgba(183,141,141,.28);background:rgba(104,48,42,.35);color:#f4d8d5}
+.staff-modal .danger-button:hover{background:rgba(125,52,43,.5)}
+.staff-modal .staff-profile-header{padding:18px;border:1px solid rgba(133,190,148,.2);border-radius:13px;background:linear-gradient(115deg,rgba(18,67,39,.7),rgba(6,30,18,.75))}
+.staff-modal .staff-profile-grid{gap:10px}
+.staff-modal .staff-profile-grid>div{min-height:68px;padding:13px;border:1px solid rgba(133,190,148,.15);border-radius:10px;background:rgba(5,25,15,.36)}
+.staff-modal .staff-profile-grid>div>span{color:#91b59b;font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.staff-modal .staff-profile-grid>div>strong{color:#eaf8ee;font-size:12px}
+.staff-modal .staff-photo-editor{border-color:rgba(133,190,148,.18);border-radius:12px;background:rgba(5,25,15,.34)}
+.staff-modal .staff-photo-editor label{color:#dff5e7}
+.staff-modal .staff-modal input[type="date"]{color-scheme:dark;accent-color:#8de0b1}
+.staff-modal input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);opacity:1;cursor:pointer}
+.staff-modal .staff-photo-review{border-color:rgba(133,190,148,.18);border-radius:11px;background:rgba(5,25,15,.42)}
+.staff-modal .empty-state{color:#eaf8ee}
+.staff-modal button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+/* No perfil Staff, todos os controlos usam apenas a paleta verde, preta e branca. */
+.staff-own-profile-heading .pdf-export-button{border:1px solid rgba(128,198,146,.3)!important;border-radius:9px!important;background:linear-gradient(135deg,rgba(32,112,64,.28),rgba(11,48,28,.55))!important;color:#eaffef!important;box-shadow:0 5px 14px rgba(0,0,0,.14)}
+.staff-own-profile-heading .pdf-export-button:hover{border-color:rgba(135,218,156,.55)!important;background:rgba(33,119,67,.35)!important;color:#fff!important}
+.staff-own-profile-content .status-pill{border-color:rgba(127,211,149,.28);background:rgba(25,112,62,.3);color:#d9ffe2}
+.staff-own-profile-content a,.staff-own-profile-content button:not(.primary-button){color:#e5f4e9}
+.staff-own-profile-content a:hover{color:#b9edc6}
+.staff-own-profile-content :focus-visible{outline:2px solid #78c98d;outline-offset:3px}
+
+@media(max-width:700px){
+ .staff-content .staff-heading{padding:20px;align-items:flex-start}
+ .staff-content .staff-heading-actions{width:100%}
+ .staff-content .staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .staff-content .staff-toolbar{grid-template-columns:1fr}
+ .staff-modal{padding:20px;border-radius:15px}
+ .staff-modal .form-grid,.staff-modal .role-picker>div{grid-template-columns:1fr}
+ .staff-modal .modal-actions{flex-wrap:wrap}
+}
