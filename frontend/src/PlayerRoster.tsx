@@ -14,6 +14,7 @@ import { openClubPdf } from "./lib/pdfExport";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type PlayerTrainingStat = { session_id: string; session_date: string; session_number: number | null; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
+type PlayerMatchStat = { match_id:string; season_label:string; match_date:string|null; rating:number|null; minutes_played:number|null; goals:number|null; assists:number|null; goals_conceded:number|null; stats:Record<string,number>|null; position_minutes:Record<string,number>|null; is_starting:boolean; substitute_appearances:number };
 type Player = {
   id: string; profile_id: string | null; name: string; full_name: string; sex: string | null; positions: string[];
   birth_date: string; birth_country: string | null; birth_locality: string | null;
@@ -187,6 +188,9 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
   const [playerTrainingStats, setPlayerTrainingStats] = useState<PlayerTrainingStat[]>([]);
   const [trainingStatsLoading, setTrainingStatsLoading] = useState(false);
   const [trainingStatsError, setTrainingStatsError] = useState("");
+  const [playerMatchStats,setPlayerMatchStats]=useState<PlayerMatchStat[]>([]);
+  const [matchStatsLoading,setMatchStatsLoading]=useState(false);
+  const [matchStatsError,setMatchStatsError]=useState("");
   useEffect(() => () => {
     try {
       sessionStorage.removeItem("futsal-roster-player-id");
@@ -538,14 +542,32 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
     }
   };
 
+  const loadPlayerMatchStats = async (playerId: string) => {
+    setMatchStatsLoading(true); setMatchStatsError("");
+    try {
+      const { data, error: loadError } = await supabase.from("match_player_ratings").select("match_id,season_label,match_date,rating,minutes_played,goals,assists,goals_conceded,stats,position_minutes,is_starting,substitute_appearances").eq("player_id", playerId).order("match_date", { ascending: false, nullsFirst: false });
+      if (loadError) throw loadError;
+      setPlayerMatchStats((data ?? []) as PlayerMatchStat[]);
+    } catch (loadError) { console.error("Erro ao carregar estatísticas individuais:", loadError); setMatchStatsError("Não foi possível carregar as tuas estatísticas de jogo."); setPlayerMatchStats([]); }
+    finally { setMatchStatsLoading(false); }
+  };
+
   const openDetails = async (player: Player) => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     setSelected(player);
     setActiveDetailTab("dados");
     void loadPlayerTrainingStats(player.id);
+    void loadPlayerMatchStats(player.id);
     try { const related=await loadRelated(player.id);setDetailGuardianContacts(related.guardianContacts); }
     catch(e){console.error("Erro ao carregar detalhe:",e);setError("Não foi possível carregar todos os dados da ficha.");}
   };
+
+  useEffect(() => {
+    if (!playerProfileId || !selected) return;
+    void loadPlayerTrainingStats(selected.id);
+    void loadPlayerMatchStats(selected.id);
+    void loadRelated(selected.id).then(related => setDetailGuardianContacts(related.guardianContacts)).catch(loadError => { console.error("Erro ao carregar dados pessoais associados:", loadError); setError("Não foi possível carregar todos os dados da tua ficha."); });
+  }, [playerProfileId, selected?.id]);
 
   const createAccountFromRow = async (player: Player) => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
