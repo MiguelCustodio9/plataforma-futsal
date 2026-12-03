@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { supabase } from "./lib/supabase";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
 
-type LivePlayer = { id:string; name:string; photoUrl?:string };
+type LivePlayer = { id:string; name:string; photoUrl?:string; positions?:string[] };
 type LiveMatch = { id:string; home_score:number|null; away_score:number|null; home_is_own_team:boolean; status:string; statistics_recorded?:boolean; match_date?:string|null };
 type EventRow = { id:string; team_side:"own"|"opponent"; player_id:string|null; event_type:string; period:number; minute:number; second:number; details:Record<string,unknown>; created_at:string };
 type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; regular_period_duration_seconds:number; is_running:boolean; started_at:string|null; number_of_periods:number; overtime_allowed:boolean; phase_status:"setup"|"live"|"completed" };
@@ -221,6 +221,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const saveLineup=async(next:Record<string,string>):Promise<boolean>=>{
     if(Object.keys(next).length!==5||new Set(Object.values(next)).size!==5)return false;
     const slots=["GR","Fixo","Ala E","Ala D","Pivot"];
+    if(!canPlayGoalkeeper(next.GR)){setError("Na posição de guarda-redes só pode estar a GR da equipa ou a substituta de GR selecionada.");return false;}
     const rows=slots.map((slot,index)=>({match_id:match.id,period,player_id:next[slot],position:slot.startsWith("Ala")?"Ala":slot,is_starting:true,created_at:new Date(Date.now()+index*1000).toISOString()}));
     const {error:delError}=await supabase.from("match_lineups").delete().eq("match_id",match.id).eq("period",period);
     if(delError){setError(delError.message);return false;}
@@ -279,7 +280,9 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     }catch(e){const detail=e&&typeof e==="object"&&"message" in e?String((e as {message?:unknown}).message??""):e instanceof Error?e.message:"";setError(detail?`Falha ao ${resetStep}: ${detail}`:`Não foi possível ${resetStep}.`);}
     setSaving(false);
   };
+  const canPlayGoalkeeper=(id:string)=>Boolean(id&&(players.find(player=>player.id===id)?.positions?.[0]==="GR"||id===emergencyGoalkeeperReplacementId));
   const setLineupSlot=(slot:string,id:string)=>{
+    if(slot==="GR"&&id&&!canPlayGoalkeeper(id)){setNotice("Na posição de guarda-redes só pode estar a GR da equipa ou a substituta de GR selecionada.");return;}
     const next={...lineupSlots};
     Object.keys(next).forEach(key=>{if(next[key]===id)delete next[key];});
     if(id)next[slot]=id;else delete next[slot];
@@ -288,8 +291,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const swapLineupSlots=async(target:string)=>{
     if(!dragSlot||dragSlot===target)return;
     const next={...lineupSlots},a=next[dragSlot],b=next[target];
-    if(target==="GR"&&a!==emergencyGoalkeeperReplacementId&&dragSlot!=="GR"){setNotice("Só a guarda-redes ou a substituta de GR selecionada pode ocupar a baliza.");setDragSlot(null);return;}
-    if(dragSlot==="GR"&&b&&b!==emergencyGoalkeeperReplacementId){setNotice("Só a guarda-redes ou a substituta de GR selecionada pode ocupar a baliza.");setDragSlot(null);return;}
+    if(target==="GR"&&a&&!canPlayGoalkeeper(a)){setNotice("Na posição de guarda-redes só pode estar a GR da equipa ou a substituta de GR selecionada.");setDragSlot(null);return;}
+    if(dragSlot==="GR"&&b&&!canPlayGoalkeeper(b)){setNotice("Na posição de guarda-redes só pode estar a GR da equipa ou a substituta de GR selecionada.");setDragSlot(null);return;}
     if(b)next[dragSlot]=b;else delete next[dragSlot];if(a)next[target]=a;else delete next[target];
     if(phaseStatus==="live"){
       setSaving(true);const minute=Math.floor(elapsed/60),second=elapsed%60;
@@ -411,7 +414,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
         <section className="match-live-setup-section match-live-setup-lineup">
           <div className="match-live-setup-section-heading"><div><span>{period===1?"02":"01"}</span><div><h3>Cinco inicial</h3><p>Escolhe uma atleta para cada posição em campo.</p></div></div><strong className="match-live-setup-counter">{Object.values(lineupSlots).filter(Boolean).length}<small> / 5</small></strong></div>
           <div className="match-live-setup-progress"><span style={{width:(Object.values(lineupSlots).filter(Boolean).length/5*100)+"%"}}/></div>
-          <div className="match-live-lineup-grid">{["GR","Fixo","Ala E","Ala D","Pivot"].map((slot,index)=><label className={lineupSlots[slot]?"match-live-player-bar is-filled":"match-live-player-bar"} key={slot}><span className="match-live-slot-number">0{index+1}</span><span className="match-live-slot-name">{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot==="GR"?"Guarda-redes":slot}</span><select value={lineupSlots[slot]??""} onChange={e=>setLineupSlot(slot,e.target.value)} disabled={!canManage||saving}><option value="">Selecionar atleta</option>{players.filter(p=>calledUpIds.includes(p.id)&&(!activePlayerIds.includes(p.id)||p.id===lineupSlots[slot])).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}</div>
+          <div className="match-live-lineup-grid">{["GR","Fixo","Ala E","Ala D","Pivot"].map((slot,index)=><label className={lineupSlots[slot]?"match-live-player-bar is-filled":"match-live-player-bar"} key={slot}><span className="match-live-slot-number">0{index+1}</span><span className="match-live-slot-name">{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot==="GR"?"Guarda-redes":slot}</span><select value={lineupSlots[slot]??""} onChange={e=>setLineupSlot(slot,e.target.value)} disabled={!canManage||saving}><option value="">Selecionar atleta</option>{players.filter(p=>calledUpIds.includes(p.id)&&(!activePlayerIds.includes(p.id)||p.id===lineupSlots[slot])&&(slot!=="GR"||canPlayGoalkeeper(p.id))).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}</div>
           <p className="match-live-setup-footnote"><span>ⓘ</span> {period===1?"O jogo só começa quando as cinco posições estiverem preenchidas.":"Confirma o novo cinco inicial para retomar o jogo."}</p>
         </section>
         <footer className="match-live-setup-footer">
