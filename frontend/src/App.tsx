@@ -15,6 +15,7 @@ import { CalendarManagement } from "./CalendarManagement";
 import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
+import { openClubPdf } from "./lib/pdfExport";
 
 function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
   const [logoUrl, setLogoUrl] = useState("");
@@ -70,6 +71,7 @@ type StaffMember = {
   accountDeletedAt: string | null;
 };
 
+type StaffGameHistoryRow = { match_id: string; competition_matches: { match_date: string | null; kickoff_time: string | null; match_type: string; home_score: number | null; away_score: number | null; status: string } | null };
 type StaffDbRow = {
   id: string;
   profile_id: string | null;
@@ -461,6 +463,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [savingStaff, setSavingStaff] = useState(false);
   const [invitingStaffId, setInvitingStaffId] = useState<string | null>(null);
   const [viewingStaff, setViewingStaff] = useState<StaffMember | null>(null);
+  const [staffGameHistory, setStaffGameHistory] = useState<StaffGameHistoryRow[]>([]);
+  const [staffGamesLoading, setStaffGamesLoading] = useState(false);
   const [staffPhotoUploading, setStaffPhotoUploading] = useState(false);
   const [staffPhotoError, setStaffPhotoError] = useState("");
   const [staffCropSource, setStaffCropSource] = useState("");
@@ -540,6 +544,27 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       setStaffLoading(false);
     }
   }, [loadStaff, profile.role]);
+
+  useEffect(() => {
+    if (!viewingStaff) { setStaffGameHistory([]); return; }
+    let active = true;
+    setStaffGamesLoading(true);
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from("match_staff_squad")
+          .select("match_id,competition_matches(match_date,kickoff_time,match_type,home_score,away_score,status)")
+          .eq("staff_member_id", viewingStaff.id);
+        if (error) throw error;
+        if (active) setStaffGameHistory(((data ?? []) as StaffGameHistoryRow[]).sort((a,b) =>
+          String(b.competition_matches?.match_date ?? "").localeCompare(String(a.competition_matches?.match_date ?? ""))
+        ));
+      } catch (error) {
+        console.warn("Não foi possível carregar o histórico de jogos do Staff:", error);
+        if (active) setStaffGameHistory([]);
+      } finally { if (active) setStaffGamesLoading(false); }
+    })();
+    return () => { active = false; };
+  }, [viewingStaff?.id]);
 
   const filteredStaff = useMemo(() => staff.filter((member) => {
     const matchesQuery = [member.name, member.fullName, member.email, ...member.roles]
@@ -842,6 +867,18 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     }));
   };
 
+  const exportStaffPdf = () => {
+    if (!viewingStaff) return;
+    const games = staffGameHistory.map(row => {
+      const match = row.competition_matches;
+      return [match?.match_date ? formatDatePt(match.match_date) : "—", match?.match_type === "friendly" ? "Amigável" : "Oficial", match?.home_score === null || match?.away_score === null ? "—" : match.home_score + " – " + match.away_score, match?.status ?? "—"];
+    });
+    openClubPdf("Ficha individual · Staff", viewingStaff.fullName || viewingStaff.name, [
+      { title: "Identificação e funções", rows: [["Nome",viewingStaff.name],["Nome completo",viewingStaff.fullName],["Email",viewingStaff.email],["Nascimento",viewingStaff.birthDate?formatDatePt(viewingStaff.birthDate):"Não indicado"],["Idade",calculateAge(viewingStaff.birthDate)===null?"—":calculateAge(viewingStaff.birthDate)+" anos"],["Estado",viewingStaff.status],["Funções",viewingStaff.roles.join(", ")||"Sem funções"]] },
+      { title: "Presença nos jogos", rows: [["Jogos acompanhados",String(staffGameHistory.length)],["Último jogo",games[0]?.[0]??"Sem registos"]], table:{headers:["Data","Tipo","Resultado","Estado"],rows:games} }
+    ],"ficha-staff-"+viewingStaff.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
+  };
+
   const statusCount = (status: StaffStatus) => staff.filter((member) => member.status === status).length;
 
   return (
@@ -1044,7 +1081,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
       {viewingStaff && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeViewingStaff(); }}>
         <section className="staff-modal staff-profile-modal" role="dialog" aria-modal="true" aria-labelledby="staff-profile-title">
-          <div className="modal-heading"><div><span className="eyebrow">FICHA INDIVIDUAL · EQUIPA TÉCNICA</span><h2 id="staff-profile-title">{viewingStaff.name}</h2></div><button className="icon-button" onClick={closeViewingStaff} aria-label="Fechar">×</button></div>
+          <div className="modal-heading"><div><span className="eyebrow">FICHA INDIVIDUAL · EQUIPA TÉCNICA</span><h2 id="staff-profile-title">{viewingStaff.name}</h2></div><div className="staff-profile-heading-actions"><button type="button" className="secondary-button pdf-export-button" onClick={exportStaffPdf}>↓ Exportar PDF</button><button className="icon-button" onClick={closeViewingStaff} aria-label="Fechar">×</button></div></div>
           <div className="staff-profile-header">
             {viewingStaff.photoUrl ? <img className="staff-profile-photo" src={viewingStaff.photoUrl} alt={`Fotografia de ${viewingStaff.name}`} /> : <span className="staff-profile-photo staff-profile-photo-placeholder">{viewingStaff.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}
             <div><strong>{viewingStaff.fullName || viewingStaff.name}</strong><span>{viewingStaff.roles.join(" · ") || "Sem função atribuída"}</span><span className={`status-pill status-${viewingStaff.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{viewingStaff.status}</span></div>
@@ -1075,7 +1112,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <div><span>Data de nascimento</span><strong>{viewingStaff.birthDate ? formatDatePt(viewingStaff.birthDate) : "Não indicada"}</strong></div>
             <div><span>Idade</span><strong>{calculateAge(viewingStaff.birthDate) === null ? "—" : `${calculateAge(viewingStaff.birthDate)} anos`}</strong></div>
             <div><span>Estado da conta</span><strong>{viewingStaff.profileId ? viewingStaff.status : "Sem conta associada"}</strong></div>
-            <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div>
+            <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div><div className="staff-profile-full staff-game-history"><span>Resumo do registo de jogos</span><strong>{staffGamesLoading?"A carregar…":staffGameHistory.length+" jogo(s) acompanhado(s)"}</strong>{!staffGamesLoading&&<div className="staff-game-history-list">{staffGameHistory.slice(0,8).map(row=>{const match=row.competition_matches;return <div key={row.match_id}><span>{match?.match_date?formatDatePt(match.match_date):"Data por definir"}</span><strong>{match?.match_type==="friendly"?"Amigável":"Jogo oficial"}</strong><small>{match?.home_score===null||match?.away_score===null?"Sem resultado":match?.home_score+" – "+match?.away_score}</small></div>;})}{staffGameHistory.length===0&&<small>Não existem jogos associados a este elemento do Staff.</small>}</div>}</div>
           </div>
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
         </section>
