@@ -107,6 +107,8 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
   const today = new Date().toLocaleDateString("sv-SE");
   const upcoming = useMemo(() => matches.filter(match => !isCompleted(match) && match.status !== "cancelled" && match.status !== "interrupted" && match.match_date && match.match_date >= today).sort((a, b) => (a.match_date || "").localeCompare(b.match_date || "") || (a.kickoff_time || "").localeCompare(b.kickoff_time || "")), [matches, today]);
   const nextMatch = upcoming[0] ?? null;
+  const ownClub = clubs.find(club => club.short_name === "Núcleo SCP CB") ?? clubs.find(club => club.name.toLocaleLowerCase("pt-PT").includes("núcleo do sporting clube de portugal de castelo branco"));
+  const ownClubLogoUrl = ownClub?.id ? clubLogoUrls[ownClub.id] : undefined;
   const previousMatch = useMemo(() => matches.filter(match => isCompleted(match) && match.match_date).sort((a, b) => (b.match_date || "").localeCompare(a.match_date || ""))[0] ?? null, [matches]);
   const injured = players.filter(player => player.status.toLocaleLowerCase("pt-PT").includes("lesion") || player.status.toLocaleLowerCase("pt-PT").includes("injur"));
   const squadPlayers = players.filter(player => player.status === "ativa" || player.status.toLocaleLowerCase("pt-PT").includes("lesion") || player.status.toLocaleLowerCase("pt-PT").includes("injur"));
@@ -184,7 +186,7 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
       </article>
       <article className="team-home-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">CALENDÁRIO</span><h3>Próximos jogos</h3></div><button onClick={() => onNavigate("Jogos")}>Calendário ↗</button></div>
-        {upcoming.length === 0 ? <p className="team-home-muted">Não existem jogos futuros agendados.</p> : <ul className="team-home-fixture-list">{upcoming.slice(0, 4).map(match => <li key={match.id}><div className="team-home-fixture-identity">{clubLogoUrls[opponentClubId(match) || ""] ? <img src={clubLogoUrls[opponentClubId(match) || ""]} alt="" /> : <span>{opponentName(match).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}<div><strong>{opponentName(match)}</strong><small>{dateLabel(match.match_date)} · {timeLabel(match.kickoff_time)}</small></div></div><span>{match.match_type === "friendly" ? "Amigável" : "Oficial"}</span></li>)}</ul>}
+        {upcoming.length === 0 ? <p className="team-home-muted">Não existem jogos futuros agendados.</p> : <ul className="team-home-fixture-list">{upcoming.slice(0, 4).map(match => <li key={match.id}><div className="team-home-fixture-identity">{clubLogoUrls[opponentClubId(match) || ""] ? <img src={clubLogoUrls[opponentClubId(match) || ""]} alt="" /> : <span>{opponentName(match).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}<div><strong>{opponentName(match)}</strong><small>{dateLabel(match.match_date)} · {timeLabel(match.kickoff_time)}</small><small className="team-home-fixture-venue">{match.home_is_own_team ? "Em casa" : "Fora"}</small></div></div><span>{match.match_type === "friendly" ? "Amigável" : "Oficial"}</span></li>)}</ul>}
       </article>
       <article className="team-home-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">COMPETIÇÕES</span><h3>Épocas e competições</h3></div><button onClick={() => onNavigate("Competições")}>Abrir ↗</button></div>
