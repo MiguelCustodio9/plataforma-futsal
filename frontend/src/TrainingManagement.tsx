@@ -381,7 +381,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
           </div>
           <div className="training-attendance-heading"><div><h4>{playerId ? "A tua presença e esforço" : "Assiduidade das atletas"}</h4><p>{playerId ? "Consulta o teu estado de presença e a perceção de esforço registada neste treino." : "Regista o estado de cada atleta e o RPE de 1 a 5 para quem participou."}</p></div>{canManage && <button className="primary-button" type="button" onClick={() => void saveAttendance()} disabled={savingAttendance || loadingAttendance}>{savingAttendance ? "A guardar…" : "Guardar registos"}</button>}</div>
           {loadingAttendance ? <div className="empty-state">A carregar assiduidade…</div> : <div className="training-attendance-list">
-            <div className="training-attendance-row training-attendance-header"><span>Atleta</span><span>Estado</span><span>Motivo da ausência</span><span>RPE</span></div>
+            <div className={playerId ? "training-attendance-row training-attendance-header training-attendance-player-header" : "training-attendance-row training-attendance-header"}><span>Atleta</span><span>Estado</span>{!playerId && <span>Motivo da ausência</span>}<span>RPE</span></div>
             {players.map(player => {
               const item = attendance[player.id];
               if (!item) return null;
@@ -389,7 +389,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
                 <strong>{player.name}</strong>
                 {playerId ? <>
                   <span className={`training-player-status training-player-status-${item.status || "pending"}`}><i aria-hidden="true">{item.status === "present" ? "✓" : item.status === "absent" ? "×" : item.status === "excused" ? "−" : item.status === "injured" ? "+" : "·"}</i>{item.status ? STATUS_LABELS[item.status] : "Por registar"}</span>
-                  <span className="training-player-reason">{item.status && item.status !== "present" ? item.absence_reason || "Sem motivo indicado" : "—"}</span>
+                  
                   {item.status === "present" && item.rpe !== null ? <span className="training-player-rpe"><span className="training-player-rpe-bars" aria-label={`RPE ${item.rpe} em 5`}>{[1,2,3,4,5].map(level => <i key={level} className={level <= item.rpe! ? "filled" : ""}/>)}</span><b>{item.rpe}/5</b><small>{["Muito leve","Leve","Moderado","Intenso","Máximo"][item.rpe-1]}</small></span> : <span className="training-player-rpe-empty">{item.status === "present" ? "RPE não registado" : "Sem RPE"}</span>}
                 </> : <>
                   <select aria-label={"Estado de " + player.name} value={item.status} disabled={!canManage} onChange={event => updateAttendance(player.id, { status: event.target.value as AttendanceStatus, rpe: event.target.value === "present" ? item.rpe : null })}>
