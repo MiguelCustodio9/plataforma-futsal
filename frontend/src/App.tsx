@@ -11,6 +11,7 @@ import { SportsStatisticsDashboard } from "./SportsStatisticsDashboard";
 import { TeamHomeDashboard } from "./TeamHomeDashboard";
 import { TrainingManagement } from "./TrainingManagement";
 import { VideoLibrary } from "./VideoLibrary";
+import { CalendarManagement } from "./CalendarManagement";
 import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
@@ -39,7 +40,7 @@ function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
 }
 
 const modules = [
-  "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos",
+  "Staff", "Plantel", "Competições", "Jogos", "Calendário", "Análise", "Treinos",
   "Biblioteca de vídeos",
 ];
 
@@ -968,6 +969,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <CompetitionManagement canManage={profile.role === "treinador_principal"} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Jogos" ? (
           <MatchManagement canManage={profile.role === "treinador_principal"} />
+         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Calendário" ? (
+          <CalendarManagement canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
           <PlayerRoster canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
