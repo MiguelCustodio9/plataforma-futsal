@@ -300,7 +300,7 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
             <label htmlFor="trainer-profile-name">Nome<input id="trainer-profile-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
             <label htmlFor="trainer-profile-full-name">Nome completo<input id="trainer-profile-full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={200} required /></label>
             <label htmlFor="trainer-profile-birth-date">Data de nascimento<input id="trainer-profile-birth-date" type="date" lang="pt-PT" value={birthDate} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setBirthDate(event.target.value)} required /></label>
-            <div className="trainer-profile-age"><span>Idade atual</span><strong>{age === null ? "—" : `${age} anos`}</strong><small>Calculada automaticamente a partir da data de nascimento.</small></div>
+            <div className="trainer-profile-age"><span>Idade atual</span><strong>{age === null ? "—" : `${age} anos`}</strong></div>
           </div>
         </section>
 
