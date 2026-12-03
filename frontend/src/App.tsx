@@ -949,6 +949,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
               <div className="court-art" aria-hidden="true"><div className="court-line center-line" /><div className="court-circle" /><div className="court-box court-box-left" /><div className="court-box court-box-right" /></div>
             </section>
           </div>
+        ) : profile.role === "jogadora" && activeArea === "Painel inicial" ? (
+          <PlayerTeamAnalysis />
         ) : profile.role === "jogadora" && activeArea === "O meu perfil" ? (
           <PlayerRoster canManage={false} playerProfileId={profile.id ?? ""} />
         ) : profile.role === "staff" && activeArea === "O meu perfil" ? (
