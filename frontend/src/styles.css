@@ -7610,3 +7610,305 @@ body:has([role="dialog"]){
 @media(max-width:700px){
   .roster-content:not(:has(.roster-detail-page)){padding:20px 16px 34px}
 }
+
+ 
+/* Identidade visual integral do módulo Competições — apenas acabamento visual. */
+.competition-module{
+  color:#edf8f0;
+  --competition-line:rgba(137,205,155,.2);
+  --competition-muted:#9fbaa8;
+}
+.competition-module .staff-heading{
+  border:1px solid rgba(126,197,146,.24);
+  border-radius:17px;
+  background:radial-gradient(ellipse at 92% 0%,rgba(71,167,100,.2),transparent 40%),linear-gradient(118deg,#103923 0%,#092719 60%,#071d13 100%);
+  box-shadow:0 14px 34px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.competition-module .staff-heading .eyebrow,
+.competition-module .competition-calendar-heading .eyebrow,
+.competition-module .competition-standings-picker .eyebrow{color:#a7d9b5}
+.competition-module .staff-heading h2,
+.competition-module .competition-calendar-heading h2{color:#f2fff5;letter-spacing:-.035em}
+.competition-module .staff-heading p,
+.competition-module .competition-calendar-heading p{color:#b0cdb9}
+.competition-module .staff-stats article,
+.competition-module .competition-stats article{
+  border:1px solid rgba(132,190,146,.2);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(16,54,34,.92),rgba(7,29,19,.98));
+  box-shadow:0 8px 22px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.025);
+}
+.competition-module .staff-stats article>span,
+.competition-module .competition-stats article>span{color:#a7c9b1}
+.competition-module .staff-stats article>strong,
+.competition-module .competition-stats article>strong{color:#f1fff4}
+.competition-module .staff-toolbar,
+.competition-module .competition-detail-panel,
+.competition-module .staff-table-wrap{
+  border-color:rgba(132,190,146,.19);
+  background:linear-gradient(145deg,rgba(12,43,27,.97),rgba(6,27,17,.98));
+  box-shadow:0 10px 26px rgba(0,0,0,.13);
+}
+.competition-module .staff-toolbar label>span,
+.competition-module .table-title h3{color:#eaf8ed}
+.competition-module .staff-toolbar input,
+.competition-module .staff-toolbar select{
+  border-color:rgba(137,190,150,.25);
+  background:#09271a;
+  color:#f0fff4;
+}
+.competition-module .staff-toolbar input:focus,
+.competition-module .staff-toolbar select:focus{
+  border-color:#69c487;
+  box-shadow:0 0 0 3px rgba(75,170,103,.15);
+}
+.competition-module .table-title{border-bottom-color:rgba(132,190,146,.16)}
+.competition-module .table-title span{color:#9fbea8}
+.competition-module .competition-card{
+  border-top-color:rgba(132,190,146,.15);
+  background:linear-gradient(100deg,rgba(12,43,27,.2),rgba(7,29,19,.05));
+}
+.competition-module .competition-card:hover{
+  border-top-color:rgba(125,205,147,.3);
+  background:linear-gradient(100deg,rgba(24,105,59,.2),rgba(255,255,255,.012));
+}
+.competition-module .competition-card-copy h3{color:#f1fff4}
+.competition-module .competition-card-copy p,
+.competition-module .competition-card-meta span{color:#bfe8ce}
+.competition-module .competition-card-meta span{
+  border-color:rgba(118,190,139,.24);
+  background:linear-gradient(135deg,rgba(18,92,53,.2),rgba(7,44,26,.22));
+}
+.competition-module .competition-card-mark,
+.competition-module .competition-detail-mark{
+  border-color:rgba(145,218,162,.3);
+  background:radial-gradient(circle at 30% 20%,rgba(71,167,100,.3),rgba(5,35,20,.62));
+  color:#b5edc2;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 7px 18px rgba(0,0,0,.16);
+}
+.competition-module .competition-card-actions .primary-button,
+.competition-module .competition-participant-form .primary-button,
+.competition-module .competition-phase-form .primary-button{
+  border:1px solid rgba(155,226,173,.28);
+  background:linear-gradient(135deg,#16834e,#075b37);
+  color:#fff;
+  box-shadow:0 6px 16px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.13);
+}
+.competition-module .competition-card-actions .primary-button:hover,
+.competition-module .competition-participant-form .primary-button:hover,
+.competition-module .competition-phase-form .primary-button:hover{
+  background:linear-gradient(135deg,#21965d,#087044);
+  box-shadow:0 9px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.competition-module .competition-detail-topbar .secondary-button,
+.competition-module .competition-detail-topbar-actions .secondary-button{
+  border-color:rgba(137,190,150,.24);
+  background:rgba(13,48,30,.7);
+  color:#dff3e5;
+}
+.competition-module .competition-detail-topbar .secondary-button:hover{
+  border-color:rgba(130,210,151,.48);
+  background:rgba(25,94,53,.5);
+}
+.competition-module .competition-detail-hero{
+  border-color:rgba(132,201,151,.25);
+  background:radial-gradient(ellipse at 92% 8%,rgba(44,150,83,.24),transparent 40%),linear-gradient(118deg,#103923,#082719 68%,#061d13);
+  box-shadow:0 14px 34px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.competition-module .competition-detail-hero .eyebrow{color:#a8d9b5}
+.competition-module .competition-detail-hero h2{color:#f4fff6}
+.competition-module .competition-workspace-tabs{
+  border-color:rgba(137,199,151,.2);
+  background:linear-gradient(120deg,rgba(6,29,18,.98),rgba(12,44,28,.94));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 7px 18px rgba(0,0,0,.12);
+}
+.competition-module .competition-workspace-tabs button{color:#a9c5b1}
+.competition-module .competition-workspace-tabs button:hover{
+  background:rgba(64,142,87,.16);
+  color:#f0fff3;
+}
+.competition-module .competition-workspace-tabs button.is-active{
+  border:1px solid rgba(149,224,168,.23);
+  background:linear-gradient(135deg,#16834e,#075b37);
+  color:#fff;
+  box-shadow:0 5px 13px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.13);
+}
+.competition-module .competition-detail-quicklinks button{
+  border-color:rgba(137,190,150,.2);
+  background:linear-gradient(145deg,rgba(15,54,34,.9),rgba(7,29,19,.96));
+  box-shadow:0 8px 20px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.025);
+}
+.competition-module .competition-detail-quicklinks button:hover{
+  border-color:rgba(126,205,148,.42);
+  background:linear-gradient(145deg,rgba(24,83,48,.94),rgba(8,35,22,.98));
+  box-shadow:0 12px 24px rgba(0,0,0,.17);
+}
+.competition-module .competition-detail-quicklinks strong{color:#effff2}
+.competition-module .competition-detail-quicklinks span{color:#a9c6b1}
+.competition-module .competition-detail-quicklinks b{color:#a9e3b7}
+.competition-module .competition-detail-section-heading h3,
+.competition-module .competition-phase-card h3{color:#f0fff3}
+.competition-module .competition-detail-section-heading p,
+.competition-module .competition-phase-description,
+.competition-module .competition-own-club-note{color:#a8c2af}
+.competition-module .competition-detail-section-heading>span,
+.competition-module .competition-own-auto-label{
+  border:1px solid rgba(127,205,148,.2);
+  background:rgba(22,111,62,.2);
+  color:#c8f0d2;
+}
+.competition-module .competition-participant-form,
+.competition-module .competition-phase-form{
+  border-color:rgba(132,190,146,.2);
+  background:linear-gradient(125deg,rgba(15,70,39,.27),rgba(7,28,18,.42));
+}
+.competition-module .competition-participant-form label>span,
+.competition-module .competition-phase-form label{color:#dff1e4}
+.competition-module .competition-participant-form input,
+.competition-module .competition-participant-form select,
+.competition-module .competition-phase-form input,
+.competition-module .competition-phase-form select,
+.competition-module .competition-group-add input{
+  border-color:rgba(137,190,150,.25);
+  background:#09271a;
+  color:#effff3;
+}
+.competition-module .competition-participant-form input:focus,
+.competition-module .competition-participant-form select:focus,
+.competition-module .competition-phase-form input:focus,
+.competition-module .competition-phase-form select:focus,
+.competition-module .competition-group-add input:focus{
+  border-color:#69c487;
+  outline:none;
+  box-shadow:0 0 0 3px rgba(75,170,103,.14);
+}
+.competition-module .competition-participant-row,
+.competition-module .competition-phase-card{
+  border-color:rgba(137,190,150,.18);
+  background:linear-gradient(140deg,rgba(15,48,31,.82),rgba(7,27,18,.9));
+}
+.competition-module .competition-participant-row strong{color:#effff2}
+.competition-module .competition-participant-row span{color:#a7c2ae}
+.competition-module .competition-own-participant{
+  border-color:rgba(105,196,132,.36);
+  background:linear-gradient(110deg,rgba(20,105,57,.28),rgba(8,44,26,.5));
+}
+.competition-module .competition-phase-kind{color:#9fe0b2}
+.competition-module .competition-phase-card small{color:#a9c5b1}
+.competition-module .competition-groups-area{border-top-color:rgba(132,190,146,.17)}
+.competition-module .competition-group-tags>span{
+  border-color:rgba(118,190,139,.3);
+  background:linear-gradient(135deg,rgba(18,92,53,.24),rgba(7,44,26,.35));
+  color:#d5f1dc;
+}
+.competition-module .competition-calendar{
+  color:#effff2;
+}
+.competition-module .competition-calendar-toolbar{
+  border-color:rgba(132,190,146,.2);
+}
+.competition-module .competition-calendar-views{
+  border:1px solid rgba(132,190,146,.15);
+  background:rgba(5,27,17,.7);
+}
+.competition-module .competition-calendar-views button{color:#b4cbb9}
+.competition-module .competition-calendar-views button:hover{background:rgba(57,128,78,.2);color:#fff}
+.competition-module .competition-calendar-views button.is-active{
+  background:linear-gradient(135deg,#16834e,#075b37);
+  color:#fff;
+  box-shadow:0 4px 12px rgba(0,0,0,.17);
+}
+.competition-module .competition-calendar-period button{
+  border-color:rgba(137,190,150,.28);
+  background:linear-gradient(145deg,#153b27,#0a2518);
+  color:#eaffef;
+}
+.competition-module .competition-calendar-day h3{color:#bfe5ca;border-bottom-color:rgba(132,190,146,.2)}
+.competition-module .competition-calendar-match{
+  border-color:rgba(132,190,146,.2);
+  background:linear-gradient(135deg,rgba(17,58,39,.97),rgba(6,29,18,.99));
+  box-shadow:0 12px 28px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.025);
+}
+.competition-module .competition-calendar-match-meta,
+.competition-module .competition-calendar-match-details{color:#a9c7b4}
+.competition-module .competition-calendar-score-value{
+  border-color:rgba(137,190,150,.23);
+  background:linear-gradient(145deg,rgba(3,27,17,.85),rgba(9,43,26,.8));
+  color:#f3fff6;
+}
+.competition-module .competition-history-list article{
+  border-color:rgba(132,190,146,.2);
+  background:rgba(9,37,23,.55);
+}
+.competition-module .competition-history-list article span{color:#b2cbb9}
+.competition-module .competition-standings-heading,
+.competition-module .competition-standings-card{
+  border-color:rgba(132,190,146,.2);
+  background:linear-gradient(145deg,rgba(13,47,29,.96),rgba(6,27,17,.99));
+  box-shadow:0 9px 24px rgba(0,0,0,.14);
+}
+.competition-module .competition-standings-card>header{
+  border-bottom:1px solid rgba(132,190,146,.16);
+  background:linear-gradient(110deg,rgba(24,92,52,.24),rgba(8,37,22,.2));
+}
+.competition-module .competition-standings-table th{
+  color:#a9d2b5;
+  background:rgba(17,66,39,.72);
+}
+.competition-module .competition-standings-table td{color:#e0f1e4}
+.competition-module .competition-standings-table tbody tr{border-bottom-color:rgba(132,190,146,.12)}
+.competition-module .competition-standings-table tbody tr.is-own-team{
+  background:linear-gradient(90deg,rgba(28,132,72,.2),rgba(12,62,34,.12));
+}
+.competition-module .competition-standings-picker-card{
+  border-color:rgba(132,190,146,.2);
+  background:linear-gradient(145deg,#103522,#071e14);
+  box-shadow:0 8px 22px rgba(0,0,0,.13);
+}
+.competition-module .competition-standings-picker-card:hover{
+  border-color:rgba(127,205,148,.45);
+  background:linear-gradient(145deg,#17472d,#092519);
+  box-shadow:0 12px 25px rgba(0,0,0,.18);
+}
+.competition-module .competition-standings-picker-card>strong{color:#effff2}
+.competition-module .competition-standings-picker-card>span:not(.eyebrow){color:#a9c6b1}
+.competition-module .competition-standings-picker-card>b{color:#b4e8c1}
+.competition-module .competition-calendar-notice,
+.competition-module .club-notice{
+  border-color:rgba(104,194,132,.3);
+  background:linear-gradient(110deg,rgba(9,83,52,.42),rgba(10,48,33,.72));
+  color:#e4ffeb;
+}
+.competition-module .form-error{
+  border-color:rgba(204,119,119,.3);
+  background:rgba(92,35,35,.25);
+  color:#f1caca;
+}
+.competition-module .empty-state{
+  border-color:rgba(132,190,146,.17);
+  background:rgba(7,30,19,.48);
+  color:#d9ebde;
+}
+.competition-module .empty-state span{color:#9fbaa8}
+.competition-module .competition-editor-modal{
+  border:1px solid rgba(137,205,155,.24);
+  background:linear-gradient(145deg,#102d1e,#071c12);
+  box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.competition-module .competition-editor-modal .modal-heading h2{color:#f0fff3}
+.competition-module .competition-editor-modal .modal-heading p{color:#a8c2af}
+.competition-module .competition-editor-form label>span{color:#dcefe1}
+.competition-module .competition-editor-form input,
+.competition-module .competition-editor-form select{
+  border-color:rgba(137,190,150,.25);
+  background:#09271a;
+  color:#effff3;
+}
+.competition-module button:focus-visible,
+.competition-module input:focus-visible,
+.competition-module select:focus-visible,
+.competition-module textarea:focus-visible{
+  outline:2px solid rgba(126,211,150,.8);
+  outline-offset:2px;
+}
+.competition-module button:disabled{filter:saturate(.55);opacity:.62}
