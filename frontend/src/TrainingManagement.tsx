@@ -75,7 +75,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     setError("");
     try {
       const [sessionRes, playerRes, pavilionRes, associationRes, settingsRes, clubRes] = await Promise.all([
-        supabase.from("training_sessions").select("id,session_number,content,session_date,start_time,end_time,duration_minutes,location,pavilion_id,plan_document_path").order("session_date", { ascending: false }).order("start_time", { ascending: false }),
+        supabase.from("training_sessions").select("id,session_number,content,session_date,start_time,end_time,duration_minutes,location,pavilion_id,plan_document_path").order("session_date", { ascending: true }).order("start_time", { ascending: true }),
         supabase.from("players").select("id,name,status").neq("status", "arquivada").order("name"),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
@@ -282,7 +282,9 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   };
 
   const counts = summarizeTrainingAttendance(Object.values(attendance));
-  const visibleSessions = showAllSessions ? sessions : sessions.slice(0, 3);
+  const upcomingSessions = sessions.filter(session => session.session_date >= today());
+  const visibleSessions = showAllSessions ? sessions : upcomingSessions.slice(0, 3);
+  const shouldShowSessionToggle = sessions.length > 3 || sessions.length > visibleSessions.length;
   const openEditSession = (session: Session) => {
     setEditingSession(session);
     setDraft({ session_number: String(session.session_number ?? nextSessionNumber), content: session.content ?? "", session_date: session.session_date, start_time: session.start_time?.slice(0,5) ?? "20:30", end_time: session.end_time?.slice(0,5) ?? "22:00", pavilion_id: session.pavilion_id ?? "" });
@@ -305,12 +307,12 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
           <div><span className="eyebrow">AGENDA</span><h3>Treinos</h3></div>
           <div className="training-list-actions">
             <strong>{sessions.length}</strong>
-            {sessions.length > 3 && <button className={showAllSessions ? "training-list-toggle expanded" : "training-list-toggle"} type="button" aria-expanded={showAllSessions} aria-controls="training-session-list" onClick={() => setShowAllSessions(value => !value)}><span>{showAllSessions ? "Mostrar menos" : "Ver todos"}</span><span className="training-list-toggle-arrow" aria-hidden="true">⌄</span></button>}
+            {shouldShowSessionToggle && <button className={showAllSessions ? "training-list-toggle expanded" : "training-list-toggle"} type="button" aria-expanded={showAllSessions} aria-controls="training-session-list" onClick={() => setShowAllSessions(value => !value)}><span>{showAllSessions ? "Mostrar menos" : "Ver todos os treinos"}</span><span className="training-list-toggle-arrow" aria-hidden="true"></span></button>}
             {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setEditingSession(null); setDraft(emptyDraft(nextSessionNumber)); setPlanFile(null); setShowCreateForm(true); }}>＋ Criar treino</button>}
           </div>
         </div>
         <div id="training-session-list" className={showAllSessions ? "training-session-list expanded" : "training-session-list"}>
-          {sessions.length === 0 ? <p className="training-empty">Ainda não existem sessões registadas.</p> : visibleSessions.map(session => <button type="button" key={session.id} className={selectedId === session.id ? "training-session-item active" : "training-session-item"} onClick={() => setSelectedId(session.id)}>
+          {sessions.length === 0 ? <p className="training-empty">Ainda não existem sessões registadas.</p> : visibleSessions.length === 0 ? <p className="training-empty">Não existem próximos treinos agendados. Abre a lista completa para consultar o histórico.</p> : visibleSessions.map(session => <button type="button" key={session.id} className={selectedId === session.id ? "training-session-item active" : "training-session-item"} onClick={() => setSelectedId(session.id)}>
             <span className="training-session-date-block"><strong>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit" })}</strong><small>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { month: "short", year: "numeric" })}</small></span>
             <span className="training-session-main"><strong>Treino #{session.session_number ?? "—"}</strong><small className="training-session-weekday">{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long" })}</small>
               <span className="training-session-meta"><span><i className="training-mini-icon training-clock-icon" aria-hidden="true"/> {session.start_time ? session.start_time.slice(0, 5) : "—"} – {session.end_time ? session.end_time.slice(0, 5) : "—"}</span>{session.location && <span>{session.location}</span>}</span>
