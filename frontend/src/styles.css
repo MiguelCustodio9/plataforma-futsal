@@ -8052,3 +8052,124 @@ body:has([role="dialog"]){
     justify-content:flex-start;
   }
 }
+
+
+/* Acabamento das classificações e ações destrutivas da estrutura competitiva. */
+.competition-module .competition-standings-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:20px;
+  min-width:0;
+  padding:21px 23px;
+  border:1px solid rgba(132,190,146,.22);
+  border-radius:15px;
+  background:radial-gradient(ellipse at 90% 0%,rgba(44,129,75,.2),transparent 42%),linear-gradient(125deg,#0b2a1c,#0d3824 60%,#102d20);
+  box-shadow:0 10px 26px rgba(0,0,0,.14);
+}
+.competition-module .competition-standings-heading-copy{
+  flex:1 1 420px;
+  min-width:0;
+}
+.competition-module .competition-standings-heading .eyebrow{
+  display:inline-block;
+  color:#a8d7b6;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:.15em;
+}
+.competition-module .competition-standings-heading h3{
+  max-width:900px;
+  margin:8px 0 7px;
+  color:#f3fff6;
+  font:700 clamp(19px,2.4vw,25px)/1.25 "Space Grotesk",sans-serif;
+  letter-spacing:-.025em;
+  overflow-wrap:anywhere;
+}
+.competition-module .competition-standings-heading p{
+  margin:0;
+  color:#b5d1be;
+  font-size:12px;
+  line-height:1.55;
+}
+.competition-module .competition-standings-actions{
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:9px;
+  min-width:0;
+  margin-left:auto;
+}
+.competition-module .competition-standings-actions button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:104px;
+  min-height:40px;
+  padding:0 14px;
+  border:1px solid rgba(151,190,163,.25);
+  border-radius:10px;
+  background:rgba(255,255,255,.045);
+  color:#e7f5eb;
+  font-size:11px;
+  font-weight:750;
+  white-space:nowrap;
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.competition-module .competition-standings-actions button:hover:not(:disabled){
+  border-color:rgba(151,222,171,.48);
+  background:rgba(35,119,67,.28);
+  transform:translateY(-1px);
+}
+.competition-module .competition-standings-actions button:disabled{opacity:.55;cursor:wait}
+.competition-module .competition-danger-action{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:0 12px;
+  border:1px solid rgba(207,119,119,.28);
+  border-radius:9px;
+  background:rgba(116,39,39,.13);
+  color:#e8aaaa;
+  font:700 10px "DM Sans",sans-serif;
+  letter-spacing:.01em;
+  white-space:nowrap;
+  text-decoration:none;
+  transition:background .18s,border-color .18s,color .18s,transform .18s;
+}
+.competition-module .competition-danger-action:hover:not(:disabled){
+  border-color:rgba(225,137,137,.55);
+  background:rgba(132,43,43,.27);
+  color:#ffd0d0;
+  transform:translateY(-1px);
+}
+.competition-module .competition-danger-action:focus-visible{
+  outline:2px solid rgba(225,137,137,.65);
+  outline-offset:2px;
+}
+.competition-module .competition-phase-card-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:10px;
+  min-width:0;
+}
+.competition-module .competition-phase-card-actions .competition-delete-phase{
+  min-height:36px;
+  padding-inline:13px;
+}
+.competition-module .competition-participant-row .competition-remove-participant{
+  flex:0 0 auto;
+  min-width:88px;
+}
+@media(max-width:720px){
+  .competition-module .competition-standings-heading{align-items:flex-start;padding:18px}
+  .competition-module .competition-standings-actions{width:100%;margin-left:0;justify-content:flex-start}
+  .competition-module .competition-standings-actions button{flex:1}
+  .competition-module .competition-phase-card-actions{justify-content:flex-start}
+}
