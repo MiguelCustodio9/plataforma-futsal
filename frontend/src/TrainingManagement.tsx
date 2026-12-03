@@ -282,8 +282,8 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
             {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setEditingSession(null); setDraft(emptyDraft(nextSessionNumber)); setPlanFile(null); setShowCreateForm(true); }}>＋ Criar treino</button>}
           </div>
         </div>
-        <div className="training-session-list">
-          {sessions.length === 0 ? <p className="training-empty">Ainda não existem sessões registadas.</p> : sessions.map(session => <button type="button" key={session.id} className={selectedId === session.id ? "training-session-item active" : "training-session-item"} onClick={() => setSelectedId(session.id)}>
+        <div id="training-session-list" className={showAllSessions ? "training-session-list expanded" : "training-session-list"}>
+          {sessions.length === 0 ? <p className="training-empty">Ainda não existem sessões registadas.</p> : visibleSessions.map(session => <button type="button" key={session.id} className={selectedId === session.id ? "training-session-item active" : "training-session-item"} onClick={() => setSelectedId(session.id)}>
             <span className="training-session-date-block"><strong>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit" })}</strong><small>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { month: "short", year: "numeric" })}</small></span>
             <span className="training-session-main"><strong>Treino #{session.session_number ?? "—"}</strong><small className="training-session-weekday">{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long" })}</small>
               <span className="training-session-meta"><span><i className="training-mini-icon training-clock-icon" aria-hidden="true"/> {session.start_time ? session.start_time.slice(0, 5) : "—"} – {session.end_time ? session.end_time.slice(0, 5) : "—"}</span>{session.location && <span>{session.location}</span>}</span>
