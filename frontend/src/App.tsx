@@ -1150,7 +1150,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         </section>
       </div>}
       {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}>
-        <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="staff-form-title">
+        <section className="staff-modal staff-member-form-modal" role="dialog" aria-modal="true" aria-labelledby="staff-form-title">
           <div className="modal-heading"><div><span className="eyebrow">GESTÃO DE EQUIPA</span><h2 id="staff-form-title">{editingId === null ? "Adicionar elemento" : "Editar elemento"}</h2></div><button className="icon-button" onClick={() => setShowForm(false)} aria-label="Fechar">×</button></div>
           <form onSubmit={saveStaff}>
             <div className="form-grid">
