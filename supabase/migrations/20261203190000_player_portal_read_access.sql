@@ -48,6 +48,7 @@ create policy match_squad_read_player_own on public.match_squad
       select 1 from public.players p
       where p.id = match_squad.player_id
         and p.profile_id = (select auth.uid())
+      )
     )
   );
 
@@ -66,7 +67,8 @@ drop policy if exists training_sessions_read_player_own on public.training_sessi
 create policy training_sessions_read_player_own on public.training_sessions
   for select to authenticated
   using (
-    exists (
+    public.current_user_has_role('jogadora'::public.app_role)
+    or exists (
       select 1
       from public.training_attendance ta
       join public.players p on p.id = ta.player_id
@@ -80,7 +82,9 @@ create policy training_plans_read_player_own on storage.objects
   for select to authenticated
   using (
     bucket_id = 'training-plans'
-    and exists (
+    and (
+      public.current_user_has_role('jogadora'::public.app_role)
+      or exists (
       select 1
       from public.training_attendance ta
       join public.players p on p.id = ta.player_id
