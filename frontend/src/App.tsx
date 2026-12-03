@@ -945,18 +945,18 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         ) : profile.role === "jogadora" && activeArea === "O meu perfil" ? (
           <PlayerRoster canManage={false} playerProfileId={profile.id ?? ""} />
         ) : profile.role === "staff" && activeArea === "O meu perfil" ? (
-          <div className="content staff-content">
-            <div className="staff-heading">
+          <div className="content staff-content staff-own-profile-content">
+            <div className="staff-heading staff-own-profile-heading">
               <div><span className="eyebrow">ÁREA PESSOAL · EQUIPA TÉCNICA</span><h2>O meu perfil</h2><p>Consulta os teus dados e o teu registo de participação nos jogos.</p></div>
               {ownStaffProfile && <button className="secondary-button pdf-export-button" onClick={() => setViewingStaff(ownStaffProfile)}>Ver ficha completa</button>}
             </div>
             {staffLoading ? <div className="empty-state"><strong>A carregar o teu perfil…</strong></div> : ownStaffProfile ? (
               <>
-                <section className="staff-profile-header">
+                <section className="staff-profile-header staff-own-profile-hero">
                   {ownStaffProfile.photoUrl ? <img className="staff-profile-photo" src={ownStaffProfile.photoUrl} alt={`Fotografia de ${ownStaffProfile.name}`} /> : <span className="staff-profile-photo staff-profile-photo-placeholder">{ownStaffProfile.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}
                   <div><strong>{ownStaffProfile.fullName || ownStaffProfile.name}</strong><span>{ownStaffProfile.roles.join(" · ") || "Sem função atribuída"}</span><span className={`status-pill status-${ownStaffProfile.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{ownStaffProfile.status}</span></div>
                 </section>
-                <section className="staff-profile-grid">
+                <section className="staff-profile-grid staff-own-profile-details">
                   <div><span>Nome apresentado</span><strong>{ownStaffProfile.name}</strong></div>
                   <div><span>Nome completo</span><strong>{ownStaffProfile.fullName || "Não indicado"}</strong></div>
                   <div><span>Email de acesso</span><strong>{ownStaffProfile.email}</strong></div>
