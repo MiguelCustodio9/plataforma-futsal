@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { seasonLabelFromDate } from "./matchRatings";
 import { recalculateCompletedMatchRatings } from "./recalculateMatchRatings";
-import { openClubPdf } from "./lib/pdfExport";
 
 type MatchRow = { id: string; match_date: string | null; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; match_type: "official" | "friendly"; status: string };
 type EventRow = { match_id: string; team_side: string; player_id: string | null; event_type: string; period: number; minute: number; second: number };
@@ -229,33 +228,6 @@ export function SportsStatisticsDashboard() {
   const trend = played.slice(-8).map(match => ({ label: match.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" }) : "—", value: match.home_is_own_team ? match.home_score! : match.away_score!, detail: String(match.home_is_own_team ? match.away_score! : match.home_score!) }));
   const teamTrend = filteredTeamRatings.slice().sort((a, b) => String(filteredMatches.find(match => match.id === a.match_id)?.match_date ?? "").localeCompare(String(filteredMatches.find(match => match.id === b.match_id)?.match_date ?? ""))).slice(-8).map(row => ({ label: filteredMatches.find(match => match.id === row.match_id)?.match_date ? new Date(filteredMatches.find(match => match.id === row.match_id)!.match_date! + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" }) : "—", value: Number(row.rating) || 0 }));
   const actionBars = [{ label: "Recuperações", value: count(filteredEvents, ["recovery"]) }, { label: "Interceções", value: count(filteredEvents, ["interception"]) }, { label: "Desarmes", value: count(filteredEvents, ["tackle"]) }, { label: "Perdas de bola", value: count(filteredEvents, ["turnover"]) }, { label: "Passes chave", value: count(filteredEvents, ["key_pass"]) }, { label: "Grandes oportunidades", value: chanceAttempts, detail: chanceAttempts ? pct(chancesWon, chanceAttempts) + "% aproveitadas" : "" }];
-  const exportStatisticsPdf = () => {
-    const playerRows=leaders.map(row=>[row.name,String(row.games),String(Math.round(row.minutes)),String(row.starts),String(row.goals),String(row.assists),row.ratedGames?fmt(row.ratingTotal/row.ratedGames):"—"]);
-    openClubPdf("Relatório de estatísticas","Época "+(season==="all"?"Todas":season)+" · "+(kind==="all"?"Jogos oficiais e amigáveis":kind==="official"?"Jogos oficiais":"Jogos amigáveis"),[
-      {title:"Indicadores coletivos",rows:[["Jogos com resultado",String(played.length)],["Vitórias / empates / derrotas",outcomes.wins+" / "+outcomes.draws+" / "+outcomes.losses],["Golos marcados",String(outcomes.goalsFor)],["Golos sofridos",String(outcomes.goalsAgainst)],["Classificação média da equipa",averageTeamRating===null?"—":fmt(averageTeamRating)+"/5"],["Posse de bola",possessionPct===null?"—":possessionPct+"%"],["Precisão de passe",passAttempts?pct(passSuccess,passAttempts)+"%":"—"],["Precisão de drible",dribbleAttempts?pct(dribbleSuccess,dribbleAttempts)+"%":"—"],["Remates",String(shots)],["Defesas da GR",String(keeperSaves)],["Cartões amarelos / vermelhos",yellowCards+" / "+redCards]]},
-      {title:"Estatísticas individuais",table:{headers:["Atleta","Jogos","Minutos","Titular","Golos","Assistências","Média"],rows:playerRows}},
-      {title:"Ações coletivas registadas",table:{headers:["Indicador","Total"],rows:actionBars.map(row=>[row.label,String(row.value)])}},
-      {title:"Guarda-redes",table:{headers:["Atleta","Defesas","Golos sofridos","Reposições","Saídas","Média"],rows:keeperLeaders.map(row=>[row.name,String(row.saves),String(row.conceded),String(row.distributions),String(row.exits),row.average===null?"—":fmt(row.average)])}}
-    ],"relatorio-estatisticas-"+(season==="all"?"todas-epocas":season));
-  };
-  const exportTrainingReportPdf = () => {
-    const trainingRows=[...trainingMetricsByPlayer.entries()].map(([id,row])=>[playerMap.get(id)??"Atleta",String(row.present),String(row.absent),String(row.excused),String(row.injured),row.recorded?Math.round(row.present/row.recorded*100)+"%":"—",row.rpeCount?fmt(row.rpeTotal/row.rpeCount)+"/5":"—"]);
-    const selectedSessions=trainingSessions.filter(session=>season==="all"||seasonLabelFromDate(session.session_date)===season);
-    openClubPdf("Relatório de treinos","Assiduidade, esforço percebido e participação · "+(season==="all"?"Todas as épocas":season),[
-      {title:"Resumo da preparação",rows:[["Sessões de treino",String(selectedSessions.length)],["Presenças registadas",String(teamTrainingMetrics.present)],["Taxa de presença",teamTrainingMetrics.rate===null?"—":teamTrainingMetrics.rate+"%"],["Faltas injustificadas",String([...trainingMetricsByPlayer.values()].reduce((sum,row)=>sum+row.absent,0))],["Faltas justificadas",String([...trainingMetricsByPlayer.values()].reduce((sum,row)=>sum+row.excused,0))],["Registos de lesão",String([...trainingMetricsByPlayer.values()].reduce((sum,row)=>sum+row.injured,0))],["RPE médio",teamTrainingMetrics.averageRpe===null?"—":fmt(teamTrainingMetrics.averageRpe)+"/5"]]},
-      {title:"Resumo individual por atleta",table:{headers:["Atleta","Presenças","Faltas injust.","Faltas just.","Lesões","Taxa presença","RPE médio"],rows:trainingRows}},
-      {title:"Sessões incluídas",table:{headers:["Data","Treino"],rows:selectedSessions.slice().sort((a,b)=>a.session_date.localeCompare(b.session_date)).map(session=>[new Date(session.session_date+"T12:00:00").toLocaleDateString("pt-PT"),"Treino #"+(session.session_number??"—")])}}
-    ],"relatorio-treinos-"+(season==="all"?"todas-epocas":season));
-  };
-  const exportAnalysisPdf = () => {
-    openClubPdf("Relatório de análise desportiva","Visão integrada do rendimento competitivo e da preparação da equipa.",[
-      {title:"Competição",rows:[["Jogos",String(played.length)],["Vitórias / empates / derrotas",outcomes.wins+" / "+outcomes.draws+" / "+outcomes.losses],["Golos marcados / sofridos",outcomes.goalsFor+" / "+outcomes.goalsAgainst],["Classificação média",averageTeamRating===null?"—":fmt(averageTeamRating)+"/5"],["Posse",possessionPct===null?"—":possessionPct+"%"],["Precisão de passe",passAttempts?pct(passSuccess,passAttempts)+"%":"—"],["Precisão de drible",dribbleAttempts?pct(dribbleSuccess,dribbleAttempts)+"%":"—"]]},
-      {title:"Atletas em destaque",table:{headers:["Atleta","Jogos","Minutos","Golos","Assistências","Média"],rows:leaders.slice(0,20).map(row=>[row.name,String(row.games),String(Math.round(row.minutes)),String(row.goals),String(row.assists),row.ratedGames?fmt(row.ratingTotal/row.ratedGames):"—"])}},
-      {title:"Treinos",rows:[["Sessões",String(trainingSessions.length)],["Taxa de presença",teamTrainingMetrics.rate===null?"—":teamTrainingMetrics.rate+"%"],["RPE médio",teamTrainingMetrics.averageRpe===null?"—":fmt(teamTrainingMetrics.averageRpe)+"/5"]]},
-      {title:"Indicadores de jogo",table:{headers:["Indicador","Total"],rows:actionBars.map(row=>[row.label,String(row.value)])}}
-    ],"relatorio-analise-desportiva");
-  };
-
   const exportCsv = () => {
     const rows = [["Atleta", "Jogos avaliados", "Minutos", "Titularidades", "Entradas como suplente", "Golos", "Assistências", "Média classificação"], ...leaders.map(row => [row.name, row.games, Math.round(row.minutes), row.starts, row.substituteEntries, row.goals, row.assists, row.ratedGames ? (row.ratingTotal / row.ratedGames).toFixed(2) : ""])];
     const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(";")).join("\r\n");
@@ -272,7 +244,7 @@ export function SportsStatisticsDashboard() {
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="analysis-tabs" role="tablist" aria-label="Secções de análise">
       {[["overview", "Visão geral"], ["players", "Jogadoras"], ["goalkeepers", "Guarda-redes"], ["positions", "Posições e minutos"], ["evolution", "Evolução"], ["matches", "Jogos"], ["training", "Treinos"]].map(([value, label]) => <button type="button" key={value} className={tab === value ? "active" : ""} role="tab" aria-selected={tab === value} onClick={() => setTab(value as Tab)}>{label}</button>)}
-      <span className="analysis-export-actions"><button type="button" onClick={exportCsv}>Exportar Excel (CSV)</button><button type="button" onClick={exportAnalysisPdf}>PDF · Análise</button><button type="button" onClick={exportStatisticsPdf}>PDF · Estatísticas</button><button type="button" onClick={exportTrainingReportPdf}>PDF · Treinos</button></span>
+      <span className="analysis-export-actions"><button type="button" onClick={exportCsv}>Exportar Excel (CSV)</button></span>
     </div>
 
     {tab === "overview" && <>
