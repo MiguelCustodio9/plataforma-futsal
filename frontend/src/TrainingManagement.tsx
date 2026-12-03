@@ -58,6 +58,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const [attendance, setAttendance] = useState<Record<string, Attendance>>({});
   const [draft, setDraft] = useState(() => emptyDraft());
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingSession, setEditingSession] = useState<Session | null>(null);
   const [planFile, setPlanFile] = useState<File | null>(null);
   const [creating, setCreating] = useState(false);
   const [savingAttendance, setSavingAttendance] = useState(false);
@@ -88,11 +89,11 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
       setSessions(sessionRows);
       setPlayers((playerRes.data ?? []) as Player[]);
       const ownClubName = String(settingsRes.data?.club_name ?? "").trim().toLocaleLowerCase("pt-PT");
-      const ownClub = (clubRes.data ?? []).find(club => String(club.name).trim().toLocaleLowerCase("pt-PT") === ownClubName);
+      const ownClub = (clubRes.data ?? []).find(club => String(club.name).trim().toLocaleLowerCase("pt-PT") === ownClubName || String((club as { short_name?: string }).short_name ?? "").trim() === "Núcleo SCP CB");
       const associatedIds = ((associationRes.data ?? []) as PavilionAssociation[]).filter(item => item.club_id === ownClub?.id).map(item => item.pavilion_id);
       setPavilions((pavilionRes.data ?? []) as Pavilion[]);
       setOwnClubPavilionIds(associatedIds);
-      setSelectedId(current => current && sessionRows.some(item => item.id === current) ? current : (sessionRows[0]?.id ?? ""));
+      setSelectedId(current => current && sessionRows.some(item => item.id === current) ? current : "");
     } catch (loadError) {
       console.error("Erro ao carregar treinos:", loadError);
       setError("Não foi possível carregar o módulo. Confirma se a migration de Treinos já foi aplicada.");
@@ -161,7 +162,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     let createdId = "";
     let uploadedPath = "";
     try {
-      const { data, error: insertError } = await supabase.from("training_sessions").insert({
+      const sessionValues = {
         session_number: Number(draft.session_number),
         content: draft.content.trim(),
         session_date: draft.session_date,
@@ -170,9 +171,16 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         duration_minutes: calculatedDuration,
         location: pavilions.find(pavilion => pavilion.id === draft.pavilion_id)?.name ?? null,
         pavilion_id: draft.pavilion_id || null,
-      }).select("id").single();
-      if (insertError) throw insertError;
-      createdId = data.id;
+      };
+      if (editingSession) {
+        const { error: updateError } = await supabase.from("training_sessions").update(sessionValues).eq("id", editingSession.id);
+        if (updateError) throw updateError;
+        createdId = editingSession.id;
+      } else {
+        const { data, error: insertError } = await supabase.from("training_sessions").insert(sessionValues).select("id").single();
+        if (insertError) throw insertError;
+        createdId = data.id;
+      }
       if (planFile) {
         const safeName = planFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "-");
         uploadedPath = createdId + "/" + Date.now() + "-" + safeName;
@@ -180,19 +188,21 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         if (uploadError) throw uploadError;
         const { error: pathError } = await supabase.from("training_sessions").update({ plan_document_path: uploadedPath }).eq("id", createdId);
         if (pathError) throw pathError;
+        if (editingSession?.plan_document_path) await supabase.storage.from("training-plans").remove([editingSession.plan_document_path]);
       }
       setDraft(emptyDraft(nextSessionNumber + 1));
       setPlanFile(null);
       setShowCreateForm(false);
+      setEditingSession(null);
       setSelectedId(createdId);
-      setNotice("Sessão de treino criada.");
+      setNotice(editingSession ? "Treino atualizado." : "Sessão de treino criada.");
       await load();
       setSelectedId(createdId);
     } catch (saveError) {
       console.error("Erro ao criar sessão:", saveError);
       if (uploadedPath) await supabase.storage.from("training-plans").remove([uploadedPath]);
-      if (createdId) await supabase.from("training_sessions").delete().eq("id", createdId);
-      setError(saveError instanceof Error ? saveError.message : "Não foi possível criar a sessão.");
+      if (createdId && !editingSession) await supabase.from("training_sessions").delete().eq("id", createdId);
+      setError(saveError instanceof Error ? saveError.message : "Não foi possível guardar o treino.");
     } finally {
       setCreating(false);
     }
@@ -245,6 +255,12 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   };
 
   const counts = summarizeTrainingAttendance(Object.values(attendance));
+  const openEditSession = (session: Session) => {
+    setEditingSession(session);
+    setDraft({ session_number: String(session.session_number ?? nextSessionNumber), content: session.content ?? "", session_date: session.session_date, start_time: session.start_time?.slice(0,5) ?? "19:00", end_time: session.end_time?.slice(0,5) ?? "20:30", pavilion_id: session.pavilion_id ?? "" });
+    setPlanFile(null);
+    setShowCreateForm(true);
+  };
 
   if (loading) return <div className="content training-content"><div className="empty-state">A carregar os treinos…</div></div>;
 
@@ -261,7 +277,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
           <div><span className="eyebrow">AGENDA</span><h3>Treinos</h3></div>
           <div className="training-list-actions">
             <strong>{sessions.length}</strong>
-            {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setDraft(current => ({ ...current, session_number: String(nextSessionNumber) })); setShowCreateForm(true); }}>＋ Criar treino</button>}
+            {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setEditingSession(null); setDraft(emptyDraft(nextSessionNumber)); setPlanFile(null); setShowCreateForm(true); }}>＋ Criar treino</button>}
           </div>
         </div>
         <div className="training-session-list">
@@ -276,7 +292,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         {canManage && showCreateForm && <div className="training-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !creating) setShowCreateForm(false); }}>
           <section className="training-create-modal" role="dialog" aria-modal="true" aria-labelledby="training-create-modal-title">
             <header className="training-create-modal-heading">
-              <div><span className="eyebrow">AGENDA · NOVA SESSÃO</span><h3 id="training-create-modal-title">Criar treino</h3><p>Preenche os dados do treino e guarda a sessão.</p></div>
+              <div><span className="eyebrow">AGENDA · {editingSession ? "EDITAR SESSÃO" : "NOVA SESSÃO"}</span><h3 id="training-create-modal-title">{editingSession ? "Editar treino" : "Criar treino"}</h3><p>Preenche os dados do treino e guarda a sessão.</p></div>
               <button type="button" className="training-modal-close" aria-label="Fechar" disabled={creating} onClick={() => setShowCreateForm(false)}>×</button>
             </header>
             <form className="training-create-form" onSubmit={createSession}>
@@ -292,17 +308,17 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
               <label className="training-document-field"><span>Documento do treino</span><small>PDF, Word ou imagem · opcional</small><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} />{planFile && <small className="training-selected-file">Documento selecionado: {planFile.name}</small>}</label>
               <footer className="training-create-modal-actions">
                 <button className="secondary-button" type="button" disabled={creating} onClick={() => setShowCreateForm(false)}>Cancelar</button>
-                <button className="primary-button" type="submit" disabled={creating}>{creating ? "A criar…" : "Guardar treino"}</button>
+                <button className="primary-button" type="submit" disabled={creating}>{creating ? "A guardar…" : "Guardar alterações"}</button>
               </footer>
             </form>
           </section>
         </div>}
       </aside>
       <section className="training-detail-panel">
-        {!selected ? <div className="training-empty-state"><strong>Seleciona uma sessão</strong><span>Os detalhes e a assiduidade serão apresentados aqui.</span></div> : <>
+        {!selected ? <div className="training-empty-state"><strong>Seleciona um treino</strong><span>A lista apresenta os treinos registados. Escolhe um para consultar os detalhes e a assiduidade.</span></div> : <>
           <div className="training-detail-heading">
             <div><span className="eyebrow">TREINO #{selected.session_number ?? "—"}</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "—"} – {selected.end_time ? selected.end_time.slice(0, 5) : "—"} · {selected.duration_minutes ? selected.duration_minutes + " min" : "Duração não disponível"}{selected.location ? " · " + selected.location : ""}</p></div>
-            {selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir plano ↗</button>}
+            <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir documento ↗</button>}{canManage && <button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button>}</div>
           </div>
           {selected.content && <p className="training-session-notes">{selected.content}</p>}
           <div className="training-attendance-kpis">
