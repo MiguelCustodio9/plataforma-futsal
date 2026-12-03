@@ -58,6 +58,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const [attendance, setAttendance] = useState<Record<string, Attendance>>({});
   const [draft, setDraft] = useState(() => emptyDraft());
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showAllSessions, setShowAllSessions] = useState(false);
   const [editingSession, setEditingSession] = useState<Session | null>(null);
   const [planFile, setPlanFile] = useState<File | null>(null);
   const [creating, setCreating] = useState(false);
@@ -254,6 +255,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   };
 
   const counts = summarizeTrainingAttendance(Object.values(attendance));
+  const visibleSessions = showAllSessions ? sessions : sessions.slice(0, 3);
   const openEditSession = (session: Session) => {
     setEditingSession(session);
     setDraft({ session_number: String(session.session_number ?? nextSessionNumber), content: session.content ?? "", session_date: session.session_date, start_time: session.start_time?.slice(0,5) ?? "20:30", end_time: session.end_time?.slice(0,5) ?? "22:00", pavilion_id: session.pavilion_id ?? "" });
@@ -276,6 +278,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
           <div><span className="eyebrow">AGENDA</span><h3>Treinos</h3></div>
           <div className="training-list-actions">
             <strong>{sessions.length}</strong>
+            {sessions.length > 3 && <button className={showAllSessions ? "training-list-toggle expanded" : "training-list-toggle"} type="button" aria-expanded={showAllSessions} aria-controls="training-session-list" onClick={() => setShowAllSessions(value => !value)}><span>{showAllSessions ? "Mostrar menos" : "Ver todos"}</span><span className="training-list-toggle-arrow" aria-hidden="true">⌄</span></button>}
             {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setEditingSession(null); setDraft(emptyDraft(nextSessionNumber)); setPlanFile(null); setShowCreateForm(true); }}>＋ Criar treino</button>}
           </div>
         </div>
