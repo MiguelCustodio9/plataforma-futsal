@@ -3,9 +3,10 @@ import { supabase } from "./lib/supabase";
 import { openClubPdf } from "./lib/pdfExport";
 
 type CalendarEvent = { id: string; title: string; description: string | null; event_type: string; event_date: string; start_time: string | null; end_time: string | null; location: string | null };
-type MatchRow = { id: string; match_date: string | null; kickoff_time: string | null; status: string; match_type: string; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; opponent_club_id: string | null };
-type TrainingRow = { id: string; session_date: string; session_number: number | null; start_time: string | null; end_time: string | null; content: string | null; location: string | null };
+type MatchRow = { id: string; match_date: string | null; kickoff_time: string | null; status: string; match_type: string; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; home_participant_id: string | null; away_participant_id: string | null; opponent_club_id: string | null };
+type ParticipantRow = { id: string; club_id: string };
 type ClubRow = { id: string; name: string; short_name: string | null };
+type TrainingRow = { id: string; session_date: string; session_number: number | null; start_time: string | null; end_time: string | null; content: string | null; location: string | null };
 type CalendarItem = { id: string; title: string; type: string; date: string; time: string; location: string; detail: string; source: "event" | "match" | "training" };
 
 const EVENT_TYPES = [["meeting","Reunião"],["dinner","Jantar"],["social","Convívio"],["other","Outro"]] as const;
@@ -18,6 +19,7 @@ export function CalendarManagement({ canManage }: { canManage: boolean }) {
   const [events,setEvents] = useState<CalendarEvent[]>([]);
   const [matches,setMatches] = useState<MatchRow[]>([]);
   const [trainings,setTrainings] = useState<TrainingRow[]>([]);
+  const [participants,setParticipants] = useState<ParticipantRow[]>([]);
   const [clubs,setClubs] = useState<ClubRow[]>([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
@@ -33,14 +35,15 @@ export function CalendarManagement({ canManage }: { canManage: boolean }) {
   const load = useCallback(async()=>{
     setLoading(true);setError("");
     try{
-      const [eventRes,matchRes,trainingRes,clubRes]=await Promise.all([
+      const [eventRes,matchRes,trainingRes,participantRes,clubRes]=await Promise.all([
         supabase.from("calendar_events").select("id,title,description,event_type,event_date,start_time,end_time,location").order("event_date"),
-        supabase.from("competition_matches").select("id,match_date,kickoff_time,status,match_type,home_score,away_score,home_is_own_team,away_is_own_team,opponent_club_id").or("home_is_own_team.eq.true,away_is_own_team.eq.true").not("match_date","is",null),
+        supabase.from("competition_matches").select("id,match_date,kickoff_time,status,match_type,home_score,away_score,home_is_own_team,away_is_own_team,home_participant_id,away_participant_id,opponent_club_id").or("home_is_own_team.eq.true,away_is_own_team.eq.true").not("match_date","is",null),
         supabase.from("training_sessions").select("id,session_date,session_number,start_time,end_time,content,location").order("session_date"),
+        supabase.from("competition_participants").select("id,club_id"),
         supabase.from("clubs").select("id,name,short_name")
       ]);
       if(eventRes.error) throw eventRes.error;if(matchRes.error) throw matchRes.error;if(trainingRes.error) throw trainingRes.error;
-      setEvents((eventRes.data??[]) as CalendarEvent[]);setMatches((matchRes.data??[]) as MatchRow[]);setTrainings((trainingRes.data??[]) as TrainingRow[]);setClubs((clubRes.data??[]) as ClubRow[]);
+      setEvents((eventRes.data??[]) as CalendarEvent[]);setMatches((matchRes.data??[]) as MatchRow[]);setTrainings((trainingRes.data??[]) as TrainingRow[]);setParticipants((participantRes.data??[]) as ParticipantRow[]);setClubs((clubRes.data??[]) as ClubRow[]);
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível carregar o calendário.");}
     finally{setLoading(false);}
   },[]);
@@ -50,9 +53,9 @@ export function CalendarManagement({ canManage }: { canManage: boolean }) {
     
     return [
       ...events.map(event=>({id:event.id,title:event.title,type:event.event_type,date:event.event_date,time:event.start_time?.slice(0,5)??"",location:event.location??"",detail:event.description??"",source:"event" as const})),
-      ...matches.map(match=>({id:match.id,title:match.match_type==="friendly"?"Jogo amigável":"Jogo oficial",type:"match",date:match.match_date??"",time:match.kickoff_time?.slice(0,5)??"",location:"",detail:match.home_score!==null&&match.away_score!==null?match.home_score+" – "+match.away_score:match.status,source:"match" as const})),
+      ...matches.map(match=>{const homeClub=match.home_is_own_team?"Núcleo SCP CB":clubMap.get(participantMap.get(match.home_participant_id??"")??"")??"Adversário";const awayClub=match.away_is_own_team?"Núcleo SCP CB":match.match_type==="friendly"?clubMap.get(match.opponent_club_id??"")??"Adversário":clubMap.get(participantMap.get(match.away_participant_id??"")??"")??"Adversário";return {id:match.id,title:homeClub+" – "+awayClub,type:"match",date:match.match_date??"",time:match.kickoff_time?.slice(0,5)??"",location:"",detail:match.home_score!==null&&match.away_score!==null?match.home_score+" – "+match.away_score:match.status,source:"match" as const};}),
       ...trainings.map(session=>({id:session.id,title:"Treino #"+(session.session_number??"—"),type:"training",date:session.session_date,time:session.start_time?.slice(0,5)??"",location:session.location??"",detail:session.content??"",source:"training" as const}))
-    ].filter(item=>item.date).map(item=>item.source==="match"?{...item,location:"Jogo · "+(item.detail||"")}:item).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
+     ].filter(item=>item.date).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
   },[events,matches,trainings,clubs]);
   const filtered=useMemo(()=>items.filter(item=>typeFilter==="all"||item.type===typeFilter),[items,typeFilter]);
   const monthStart=new Date(cursor.getFullYear(),cursor.getMonth(),1);
