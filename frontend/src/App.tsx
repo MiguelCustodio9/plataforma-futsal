@@ -10,6 +10,7 @@ import { MatchManagement } from "./MatchManagement";
 import { SportsStatisticsDashboard } from "./SportsStatisticsDashboard";
 import { TeamHomeDashboard } from "./TeamHomeDashboard";
 import { TrainingManagement } from "./TrainingManagement";
+import { VideoLibrary } from "./VideoLibrary";
 import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
@@ -857,7 +858,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           {visibleModules.map((module) => (
             <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => setActiveArea(module)} aria-current={activeArea === module ? "page" : undefined}>
               <span aria-hidden="true">◇</span> {module}
-              {module !== "Competições" && module !== "Jogos" && module !== "Plantel" && module !== "Staff" && module !== "Gestão de acessos" && module !== "Configurações da plataforma" && module !== "Segurança e atividade" && module !== "Utilização e limites" && module !== "O meu perfil" && module !== "Análise" && module !== "Treinos" && <span className="soon">A preparar</span>}
+              {module !== "Competições" && module !== "Jogos" && module !== "Plantel" && module !== "Staff" && module !== "Gestão de acessos" && module !== "Configurações da plataforma" && module !== "Segurança e atividade" && module !== "Utilização e limites" && module !== "O meu perfil" && module !== "Análise" && module !== "Treinos" && module !== "Biblioteca de vídeos" && <span className="soon">A preparar</span>}
             </button>
           ))}
         </nav>
@@ -866,7 +867,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
       <section className="main-area" id="inicio">
         <header className="topbar">
-          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Jogos" ? "Jogos" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : activeArea === "Análise" ? "Análise desportiva" : "Centro de controlo"}</h1></div>
+          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Jogos" ? "Jogos" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : activeArea === "Análise" ? "Análise desportiva" : activeArea === "Biblioteca de vídeos" ? "Biblioteca de vídeos" : "Centro de controlo"}</h1></div>
           <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
@@ -971,6 +972,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <PlayerRoster canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
           <TeamHomeDashboard onNavigate={setActiveArea} onOpenCompetition={(competitionId) => { setPendingCompetitionId(competitionId); setActiveArea("Competições"); }} />
+        ) : activeArea === "Biblioteca de vídeos" ? (
+          <VideoLibrary canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Treinos" ? (
           <TrainingManagement canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Análise" ? (
