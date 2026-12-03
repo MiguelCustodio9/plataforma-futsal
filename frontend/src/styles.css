@@ -6256,3 +6256,11 @@ body:has([role="dialog"]){
 .training-delete-confirm-button:disabled{opacity:.6;cursor:wait}
 
 .training-delete-button svg{width:17px;height:17px;display:block}
+
+
+/* Distintivo de casa/fora junto à data do próximo jogo. */
+.team-home-fixture-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:3px}
+.team-home-fixture-meta>small{margin:0}
+.team-home-venue-badge{display:inline-flex;align-items:center;justify-content:center;min-height:20px;padding:2px 8px;border:1px solid rgba(147,210,168,.26);border-radius:999px;background:rgba(35,104,64,.28);color:#c8efd4;font:700 9px "DM Sans",sans-serif;letter-spacing:.08em;line-height:1;white-space:nowrap}
+.team-home-venue-badge.away{border-color:rgba(183,196,211,.25);background:rgba(94,112,130,.2);color:#d8e2eb}
+.team-home-venue-badge.home{border-color:rgba(121,205,151,.36);background:rgba(28,111,63,.32);color:#d4f7df}
