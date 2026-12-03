@@ -7035,3 +7035,33 @@ body:has([role="dialog"]){
 .training-player-rpe-empty{color:#839b8a;font-size:10px;font-style:italic}
 @media(max-width:850px){.training-attendance-player-row{grid-template-columns:minmax(90px,1fr) minmax(130px,1fr)}.training-attendance-player-row>*:nth-child(3),.training-attendance-player-row>*:nth-child(4){grid-column:auto}}
 @media(max-width:560px){.training-attendance-player-row{grid-template-columns:1fr 1fr}.training-player-rpe{grid-column:2}}
+
+
+/* Acabamento visual do módulo Competições — mantém a disposição existente. */
+.competition-module-tabs{padding:5px;border:1px solid rgba(147,196,164,.16);border-radius:13px;background:linear-gradient(115deg,rgba(6,29,18,.96),rgba(12,44,28,.9));box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 8px 22px rgba(0,0,0,.12)}
+.competition-module-tabs button{position:relative;min-height:41px;border:1px solid transparent;border-radius:9px;color:#a8c0af;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
+.competition-module-tabs button:hover{border-color:rgba(131,204,153,.2);background:rgba(75,145,95,.12);color:#eaffef}
+.competition-module-tabs button.is-active{border-color:rgba(149,224,168,.22);background:linear-gradient(135deg,#17834f,#08603a);color:#fff;box-shadow:0 5px 13px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.14)}
+.competition-card{position:relative;transition:background .18s,border-color .18s}
+.competition-card:hover{background:linear-gradient(90deg,rgba(17,77,47,.18),rgba(255,255,255,.012))}
+.competition-card-mark{border-color:rgba(93,187,124,.34);background:linear-gradient(145deg,rgba(28,131,76,.23),rgba(8,44,27,.28));color:#a7e4b7;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.competition-card-mark svg{width:26px;height:26px}
+.competition-card-copy h3{letter-spacing:-.015em}
+.competition-card-meta span{border-color:rgba(118,190,139,.2);background:rgba(18,92,53,.13);color:#c1e6cb}
+.competition-card-actions .primary-button{box-shadow:0 5px 14px rgba(0,0,0,.16);transition:transform .18s,box-shadow .18s}
+.competition-card-actions .primary-button:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.22)}
+.competition-detail-hero{position:relative;overflow:hidden;border:1px solid rgba(127,191,145,.2);border-radius:17px;background:radial-gradient(ellipse at 92% 10%,rgba(36,133,77,.18),transparent 38%),linear-gradient(115deg,rgba(13,56,34,.97),rgba(7,29,19,.98));box-shadow:0 12px 30px rgba(0,0,0,.15)}
+.competition-detail-mark{border-color:rgba(145,218,162,.25);background:rgba(2,27,15,.38);color:#a9e3b8}
+.competition-detail-hero h2{letter-spacing:-.025em}
+.competition-detail-tabs{border-bottom-color:rgba(130,190,145,.18)}
+.competition-detail-tabs button{transition:color .18s,background .18s,border-color .18s}
+.competition-detail-tabs button:hover{color:#e8fff0}
+.competition-detail-tabs button.is-active{color:#f3fff5;border-color:rgba(121,205,145,.38);background:rgba(25,112,65,.2)}
+.competition-detail-panel,.competition-detail-summary{border-color:rgba(129,190,145,.15)}
+.competition-detail-quicklinks button{transition:transform .18s,border-color .18s,background .18s}
+.competition-detail-quicklinks button:hover{transform:translateY(-2px);border-color:rgba(126,205,148,.34);background:rgba(18,88,49,.24)}
+.competition-standings-heading,.competition-standings-card{border-color:rgba(129,190,145,.17)}
+.competition-standings-card{overflow:hidden;border-radius:14px;background:linear-gradient(145deg,rgba(13,47,29,.92),rgba(7,27,18,.96));box-shadow:0 8px 22px rgba(0,0,0,.12)}
+.competition-standings-card>header{background:rgba(24,92,52,.16)}
+.competition-standings-table tbody tr.is-own-team{background:rgba(28,132,72,.14)}
+.competition-standings-table tbody tr.is-own-team td{color:#eaffef}
