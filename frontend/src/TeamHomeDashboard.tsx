@@ -98,7 +98,6 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
   const playerMap = useMemo(() => new Map(players.map(player => [player.id, player])), [players]);
   const clubMap = useMemo(() => new Map(clubs.map(club => [club.id, club.short_name || club.name])), [clubs]);
   const participantClubMap = useMemo(() => new Map(participants.map(participant => [participant.id, participant.club_id])), [participants]);
-  const clubById = useMemo(() => new Map(clubs.map(club => [club.id, club])), [clubs]);
   const competitionMap = useMemo(() => new Map(competitions.map(item => [item.id, item.name])), [competitions]);
   const pavilionMap = useMemo(() => new Map(pavilions.map(item => [item.id, item.name])), [pavilions]);
   const today = new Date().toLocaleDateString("sv-SE");
