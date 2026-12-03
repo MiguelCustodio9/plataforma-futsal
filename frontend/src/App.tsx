@@ -891,7 +891,6 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             </button>
           ))}
         </nav>
-        <div className="sidebar-footer"><span className="status-dot" /> Fundação do projeto<small>Versão 0.2.0 · Módulo Staff</small></div>
       </aside>
 
       <section className="main-area" id="inicio">
