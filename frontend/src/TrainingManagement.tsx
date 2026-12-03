@@ -77,7 +77,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("platform_settings").select("club_name").eq("singleton", true).maybeSingle(),
-        supabase.from("clubs").select("id,name"),
+        supabase.from("clubs").select("id,name,short_name"),
       ]);
       if (sessionRes.error) throw sessionRes.error;
       if (playerRes.error) throw playerRes.error;
@@ -292,7 +292,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         {canManage && showCreateForm && <div className="training-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !creating) setShowCreateForm(false); }}>
           <section className="training-create-modal" role="dialog" aria-modal="true" aria-labelledby="training-create-modal-title">
             <header className="training-create-modal-heading">
-              <div><span className="eyebrow">AGENDA · {editingSession ? "EDITAR SESSÃO" : "NOVA SESSÃO"}</span><h3 id="training-create-modal-title">{editingSession ? "Editar treino" : "Criar treino"}</h3><p>Preenche os dados do treino e guarda a sessão.</p></div>
+              <div><span className="eyebrow">{editingSession ? "AGENDA · EDITAR SESSÃO" : "AGENDA · NOVA SESSÃO"}</span><h3 id="training-create-modal-title">{editingSession ? "Editar treino" : "Criar treino"}</h3><p>Preenche os dados do treino e guarda a sessão.</p></div>
               <button type="button" className="training-modal-close" aria-label="Fechar" disabled={creating} onClick={() => setShowCreateForm(false)}>×</button>
             </header>
             <form className="training-create-form" onSubmit={createSession}>
@@ -314,8 +314,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
           </section>
         </div>}
       </aside>
-      <section className="training-detail-panel">
-        {!selected ? <div className="training-empty-state"><strong>Seleciona um treino</strong><span>A lista apresenta os treinos registados. Escolhe um para consultar os detalhes e a assiduidade.</span></div> : <>
+      {selected && <section className="training-detail-panel">
           <div className="training-detail-heading">
             <div><span className="eyebrow">TREINO #{selected.session_number ?? "—"}</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "—"} – {selected.end_time ? selected.end_time.slice(0, 5) : "—"} · {selected.duration_minutes ? selected.duration_minutes + " min" : "Duração não disponível"}{selected.location ? " · " + selected.location : ""}</p></div>
             <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir documento ↗</button>}{canManage && <button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button>}</div>
@@ -346,8 +345,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
             })}
             {players.length === 0 && <p className="training-empty">Não existem atletas no plantel.</p>}
           </div>}
-        </>}
-      </section>
+      </section>}
     </section>
     <p className="training-footnote">O RPE é registado numa escala de 1 (muito leve) a 5 (máximo). Não é calculada carga interna/TRIMP.</p>
   </div>;
