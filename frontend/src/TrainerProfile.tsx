@@ -265,7 +265,7 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
   };
 
   if (loading) {
-    return <div className="content trainer-profile-content"><div className="empty-state"><strong>A carregar o teu perfil…</strong></div></div>;
+    return <div className="content trainer-profile-content trainer-profile-redesign"><div className="empty-state"><strong>A carregar o teu perfil…</strong></div></div>;
   }
 
   if (!record) {
@@ -274,12 +274,12 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
 
   return (
     <div className="content trainer-profile-content">
-      <div className="trainer-profile-heading">
+      <div className="trainer-profile-heading trainer-profile-redesign-heading">
         <div><span className="eyebrow">ESPAÇO PESSOAL · TREINADOR PRINCIPAL</span><h2>O meu perfil</h2><p>Consulta e atualiza os teus dados pessoais. A função é definida pelo Administrador Principal.</p></div>
       </div>
 
       <form className="trainer-profile-form" onSubmit={(event) => void saveProfile(event)}>
-        <section className="trainer-profile-identity">
+        <section className="trainer-profile-identity trainer-profile-redesign-identity">
           <div className="trainer-profile-photo-wrap">
             {photoUrl ? <img className="trainer-profile-photo" src={photoUrl} alt="Fotografia de perfil" /> : <div className="trainer-profile-photo-placeholder" aria-hidden="true">{name.trim().slice(0, 1).toLocaleUpperCase("pt-PT") || "T"}</div>}
             <label className="secondary-button trainer-photo-select" htmlFor="trainer-profile-photo">Alterar fotografia</label>
@@ -294,7 +294,7 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
           </div>
         </section>
 
-        <section className="trainer-profile-section">
+        <section className="trainer-profile-section trainer-profile-redesign-section">
           <div className="trainer-profile-section-heading"><div><span className="trainer-form-step">01</span><h3>Dados pessoais</h3></div><span>EDITÁVEIS</span></div>
           <div className="trainer-profile-fields">
             <label htmlFor="trainer-profile-name">Nome<input id="trainer-profile-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></label>
