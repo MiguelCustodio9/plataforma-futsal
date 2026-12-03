@@ -253,13 +253,13 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
 
   return (
     <div className="content club-management">
-      <div className="staff-heading">
-        <div>
+      <div className="staff-heading club-management-heading">
+        <div className="club-management-heading-copy">
           <span className="eyebrow">COMPETIÇÕES · BASE CENTRAL</span>
           <h2>Clubes</h2>
           <p>Uma lista central partilhada pelo histórico desportivo e pela gestão das competições.</p>
         </div>
-        <div className="staff-heading-actions">
+        <div className="staff-heading-actions club-management-heading-actions">
           {canManage && <button className="primary-button" type="button" onClick={openCreate}>+ Adicionar clube</button>}
           <button className="secondary-button" type="button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button>
         </div>
