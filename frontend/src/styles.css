@@ -6254,3 +6254,5 @@ body:has([role="dialog"]){
 .training-delete-confirm-button{min-height:39px;padding:0 15px;border:1px solid rgba(255,128,128,.42);border-radius:8px;background:linear-gradient(135deg,#a53636,#762525);color:#fff;font:700 11px "DM Sans",sans-serif;cursor:pointer}
 .training-delete-confirm-button:hover{background:linear-gradient(135deg,#bd4141,#8a2929)}
 .training-delete-confirm-button:disabled{opacity:.6;cursor:wait}
+
+.training-delete-button svg{width:17px;height:17px;display:block}
