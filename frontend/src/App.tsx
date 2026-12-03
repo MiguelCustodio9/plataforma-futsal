@@ -369,7 +369,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [activeArea, setActiveArea] = useState(() => {
     try {
       const saved = sessionStorage.getItem("futsal-active-area");
-      return saved && (visibleModules.includes(saved) || saved === "Painel inicial") ? saved : "Painel inicial";
+      return saved && (visibleModules.includes(saved) || (saved === "Painel inicial" && profile.role !== "jogadora")) ? saved : profile.role === "jogadora" ? "O meu perfil" : "Painel inicial";
     } catch { return "Painel inicial"; }
   });
   const [pendingCompetitionId, setPendingCompetitionId] = useState<string | null>(null);
