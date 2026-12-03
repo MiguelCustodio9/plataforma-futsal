@@ -224,7 +224,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
           </div>
           <div className="match-management-card-score">
             <div className="match-management-team">
-              <span className={"match-management-team-crest" + (homeClub?.name?.toLocaleLowerCase("pt-PT").includes("avisenses") ? " match-management-team-crest-avisenses" : "")}>{homeLogo ? <img src={homeLogo} alt={home + " — logótipo"} loading="lazy"/> : <b>{(homeClub?.short_name || homeClub?.name || home).slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+              <span className={"match-management-team-crest" + (match.home_is_own_team ? " match-management-team-crest-own" : "") + (homeClub?.name?.toLocaleLowerCase("pt-PT").includes("avisenses") ? " match-management-team-crest-avisenses" : "")}>{homeLogo ? <img src={homeLogo} alt={home + " — logótipo"} loading="lazy"/> : <b>{(homeClub?.short_name || homeClub?.name || home).slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
               <strong>{home}</strong>
             </div>
             <div className="match-management-score-block">
@@ -232,7 +232,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
               <small>{scoreAvailable ? "RESULTADO" : "PRÓXIMO JOGO"}</small>
             </div>
             <div className="match-management-team">
-              <span className={"match-management-team-crest" + (awayClub?.name?.toLocaleLowerCase("pt-PT").includes("avisenses") ? " match-management-team-crest-avisenses" : "")}>{awayLogo ? <img src={awayLogo} alt={away + " — logótipo"} loading="lazy"/> : <b>{(awayClub?.short_name || awayClub?.name || away).slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
+              <span className={"match-management-team-crest" + (match.away_is_own_team ? " match-management-team-crest-own" : "") + (awayClub?.name?.toLocaleLowerCase("pt-PT").includes("avisenses") ? " match-management-team-crest-avisenses" : "")}>{awayLogo ? <img src={awayLogo} alt={away + " — logótipo"} loading="lazy"/> : <b>{(awayClub?.short_name || awayClub?.name || away).slice(0,2).toLocaleUpperCase("pt-PT")}</b>}</span>
               <strong>{away}</strong>
             </div>
           </div>
