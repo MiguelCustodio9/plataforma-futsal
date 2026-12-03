@@ -26,7 +26,7 @@ type Draft = { name: string; season_label: string; sport: string; other_sport: s
 const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino", age_group: "Seniores", competition_format: "championship" });
 
 export function CompetitionManagement({ canManage, initialCompetitionId, onInitialCompetitionOpened }: { canManage: boolean; initialCompetitionId?: string | null; onInitialCompetitionOpened?: () => void }) {
-  const [activeTab, setActiveTab] = useState<"competitions" | "clubs">("competitions");
+  const [activeTab, setActiveTab] = useState<"competitions" | "clubs" | "standings">("competitions");
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -35,6 +35,7 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
   const [ownClubName, setOwnClubName] = useState("");
   const [ownTeamName, setOwnTeamName] = useState("");
   const [structureCompetition, setStructureCompetition] = useState<Competition | null>(null);
+  const [standingsCompetition, setStandingsCompetition] = useState<Competition | null>(null);
   const [structureTab, setStructureTab] = useState<"summary" | "participants" | "structure" | "calendar" | "standings">("summary");
   const [phaseName, setPhaseName] = useState("");
   const [phaseType, setPhaseType] = useState<CompetitionPhase["phase_type"]>("league");
@@ -281,9 +282,14 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
   return <div className="content competition-module">
     <div className="competition-module-tabs" role="tablist" aria-label="Secções de competições">
       <button type="button" role="tab" aria-selected={activeTab === "competitions"} className={activeTab === "competitions" ? "is-active" : ""} onClick={() => setActiveTab("competitions")}>Competições</button>
-      <button type="button" role="tab" aria-selected={activeTab === "clubs"} className={activeTab === "clubs" ? "is-active" : ""} onClick={() => setActiveTab("clubs")}>Clubes</button>
+      <button type="button" role="tab" aria-selected={activeTab === "clubs"} className={activeTab === "clubs" ? "is-active" : ""} onClick={() => { setActiveTab("clubs"); setStandingsCompetition(null); }}>Clubes</button>
+      <button type="button" role="tab" aria-selected={activeTab === "standings"} className={activeTab === "standings" ? "is-active" : ""} onClick={() => { setActiveTab("standings"); setStandingsCompetition(null); }}>Classificações</button>
     </div>
-    {activeTab === "clubs" ? <ClubManagement canManage={canManage} /> : structureCompetition ? <section className="competition-detail-page" aria-labelledby="competition-detail-title">
+    {activeTab === "clubs" ? <ClubManagement canManage={canManage} /> : activeTab === "standings" ? (standingsCompetition
+      ? <section className="competition-standings-browser"><button type="button" className="secondary-button" onClick={() => setStandingsCompetition(null)}>← Todas as competições</button><CompetitionStandings competition={standingsCompetition} onClose={() => setStandingsCompetition(null)} /></section>
+      : <section className="competition-standings-picker"><header><span className="eyebrow">COMPETIÇÕES · TABELAS</span><h2>Classificações</h2><p>Escolhe uma competição para consultar a tabela atualizada pelos resultados registados.</p></header>
+        {loading ? <div className="empty-state">A carregar competições…</div> : competitions.length === 0 ? <div className="empty-state">Ainda não existem competições registadas.</div> : <div className="competition-standings-picker-grid">{competitions.map(item => <button type="button" className="competition-standings-picker-card" key={item.id} onClick={() => setStandingsCompetition(item)}><span className="eyebrow">{item.season_label} · {item.sport}</span><strong>{item.name}</strong><span>{item.age_group ?? "Escalão não definido"} · {item.gender}</span><b>Ver classificação <i aria-hidden="true">→</i></b></button>)}</div>}
+      </section>) : structureCompetition ? <section className="competition-detail-page" aria-labelledby="competition-detail-title">
       <div className="competition-detail-topbar">
         <button type="button" className="secondary-button" onClick={closeCompetition}>← Voltar às competições</button>
         <div className="competition-detail-topbar-actions">{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(structureCompetition)}>Editar competição</button>}<button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
