@@ -75,8 +75,8 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
         }
         return { ...row, playbackUrl: signed.signedUrl };
       }));
-      const participants = new Map((participantRes.data ?? []).map((item: any) => [item.id, item]));
-      const clubs = new Map((clubRes.data ?? []).map((item: any) => [item.id, item]));
+      const participants = new Map<string, any>((participantRes.data ?? []).map((item: any) => [item.id, item] as [string, any]));
+      const clubs = new Map<string, any>((clubRes.data ?? []).map((item: any) => [item.id, item] as [string, any]));
       const matchVideos: VideoItem[] = (matchRes.data ?? []).filter((match: any) => match.video_url).map((match: any) => {
         const opponentParticipantId = match.home_is_own_team ? match.away_participant_id : match.home_participant_id;
         const participant: any = opponentParticipantId ? participants.get(opponentParticipantId) : null;
