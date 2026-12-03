@@ -12,6 +12,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
+type PlayerTrainingStat = { session_id: string; session_date: string; session_number: number | null; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
 type Player = {
   id: string; profile_id: string | null; name: string; full_name: string; sex: string | null; positions: string[];
   birth_date: string; birth_country: string | null; birth_locality: string | null;
@@ -182,6 +183,9 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Player | null>(null);
+  const [playerTrainingStats, setPlayerTrainingStats] = useState<PlayerTrainingStat[]>([]);
+  const [trainingStatsLoading, setTrainingStatsLoading] = useState(false);
+  const [trainingStatsError, setTrainingStatsError] = useState("");
   useEffect(() => () => {
     try {
       sessionStorage.removeItem("futsal-roster-player-id");
@@ -502,9 +506,39 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     } finally { setSaving(false); }
   };
 
+  const loadPlayerTrainingStats = async (playerId: string) => {
+    setTrainingStatsLoading(true);
+    setTrainingStatsError("");
+    try {
+      const attendanceResult = await supabase.from("training_attendance").select("session_id,status,rpe").eq("player_id", playerId);
+      if (attendanceResult.error) throw attendanceResult.error;
+      const rows = (attendanceResult.data ?? []) as { session_id: string; status: PlayerTrainingStat["status"]; rpe: number | null }[];
+      const ids = [...new Set(rows.map(row => row.session_id))];
+      let sessions: { id: string; session_date: string; session_number: number | null }[] = [];
+      if (ids.length) {
+        const sessionResult = await supabase.from("training_sessions").select("id,session_date,session_number").in("id", ids);
+        if (sessionResult.error) throw sessionResult.error;
+        sessions = (sessionResult.data ?? []) as typeof sessions;
+      }
+      const sessionMap = new Map(sessions.map(session => [session.id, session]));
+      setPlayerTrainingStats(rows.flatMap(row => {
+        const session = sessionMap.get(row.session_id);
+        return session ? [{ ...row, session_date: session.session_date, session_number: session.session_number }] : [];
+      }).sort((a, b) => b.session_date.localeCompare(a.session_date)));
+    } catch (loadError) {
+      console.error("Erro ao carregar assiduidade dos treinos:", loadError);
+      setTrainingStatsError("Não foi possível carregar os registos de treinos.");
+      setPlayerTrainingStats([]);
+    } finally {
+      setTrainingStatsLoading(false);
+    }
+  };
+
   const openDetails = async (player: Player) => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     setSelected(player);
+    setActiveDetailTab("dados");
+    void loadPlayerTrainingStats(player.id);
     try { const related=await loadRelated(player.id);setDetailGuardianContacts(related.guardianContacts); }
     catch(e){console.error("Erro ao carregar detalhe:",e);setError("Não foi possível carregar todos os dados da ficha.");}
   };
@@ -874,7 +908,30 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} sectionNumber="10" />}
       {activeDetailTab==="tatica" && <PlayerTacticalEvaluation playerId={selected.id} canManage={canManage} sectionNumber="11"/>}
       {activeDetailTab==="medicos" && <PlayerMedicalData playerId={selected.id} canManage={canManage} sectionNumber="12"/>}
-      {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel"><div className="roster-detail-section-title"><span>13</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div><div className="roster-empty-history">Ainda não existem registos de jogos e eventos disponíveis para apresentar estatísticas.</div></section>}
+      {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel">
+        <div className="roster-detail-section-title"><span>13</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo e participação nos treinos</p></div></div>
+        <div className="training-player-profile-heading"><span className="eyebrow">PREPARAÇÃO · TREINOS</span><h4>Assiduidade e esforço</h4></div>
+        {trainingStatsLoading ? <div className="roster-empty-history">A carregar os registos de treinos…</div> : trainingStatsError ? <p className="form-error" role="alert">{trainingStatsError}</p> : (() => {
+          const present = playerTrainingStats.filter(row => row.status === "present").length;
+          const absent = playerTrainingStats.filter(row => row.status === "absent" || row.status === "excused").length;
+          const injured = playerTrainingStats.filter(row => row.status === "injured").length;
+          const rated = playerTrainingStats.filter(row => row.status === "present" && row.rpe !== null);
+          const averageRpe = rated.length ? rated.reduce((sum, row) => sum + Number(row.rpe), 0) / rated.length : null;
+          const attendanceRate = playerTrainingStats.length ? Math.round(present / playerTrainingStats.length * 100) : null;
+          return <>
+            <div className="roster-training-stats-grid">
+              <article><span>Presenças</span><strong>{present}</strong><small>{attendanceRate === null ? "Sem registos" : attendanceRate + "% dos registos"}</small></article>
+              <article><span>Faltas</span><strong>{absent}</strong><small>Inclui faltas justificadas</small></article>
+              <article><span>Lesionada</span><strong>{injured}</strong><small>Treinos assinalados</small></article>
+              <article><span>Esforço médio</span><strong>{averageRpe === null ? "—" : averageRpe.toFixed(2) + "/5"}</strong><small>{rated.length} avaliações RPE</small></article>
+            </div>
+            <div className="roster-training-history"><h4>Histórico de treinos</h4>
+              {playerTrainingStats.length ? <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Treino</th><th>Data</th><th>Estado</th><th>Esforço (RPE)</th></tr></thead><tbody>{playerTrainingStats.map(row => <tr key={row.session_id}><td>#{row.session_number ?? "—"}</td><td>{new Date(row.session_date + "T12:00:00").toLocaleDateString("pt-PT")}</td><td>{row.status === "present" ? "Presente" : row.status === "absent" ? "Falta" : row.status === "excused" ? "Falta justificada" : "Lesionada"}</td><td>{row.rpe === null ? "—" : row.rpe + "/5"}</td></tr>)}</tbody></table></div> : <div className="roster-empty-history">Ainda não existem registos de assiduidade para esta atleta.</div>}
+            </div>
+            <p className="field-note">O esforço é registado pela equipa técnica numa escala de 1 (muito leve) a 5 (máximo). A média considera apenas os treinos com presença e RPE registado.</p>
+          </>;
+        })()}
+      </section>}
       <div className="roster-detail-footer">
         {canManage && <button className="danger-button" onClick={() => void archive(selected)}>Arquivar ficha</button>}
         <button className="secondary-button" onClick={closePlayerDetails}>Voltar ao Plantel</button>
