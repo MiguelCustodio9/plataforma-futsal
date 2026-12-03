@@ -7595,3 +7595,17 @@ body:has([role="dialog"]){
   .roster-directory-list .staff-directory-head,
   .roster-directory-list .staff-row{min-width:760px}
 }
+
+
+/* O conteúdo do Plantel segue a mesma largura útil do menu Staff. */
+.roster-content:not(:has(.roster-detail-page)){
+  width:100%;
+  max-width:1480px;
+  margin-left:auto;
+  margin-right:auto;
+  padding:24px 26px 42px;
+  box-sizing:border-box;
+}
+@media(max-width:700px){
+  .roster-content:not(:has(.roster-detail-page)){padding:20px 16px 34px}
+}
