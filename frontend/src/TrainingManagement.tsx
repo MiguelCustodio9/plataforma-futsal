@@ -146,8 +146,8 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const createSession = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canManage) return;
-    if (!draft.session_date || !draft.session_number || !draft.content.trim() || !draft.start_time || !draft.end_time) {
-      setError("Preenche o número, o conteúdo, o dia e as horas do treino.");
+    if (!draft.session_date || !draft.session_number || !draft.start_time || !draft.end_time) {
+      setError("Preenche o número, o dia e as horas do treino.");
       return;
     }
     if (!Number.isInteger(Number(draft.session_number)) || Number(draft.session_number) < 1) {
@@ -281,11 +281,13 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         </div>
         <div className="training-session-list">
           {sessions.length === 0 ? <p className="training-empty">Ainda não existem sessões registadas.</p> : sessions.map(session => <button type="button" key={session.id} className={selectedId === session.id ? "training-session-item active" : "training-session-item"} onClick={() => setSelectedId(session.id)}>
-            <span>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "short", year: "numeric" })}</span>
-            <strong>Treino #{session.session_number ?? "—"}</strong>
-            <small>{session.start_time ? session.start_time.slice(0, 5) : "—"} – {session.end_time ? session.end_time.slice(0, 5) : "—"}{session.location ? " · " + session.location : ""}</small>
-            {session.content && <small>{session.content}</small>}
-            {session.plan_document_path && <em>Plano anexado</em>}
+            <span className="training-session-date-block"><strong>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit" })}</strong><small>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { month: "short", year: "numeric" })}</small></span>
+            <span className="training-session-main"><strong>Treino #{session.session_number ?? "—"}</strong><small className="training-session-weekday">{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long" })}</small>
+              <span className="training-session-meta"><span><i className="training-mini-icon training-clock-icon" aria-hidden="true"/> {session.start_time ? session.start_time.slice(0, 5) : "—"} – {session.end_time ? session.end_time.slice(0, 5) : "—"}</span>{session.location && <span>{session.location}</span>}</span>
+              <small className="training-session-content">{session.content?.trim() || "Conteúdo por definir"}</small>
+              {session.plan_document_path && <em>Documento anexado</em>}
+            </span>
+            <span className="training-session-chevron" aria-hidden="true">›</span>
           </button>)}
         </div>
         {canManage && showCreateForm && <div className="training-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !creating) setShowCreateForm(false); }}>
@@ -296,7 +298,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
             </header>
             <form className="training-create-form" onSubmit={createSession}>
               <label><span>Número do treino</span><input type="number" min="1" step="1" value={draft.session_number} onChange={event => setDraft(current => ({ ...current, session_number: event.target.value }))} required /></label>
-              <label><span>Descrição do conteúdo do treino</span><textarea rows={4} value={draft.content} onChange={event => setDraft(current => ({ ...current, content: event.target.value }))} placeholder="Descreve os exercícios, objetivos e conteúdos a trabalhar…" required /></label>
+              <label><span>Descrição do conteúdo do treino</span><textarea rows={4} value={draft.content} onChange={event => setDraft(current => ({ ...current, content: event.target.value }))} placeholder="Descreve os exercícios, objetivos e conteúdos a trabalhar… (opcional)" /></label>
               <label><span>Dia</span><input type="date" value={draft.session_date} onChange={event => setDraft(current => ({ ...current, session_date: event.target.value }))} required /></label>
               <div className="training-form-pair">
                 <label><span>Hora de início</span><input type="time" value={draft.start_time} onChange={event => setDraft(current => ({ ...current, start_time: event.target.value }))} required /></label>
