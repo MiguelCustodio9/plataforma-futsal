@@ -137,8 +137,11 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
         setPlayerPhotoUrls(Object.fromEntries(playerRows.flatMap(player => player.photo_path && urlByPath.has(player.photo_path) ? [[player.id, urlByPath.get(player.photo_path)!]] : [])));
       }
       setStaffMembers((staffRes.data ?? []) as GameStaffMember[]);
-      const configured = String(settingsRes.data?.club_name ?? "Núcleo Sporting CP Castelo Branco").trim();
-      const own = clubRows.find((club) => club.name.trim().toLocaleLowerCase("pt-PT") === configured.toLocaleLowerCase("pt-PT"));
+      const configured = String(settingsRes.data?.club_name ?? "").trim().toLocaleLowerCase("pt-PT");
+      const own = clubRows.find((club) =>
+        (configured !== "" && club.name.trim().toLocaleLowerCase("pt-PT") === configured) ||
+        club.short_name?.trim().toLocaleLowerCase("pt-PT") === "núcleo scp cb"
+      );
       setOwnClubId(own?.id ?? "");
       setOwnTeamName(own?.short_name || own?.name || String(settingsRes.data?.team_name || "Núcleo Sporting CP Castelo Branco"));
       setOwnClubLogoUrl(own?.logo_path ? clubLogoUrlMap[own.id] ?? "" : "");
