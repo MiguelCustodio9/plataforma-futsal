@@ -6410,3 +6410,165 @@ body:has([role="dialog"]){
   .team-home-panel .team-home-fixture-side>span{width:29px;height:29px;flex-basis:29px}
   .team-home-panel .team-home-fixture-details{gap:4px 6px}
 }
+
+
+/* Painel inicial — identidade visual alinhada com o cartão Próximo jogo. */
+.team-home-last-result,
+.team-home-panel,
+.team-home-kpis article,
+.team-home-shortcuts>div:last-child button{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(133,207,158,.19);
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(62,151,94,.12),transparent 58%),
+    linear-gradient(145deg,#103725 0%,#09291c 100%);
+  box-shadow:0 10px 26px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.025);
+}
+.team-home-last-result{padding:20px 22px;border-radius:16px}
+.team-home-last-result .team-home-card-heading{margin-bottom:15px}
+.team-home-last-result .team-home-card-heading h3{
+  margin:0;color:#f0fff4;font:600 16px "Space Grotesk",sans-serif;
+}
+.team-home-last-result .team-home-card-heading button,
+.team-home-panel .team-home-section-heading>button{
+  padding:7px 10px;border:1px solid rgba(153,215,173,.2);border-radius:8px;
+  background:rgba(255,255,255,.035);color:#c6e8d1;font-size:10px;
+  transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.team-home-last-result .team-home-card-heading button:hover,
+.team-home-panel .team-home-section-heading>button:hover{
+  border-color:rgba(153,215,173,.48);background:rgba(255,255,255,.075);color:#effff3;
+}
+.team-home-last-result .team-home-match-date{
+  display:inline-flex;margin:0 0 10px;padding:6px 9px;border:1px solid rgba(139,207,160,.15);
+  border-radius:8px;background:rgba(3,22,14,.28);color:#c1dfcb;font-size:10px;
+}
+.team-home-last-result .team-home-opponent-heading{margin:4px 0 8px;gap:12px}
+.team-home-last-result .team-home-opponent-heading img,
+.team-home-last-result .team-home-opponent-heading>span{
+  width:54px;height:54px;flex-basis:54px;padding:7px;border-radius:13px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(190,245,210,.16);
+}
+.team-home-last-result .team-home-opponent-heading h3{
+  margin:0;color:#effbf2;font:600 14px "DM Sans",sans-serif;
+}
+.team-home-last-result .team-home-result-score{
+  display:inline-flex;align-items:center;margin:8px 0 10px;padding:9px 15px;
+  border:1px solid rgba(139,207,160,.2);border-radius:11px;
+  background:rgba(3,22,14,.34);color:#f3fff6;font:700 29px "Space Grotesk",sans-serif;
+  letter-spacing:.04em;
+}
+.team-home-last-result>p{margin:0 0 5px;color:#c3dfcd;font-size:11px}
+.team-home-last-result>small{display:inline-flex;padding:4px 8px;border:1px solid rgba(133,207,158,.18);border-radius:999px;color:#b9d9c4;font-size:9px}
+
+.team-home-kpis{gap:13px}
+.team-home-kpis article{
+  min-height:128px;padding:17px 18px;border-radius:14px;gap:8px;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.team-home-kpis article:before{
+  content:"";position:absolute;left:0;top:17px;bottom:17px;width:3px;
+  border-radius:0 4px 4px 0;background:linear-gradient(180deg,#7acb96,#2f8051);
+}
+.team-home-kpis article:hover{
+  transform:translateY(-2px);border-color:rgba(133,207,158,.34);
+  box-shadow:0 14px 28px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.04);
+}
+.team-home-kpis article>span{color:#a9cbb5;font-size:10px;font-weight:600;letter-spacing:.045em}
+.team-home-kpis article>strong{color:#f1fff5;font:700 30px "Space Grotesk",sans-serif;line-height:1.1}
+.team-home-kpis button{
+  margin-top:auto;padding:5px 0 0!important;color:#9bd7b2!important;font-size:10px!important;
+}
+.team-home-kpis button:hover{color:#e2f8e9!important}
+
+.team-home-panel{
+  padding:19px 20px;border-radius:15px;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.team-home-panel:hover{border-color:rgba(133,207,158,.27);box-shadow:0 12px 28px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.03)}
+.team-home-panel .team-home-section-heading{align-items:center;margin-bottom:14px}
+.team-home-panel .team-home-section-heading .eyebrow{color:#83bd96;font-size:9px;letter-spacing:.13em}
+.team-home-panel .team-home-section-heading h3{margin:4px 0 0;color:#f0fff4;font:600 15px "Space Grotesk",sans-serif}
+.team-home-panel .team-home-callup-summary{
+  display:inline-flex;align-items:baseline;margin:0 0 10px;padding:7px 11px;
+  border:1px solid rgba(133,207,158,.16);border-radius:9px;background:rgba(3,22,14,.25);
+}
+.team-home-panel .team-home-callup-summary strong{color:#f0fff4;font-size:24px}
+.team-home-panel .team-home-callup-summary span{color:#a8cbb4;font-size:10px}
+.team-home-panel .team-home-player-list li,
+.team-home-panel .team-home-fixture-list li{
+  padding:9px 0;border-bottom:1px solid rgba(211,255,230,.075);
+}
+.team-home-panel .team-home-player-list li:last-child,
+.team-home-panel .team-home-fixture-list li:last-child{border-bottom:0}
+.team-home-panel .team-home-player-identity{gap:10px}
+.team-home-panel .team-home-player-identity img,
+.team-home-panel .team-home-player-placeholder{
+  width:35px;height:35px;flex-basis:35px;border:1px solid rgba(190,245,210,.2);
+  box-shadow:0 3px 9px rgba(0,0,0,.15);
+}
+.team-home-panel .team-home-player-identity>span:last-child{
+  color:#e4f2e8;font-size:11px;font-weight:600;
+}
+.team-home-panel .team-home-player-list li>b{
+  padding:4px 8px;border:1px solid rgba(133,207,158,.16);border-radius:999px;
+  background:rgba(35,104,64,.16);color:#bfe4cb;font-size:9px;
+}
+.team-home-panel .team-home-muted{
+  margin:0;padding:13px 12px;border:1px dashed rgba(145,190,158,.2);
+  border-radius:9px;background:rgba(3,22,14,.16);color:#a2bdab;font-size:11px;
+}
+.team-home-panel .team-home-competition-season{margin-top:4px;color:#8fb49b;font-size:9px}
+.team-home-panel .team-home-player-list li>.team-home-competition-link{
+  padding:6px 9px;border:1px solid rgba(133,207,158,.2);border-radius:7px;
+  background:rgba(35,104,64,.18);color:#c8ecd3;font-size:9px;
+}
+.team-home-panel .team-home-player-list li>.team-home-competition-link:hover{
+  border-color:rgba(153,215,173,.48);background:rgba(35,104,64,.32);
+}
+.team-home-training-panel .team-home-fixture-list li>div>strong{
+  color:#effbf2;font:600 12px "Space Grotesk",sans-serif;
+}
+.team-home-training-panel .team-home-fixture-list li>div>small{color:#9dbda8;font-size:10px}
+.team-home-training-panel .team-home-fixture-list li>span{
+  max-width:38%;padding:5px 8px;border:1px solid rgba(133,207,158,.15);
+  border-radius:8px;background:rgba(3,22,14,.22);color:#b9d9c4;font-size:9px;
+}
+.team-home-panel .team-home-alert-list li{
+  margin:7px 0;padding:10px 11px;border:1px solid rgba(220,166,91,.2);
+  border-radius:9px;background:linear-gradient(100deg,rgba(173,112,43,.13),rgba(173,112,43,.055));
+  color:#f0d7b1;font-size:10px;
+}
+.team-home-panel .team-home-notifications-heading{
+  margin:18px 0 10px;padding-top:15px;border-top:1px solid rgba(211,255,230,.09);
+}
+.team-home-panel .team-home-notifications-heading h3{font-size:13px}
+.team-home-panel .team-home-fixture-details>span{
+  border-color:rgba(164,224,182,.08);background:rgba(3,22,14,.16);color:#a9c9b4;
+}
+.team-home-shortcuts>div:last-child{gap:11px}
+.team-home-shortcuts>div:last-child button{
+  min-height:58px;padding:13px 14px;border-radius:11px;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+.team-home-shortcuts>div:last-child button:hover{
+  transform:translateY(-2px);border-color:rgba(133,207,158,.38);
+  background:linear-gradient(145deg,#16452f,#0b3020);
+}
+.team-home-shortcuts>div:last-child button span{
+  display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;
+  border:1px solid rgba(133,207,158,.18);border-radius:7px;background:rgba(3,22,14,.24);
+  color:#a5d4b3;font-size:9px;
+}
+.team-home-shortcuts>div:last-child button strong{color:#e9f7ed;font-size:10px}
+.team-home-shortcuts>div:last-child button i{font-size:13px}
+
+@media(max-width:620px){
+  .team-home-last-result,.team-home-panel{padding:15px}
+  .team-home-kpis article{min-height:112px;padding:14px}
+  .team-home-kpis article>strong{font-size:26px}
+  .team-home-shortcuts>div:last-child{gap:8px}
+  .team-home-shortcuts>div:last-child button{min-height:52px;padding:10px}
+}
