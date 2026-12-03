@@ -7088,3 +7088,99 @@ body:has([role="dialog"]){
 .training-content .training-attendance-heading p{max-width:620px;line-height:1.55}
 @media(max-width:850px){.training-attendance-player-header,.training-attendance-player-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.training-attendance-player-header span:last-child{grid-column:2}.training-attendance-player-row>*:last-child{grid-column:2}}
 @media(max-width:560px){.training-attendance-player-header,.training-attendance-player-row{grid-template-columns:minmax(0,1fr)}.training-attendance-player-header span:last-child,.training-attendance-player-row>*:last-child{grid-column:1}}
+
+
+/* Treinos — presença e RPE com identidade cromática exclusiva do Núcleo. */
+.training-attendance-player-header,
+.training-attendance-player-row{
+  grid-template-columns:minmax(125px,1.1fr) minmax(160px,1fr) minmax(185px,1.15fr);
+  gap:12px;
+}
+.training-attendance-player-header{
+  padding:11px 14px;
+  border:1px solid rgba(112,190,139,.18);
+  border-radius:11px 11px 0 0;
+  background:linear-gradient(100deg,#071b11,#103b25);
+}
+.training-attendance-player-row{
+  min-height:68px;
+  padding:11px 14px;
+  border:0;
+  border-bottom:1px solid rgba(127,190,145,.12);
+  background:linear-gradient(100deg,rgba(8,31,19,.88),rgba(12,43,27,.72));
+  transition:background .18s ease,border-color .18s ease;
+}
+.training-attendance-player-row:last-child{border-radius:0 0 11px 11px;border-bottom:1px solid rgba(112,190,139,.18)}
+.training-attendance-player-row:hover{background:linear-gradient(100deg,rgba(15,57,34,.96),rgba(17,68,41,.86))}
+.training-attendance-player-row>strong{font-size:12px;font-weight:700;color:#f1fff5}
+.training-player-status{
+  width:fit-content;
+  min-height:34px;
+  padding:7px 11px;
+  gap:8px;
+  border:1px solid rgba(128,194,147,.2);
+  border-radius:9px;
+  background:rgba(20,73,43,.62);
+  color:#e4f6e9;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+.training-player-status>i{
+  width:19px;height:19px;
+  border:1px solid rgba(185,230,197,.2);
+  background:#174c30;
+  color:#dff8e5;
+}
+.training-player-status-present{border-color:rgba(100,204,135,.4);background:linear-gradient(120deg,rgba(21,105,58,.42),rgba(12,59,34,.72));color:#dfffe8}
+.training-player-status-present>i{background:#1b7542;color:#fff}
+.training-player-status-absent{border-color:rgba(137,174,148,.24);background:linear-gradient(120deg,rgba(29,48,36,.9),rgba(13,31,20,.94));color:#d4e4d8}
+.training-player-status-absent>i{background:#263c2d;color:#e5f1e8}
+.training-player-status-excused{border-color:rgba(145,194,158,.3);background:linear-gradient(120deg,rgba(38,82,52,.78),rgba(17,48,29,.92));color:#e0f3e5}
+.training-player-status-excused>i{background:#326b43;color:#fff}
+.training-player-status-injured{border-color:rgba(119,184,139,.28);background:linear-gradient(120deg,rgba(31,68,43,.82),rgba(13,39,23,.94));color:#d9eee0}
+.training-player-status-injured>i{background:#285b38;color:#fff}
+.training-player-status-pending{border-color:rgba(138,173,146,.2);background:rgba(21,39,27,.85);color:#a9c2af}
+.training-player-status-pending>i{background:#263a2b;color:#b9d1bf}
+.training-player-rpe{
+  display:grid;
+  grid-template-columns:auto auto;
+  align-items:center;
+  justify-content:start;
+  column-gap:10px;
+  row-gap:4px;
+  width:fit-content;
+  min-width:150px;
+  padding:8px 11px;
+  border:1px solid rgba(112,190,139,.2);
+  border-radius:10px;
+  background:linear-gradient(120deg,rgba(13,51,30,.94),rgba(7,29,17,.94));
+}
+.training-player-rpe-bars{gap:4px;align-self:center}
+.training-player-rpe-bars i{width:17px;height:7px;border-radius:5px;background:rgba(153,185,160,.17);border:1px solid rgba(174,209,182,.08)}
+.training-player-rpe-bars i.filled{background:#55bd79;border-color:#76d294;box-shadow:0 0 8px rgba(85,189,121,.2)}
+.training-player-rpe>b{
+  display:inline-grid;place-items:center;
+  min-width:34px;height:27px;padding:0 6px;
+  border:1px solid rgba(116,207,146,.28);
+  border-radius:7px;background:rgba(26,104,57,.48);
+  color:#effff2;font:700 13px "Space Grotesk",sans-serif;
+}
+.training-player-rpe>small{grid-column:1/-1;color:#a9cdb3;font-size:10px;line-height:1.2}
+.training-player-rpe-empty{
+  display:inline-flex;align-items:center;
+  min-height:34px;width:fit-content;padding:7px 11px;
+  border:1px dashed rgba(139,177,148,.2);border-radius:9px;
+  background:rgba(11,31,18,.62);color:#91ae99;font-size:10px;
+}
+@media(max-width:850px){
+  .training-attendance-player-header,.training-attendance-player-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .training-attendance-player-header span:last-child{grid-column:2}
+  .training-attendance-player-row>*:last-child{grid-column:2}
+}
+@media(max-width:560px){
+  .training-attendance-player-header,.training-attendance-player-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px}
+  .training-attendance-player-header span:first-child,.training-attendance-player-row>strong{grid-column:1/-1}
+  .training-attendance-player-header span:last-child,.training-attendance-player-row>*:last-child{grid-column:2}
+  .training-player-status,.training-player-rpe,.training-player-rpe-empty{max-width:100%}
+  .training-player-rpe{min-width:0;padding:7px 8px;column-gap:6px}
+  .training-player-rpe-bars i{width:13px}
+}
