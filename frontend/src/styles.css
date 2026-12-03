@@ -6244,3 +6244,13 @@ body:has([role="dialog"]){
 .training-session-list.expanded::-webkit-scrollbar-track{background:rgba(7,28,18,.35);border-radius:8px}
 .training-session-list.expanded::-webkit-scrollbar-thumb{background:rgba(112,190,137,.55);border-radius:8px}
 @media(max-width:620px){.training-list-actions{gap:6px}.training-list-toggle{min-height:32px;padding:0 8px}}
+
+
+/* Ação de eliminação do treino, junto à edição. */
+.training-delete-button{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(239,111,111,.28);border-radius:9px;background:rgba(91,25,25,.22);color:#ffaaaa;font-size:18px;line-height:1;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.training-delete-button:hover{border-color:rgba(255,125,125,.65);background:rgba(132,35,35,.42);transform:translateY(-1px)}
+.training-delete-modal{max-width:480px}
+.training-delete-modal .training-create-modal-heading p{max-width:390px;line-height:1.6}
+.training-delete-confirm-button{min-height:39px;padding:0 15px;border:1px solid rgba(255,128,128,.42);border-radius:8px;background:linear-gradient(135deg,#a53636,#762525);color:#fff;font:700 11px "DM Sans",sans-serif;cursor:pointer}
+.training-delete-confirm-button:hover{background:linear-gradient(135deg,#bd4141,#8a2929)}
+.training-delete-confirm-button:disabled{opacity:.6;cursor:wait}
