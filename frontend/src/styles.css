@@ -7963,3 +7963,92 @@ body:has([role="dialog"]){
 @media(max-width:760px){
   .roster-content:not(:has(.roster-detail-page)){padding:20px 16px 24px}
 }
+
+
+/* Cabeçalho da base central de clubes — correção de alinhamento e overflow. */
+.competition-module .club-management>.club-management-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:20px;
+  width:100%;
+  min-width:0;
+  margin:0 0 22px;
+  padding:22px 25px;
+  border:1px solid rgba(126,190,148,.22);
+  border-radius:16px;
+  background:radial-gradient(ellipse at 92% 0%,rgba(49,135,81,.2),transparent 42%),linear-gradient(125deg,#0b2a1c,#0d3824 58%,#102d20);
+  box-shadow:0 12px 30px rgba(0,0,0,.14);
+  box-sizing:border-box;
+}
+.competition-module .club-management-heading-copy{
+  flex:1 1 360px;
+  min-width:0;
+}
+.competition-module .club-management-heading .eyebrow{
+  display:inline-block;
+  color:#a8d7b6;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.16em;
+}
+.competition-module .club-management-heading h2{
+  margin:7px 0 6px;
+  color:#f3fff6;
+  font:700 clamp(25px,3vw,32px)/1.15 "Space Grotesk",sans-serif;
+  letter-spacing:-.035em;
+}
+.competition-module .club-management-heading p{
+  max-width:650px;
+  margin:0;
+  color:#b5d1be;
+  font-size:12px;
+  line-height:1.6;
+}
+.competition-module .club-management-heading-actions{
+  display:flex;
+  flex:0 1 auto;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:9px;
+  min-width:0;
+  margin-left:auto;
+}
+.competition-module .club-management-heading-actions button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  white-space:nowrap;
+  border-radius:10px;
+  padding:0 15px;
+  font-size:11px;
+  font-weight:750;
+}
+.competition-module .club-management-heading-actions .primary-button{
+  border:1px solid rgba(151,222,171,.32);
+  background:linear-gradient(135deg,#27834c,#145d36);
+  box-shadow:0 7px 18px rgba(0,0,0,.18);
+}
+.competition-module .club-management-heading-actions .secondary-button{
+  border:1px solid rgba(151,190,163,.25);
+  background:rgba(255,255,255,.035);
+  color:#e4f4e9;
+}
+.competition-module .club-management-heading-actions button:disabled{
+  opacity:.55;
+  cursor:wait;
+}
+@media(max-width:680px){
+  .competition-module .club-management>.club-management-heading{
+    align-items:flex-start;
+    padding:19px;
+  }
+  .competition-module .club-management-heading-actions{
+    width:100%;
+    margin-left:0;
+    justify-content:flex-start;
+  }
+}
