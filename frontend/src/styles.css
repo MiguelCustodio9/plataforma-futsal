@@ -6771,3 +6771,23 @@ body:has([role="dialog"]){
 .player-game-video:hover{text-decoration:underline}
 @media(max-width:900px){.player-game-card{grid-template-columns:1fr 1.4fr 1fr}.player-game-personal{grid-column:2}.player-game-video{grid-column:3;grid-row:2}}
 @media(max-width:620px){.player-game-card{grid-template-columns:1fr 1fr;gap:12px;padding:15px}.player-game-opponent{grid-column:1/-1;grid-row:1}.player-game-date{grid-column:1;grid-row:2}.player-game-result{grid-column:2;grid-row:2}.player-game-personal{grid-column:1;grid-row:3}.player-game-video{grid-column:2;grid-row:3;justify-self:end}}
+
+
+/* Portal da Jogadora — informação coletiva sem exposição de dados individuais */
+.player-game-not-called{background:#f1f3f1;color:#77827b}
+.player-team-kpis{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin:18px 0 24px}
+.player-team-analysis-panel{margin:18px 0;padding:20px;border:1px solid rgba(15,55,32,.1);border-radius:18px;background:linear-gradient(120deg,#fff 0%,#f7faf7 100%);box-shadow:0 6px 22px rgba(7,38,19,.045)}
+.player-team-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.player-team-panel-heading h3{margin:4px 0 0;color:#153b25;font-size:18px}
+.player-team-panel-heading>span{color:#718078;font-size:12px;font-weight:700}
+.player-team-event-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.player-team-event-grid article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border:1px solid rgba(31,111,59,.1);border-radius:12px;background:#fff}
+.player-team-event-grid article span{color:#52645a;font-size:12px;text-transform:capitalize}
+.player-team-event-grid article strong{color:#176b3a;font-size:20px;font-variant-numeric:tabular-nums}
+.player-team-results{display:grid;gap:8px}
+.player-team-results article{display:grid;grid-template-columns:1fr auto minmax(85px,.3fr);align-items:center;gap:16px;padding:12px 14px;border-bottom:1px solid rgba(15,55,32,.08)}
+.player-team-results article>div{display:grid;gap:3px}
+.player-team-results article>div strong{color:#183d28;font-size:13px}
+.player-team-results article>div span,.player-team-results article>span{color:#718078;font-size:11px}
+.player-team-results article>strong{color:#153b25;font-size:18px;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.player-team-analysis-panel{padding:15px}.player-team-panel-heading{align-items:flex-start;flex-direction:column}.player-team-results article{grid-template-columns:1fr auto;gap:8px}.player-team-results article>span{grid-column:1/-1}}
