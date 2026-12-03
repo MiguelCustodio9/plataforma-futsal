@@ -281,7 +281,7 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
   return <div className="content competition-module">
     <div className="competition-module-tabs" role="tablist" aria-label="Secções de competições">
       <button type="button" role="tab" aria-selected={activeTab === "competitions"} className={activeTab === "competitions" ? "is-active" : ""} onClick={() => setActiveTab("competitions")}>Competições</button>
-      <button type="button" role="tab" aria-selected={activeTab === "clubs"} className={activeTab === "clubs" ? "is-active" : ""} onClick={() => setActiveTab("clubs")>Clubes</button>
+      <button type="button" role="tab" aria-selected={activeTab === "clubs"} className={activeTab === "clubs" ? "is-active" : ""} onClick={() => setActiveTab("clubs")}>Clubes</button>
     </div>
     {activeTab === "clubs" ? <ClubManagement canManage={canManage} /> : structureCompetition ? <section className="competition-detail-page" aria-labelledby="competition-detail-title">
       <div className="competition-detail-topbar">
