@@ -6041,7 +6041,7 @@ body:has([role="dialog"]){
 .match-detail-header{align-items:center;gap:20px;padding:clamp(16px,2.4vw,28px)}
 .match-detail-header>div:first-child{min-width:0}
 .match-detail-score{min-width:120px}
-.match-detail-tabs{position:sticky;top:8px;z-index:10;flex-wrap:wrap;box-shadow:0 8px 22px #00000012;backdrop-filter:blur(12px)}
+.match-detail-tabs{position:static;top:auto;z-index:auto;flex-wrap:wrap;box-shadow:none;backdrop-filter:none}
 .match-detail-tabs button{min-height:42px}
 .match-detail-panel{min-width:0;padding:clamp(16px,2.2vw,26px);border-radius:18px}
 .match-detail-facts{gap:12px}
