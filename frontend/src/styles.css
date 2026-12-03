@@ -9512,3 +9512,40 @@ body:has([role="dialog"]){
   color:#a7e1b5;
   filter:drop-shadow(0 0 5px rgba(125,211,148,.22));
 }
+
+
+/* Fundo global da plataforma — acabamento visual sem alterar layout ou dimensões */
+:root{
+  background-color:#061b13;
+  background-image:
+    radial-gradient(ellipse at 76% 8%,rgba(28,105,62,.17),transparent 34%),
+    radial-gradient(ellipse at 18% 72%,rgba(12,75,47,.13),transparent 38%),
+    linear-gradient(145deg,#071f16 0%,#061a12 48%,#071d14 100%);
+  background-attachment:fixed;
+}
+body{
+  background:transparent;
+}
+.app-shell{
+  background:transparent;
+}
+.main-area{
+  position:relative;
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 82% 4%,rgba(40,112,65,.13),transparent 31%),
+    radial-gradient(ellipse at 8% 58%,rgba(18,76,48,.11),transparent 36%),
+    linear-gradient(155deg,rgba(8,34,23,.32),rgba(5,24,16,.12) 54%,rgba(8,31,21,.28));
+}
+.main-area::before{
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background-image:
+    linear-gradient(rgba(177,226,190,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(177,226,190,.018) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.42),transparent 72%);
+  content:"";
+}
