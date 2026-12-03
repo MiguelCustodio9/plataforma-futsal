@@ -264,7 +264,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const viceCount = calledUpIds.filter((id) => squadLeadership[id] === "vice_captain").length;
     if (captainCount !== 1 || viceCount !== 1) { setSquadError("Define uma capitã e uma vice-capitã para o jogo."); return; }
     if (keeperReplacementId && !calledUpIds.includes(keeperReplacementId)) { setSquadError("A substituta da guarda-redes tem de estar convocada."); return; }
-    if (advancedGoalkeeperId && (!calledUpIds.includes(advancedGoalkeeperId) || advancedGoalkeeperId === keeperReplacementId)) { setSquadError("A GR avançada tem de estar convocada e ser diferente da substituta da GR."); return; }
+    if (advancedGoalkeeperId && !calledUpIds.includes(advancedGoalkeeperId)) { setSquadError("A GR avançada tem de estar convocada."); return; }
     for (const period of [1,2] as const) {
       const keeperId = startingByPeriod[period].find(id => positionsByPeriod[period + ":" + id] === "GR");
       if (keeperId && players.find(player => player.id === keeperId)?.positions?.[0] !== "GR" && keeperId !== keeperReplacementId && keeperId !== advancedGoalkeeperId) {
@@ -416,7 +416,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
               <label className="match-squad-role-card match-squad-role-keeper">
                 <span className="match-squad-role-icon" aria-hidden="true">GR+</span>
                 <span className="match-squad-role-copy"><strong>GR avançada</strong><small>Assume a baliza temporariamente, mas mantém as ações de jogadora de campo</small></span>
-                <select aria-label="Selecionar guarda-redes avançada" disabled={!canManage} value={advancedGoalkeeperId} onChange={event=>setAdvancedGoalkeeperId(event.target.value)}><option value="">Não definida</option>{players.filter(player=>squadStatuses[player.id]==="called_up"&&player.id!==keeperReplacementId).map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select>
+                <select aria-label="Selecionar guarda-redes avançada" disabled={!canManage} value={advancedGoalkeeperId} onChange={event=>setAdvancedGoalkeeperId(event.target.value)}><option value="">Não definida</option>{players.filter(player=>squadStatuses[player.id]==="called_up").map(player=><option key={player.id} value={player.id}>{player.name}</option>)}</select>
               </label>
             </div>
           </section>
