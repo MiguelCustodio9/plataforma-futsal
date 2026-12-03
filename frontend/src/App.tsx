@@ -356,13 +356,11 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const canManageStaff = profile.role === "treinador_principal";
   const visibleModules = profile.role === "administrador_principal"
     ? administratorModules
-    : profile.role === "staff"
-      ? modules.filter((module) => module !== "Perfil da jogadora")
+    : profile.role === "staff" || profile.role === "treinador_principal"
+      ? ["O meu perfil", ...modules]
       : profile.role === "jogadora"
         ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Biblioteca de vídeos"]
-        : profile.role === "treinador_principal"
-          ? ["O meu perfil", ...modules]
-          : modules;
+        : modules;
   useEffect(() => {
     void testSupabaseConnection();
   }, []);
@@ -544,6 +542,13 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       setStaffLoading(false);
     }
   }, [loadStaff, profile.role]);
+
+  useEffect(() => {
+    if (profile.role !== "staff" || activeArea !== "O meu perfil" || staffLoading) return;
+    const ownStaffProfile = staff.find((member) => member.profileId === profile.id);
+    if (ownStaffProfile) setViewingStaff(ownStaffProfile);
+    else setStaffError("Não foi encontrada uma ficha Staff associada a esta conta.");
+  }, [activeArea, profile.id, profile.role, staff, staffLoading]);
 
   useEffect(() => {
     if (!viewingStaff) { setStaffGameHistory([]); return; }
