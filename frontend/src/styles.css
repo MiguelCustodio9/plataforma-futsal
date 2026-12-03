@@ -7912,3 +7912,54 @@ body:has([role="dialog"]){
   outline-offset:2px;
 }
 .competition-module button:disabled{filter:saturate(.55);opacity:.62}
+
+
+/* Plantel — repõe a geometria original sem alterar o acabamento visual atual. */
+.roster-content:not(:has(.roster-detail-page)){
+  width:min(1380px,100%);
+  max-width:1380px;
+  margin:0 auto;
+  padding:34px clamp(22px,4vw,58px) 24px;
+  gap:unset;
+  row-gap:unset;
+  box-sizing:border-box;
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading{
+  margin:0 0 26px;
+}
+.roster-content:not(:has(.roster-detail-page))>.roster-leadership-panel{
+  margin:0 0 24px;
+  padding:22px 24px;
+}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats{
+  gap:12px;
+  margin:0 0 20px;
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar{
+  grid-template-columns:minmax(220px,1fr) 190px 210px;
+  gap:12px;
+  margin:0 0 16px;
+  padding:15px;
+}
+.roster-content:not(:has(.roster-detail-page))>.staff-table-wrap{
+  width:auto;
+  min-width:0;
+}
+.roster-directory-list{
+  width:auto;
+  min-width:1060px;
+}
+.roster-directory-list>.staff-row{
+  width:auto;
+  min-width:0;
+  grid-template-columns:minmax(220px,1.3fr) minmax(140px,.8fr) 145px 145px minmax(220px,1fr);
+  column-gap:16px;
+  padding-left:19px;
+  padding-right:19px;
+}
+.roster-directory-list .staff-person{gap:11px}
+.roster-directory-list .staff-avatar{width:37px;height:37px;flex-basis:37px}
+.roster-directory-list .roster-actions{justify-content:flex-start;gap:6px}
+@media(max-width:760px){
+  .roster-content:not(:has(.roster-detail-page)){padding:20px 16px 24px}
+}
