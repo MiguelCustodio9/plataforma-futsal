@@ -643,6 +643,8 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
 
   const exportPlayerPdf = async () => {
     if (!selected) return;
+    const pdfWindow=window.open("", "_blank", "width=1100,height=800");
+    if(!pdfWindow){window.alert("Permite janelas de pop-up para exportar a ficha PDF.");return;}
     try {
       const [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes] = await Promise.all([
         supabase.from("player_physical_evaluations").select("category,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
@@ -671,9 +673,10 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         {title:"Estatísticas competitivas",table:{headers:["Época","Classificação","Minutos","Golos","Assistências","Golos sofridos"],rows:ratings.map(row=>[row.season_label,row.rating.toFixed(2),Math.round(row.minutes_played),row.goals,row.assists,row.goals_conceded])}},
         {title:"Histórico de treinos",table:{headers:["Treino","Data","Estado","RPE"],rows:trainingRows}},
         {title:"Dados médicos",table:{headers:["Tipo","Registo","Data início","Data fim","Detalhes"],rows:medicalRows}}
-      ],"ficha-atleta-"+selected.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
+      ],"ficha-atleta-"+selected.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"),pdfWindow);
     } catch(error) {
       console.error("Erro ao preparar PDF da atleta:",error);
+      pdfWindow.close();
       window.alert("Não foi possível preparar a ficha PDF completa. Confirma as permissões e tenta novamente.");
     }
   };
