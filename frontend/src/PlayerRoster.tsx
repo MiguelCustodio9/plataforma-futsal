@@ -647,14 +647,14 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     if(!pdfWindow){window.alert("Permite janelas de pop-up para exportar a ficha PDF.");return;}
     try {
       const [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes] = await Promise.all([
-        supabase.from("player_physical_evaluations").select("category,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
+        supabase.from("player_physical_evaluations").select("category,score,evaluated_at,weight_kg,height_cm,abdominal_perimeter").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_technical_evaluations").select("group_name,subcategory,item_name,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_tactical_evaluations").select("item_name,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_medical_records").select("record_type,title,details,event_date,start_date,end_date,dosage,frequency,is_current").eq("player_id",selected.id).order("created_at",{ascending:false}),
         supabase.from("match_player_ratings").select("season_label,rating,minutes_played,goals,assists,goals_conceded").eq("player_id",selected.id).order("season_label",{ascending:false})
       ]);
       for (const result of [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes]) if(result.error) throw result.error;
-      const physical=(physicalRes.data??[]) as {category:string;score:number;evaluated_at:string}[];
+      const physical=(physicalRes.data??[]) as {category:string;score:number;evaluated_at:string;weight_kg:number|null;height_cm:number|null;abdominal_perimeter:number|null}[];
       const technical=(technicalRes.data??[]) as {group_name:string;subcategory:string;item_name:string;score:number;evaluated_at:string}[];
       const tactical=(tacticalRes.data??[]) as {item_name:string;score:number;evaluated_at:string}[];
       const medical=(medicalRes.data??[]) as {record_type:string;title:string;details:string|null;event_date:string|null;start_date:string|null;end_date:string|null;dosage:string|null;frequency:string|null;is_current:boolean}[];
@@ -667,7 +667,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         {title:"Dados desportivos e físicos",rows:[["Posições",selected.positions?.map(position=>positionLabels[position]??position).join(" · ")||"—"],["Pé dominante",selected.dominant_foot||"—"],["Número preferido",String(selected.preferred_number??"—")],["Anos de prática",String(selected.practice_years??"—")],["Peso",selected.weight_kg===null?"—":selected.weight_kg+" kg"],["Altura",selected.height_cm===null?"—":selected.height_cm+" cm"],["IMC",selected.bmi===null?"—":String(selected.bmi)],["Perímetro abdominal",selected.abdominal_perimeter===null?"—":selected.abdominal_perimeter+" cm"],["Clube anterior",selected.previous_club||"—"],["Outras modalidades",selected.other_sports||"—"]]},
         {title:"Contactos parentais",rows:[["Pai",detailGuardianContacts.father_name||"—"],["Contacto do pai",detailGuardianContacts.father_phone||"—"],["Mãe",detailGuardianContacts.mother_name||"—"],["Contacto da mãe",detailGuardianContacts.mother_phone||"—"]]},
         {title:"Percurso desportivo",table:{headers:["Época","Clube","Equipa","Modalidade","Jogos","Golos"],rows:careerRows}},
-        {title:"Avaliação física",table:{headers:["Data","Parâmetro","Classificação"],rows:physical.map(row=>[formatDatePt(row.evaluated_at),row.category,row.score+"/5"])}},
+        {title:"Avaliação física e medições",table:{headers:["Data","Parâmetro","Classificação","Peso","Altura","Perímetro abdominal"],rows:physical.map(row=>[formatDatePt(row.evaluated_at),row.category,row.score+"/5",row.weight_kg===null?"—":row.weight_kg+" kg",row.height_cm===null?"—":row.height_cm+" cm",row.abdominal_perimeter===null?"—":row.abdominal_perimeter+" cm"])}},
         {title:"Avaliação técnica",table:{headers:["Data","Grupo","Fundamento","Classificação"],rows:technical.map(row=>[formatDatePt(row.evaluated_at),row.group_name,row.item_name+" · "+row.subcategory,row.score+"/5"])}},
         {title:"Avaliação tática",table:{headers:["Data","Indicador","Classificação"],rows:tactical.map(row=>[formatDatePt(row.evaluated_at),row.item_name,row.score+"/5"])}},
         {title:"Estatísticas competitivas",table:{headers:["Época","Classificação","Minutos","Golos","Assistências","Golos sofridos"],rows:ratings.map(row=>[row.season_label,row.rating.toFixed(2),Math.round(row.minutes_played),row.goals,row.assists,row.goals_conceded])}},
