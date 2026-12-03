@@ -279,7 +279,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
 
   const openPlan = async (session: Session) => {
     if (!session.plan_document_path) return;
-    const planWindow = window.open("about:blank", "_blank", "noopener,noreferrer");
+    const planWindow = window.open("about:blank", "_blank");
     if (!planWindow) {
       setError("Permite a abertura de separadores para abrir o plano de treino.");
       return;
@@ -353,7 +353,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
               </div>
               <div className="training-duration-preview"><span>Duração calculada</span><strong>{calculatedDuration ? `${Math.floor(calculatedDuration / 60)}h${String(calculatedDuration % 60).padStart(2, "0")}` : "Verifica as horas"}</strong></div>
               <label><span>Pavilhão</span><select value={draft.pavilion_id} onChange={event => setDraft(current => ({ ...current, pavilion_id: event.target.value }))}><option value="">Pavilhão por definir</option>{pavilions.filter(pavilion => ownClubPavilionIds.includes(pavilion.id)).map(pavilion => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select>{ownClubPavilionIds.length === 0 && <small className="training-footnote">Ainda não existem pavilhões associados ao nosso clube.</small>}</label>
-              <label className="training-document-field"><span>Documento do treino</span><small>PDF, Word ou imagem · opcional</small><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} />{planFile && <small className="training-selected-file">Documento selecionado: {planFile.name}</small>}</label>
+              <label className="training-document-field"><span>Plano de treino</span><small>PDF, Word ou imagem · opcional</small><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} />{planFile && <small className="training-selected-file">Documento selecionado: {planFile.name}</small>}</label>
               <footer className="training-create-modal-actions">
                 <button className="secondary-button" type="button" disabled={creating} onClick={() => setShowCreateForm(false)}>Cancelar</button>
                 <button className="primary-button" type="submit" disabled={creating}>{creating ? "A guardar…" : "Guardar alterações"}</button>
@@ -379,22 +379,28 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
             <article><span>Faltas</span><strong>{counts.absent}</strong></article>
             <article><span>Lesionadas</span><strong>{counts.injured}</strong></article><article><span>Por registar</span><strong>{counts.unrecorded}</strong></article>
           </div>
-          <div className="training-attendance-heading"><div><h4>Assiduidade das atletas</h4><p>Regista o estado de cada atleta e o RPE de 1 a 5 para quem participou.</p></div>{canManage && <button className="primary-button" type="button" onClick={() => void saveAttendance()} disabled={savingAttendance || loadingAttendance}>{savingAttendance ? "A guardar…" : "Guardar registos"}</button>}</div>
+          <div className="training-attendance-heading"><div><h4>{playerId ? "A tua presença e esforço" : "Assiduidade das atletas"}</h4><p>{playerId ? "Consulta o teu estado de presença e a perceção de esforço registada neste treino." : "Regista o estado de cada atleta e o RPE de 1 a 5 para quem participou."}</p></div>{canManage && <button className="primary-button" type="button" onClick={() => void saveAttendance()} disabled={savingAttendance || loadingAttendance}>{savingAttendance ? "A guardar…" : "Guardar registos"}</button>}</div>
           {loadingAttendance ? <div className="empty-state">A carregar assiduidade…</div> : <div className="training-attendance-list">
             <div className="training-attendance-row training-attendance-header"><span>Atleta</span><span>Estado</span><span>Motivo da ausência</span><span>RPE</span></div>
             {players.map(player => {
               const item = attendance[player.id];
               if (!item) return null;
-              return <div className="training-attendance-row" key={player.id}>
+              return <div className={playerId ? "training-attendance-row training-attendance-player-row" : "training-attendance-row"} key={player.id}>
                 <strong>{player.name}</strong>
-                <select aria-label={"Estado de " + player.name} value={item.status} disabled={!canManage} onChange={event => updateAttendance(player.id, { status: event.target.value as AttendanceStatus, rpe: event.target.value === "present" ? item.rpe : null })}>
-                  <option value="">Por registar</option>
-                  {(Object.keys(STATUS_LABELS) as AttendanceStatus[]).map(status => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
-                </select>
-                <input aria-label={"Motivo da ausência de " + player.name} value={item.absence_reason} disabled={!canManage || !item.status || item.status === "present"} onChange={event => updateAttendance(player.id, { absence_reason: event.target.value })} placeholder={item.status === "present" ? "—" : "Indicar motivo"} />
-                <select aria-label={"RPE de " + player.name} value={item.rpe ?? ""} disabled={!canManage || item.status !== "present"} onChange={event => updateAttendance(player.id, { rpe: event.target.value ? Number(event.target.value) : null })}>
-                  <option value="">—</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
-                </select>
+                {playerId ? <>
+                  <span className={`training-player-status training-player-status-${item.status || "pending"}`}><i aria-hidden="true">{item.status === "present" ? "✓" : item.status === "absent" ? "×" : item.status === "excused" ? "−" : item.status === "injured" ? "+" : "·"}</i>{item.status ? STATUS_LABELS[item.status] : "Por registar"}</span>
+                  <span className="training-player-reason">{item.status && item.status !== "present" ? item.absence_reason || "Sem motivo indicado" : "—"}</span>
+                  {item.status === "present" && item.rpe !== null ? <span className="training-player-rpe"><span className="training-player-rpe-bars" aria-label={`RPE ${item.rpe} em 5`}>{[1,2,3,4,5].map(level => <i key={level} className={level <= item.rpe! ? "filled" : ""}/>)}</span><b>{item.rpe}/5</b><small>{["Muito leve","Leve","Moderado","Intenso","Máximo"][item.rpe-1]}</small></span> : <span className="training-player-rpe-empty">{item.status === "present" ? "RPE não registado" : "Sem RPE"}</span>}
+                </> : <>
+                  <select aria-label={"Estado de " + player.name} value={item.status} disabled={!canManage} onChange={event => updateAttendance(player.id, { status: event.target.value as AttendanceStatus, rpe: event.target.value === "present" ? item.rpe : null })}>
+                    <option value="">Por registar</option>
+                    {(Object.keys(STATUS_LABELS) as AttendanceStatus[]).map(status => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+                  </select>
+                  <input aria-label={"Motivo da ausência de " + player.name} value={item.absence_reason} disabled={!canManage || !item.status || item.status === "present"} onChange={event => updateAttendance(player.id, { absence_reason: event.target.value })} placeholder={item.status === "present" ? "—" : "Indicar motivo"} />
+                  <select aria-label={"RPE de " + player.name} value={item.rpe ?? ""} disabled={!canManage || item.status !== "present"} onChange={event => updateAttendance(player.id, { rpe: event.target.value ? Number(event.target.value) : null })}>
+                    <option value="">—</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </>}
               </div>;
             })}
             {players.length === 0 && <p className="training-empty">Não existem atletas no plantel.</p>}
