@@ -6662,3 +6662,9 @@ body:has([role="dialog"]){
 .video-library-filters button:hover,.video-library-filters button.is-active{border-color:rgba(146,211,162,.45);background:linear-gradient(135deg,rgba(42,104,62,.8),rgba(17,65,38,.85));color:#f2fff4}
 .video-library-field select{width:100%;min-width:0;border:1px solid rgba(157,205,170,.2);border-radius:10px;background:#092315;color:#eff9f1;padding:11px 12px;font:inherit;outline:none}
 .video-library-field select:focus{border-color:#82c997;box-shadow:0 0 0 3px rgba(104,184,127,.12)}
+
+.video-library-link-preview{width:100%;height:100%;text-decoration:none;cursor:pointer;transition:background .18s,transform .18s}
+.video-library-link-preview:hover{background:rgba(38,99,59,.18);transform:scale(1.015)}
+.video-library-link-preview:hover>span{border-color:rgba(175,235,188,.65);background:rgba(56,132,78,.4);color:#effff2}
+.match-summary-url-link{display:inline-flex;align-items:center;gap:5px;color:#ccebd4;font-size:12px;font-weight:800;text-decoration:none;overflow-wrap:anywhere}
+.match-summary-url-link:hover{color:#fff;text-decoration:underline}
