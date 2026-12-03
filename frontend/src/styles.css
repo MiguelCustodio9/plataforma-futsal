@@ -6148,3 +6148,19 @@ img[alt*="Logo do clube"] {
   max-height: 100%;
   margin-inline: auto;
 }
+
+/* Formulário de criação de treinos */
+.training-open-create{width:100%;min-height:42px;margin:0 0 13px}
+.training-create-form{gap:13px;padding:16px}
+.training-create-form h4{font-size:15px;margin-bottom:3px}
+.training-create-form label>span{font-size:11px;color:#d4e8da}
+.training-create-form label>small{font-size:10px;color:#91b29d}
+.training-create-form input,.training-create-form select,.training-create-form textarea{min-height:40px;padding:10px 11px;font-size:12px}
+.training-create-form textarea{min-height:88px;line-height:1.55}
+.training-create-form input[type="file"]{min-height:44px;border-style:dashed;background:rgba(255,255,255,.035)}
+.training-duration-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(115,201,148,.22);border-radius:8px;background:rgba(27,105,64,.18)}
+.training-duration-preview span{color:#a9cbb5;font-size:11px;font-weight:600}
+.training-duration-preview strong{color:#e0f6e7;font:700 14px "Space Grotesk",sans-serif}
+.training-selected-file{overflow-wrap:anywhere;color:#c5e8d1!important}
+.training-session-item>small{line-height:1.45;overflow-wrap:anywhere}
+.training-session-notes{white-space:pre-wrap;overflow-wrap:anywhere}
