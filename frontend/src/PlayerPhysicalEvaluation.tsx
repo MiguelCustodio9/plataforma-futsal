@@ -68,7 +68,7 @@ function bmiClassification(bmi: number, birthDate: string, sex: string | null, d
   return "Obesidade grau III";
 }
 
-export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex }: { playerId: string; canManage: boolean; birthDate: string; sex: string | null }) {
+export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, sectionNumber = "08" }: { playerId: string; canManage: boolean; birthDate: string; sex: string | null; sectionNumber?: string }) {
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [measurements, setMeasurements] = useState({ weight_kg: "", height_cm: "", abdominal_perimeter: "" });
@@ -153,7 +153,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex }
   };
 
   return <section className="roster-detail-section roster-evaluation-panel">
-    <div className="roster-detail-section-title"><span>08</span><div><h3>Avaliação física</h3><p>Preenche as cinco capacidades e regista a avaliação completa de uma só vez, numa escala de 1 a 5</p></div></div>
+    <div className="roster-detail-section-title"><span>{sectionNumber}</span><div><h3>Avaliação física</h3><p>Preenche as cinco capacidades e regista a avaliação completa de uma só vez, numa escala de 1 a 5</p></div></div>
     {canManage && <div className="physical-evaluation-grid">
       {categories.map((category, index) => <article className="physical-evaluation-card" key={category}>
         <div className="physical-evaluation-card-heading"><span>0{index + 1}</span><h4>{category}</h4></div>
