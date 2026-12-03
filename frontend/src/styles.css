@@ -7485,3 +7485,59 @@ body:has([role="dialog"]){
   .roster-content:not(:has(.roster-detail-page)) .roster-leadership-actions{align-items:stretch;flex-direction:column}
   .roster-directory-list .roster-actions{justify-content:flex-start}
 }
+
+
+/* Formulário de criação/edição Staff — compacto, sem scroll interno. */
+.staff-member-form-modal{
+  width:min(740px,calc(100vw - 40px));
+  max-height:calc(100dvh - 40px);
+  overflow:hidden;
+  padding:clamp(16px,2.2vh,24px) clamp(18px,2.4vw,27px);
+}
+.staff-member-form-modal .modal-heading{
+  margin-bottom:clamp(10px,1.6vh,17px);
+  padding-bottom:clamp(9px,1.4vh,14px);
+}
+.staff-member-form-modal .modal-heading h2{font-size:clamp(19px,2.3vh,23px)}
+.staff-member-form-modal form{gap:clamp(9px,1.5vh,14px)}
+.staff-member-form-modal .form-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(9px,1.5vh,13px);
+}
+.staff-member-form-modal .form-grid label{gap:5px}
+.staff-member-form-modal .form-grid input{height:clamp(37px,5vh,42px)}
+.staff-member-form-modal .role-picker{
+  padding:clamp(9px,1.5vh,13px);
+}
+.staff-member-form-modal .role-picker>div{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.staff-member-form-modal .role-picker label{
+  min-height:34px;
+  padding:6px 9px;
+  font-size:10px;
+}
+.staff-member-form-modal .form-error{padding:8px 10px;font-size:10px}
+.staff-member-form-modal .modal-actions{
+  margin-top:1px;
+  padding-top:clamp(8px,1.2vh,12px);
+}
+.staff-member-form-modal .modal-actions button{min-height:38px}
+@media(max-height:650px){
+  .staff-member-form-modal{padding:13px 20px}
+  .staff-member-form-modal .modal-heading{margin-bottom:8px;padding-bottom:8px}
+  .staff-member-form-modal form{gap:8px}
+  .staff-member-form-modal .form-grid{gap:8px}
+  .staff-member-form-modal .form-grid input{height:35px}
+  .staff-member-form-modal .role-picker{padding:7px 10px}
+  .staff-member-form-modal .role-picker label{min-height:29px;padding:4px 7px}
+  .staff-member-form-modal .modal-actions{padding-top:7px}
+}
+@media(max-width:700px){
+  .staff-member-form-modal{width:calc(100vw - 28px);padding:14px}
+  .staff-member-form-modal .form-grid,
+  .staff-member-form-modal .role-picker>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .staff-member-form-modal .form-grid input{min-width:0;font-size:11px}
+  .staff-member-form-modal .role-picker label{font-size:9px}
+}
