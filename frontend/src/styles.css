@@ -9415,3 +9415,38 @@ body:has([role="dialog"]){
   border-top:1px solid rgba(151,213,168,.13);
   background:transparent;
 }
+
+
+/* Formulário Adicionar vídeo — scroll contido no próprio modal */
+.video-library-modal{
+  display:flex;
+  flex-direction:column;
+  max-height:calc(100dvh - 40px);
+  min-height:0;
+  overflow:hidden;
+}
+.video-library-modal>.modal-heading{
+  flex:0 0 auto;
+}
+.video-library-modal>form{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  gap:15px;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:18px 22px 22px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(112,196,139,.55) rgba(3,20,12,.3);
+}
+.video-library-modal>form::-webkit-scrollbar{width:8px}
+.video-library-modal>form::-webkit-scrollbar-track{border-radius:10px;background:rgba(3,20,12,.3)}
+.video-library-modal>form::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:10px;background:rgba(112,196,139,.5);background-clip:padding-box}
+.video-library-modal>form>.modal-actions{
+  flex:0 0 auto;
+  margin-top:4px;
+  padding-top:15px;
+  border-top:1px solid rgba(151,213,168,.13);
+}
