@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 
 type Competition = { id: string; name: string; season_label: string };
 type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; order_index: number };
@@ -54,18 +53,13 @@ export function CompetitionStandings({ competition, onClose }: { competition: Co
         const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string, 3600);
         return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
       }));
+      const clubLogoUrlMap = Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null));
       setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
       setMatches((matchRes.data ?? []) as Match[]);
       const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
       const ownClub = ((clubRes.data ?? []) as Club[]).find((club) => String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName);
       setOwnTeamName(ownClub?.short_name || ownClub?.name || "Núcleo Sporting CP Castelo Branco");
-      const { data: ownEmblemPath, error: ownEmblemError } = await supabase.rpc("get_platform_club_emblem_path");
-      if (!ownEmblemError && ownEmblemPath) {
-        const { data: ownEmblem } = supabase.storage.from("platform-branding").getPublicUrl(ownEmblemPath);
-        setOwnTeamLogoUrl(await removeWhiteBackgroundFromImageUrl(ownEmblem.publicUrl));
-      } else {
-        setOwnTeamLogoUrl("");
-      }
+      setOwnTeamLogoUrl(ownClub?.logo_path ? clubLogoUrlMap[ownClub.id] ?? "" : "");
     } catch (loadError) {
       console.error("Erro ao carregar classificações:", loadError);
       setError("Não foi possível carregar as classificações. Confirma se as migrations de competições e calendário foram aplicadas.");
