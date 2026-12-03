@@ -6791,3 +6791,5 @@ body:has([role="dialog"]){
 .player-team-results article>div span,.player-team-results article>span{color:#718078;font-size:11px}
 .player-team-results article>strong{color:#153b25;font-size:18px;font-variant-numeric:tabular-nums}
 @media(max-width:620px){.player-team-analysis-panel{padding:15px}.player-team-panel-heading{align-items:flex-start;flex-direction:column}.player-team-results article{grid-template-columns:1fr auto;gap:8px}.player-team-results article>span{grid-column:1/-1}}
+
+.player-personal-match-kpis{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));margin:16px 0 20px}
