@@ -6795,3 +6795,18 @@ body:has([role="dialog"]){
 .player-personal-match-kpis{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));margin:16px 0 20px}
 
 .player-personal-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:14px 0 20px}.player-personal-stat-grid article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid rgba(31,111,59,.1);border-radius:11px;background:#fff}.player-personal-stat-grid article span{color:#52645a;font-size:12px;text-transform:capitalize}.player-personal-stat-grid article strong{color:#176b3a;font-size:17px;font-variant-numeric:tabular-nums}
+
+/* Apresentação visual da presença e do RPE no histórico pessoal da atleta. */
+.player-training-attendance{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 10px;border:1px solid transparent;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.player-training-attendance i{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 15%,transparent)}
+.player-training-attendance-present{color:#a7edbf;background:rgba(38,150,82,.14);border-color:rgba(92,201,131,.25)}
+.player-training-attendance-absent{color:#ffaaa5;background:rgba(190,55,49,.13);border-color:rgba(236,104,96,.22)}
+.player-training-attendance-excused{color:#f3d28b;background:rgba(185,133,35,.13);border-color:rgba(225,177,76,.23)}
+.player-training-attendance-injured{color:#ffc18b;background:rgba(190,103,39,.13);border-color:rgba(235,151,82,.23)}
+.player-training-rpe{display:flex;align-items:center;gap:8px;min-width:170px;flex-wrap:wrap}
+.player-training-rpe-scale{display:inline-flex;align-items:center;gap:3px}
+.player-training-rpe-scale i{display:block;width:13px;height:6px;border-radius:4px;background:rgba(170,190,178,.18)}
+.player-training-rpe-scale i.filled{background:#75c992;box-shadow:0 0 7px rgba(117,201,146,.2)}
+.player-training-rpe strong{color:#eaf7ee;font-size:12px;font-variant-numeric:tabular-nums}
+.player-training-rpe small{color:#9bb9a5;font-size:10px}
+.player-training-rpe-empty{color:#81988a;font-size:11px;font-style:italic}
