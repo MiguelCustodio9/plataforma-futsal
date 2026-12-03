@@ -7541,3 +7541,57 @@ body:has([role="dialog"]){
   .staff-member-form-modal .form-grid input{min-width:0;font-size:11px}
   .staff-member-form-modal .role-picker label{font-size:9px}
 }
+
+
+/* Correção de escala e largura do Plantel — evitar colunas a forçar zoom/overflow. */
+.roster-content:not(:has(.roster-detail-page)){
+  box-sizing:border-box;
+  width:100%;
+  max-width:1440px;
+  padding:18px 0 34px;
+  gap:14px;
+}
+.roster-content:not(:has(.roster-detail-page)) *,
+.roster-content:not(:has(.roster-detail-page)) *::before,
+.roster-content:not(:has(.roster-detail-page)) *::after{box-sizing:border-box}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading{padding:22px 25px;border-radius:16px}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading h2{font-size:29px}
+.roster-content:not(:has(.roster-detail-page))>.staff-heading p{font-size:11px}
+.roster-content:not(:has(.roster-detail-page))>.roster-leadership-panel{padding:18px 20px}
+.roster-content:not(:has(.roster-detail-page)) .roster-leadership-heading h3{font-size:17px}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats{gap:9px}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats article{min-height:80px;padding:13px 16px}
+.roster-content:not(:has(.roster-detail-page))>.roster-stats article>strong{font-size:23px}
+.roster-content:not(:has(.roster-detail-page))>.staff-toolbar{padding:12px;gap:10px}
+.roster-content:not(:has(.roster-detail-page))>.staff-table-wrap{width:100%;min-width:0}
+.roster-directory-list{width:100%;min-width:0}
+.roster-directory-list>.staff-row{
+  width:100%;
+  min-width:0;
+  grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,.85fr) minmax(0,.85fr) minmax(0,1fr);
+  column-gap:10px;
+  padding-left:15px;
+  padding-right:15px;
+}
+.roster-directory-list .staff-person{gap:9px}
+.roster-directory-list .staff-avatar{width:39px;height:39px;flex-basis:39px}
+.roster-directory-list .staff-person>div>strong{font-size:11px}
+.roster-directory-list .staff-person>div>span{font-size:9px}
+.roster-directory-list .staff-roles span{padding:4px 6px;font-size:8px}
+.roster-directory-list .roster-actions{gap:5px}
+.roster-directory-list .roster-actions button{min-height:31px;padding:6px 8px;font-size:9px}
+.roster-directory-list .staff-directory-head{font-size:8px;letter-spacing:.045em}
+@media(max-width:1100px){
+  .roster-directory-list>.staff-row{
+    grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.95fr);
+    column-gap:7px;
+    padding-left:11px;
+    padding-right:11px;
+  }
+  .roster-directory-list .staff-person{gap:7px}
+  .roster-directory-list .staff-avatar{width:35px;height:35px;flex-basis:35px}
+}
+@media(max-width:900px){
+  .roster-directory-list .staff-directory-head,
+  .roster-directory-list .staff-row{min-width:760px}
+}
