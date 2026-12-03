@@ -128,7 +128,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setLineupSlots(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
     setOnFieldLineup(current=>Object.keys(lineup).length===5||c?.phase_status!=="live"?lineup:current);
     setPossession((possessionRes.data??[]).find(segment=>segment.end_minute===null)?.team_side as "own"|"opponent"|undefined??"none");
-    if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);if(!historyEditing){setPeriod(c.period);setDuration(Math.round((c.regular_period_duration_seconds??c.half_duration_seconds)/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(match.statistics_recorded===true?"completed":c.phase_status??"setup");}else{setPhaseStatus("live");}}
+    if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);if(!historyEditing){setPeriod(c.period);setDuration(Math.round((c.regular_period_duration_seconds??c.half_duration_seconds)/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(match.status==="completed"&&match.statistics_recorded===true?"completed":c.phase_status??"setup");}else{setPhaseStatus("live");}}
     else if(!historyEditing){setElapsed(0);setPeriod(1);setPhaseStatus(match.status==="completed"&&match.statistics_recorded?"completed":"setup");setNumberOfPeriods(2);setOvertimeAllowed(false);}
     setClockLoading(false);
   },[match.id,match.status,period,historyEditing]);
@@ -214,7 +214,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     for(const assist of relatedAssists){const {error:assistDeleteError}=await supabase.from("match_events").delete().eq("id",assist.id);if(assistDeleteError){setError("O golo foi eliminado, mas não foi possível eliminar as estatísticas associadas: "+assistDeleteError.message);return;}}
     const removedIds=new Set([id,...relatedAssists.map(x=>x.id)]);
     setEvents(current=>current.filter(x=>!removedIds.has(x.id)));
-    if(match.status==="completed"||phaseStatus==="completed"){try{await refreshRatings();}catch(ratingError){setError("O acontecimento foi eliminado, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
+    if(match.statistics_recorded===true||phaseStatus==="completed"){try{await refreshRatings();}catch(ratingError){setError("O acontecimento foi eliminado, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
   };
   const activePlayerIds=Object.values(lineupSlots).filter(Boolean);
   const benchPlayers=players.filter(p=>calledUpIds.includes(p.id)&&!activePlayerIds.includes(p.id));
@@ -296,7 +296,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       for(const playerId of [a,b].filter(Boolean) as string[]){const {error:e}=await supabase.from("match_player_position_periods").update({end_minute:minute,end_second:second}).eq("match_id",match.id).eq("period",period).eq("player_id",playerId).is("end_minute",null);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}
       const rows=[{player_id:a,slot:target},{player_id:b,slot:dragSlot}].filter(row=>row.player_id).map(row=>({match_id:match.id,period,player_id:row.player_id!,position:row.slot.startsWith("Ala")?"Ala":row.slot,position_slot:row.slot,start_minute:minute,start_second:second,end_minute:null,end_second:null}));
       if(rows.length){const {error:e}=await supabase.from("match_player_position_periods").insert(rows);if(e){setError(e.message);setSaving(false);setDragSlot(null);return;}}
-      if(match.status==="completed"){try{await refreshRatings();}catch(ratingError){setError("A posição foi atualizada, mas não foi possível recalcular as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
+      if(match.statistics_recorded===true){try{await refreshRatings();}catch(ratingError){setError("A posição foi atualizada, mas não foi possível recalcular as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
       setSaving(false);
     }else await saveLineup(next);
     setLineupSlots(next);setOnFieldLineup(next);setDragSlot(null);
