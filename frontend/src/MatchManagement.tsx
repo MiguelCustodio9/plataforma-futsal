@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
-import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 import { MatchLiveCenter } from "./MatchLiveCenter";
 import { MatchStatisticsPanel } from "./MatchStatisticsPanel";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
@@ -9,6 +8,7 @@ type Club = { id: string; name: string; short_name: string | null; city: string 
 type Participant = { id: string; club_id: string; age_group: string | null };
 type Competition = { id: string; name: string; season_label: string };
 type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
+type PavilionAssociation = { pavilion_id: string; club_id: string };
 type Match = {
   id: string; competition_id: string | null; match_date: string | null; kickoff_time: string | null;
   pavilion_id: string | null; home_participant_id: string | null; away_participant_id: string | null;
@@ -62,6 +62,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const [participants,setParticipants] = useState<Participant[]>([]);
   const [competitions,setCompetitions] = useState<Competition[]>([]);
   const [pavilions,setPavilions] = useState<Pavilion[]>([]);
+  const [pavilionAssociations,setPavilionAssociations] = useState<PavilionAssociation[]>([]);
   const [players,setPlayers] = useState<Player[]>([]);
   const [playerPhotoUrls,setPlayerPhotoUrls] = useState<Record<string,string>>({});
   const [staffMembers,setStaffMembers] = useState<GameStaffMember[]>([]);
@@ -95,27 +96,30 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,settingsRes,playerRes,staffRes] = await Promise.all([
+      const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,pavilionClubRes,settingsRes,playerRes,staffRes] = await Promise.all([
         supabase.from("competition_matches").select("*").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}).order("kickoff_time",{ascending:false,nullsFirst:false}),
         supabase.from("clubs").select("id,name,short_name,city,logo_path").order("name"),
         supabase.from("competition_participants").select("id,club_id,age_group"),
         supabase.from("competitions").select("id,name,season_label").order("season_label",{ascending:false}),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
+        supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle(),
         supabase.from("players").select("id,name,full_name,status,photo_path,positions").order("name"),
         supabase.from("staff_members").select("id,name,full_name,status,staff_member_roles(role_name)").order("name")
       ]);
-      for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,playerRes,staffRes]) if (result.error) throw result.error;
+      for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,pavilionClubRes,playerRes,staffRes]) if (result.error) throw result.error;
       const clubRows = (clubRes.data ?? []) as Club[];
       setMatches((matchRes.data ?? []) as Match[]); setClubs(clubRows);
       const logoEntries = await Promise.all(clubRows.filter((club) => club.logo_path).map(async (club) => {
         const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string, 3600);
         return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
       }));
-      setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string,string] => entry !== null)));
+      const clubLogoUrlMap = Object.fromEntries(logoEntries.filter((entry): entry is readonly [string,string] => entry !== null));
+      setClubLogoUrls(clubLogoUrlMap);
       setParticipants((participantRes.data ?? []) as Participant[]);
       setCompetitions((competitionRes.data ?? []) as Competition[]);
       setPavilions((pavilionRes.data ?? []) as Pavilion[]);
+      setPavilionAssociations((pavilionClubRes.data ?? []) as PavilionAssociation[]);
       const playerRows = (playerRes.data ?? []) as Player[];
       setPlayers(playerRows);
       setPlayerPhotoUrls({});
@@ -137,13 +141,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       const own = clubRows.find((club) => club.name.trim().toLocaleLowerCase("pt-PT") === configured.toLocaleLowerCase("pt-PT"));
       setOwnClubId(own?.id ?? "");
       setOwnTeamName(own?.short_name || own?.name || String(settingsRes.data?.team_name || "Núcleo Sporting CP Castelo Branco"));
-      const { data: ownEmblemPath, error: ownEmblemError } = await supabase.rpc("get_platform_club_emblem_path");
-      if (!ownEmblemError && ownEmblemPath) {
-        const { data: ownEmblem } = supabase.storage.from("platform-branding").getPublicUrl(ownEmblemPath);
-        setOwnClubLogoUrl(await removeWhiteBackgroundFromImageUrl(ownEmblem.publicUrl));
-      } else {
-        setOwnClubLogoUrl("");
-      }
+      setOwnClubLogoUrl(own?.logo_path ? clubLogoUrlMap[own.id] ?? "" : "");
     } catch (loadError) {
       console.error("Erro ao carregar jogos:",loadError);
       setError("Não foi possível carregar os jogos. Confirma se a migration do módulo Jogos foi aplicada.");
@@ -183,8 +181,10 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const club = participant ? clubById.get(participant.club_id) : undefined;
     return club?.short_name || club?.name || "Adversário";
   };
-  // O calendário central disponibiliza todos os pavilhões ativos para registo manual de jogos.
-  const availablePavilions = pavilions;
+  const pavilionsForClubIds = (clubIds: string[]) => pavilions.filter(pavilion =>
+    pavilionAssociations.some(association => association.pavilion_id === pavilion.id && clubIds.includes(association.club_id))
+  );
+  const availablePavilions = pavilionsForClubIds([ownClubId, draft.opponent_club_id].filter(Boolean));
 
   const createFriendly = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -192,6 +192,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     if (!draft.opponent_club_id || !draft.opponent_age_group || draft.opponent_club_id === ownClubId) {
       setError("Seleciona um clube adversário e o respetivo escalão."); return;
     }
+    if (draft.pavilion_id && !availablePavilions.some(pavilion => pavilion.id === draft.pavilion_id)) { setError("O pavilhão selecionado não está associado a nenhum dos clubes deste jogo."); return; }
     if ((draft.own_score === "") !== (draft.opponent_score === "")) {
       setError("Preenche os dois valores do resultado ou deixa ambos em branco."); return;
     }
@@ -365,7 +366,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       <button type="button" className="secondary-button match-detail-back" onClick={() => {setSelectedMatch(null);setSquadMatch(null);}}>← Voltar à lista de jogos</button>
       <header className="match-detail-header"><div><span className="eyebrow">FICHA INDIVIDUAL DO JOGO · {selectedMatch.match_type === "friendly" ? "AMIGÁVEL" : "OFICIAL"}</span><h2>{home} – {away}</h2><p>{formatDate(selectedMatch.match_date)}{selectedMatch.kickoff_time ? " · " + selectedMatch.kickoff_time.slice(0,5) : ""} · {pavilion?.name ?? "Pavilhão por definir"}</p>{competition && <p>{competition.name} · {competition.season_label}</p>}</div><div className="match-detail-score"><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "VS" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong><span>{selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"Concluído · sem estatísticas":STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</span></div></header>
       <nav className="match-detail-tabs" aria-label="Secções da ficha do jogo">{([["summary","Resumo"],["squad","Convocatória"],["live","Jogo ao vivo"],["stats","Estatísticas"]] as const).map(([tab,label]) => <button key={tab} type="button" className={detailTab===tab?"is-active":""} onClick={() => void changeDetailTab(tab)}>{label}</button>)}</nav>
-      {detailTab === "summary" && <section className="match-detail-panel"><h3>Resumo do encontro</h3><div className="match-detail-facts match-summary-facts"><MatchSummaryEditableField label="Tipo" value={selectedMatch.match_type} displayValue={selectedMatch.match_type==="friendly"?"Amigável":"Oficial"} canEdit={false} onSave={async()=>{}}/><MatchSummaryEditableField label="Data" value={selectedMatch.match_date??""} displayValue={formatDate(selectedMatch.match_date)} canEdit={canManage} type="date" onSave={value=>saveMatchSummaryField("match_date",value)}/><MatchSummaryEditableField label="Hora" value={selectedMatch.kickoff_time?.slice(0,5)??""} displayValue={selectedMatch.kickoff_time?.slice(0,5)??"Por definir"} canEdit={canManage} type="time" onSave={value=>saveMatchSummaryField("kickoff_time",value)}/><MatchSummaryEditableField label="Pavilhão" value={selectedMatch.pavilion_id??""} displayValue={pavilion?.name??"Por definir"} canEdit={canManage} type="select" options={[{value:"",label:"Por definir"},...pavilions.map(item=>({value:item.id,label:item.name+(item.city?" · "+item.city:"")}))]} onSave={value=>saveMatchSummaryField("pavilion_id",value)}/><MatchSummaryEditableField label="Estado" value={selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"completed_without_statistics":selectedMatch.status} displayValue={selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"Concluído · sem estatísticas":STATUS_LABELS[selectedMatch.status]??selectedMatch.status} canEdit={canManage} type="select" options={[...Object.entries(STATUS_LABELS).filter(([value])=>value!=="completed").map(([value,label])=>({value,label})),{value:"completed_without_statistics",label:"Concluído · sem estatísticas"},...(selectedMatch.statistics_recorded?[{value:"completed",label:"Concluído · registo estatístico finalizado"}]:[])]} onSave={value=>saveMatchSummaryField("status",value)}/><MatchSummaryEditableField label="Resultado" value={`${selectedMatch.home_score??""}:${selectedMatch.away_score??""}`} displayValue={selectedMatch.home_score===null||selectedMatch.away_score===null?"Por registar":selectedMatch.home_score+" – "+selectedMatch.away_score} canEdit={canManage} type="score" onSave={value=>saveMatchSummaryField("score",value)}/></div>{selectedMatch.notes && <div className="match-detail-notes"><h4>Notas</h4><p>{selectedMatch.notes}</p></div>}<div className="match-detail-shortcuts"><button className="primary-button" onClick={() => void changeDetailTab("squad")}>Preparar convocatória</button><button className="secondary-button" onClick={() => void changeDetailTab("live")}>Abrir jogo ao vivo</button></div></section>}
+      {detailTab === "summary" && <section className="match-detail-panel"><h3>Resumo do encontro</h3><div className="match-detail-facts match-summary-facts"><MatchSummaryEditableField label="Tipo" value={selectedMatch.match_type} displayValue={selectedMatch.match_type==="friendly"?"Amigável":"Oficial"} canEdit={false} onSave={async()=>{}}/><MatchSummaryEditableField label="Data" value={selectedMatch.match_date??""} displayValue={formatDate(selectedMatch.match_date)} canEdit={canManage} type="date" onSave={value=>saveMatchSummaryField("match_date",value)}/><MatchSummaryEditableField label="Hora" value={selectedMatch.kickoff_time?.slice(0,5)??""} displayValue={selectedMatch.kickoff_time?.slice(0,5)??"Por definir"} canEdit={canManage} type="time" onSave={value=>saveMatchSummaryField("kickoff_time",value)}/><MatchSummaryEditableField label="Pavilhão" value={selectedMatch.pavilion_id??""} displayValue={pavilion?.name??"Por definir"} canEdit={canManage} type="select" options={[{value:"",label:"Por definir"},...pavilionsForClubIds([sideClubId(selectedMatch,"home"),sideClubId(selectedMatch,"away")]).map(item=>({value:item.id,label:item.name+(item.city?" · "+item.city:"")}))]} onSave={value=>saveMatchSummaryField("pavilion_id",value)}/><MatchSummaryEditableField label="Estado" value={selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"completed_without_statistics":selectedMatch.status} displayValue={selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"Concluído · sem estatísticas":STATUS_LABELS[selectedMatch.status]??selectedMatch.status} canEdit={canManage} type="select" options={[...Object.entries(STATUS_LABELS).filter(([value])=>value!=="completed").map(([value,label])=>({value,label})),{value:"completed_without_statistics",label:"Concluído · sem estatísticas"},...(selectedMatch.statistics_recorded?[{value:"completed",label:"Concluído · registo estatístico finalizado"}]:[])]} onSave={value=>saveMatchSummaryField("status",value)}/><MatchSummaryEditableField label="Resultado" value={`${selectedMatch.home_score??""}:${selectedMatch.away_score??""}`} displayValue={selectedMatch.home_score===null||selectedMatch.away_score===null?"Por registar":selectedMatch.home_score+" – "+selectedMatch.away_score} canEdit={canManage} type="score" onSave={value=>saveMatchSummaryField("score",value)}/></div>{selectedMatch.notes && <div className="match-detail-notes"><h4>Notas</h4><p>{selectedMatch.notes}</p></div>}<div className="match-detail-shortcuts"><button className="primary-button" onClick={() => void changeDetailTab("squad")}>Preparar convocatória</button><button className="secondary-button" onClick={() => void changeDetailTab("live")}>Abrir jogo ao vivo</button></div></section>}
       {detailTab === "squad" && <section className="match-detail-panel match-squad-workspace">
         <div className="match-squad-hero">
           <div><span className="eyebrow">PREPARAÇÃO DO ENCONTRO</span><h3>Convocatória</h3><p>Adiciona as atletas chamadas para este jogo. Os cinco iniciais serão definidos no ecrã Jogo ao vivo.</p></div>
