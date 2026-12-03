@@ -22,8 +22,8 @@ type CompetitionGroup = { id: string; phase_id: string; name: string; order_inde
 type ConfirmDialog = { title: string; message: string; confirmLabel: string; onConfirm: () => Promise<void> };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"] as const;
 type CompetitionFormat = Competition["competition_format"];
-type Draft = { name: string; season_label: string; sport: string; other_sport: string; gender: string; age_group: string; competition_format: CompetitionFormat };
-const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", sport: "Futsal", other_sport: "", gender: "Feminino", age_group: "Seniores", competition_format: "championship" });
+type Draft = { name: string; season_label: string; gender: string; age_group: string; competition_format: CompetitionFormat };
+const emptyDraft = (): Draft => ({ name: "", season_label: "2026/2027", gender: "Feminino", age_group: "Seniores", competition_format: "championship" });
 
 export function CompetitionManagement({ canManage, initialCompetitionId, onInitialCompetitionOpened }: { canManage: boolean; initialCompetitionId?: string | null; onInitialCompetitionOpened?: () => void }) {
   const [activeTab, setActiveTab] = useState<"competitions" | "clubs">("competitions");
@@ -95,7 +95,7 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
   const openCreate = () => { setEditing(null); setDraft(emptyDraft()); setError(""); setModalOpen(true); };
   const openEdit = (item: Competition) => {
     setEditing(item.id);
-    setDraft({ name: item.name, season_label: item.season_label, sport: ["Futsal", "Futebol"].includes(item.sport) ? item.sport : "Outra", other_sport: ["Futsal", "Futebol"].includes(item.sport) ? "" : item.sport, gender: item.gender, age_group: item.age_group ?? "Seniores", competition_format: item.competition_format ?? "custom" });
+    setDraft({ name: item.name, season_label: item.season_label, gender: item.gender, age_group: item.age_group ?? "Seniores", competition_format: item.competition_format ?? "custom" });
     setError(""); setModalOpen(true);
   };
 
@@ -104,8 +104,8 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
     if (!canManage) return;
     const name = draft.name.trim();
     const season = draft.season_label.trim();
-    const sport = draft.sport === "Outra" ? draft.other_sport.trim() : draft.sport;
-    if (name.length < 2 || season.length < 4 || !sport) { setError("Preenche o nome, época e modalidade."); return; }
+    const sport = "Futsal";
+    if (name.length < 2 || season.length < 4) { setError("Preenche o nome e a época."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
       const payload = { name, season_label: season, sport, gender: draft.gender, age_group: draft.age_group, competition_format: draft.competition_format };
@@ -383,11 +383,9 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
           <label><span>Nome da competição <b>Obrigatório</b></span><input required minLength={2} maxLength={160} value={draft.name} onChange={(event) => setDraft((current) => ({...current,name:event.target.value}))} placeholder="Ex.: Campeonato Distrital" autoFocus /></label>
           <div className="competition-form-grid">
             <label><span>Época <b>Obrigatório</b></span><input required maxLength={20} value={draft.season_label} onChange={(event) => setDraft((current) => ({...current,season_label:event.target.value}))} placeholder="2026/2027" /></label>
-            <label><span>Modalidade <b>Obrigatório</b></span><select required value={draft.sport} onChange={(event) => setDraft((current) => ({...current,sport:event.target.value,other_sport:event.target.value === "Outra" ? current.other_sport : ""}))}><option>Futsal</option><option>Futebol</option><option>Outra</option></select></label>
             <label><span>Género <b>Obrigatório</b></span><select required value={draft.gender} onChange={(event) => setDraft((current) => ({...current,gender:event.target.value}))}><option>Feminino</option><option>Masculino</option><option>Misto</option></select></label>
             <label><span>Escalão da competição <b>Obrigatório</b></span><select required value={draft.age_group} onChange={(event) => setDraft((current) => ({...current,age_group:event.target.value}))}>{AGE_GROUPS.map((ageGroup) => <option key={ageGroup} value={ageGroup}>{ageGroup}</option>)}</select></label>
             <label><span>Formato da competição <b>Obrigatório</b></span><select required value={draft.competition_format} onChange={(event) => setDraft((current) => ({...current,competition_format:event.target.value as CompetitionFormat}))}><option value="championship">Campeonato (uma ou duas voltas)</option><option value="cup">Taça (eliminatórias)</option><option value="groups_final">Grupos + fase final</option><option value="tournament">Torneio</option><option value="custom">Formato personalizado</option></select></label>
-            {draft.sport === "Outra" && <label><span>Indica a modalidade <b>Obrigatório</b></span><input required value={draft.other_sport} onChange={(event) => setDraft((current) => ({...current,other_sport:event.target.value}))} placeholder="Ex.: Andebol" /> </label>}
           </div>
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModalOpen(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editing ? "Guardar alterações" : "Criar competição"}</button></div>
         </form>
