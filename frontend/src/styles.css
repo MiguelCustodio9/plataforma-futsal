@@ -6810,3 +6810,67 @@ body:has([role="dialog"]){
 .player-training-rpe strong{color:#eaf7ee;font-size:12px;font-variant-numeric:tabular-nums}
 .player-training-rpe small{color:#9bb9a5;font-size:10px}
 .player-training-rpe-empty{color:#81988a;font-size:11px;font-style:italic}
+
+/* Área pessoal da atleta — cartões e ficha de jogo. */
+.player-games-content{padding-bottom:34px}
+.player-games-content>.section-heading{align-items:center}
+.player-games-heading-mark{display:grid;justify-items:end;gap:2px;min-width:112px;padding:12px 16px;border:1px solid rgba(115,190,139,.22);border-radius:14px;background:linear-gradient(145deg,rgba(20,77,48,.48),rgba(7,29,20,.75))}
+.player-games-heading-mark span,.player-games-heading-mark small{color:#91b39d;font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+.player-games-heading-mark strong{color:#edfff2;font:700 27px "Space Grotesk",sans-serif}
+.player-games-stats{margin:18px 0 22px}
+.player-games-stats article{position:relative;overflow:hidden}
+.player-games-stats article:after{content:"";position:absolute;right:-17px;bottom:-27px;width:75px;height:75px;border:1px solid rgba(130,206,153,.1);border-radius:50%}
+.player-games-stats article small{color:#91b39d;font-size:10px}
+.player-games-list{display:grid;gap:12px}
+.player-game-card{display:grid;grid-template-columns:minmax(155px, .9fr) minmax(160px,1.15fr) minmax(90px,.55fr) minmax(145px,.9fr) auto;align-items:center;gap:17px;padding:17px 18px;border:1px solid rgba(157,201,171,.14);border-radius:15px;background:linear-gradient(110deg,rgba(12,44,29,.92),rgba(8,27,20,.96));box-shadow:0 8px 25px rgba(0,0,0,.13);transition:border-color .18s ease,transform .18s ease,background .18s ease}
+.player-game-card:hover{border-color:rgba(119,202,148,.38);background:linear-gradient(110deg,rgba(16,57,37,.96),rgba(8,30,21,.98));transform:translateY(-1px)}
+.player-game-date{display:flex;align-items:center;gap:11px;min-width:0}
+.player-game-date-day{display:grid;place-items:center;width:45px;height:48px;flex:0 0 45px;border:1px solid rgba(132,207,157,.22);border-radius:11px;background:rgba(28,92,55,.28);color:#e7ffed;font:700 20px "Space Grotesk",sans-serif}
+.player-game-date>div{display:grid;gap:4px;min-width:0}
+.player-game-date>div strong{color:#e9f5ed;font-size:11px}
+.player-game-date>div span,.player-game-opponent small{color:#91aa99;font-size:10px}
+.player-game-type{color:#83c99a;font-size:9px;font-weight:800;letter-spacing:.13em}
+.player-game-opponent h3{margin:5px 0 3px;color:#f0fff4;font:600 16px "Space Grotesk",sans-serif}
+.player-game-result{display:grid;gap:5px;justify-items:center}
+.player-game-result>strong{color:#f1fff5;font:700 22px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.player-game-result-label{font-size:10px;font-weight:800;letter-spacing:.04em}
+.player-game-result-label.win{color:#8ce5a9}.player-game-result-label.loss{color:#ffaaa5}.player-game-result-label.draw{color:#f3d28b}.player-game-result-label.pending{color:#a7b9ac}
+.player-game-personal{display:grid;gap:6px;justify-items:start}
+.player-game-personal>small{color:#a6bcae;font-size:10px}
+.player-game-called-badge{display:inline-flex;align-items:center;gap:7px;width:max-content;padding:6px 10px;border:1px solid rgba(104,207,137,.24);border-radius:999px;background:rgba(37,143,77,.14);color:#a7edbf;font-size:10px;font-weight:800}
+.player-game-called-badge i{width:7px;height:7px;border-radius:50%;background:#79d99b;box-shadow:0 0 0 3px rgba(121,217,155,.13)}
+.player-game-open{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid rgba(124,198,147,.28);border-radius:9px;background:rgba(22,76,46,.52);color:#dff5e5;font-size:10px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.player-game-open:hover{background:rgba(35,111,65,.72);border-color:rgba(132,218,158,.55)}
+.player-games-empty{display:grid;justify-items:center;gap:10px;min-height:210px;padding:34px 20px;border:1px dashed rgba(139,192,153,.24);border-radius:16px;background:linear-gradient(145deg,rgba(15,51,33,.35),rgba(7,25,18,.5));text-align:center}
+.player-games-empty-icon{display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(127,203,149,.23);border-radius:14px;background:rgba(25,88,49,.24);color:#a6e4b7;font-size:22px}
+.player-games-empty strong{color:#eaf7ee;font:600 16px "Space Grotesk",sans-serif}
+.player-games-empty p{max-width:430px;margin:0;color:#9eb7a6;font-size:12px;line-height:1.6}
+.player-game-modal-backdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:22px;background:rgba(1,10,6,.78);backdrop-filter:blur(8px)}
+.player-game-modal{width:min(760px,100%);max-height:min(90vh,900px);overflow:auto;padding:24px;border:1px solid rgba(137,204,154,.25);border-radius:18px;background:linear-gradient(145deg,#102b1d,#07150f 78%);box-shadow:0 25px 90px rgba(0,0,0,.48);color:#eaf7ee}
+.player-game-modal-header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.player-game-modal-header h2{margin:7px 0;color:#f2fff5;font:700 23px "Space Grotesk",sans-serif}
+.player-game-modal-header h2 span{color:#78b88d;font-size:13px}
+.player-game-modal-header p{margin:0;color:#9db7a5;font-size:11px}
+.player-game-modal-close{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(156,196,166,.2);border-radius:9px;background:rgba(255,255,255,.04);color:#e8f7ed;font-size:23px;cursor:pointer}
+.player-game-modal-score{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:16px;margin:22px 0;padding:17px;border:1px solid rgba(127,194,146,.18);border-radius:13px;background:rgba(2,17,10,.42)}
+.player-game-modal-score>div{display:grid;justify-items:center;gap:3px}
+.player-game-modal-score>div span{color:#91b39d;font-size:9px;font-weight:800;letter-spacing:.12em}
+.player-game-modal-score>div strong{color:#f4fff6;font:700 32px "Space Grotesk",sans-serif}
+.player-game-modal-vs{color:#6e9a7b}
+.player-game-modal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.player-game-modal-grid article,.player-game-stat-grid article{display:grid;gap:6px;padding:12px;border:1px solid rgba(143,190,155,.14);border-radius:10px;background:rgba(20,61,39,.32);min-width:0}
+.player-game-modal-grid article>span,.player-game-stat-grid article>span{color:#9bb7a4;font-size:10px}
+.player-game-modal-grid article>strong{color:#ecfff1;font:600 14px "Space Grotesk",sans-serif}
+.player-game-modal-section{margin-top:22px}
+.player-game-modal-section h3{margin:0 0 11px;color:#e8f7ec;font:600 14px "Space Grotesk",sans-serif}
+.player-game-lineups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.player-game-lineups>div{display:grid;gap:5px;padding:12px;border:1px solid rgba(143,190,155,.14);border-radius:10px;background:rgba(20,61,39,.3)}
+.player-game-lineups span,.player-game-lineups small{color:#9bb7a4;font-size:10px}
+.player-game-lineups strong{color:#e9fff0;font-size:13px}
+.player-game-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.player-game-stat-grid article strong{color:#eaffef;font:700 19px "Space Grotesk",sans-serif}
+.player-game-modal-section>p{color:#afc6b6;font-size:12px;line-height:1.6}
+.player-game-modal-video{display:flex;justify-content:center;gap:8px;margin-top:20px;padding:12px;border:1px solid rgba(121,201,147,.25);border-radius:10px;background:rgba(24,87,48,.32);color:#b8efc7;font-size:12px;font-weight:700;text-decoration:none}
+.player-game-modal footer{display:flex;justify-content:flex-end;margin-top:22px}
+@media(max-width:980px){.player-game-card{grid-template-columns:minmax(130px,.8fr) minmax(140px,1fr) minmax(80px,.5fr);}.player-game-personal{grid-column:2}.player-game-open{grid-column:3;grid-row:2}.player-game-modal-grid,.player-game-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.player-games-content>.section-heading{align-items:flex-start}.player-games-heading-mark{min-width:86px;padding:9px}.player-games-heading-mark strong{font-size:22px}.player-game-card{grid-template-columns:1fr 1fr;gap:12px;padding:14px}.player-game-date{grid-column:1}.player-game-opponent{grid-column:1/-1;grid-row:2}.player-game-result{grid-column:2;grid-row:1;justify-items:end}.player-game-personal{grid-column:1;grid-row:3}.player-game-open{grid-column:2;grid-row:3;justify-self:end}.player-game-modal-backdrop{padding:9px}.player-game-modal{padding:17px;max-height:94vh}.player-game-modal-score{grid-template-columns:1fr auto 1fr;gap:8px;padding:12px}.player-game-modal-score em{grid-column:1/-1;text-align:center}.player-game-modal-score>div strong{font-size:26px}.player-game-modal-grid,.player-game-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player-game-lineups{grid-template-columns:1fr}}
