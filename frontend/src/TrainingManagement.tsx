@@ -279,12 +279,21 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
 
   const openPlan = async (session: Session) => {
     if (!session.plan_document_path) return;
-    const { data, error: urlError } = await supabase.storage.from("training-plans").createSignedUrl(session.plan_document_path, 300);
-    if (urlError || !data?.signedUrl) {
-      setError("Não foi possível abrir o documento do plano de treino.");
+    const planWindow = window.open("about:blank", "_blank");
+    if (!planWindow) {
+      setError("Permite a abertura de separadores para consultar o plano de treino.");
       return;
     }
-    window.location.assign(data.signedUrl);
+    planWindow.opener = null;
+    planWindow.document.title = "A abrir plano de treino…";
+    planWindow.document.body.innerHTML = "<p style='font:16px sans-serif;padding:24px'>A preparar o plano de treino…</p>";
+    const { data, error: urlError } = await supabase.storage.from("training-plans").createSignedUrl(session.plan_document_path, 300);
+    if (urlError || !data?.signedUrl) {
+      planWindow.close();
+      setError("Não foi possível abrir o plano de treino.");
+      return;
+    }
+    planWindow.location.replace(data.signedUrl);
   };
 
   const counts = summarizeTrainingAttendance(Object.values(attendance));
@@ -362,7 +371,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
       {selected && <section className="training-detail-panel">
           <div className="training-detail-heading">
             <div><span className="eyebrow">TREINO #{selected.session_number ?? "—"}</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "—"} – {selected.end_time ? selected.end_time.slice(0, 5) : "—"} · {selected.duration_minutes ? selected.duration_minutes + " min" : "Duração não disponível"}{selected.location ? " · " + selected.location : ""}</p></div>
-            <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir documento ↗</button>}{canManage && <><button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button><button className="training-delete-button" type="button" aria-label="Eliminar treino" title="Eliminar treino" onClick={() => setShowDeleteConfirm(true)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></>}</div>
+            <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir plano de treino ↗</button>}{canManage && <><button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button><button className="training-delete-button" type="button" aria-label="Eliminar treino" title="Eliminar treino" onClick={() => setShowDeleteConfirm(true)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></>}</div>
           </div>
           {selected.content && <p className="training-session-notes">{selected.content}</p>}
           <div className="training-attendance-kpis">
