@@ -220,7 +220,7 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
 
   return <div className="content video-library">
     <div className="staff-heading">
-      <div><span className="eyebrow">MÓDULO · ANÁLISE DE VÍDEO</span><h2>Biblioteca de vídeos</h2><p>Vídeos de jogos, exercícios e momentos de análise, disponíveis para toda a equipa.</p></div>
+      <div><h2>Biblioteca de vídeos</h2><p>Vídeos de jogos, exercícios e momentos de análise, disponíveis para toda a equipa.</p></div>
       <div className="staff-heading-actions">
         {canManage && <button type="button" className="primary-button" onClick={() => { setError(""); setFormOpen(true); }}>＋ Adicionar vídeo</button>}
         <button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button>
