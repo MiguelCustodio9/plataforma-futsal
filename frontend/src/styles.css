@@ -6166,6 +6166,10 @@ body:has([role="dialog"]){
 .training-detail-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .training-edit-button{display:grid;place-items:center;width:38px;height:38px;border:1px solid rgba(155,215,178,.3);border-radius:9px;background:rgba(22,76,49,.55);color:#d8f4e1;font-size:20px;cursor:pointer}
 .training-edit-button:hover{border-color:#7acb98;background:#1a6843}
+.training-delete-button{display:grid;place-items:center;width:38px;height:38px;min-width:38px;min-height:38px;padding:0;box-sizing:border-box;border:1px solid rgba(224,111,111,.38);border-radius:9px;background:rgba(105,35,35,.38);color:#ffdada;cursor:pointer}
+.training-delete-button:hover{border-color:#e87979;background:rgba(139,42,42,.58)}
+.training-delete-button svg{width:17px;height:17px;display:block}
+
 .team-home-training-list li>div{display:grid;gap:5px;min-width:0}
 .team-home-training-list li>div>strong{color:#eaf7ee;font-size:12px}
 .team-home-training-list li>div>small{overflow-wrap:anywhere;line-height:1.45}
