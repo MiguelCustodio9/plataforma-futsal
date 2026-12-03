@@ -8,11 +8,14 @@ type Session = {
   start_time: string | null;
   duration_minutes: number | null;
   location: string | null;
+  pavilion_id: string | null;
   session_type: string;
   notes: string | null;
   plan_document_path: string | null;
 };
 type Player = { id: string; name: string; status: string };
+type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
+type PavilionAssociation = { pavilion_id: string; club_id: string };
 type AttendanceStatus = "present" | "absent" | "injured" | "excused";
 type Attendance = {
   player_id: string;
@@ -42,12 +45,14 @@ const SESSION_TYPES = [
 const today = () => new Date().toLocaleDateString("sv-SE");
 const emptyDraft = () => ({
   session_date: today(), start_time: "19:00", duration_minutes: "90",
-  location: "", session_type: "training", notes: "",
+  location: "", pavilion_id: "", session_type: "training", notes: "",
 });
 
 export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
+  const [pavilions, setPavilions] = useState<Pavilion[]>([]);
+  const [ownClubPavilionIds, setOwnClubPavilionIds] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [attendance, setAttendance] = useState<Record<string, Attendance>>({});
   const [draft, setDraft] = useState(emptyDraft);
@@ -63,15 +68,28 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     setLoading(true);
     setError("");
     try {
-      const [sessionRes, playerRes] = await Promise.all([
-        supabase.from("training_sessions").select("id,session_date,start_time,duration_minutes,location,session_type,notes,plan_document_path").order("session_date", { ascending: false }).order("start_time", { ascending: false }),
+      const [sessionRes, playerRes, pavilionRes, associationRes, settingsRes, clubRes] = await Promise.all([
+        supabase.from("training_sessions").select("id,session_date,start_time,duration_minutes,location,pavilion_id,session_type,notes,plan_document_path").order("session_date", { ascending: false }).order("start_time", { ascending: false }),
         supabase.from("players").select("id,name,status").neq("status", "arquivada").order("name"),
+        supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
+        supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
+        supabase.from("platform_settings").select("club_name").eq("singleton", true).maybeSingle(),
+        supabase.from("clubs").select("id,name"),
       ]);
       if (sessionRes.error) throw sessionRes.error;
       if (playerRes.error) throw playerRes.error;
+      if (pavilionRes.error) throw pavilionRes.error;
+      if (associationRes.error) throw associationRes.error;
+      if (settingsRes.error) throw settingsRes.error;
+      if (clubRes.error) throw clubRes.error;
       const sessionRows = (sessionRes.data ?? []) as Session[];
       setSessions(sessionRows);
       setPlayers((playerRes.data ?? []) as Player[]);
+      const ownClubName = String(settingsRes.data?.club_name ?? "").trim().toLocaleLowerCase("pt-PT");
+      const ownClub = (clubRes.data ?? []).find(club => String(club.name).trim().toLocaleLowerCase("pt-PT") === ownClubName);
+      const associatedIds = ((associationRes.data ?? []) as PavilionAssociation[]).filter(item => item.club_id === ownClub?.id).map(item => item.pavilion_id);
+      setPavilions((pavilionRes.data ?? []) as Pavilion[]);
+      setOwnClubPavilionIds(associatedIds);
       setSelectedId(current => current && sessionRows.some(item => item.id === current) ? current : (sessionRows[0]?.id ?? ""));
     } catch (loadError) {
       console.error("Erro ao carregar treinos:", loadError);
@@ -128,6 +146,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
       setError("Indica a data e o tipo de sessão.");
       return;
     }
+    if (draft.pavilion_id && !ownClubPavilionIds.includes(draft.pavilion_id)) { setError("O pavilhão selecionado não está associado ao nosso clube."); return; }
     setCreating(true);
     setError("");
     setNotice("");
@@ -138,7 +157,8 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         session_date: draft.session_date,
         start_time: draft.start_time || null,
         duration_minutes: draft.duration_minutes ? Number(draft.duration_minutes) : null,
-        location: draft.location.trim() || null,
+        location: pavilions.find(pavilion => pavilion.id === draft.pavilion_id)?.name ?? null,
+        pavilion_id: draft.pavilion_id || null,
         session_type: draft.session_type,
         notes: draft.notes.trim() || null,
       }).select("id").single();
@@ -236,7 +256,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
             <label><span>Duração (min)</span><input type="number" min="1" max="600" value={draft.duration_minutes} onChange={event => setDraft(current => ({ ...current, duration_minutes: event.target.value }))} /></label>
           </div>
           <label><span>Tipo</span><select value={draft.session_type} onChange={event => setDraft(current => ({ ...current, session_type: event.target.value }))}>{SESSION_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label><span>Local</span><input value={draft.location} onChange={event => setDraft(current => ({ ...current, location: event.target.value }))} placeholder="Pavilhão / local" /></label>
+          <label><span>Pavilhão</span><select value={draft.pavilion_id} onChange={event => setDraft(current => ({ ...current, pavilion_id: event.target.value }))}><option value="">Pavilhão por definir</option>{pavilions.filter(pavilion => ownClubPavilionIds.includes(pavilion.id)).map(pavilion => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select>{ownClubPavilionIds.length === 0 && <small className="training-footnote">Ainda não existem pavilhões associados ao nosso clube.</small>}</label>
           <label><span>Documento do plano de treino (opcional)</span><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} /></label>
           <label><span>Observações</span><textarea rows={2} value={draft.notes} onChange={event => setDraft(current => ({ ...current, notes: event.target.value }))} placeholder="Informação complementar da sessão" /></label>
           <button className="primary-button" type="submit" disabled={creating}>{creating ? "A criar…" : "＋ Criar sessão"}</button>
