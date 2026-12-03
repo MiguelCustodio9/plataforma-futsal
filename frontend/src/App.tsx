@@ -857,7 +857,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           {visibleModules.map((module) => (
             <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => setActiveArea(module)} aria-current={activeArea === module ? "page" : undefined}>
               <span aria-hidden="true">◇</span> {module}
-              {module !== "Competições" && module !== "Jogos" && module !== "Plantel" && module !== "Staff" && module !== "Gestão de acessos" && module !== "Configurações da plataforma" && module !== "Segurança e atividade" && module !== "Utilização e limites" && module !== "O meu perfil" && module !== "Análise" && <span className="soon">A preparar</span>}
+              {module !== "Competições" && module !== "Jogos" && module !== "Plantel" && module !== "Staff" && module !== "Gestão de acessos" && module !== "Configurações da plataforma" && module !== "Segurança e atividade" && module !== "Utilização e limites" && module !== "O meu perfil" && module !== "Análise" && module !== "Treinos" && <span className="soon">A preparar</span>}
             </button>
           ))}
         </nav>
