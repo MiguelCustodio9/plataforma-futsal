@@ -6264,3 +6264,29 @@ body:has([role="dialog"]){
 .team-home-venue-badge{display:inline-flex;align-items:center;justify-content:center;min-height:20px;padding:2px 8px;border:1px solid rgba(147,210,168,.26);border-radius:999px;background:rgba(35,104,64,.28);color:#c8efd4;font:700 9px "DM Sans",sans-serif;letter-spacing:.08em;line-height:1;white-space:nowrap}
 .team-home-venue-badge.away{border-color:rgba(183,196,211,.25);background:rgba(94,112,130,.2);color:#d8e2eb}
 .team-home-venue-badge.home{border-color:rgba(121,205,151,.36);background:rgba(28,111,63,.32);color:#d4f7df}
+
+
+/* Agenda: o primeiro bloco mostra apenas as próximas sessões futuras. */
+.training-list-heading{align-items:center;gap:14px}
+.training-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.training-list-toggle{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:38px;padding:0 13px;border:1px solid rgba(133,207,158,.38);border-radius:10px;background:linear-gradient(145deg,rgba(26,91,57,.9),rgba(12,57,36,.94));color:#e5f7eb;font:700 11px "DM Sans",sans-serif;letter-spacing:.01em;white-space:nowrap;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.14);transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.training-list-toggle:hover{border-color:rgba(143,224,168,.8);background:linear-gradient(145deg,#236f47,#124b30);box-shadow:0 5px 15px rgba(0,0,0,.22);transform:translateY(-1px)}
+.training-list-toggle:focus-visible{outline:2px solid #a7e6ba;outline-offset:3px}
+.training-list-toggle-arrow{display:block;width:8px;height:8px;flex:0 0 8px;border-right:2px solid #dff5e6;border-bottom:2px solid #dff5e6;transform:translateY(-2px) rotate(45deg);transition:transform .18s ease}
+.training-list-toggle.expanded .training-list-toggle-arrow{transform:translateY(2px) rotate(225deg)}
+.training-session-list:not(.expanded){max-height:none;overflow:visible}
+.training-session-list.expanded{max-height:560px;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:620px){.training-list-actions{gap:7px}.training-list-toggle{min-height:36px;padding:0 10px;font-size:10px}}
+
+/* Próximo jogo: equipas, nomes e informação reunidos sem espaços vazios. */
+.team-home-next-match-card .team-home-match-date{margin-top:7px;margin-bottom:3px}
+.team-home-next-match-card .team-home-versus-named{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:9px 0 7px}
+.team-home-next-match-card .team-home-team-identity{display:flex;align-items:center;gap:8px;min-width:0}
+.team-home-next-match-card .team-home-team-identity:last-child{justify-content:flex-end;text-align:right}
+.team-home-next-match-card .team-home-versus-named .team-home-crest{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;overflow:hidden;padding:4px;border-radius:11px}
+.team-home-next-match-card .team-home-team-identity strong{min-width:0;color:#eaf7ee;font:600 11px "DM Sans",sans-serif;line-height:1.35;overflow-wrap:anywhere}
+.team-home-next-match-card .team-home-versus-named>b{font-size:10px;white-space:nowrap}
+.team-home-next-match-info{display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;margin-top:3px}
+.team-home-next-match-info p{margin:0;color:#c2d8ca;font-size:11px;line-height:1.4}
+.team-home-next-match-info small{color:#8fac9a;font-size:10px;line-height:1.4}
+@media(max-width:420px){.team-home-next-match-card .team-home-versus-named{gap:6px}.team-home-next-match-card .team-home-versus-named .team-home-crest{width:36px;height:36px;flex-basis:36px}.team-home-next-match-card .team-home-team-identity{gap:5px}.team-home-next-match-card .team-home-team-identity strong{font-size:10px}}
