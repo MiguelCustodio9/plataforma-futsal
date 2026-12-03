@@ -6230,3 +6230,17 @@ body:has([role="dialog"]){
   color:#a9c5b3;
   line-height:1.65;
 }
+
+
+/* Lista de treinos: três sessões visíveis por defeito e expansão com scroll. */
+.training-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.training-list-toggle{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;border:1px solid rgba(133,207,158,.24);border-radius:9px;background:rgba(13,57,36,.72);color:#d8f3e1;font:600 10px "DM Sans",sans-serif;white-space:nowrap;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.training-list-toggle:hover{border-color:rgba(133,207,158,.55);background:rgba(24,87,53,.8)}
+.training-list-toggle-arrow{display:inline-block;font-size:17px;line-height:1;transform:rotate(0);transition:transform .18s ease}
+.training-list-toggle.expanded .training-list-toggle-arrow{transform:rotate(180deg)}
+.training-session-list:not(.expanded){max-height:none;overflow:visible}
+.training-session-list.expanded{max-height:560px;overflow-y:auto;overscroll-behavior:contain;padding:2px 5px 2px 0;scrollbar-width:thin;scrollbar-color:rgba(112,190,137,.55) rgba(7,28,18,.35)}
+.training-session-list.expanded::-webkit-scrollbar{width:7px}
+.training-session-list.expanded::-webkit-scrollbar-track{background:rgba(7,28,18,.35);border-radius:8px}
+.training-session-list.expanded::-webkit-scrollbar-thumb{background:rgba(112,190,137,.55);border-radius:8px}
+@media(max-width:620px){.training-list-actions{gap:6px}.training-list-toggle{min-height:32px;padding:0 8px}}
