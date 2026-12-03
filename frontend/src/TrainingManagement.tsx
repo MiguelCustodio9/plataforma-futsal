@@ -279,9 +279,9 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
 
   const openPlan = async (session: Session) => {
     if (!session.plan_document_path) return;
-    const planWindow = window.open("about:blank", "_blank");
+    const planWindow = window.open("about:blank", "_blank", "noopener,noreferrer");
     if (!planWindow) {
-      setError("Permite a abertura de separadores para consultar o plano de treino.");
+      setError("Permite a abertura de separadores para abrir o plano de treino.");
       return;
     }
     planWindow.opener = null;
@@ -332,7 +332,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
             <span className="training-session-main"><strong>Treino #{session.session_number ?? "—"}</strong><small className="training-session-weekday">{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long" })}</small>
               <span className="training-session-meta"><span><i className="training-mini-icon training-clock-icon" aria-hidden="true"/> {session.start_time ? session.start_time.slice(0, 5) : "—"} – {session.end_time ? session.end_time.slice(0, 5) : "—"}</span>{session.location && <span>{session.location}</span>}</span>
               <small className="training-session-content">{session.content?.trim() || "Conteúdo por definir"}</small>
-              {session.plan_document_path && <em>Documento anexado</em>}
+              {session.plan_document_path && <em>Plano de treino disponível</em>}
             </span>
             <span className="training-session-chevron" aria-hidden="true">›</span>
           </button>)}
