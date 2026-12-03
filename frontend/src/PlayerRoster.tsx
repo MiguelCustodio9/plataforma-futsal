@@ -154,7 +154,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
   </div>;
 }
 
-export function PlayerRoster({ canManage }: { canManage: boolean }) {
+export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolean; playerProfileId?: string }) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [teamLeadership, setTeamLeadership] = useState({ captain_player_id: "", vice_captain_player_id: "", third_captain_player_id: "" });
   const [leadershipLoading, setLeadershipLoading] = useState(true);
@@ -210,9 +210,11 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
   const loadPlayers = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const { data, error: loadError } = await supabase.from("players")
+      let playerQuery = supabase.from("players")
         .select("id,profile_id,name,full_name,sex,positions,birth_date,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,practice_years,previous_club,previous_club_id,other_sports,abdominal_perimeter,weight_kg,height_cm,bmi,photo_path,status,contact_phone,contact_email")
         .order("name", { ascending: true });
+      if (playerProfileId) playerQuery = playerQuery.eq("profile_id", playerProfileId);
+      const { data, error: loadError } = await playerQuery;
       if (loadError) throw loadError;
       const rows = (data ?? []) as Player[];
       const photoPaths = [...new Set(rows.flatMap((player) => player.photo_path ? [player.photo_path] : []))];
@@ -227,25 +229,26 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         return url ? [[player.id, url]] : [];
       })));
       setPlayers(rows);
-      setLeadershipLoading(true);
-      const leadershipResult = await supabase.from("team_season_leadership")
+      if (playerProfileId) setSelected(rows[0] ?? null);
+      setLeadershipLoading(!playerProfileId);
+      const leadershipResult = playerProfileId ? null : await supabase.from("team_season_leadership")
         .select("captain_player_id,vice_captain_player_id,third_captain_player_id")
         .eq("season_label", CURRENT_SEASON_LABEL)
         .maybeSingle();
-      if (leadershipResult.error) {
+      if (leadershipResult?.error) {
         console.error("Não foi possível carregar as capitanias:", leadershipResult.error);
         setLeadershipError("Não foi possível carregar as capitanias. Confirma se a migration das capitanias foi aplicada.");
         setTeamLeadership({ captain_player_id: "", vice_captain_player_id: "", third_captain_player_id: "" });
       } else {
         setLeadershipError("");
         setTeamLeadership({
-          captain_player_id: leadershipResult.data?.captain_player_id ?? "",
-          vice_captain_player_id: leadershipResult.data?.vice_captain_player_id ?? "",
-          third_captain_player_id: leadershipResult.data?.third_captain_player_id ?? "",
+          captain_player_id: leadershipResult?.data?.captain_player_id ?? "",
+          vice_captain_player_id: leadershipResult?.data?.vice_captain_player_id ?? "",
+          third_captain_player_id: leadershipResult?.data?.third_captain_player_id ?? "",
         });
       }
       setLeadershipLoading(false);
-      const statusEntries = await Promise.all(rows.map(async (player) => {
+      const statusEntries = playerProfileId ? [] : await Promise.all(rows.map(async (player) => {
         if (!player.profile_id) return [player.id, "Sem conta"] as const;
         const { data: account, error: accountError } = await supabase.functions.invoke("manage-player-account", { body: { action: "get", playerId: player.id } });
         if (accountError || account?.error) {
@@ -259,7 +262,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       console.error("Erro ao carregar Plantel:", loadError);
       setError("Não foi possível carregar o Plantel. Confirma se a migration do módulo foi aplicada e se tens permissões.");
     } finally { setLoading(false); }
-  }, []);
+  }, [playerProfileId]);
 
   useEffect(() => { void loadPlayers(); }, [loadPlayers]);
 
@@ -683,11 +686,11 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
 
   return <main className="content roster-content">
     <div className="staff-heading">
-      <div><span className="eyebrow">GESTÃO DESPORTIVA · JOGADORAS</span><h2>Plantel</h2><p>Fichas desportivas permanentes, com consulta pela equipa técnica e gestão exclusiva do Treinador Principal.</p></div>
-      <div className="staff-heading-actions"><button className="secondary-button" onClick={() => void loadPlayers()} disabled={loading}>↻ Atualizar</button>{canManage && <button className="primary-button" onClick={openNew}>+ Adicionar jogadora</button>}</div>
+      <div><span className="eyebrow">{playerProfileId ? "ÁREA PESSOAL · FICHA DESPORTIVA" : "GESTÃO DESPORTIVA · JOGADORAS"}</span><h2>{playerProfileId ? "O meu perfil" : "Plantel"}</h2><p>{playerProfileId ? "Consulta todos os dados e registos da tua ficha individual." : "Fichas desportivas permanentes, com consulta pela equipa técnica e gestão exclusiva do Treinador Principal."}</p></div>
+      {!playerProfileId && <div className="staff-heading-actions"><button className="secondary-button" onClick={() => void loadPlayers()} disabled={loading}>↻ Atualizar</button>{canManage && <button className="primary-button" onClick={openNew}>+ Adicionar jogadora</button>}</div>}
     </div>
 
-    {!selected && <section className="roster-leadership-panel" aria-label="Capitanias da época atual">
+    {!selected && !playerProfileId && <section className="roster-leadership-panel" aria-label="Capitanias da época atual">
       <div className="roster-leadership-heading">
         <div>
           <span className="eyebrow">LIDERANÇA DA EQUIPA · ÉPOCA 2026/2027</span>
@@ -840,9 +843,10 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
         <label className="trainer-crop-zoom">Zoom · {cropZoom.toFixed(2)}×<input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={event=>setCropZoom(Number(event.target.value))}/></label>
         <div className="trainer-crop-actions"><button type="button" className="secondary-button" onClick={closePlayerCrop}>Cancelar</button><button type="button" className="primary-button" onClick={applyPlayerCrop}>Pré-visualizar fotografia</button></div>
       </section></div>}
+    {playerProfileId && !loading && !selected && <div className="empty-state"><strong>Não foi encontrada uma ficha de atleta associada a esta conta.</strong><span>Contacta o Treinador Principal para verificar a associação da conta.</span></div>}
     {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
       <div className="roster-detail-topbar">
-        <button className="secondary-button" onClick={closePlayerDetails}>← Voltar ao Plantel</button>
+        {!playerProfileId && <button className="secondary-button" onClick={closePlayerDetails}>← Voltar ao Plantel</button>}
         <div className="roster-detail-topbar-actions"><PlayerSportStatus status={selected.status} /><button type="button" className="secondary-button pdf-export-button" onClick={()=>void exportPlayerPdf()}>↓ Exportar ficha PDF</button></div>
       </div>
 
