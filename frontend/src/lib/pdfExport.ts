@@ -4,8 +4,8 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character] ?? character);
 
-export function openClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string) {
-  const printWindow = window.open("", "_blank", "width=1100,height=800");
+export function openClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string, targetWindow?: Window) {
+  const printWindow = targetWindow ?? window.open("", "_blank", "width=1100,height=800");
   if (!printWindow) {
     window.alert("O navegador bloqueou a janela do relatório. Permite janelas de pop-up para esta plataforma e tenta novamente.");
     return;
