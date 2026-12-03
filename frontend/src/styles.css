@@ -6067,3 +6067,7 @@ body:has([role="dialog"]){
  .match-detail-tabs button{flex:0 0 auto}
  .match-detail-facts{grid-template-columns:1fr}
 }
+
+
+/* O emblema do CF Avisenses tem margens internas próprias; mantê-lo dentro do quadrado da classificação. */
+.competition-standings-team-crest-avisenses img{width:82%;height:82%;padding:0;object-fit:contain;object-position:center}
