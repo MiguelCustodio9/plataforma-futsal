@@ -13,6 +13,7 @@ import { TrainingManagement } from "./TrainingManagement";
 import { VideoLibrary } from "./VideoLibrary";
 import { CalendarManagement } from "./CalendarManagement";
 import { PlayerMedicalProfile } from "./PlayerMedicalData";
+import { PlayerGames } from "./PlayerGames";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 import { openClubPdf } from "./lib/pdfExport";
@@ -1025,6 +1026,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <TrainerProfile profileId={profile.id ?? ""} displayName={profile.displayName} onProfileUpdated={onProfileUpdated} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Competições" ? (
           <CompetitionManagement canManage={profile.role === "treinador_principal"} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
+        ) : profile.role === "jogadora" && activeArea === "Os meus jogos" ? (
+          <PlayerGames profileId={profile.id ?? ""} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Jogos" ? (
           <MatchManagement canManage={profile.role === "treinador_principal"} />
          ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Calendário" ? (
@@ -1035,6 +1038,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <TeamHomeDashboard onNavigate={setActiveArea} onOpenCompetition={(competitionId) => { setPendingCompetitionId(competitionId); setActiveArea("Competições"); }} />
         ) : activeArea === "Biblioteca de vídeos" ? (
           <VideoLibrary canManage={profile.role === "treinador_principal"} />
+        ) : profile.role === "jogadora" && activeArea === "Os meus treinos" ? (
+          <TrainingManagement canManage={false} playerId={profile.id ?? ""} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Treinos" ? (
           <TrainingManagement canManage={profile.role === "treinador_principal"} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Análise" ? (
