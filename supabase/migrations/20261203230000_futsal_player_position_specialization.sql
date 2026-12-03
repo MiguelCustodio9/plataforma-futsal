@@ -16,7 +16,7 @@ alter table public.players
       'Ala',
       'Universal'
     ]::text[]
-    and cardinality(positions) between 1 and 2
+    and cardinality(positions) <= 2
     and (cardinality(positions) < 2 or positions[1] <> positions[2])
     and (not ('Universal' = any(positions)) or cardinality(positions) = 1)
   );
