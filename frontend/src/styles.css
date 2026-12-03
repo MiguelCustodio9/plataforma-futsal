@@ -6572,3 +6572,47 @@ body:has([role="dialog"]){
   .team-home-shortcuts>div:last-child{gap:8px}
   .team-home-shortcuts>div:last-child button{min-height:52px;padding:10px}
 }
+
+
+/* Painel inicial — cartões de próximos jogos */
+.team-home-upcoming-games-panel{min-width:0}
+.team-home-upcoming-games-panel .team-home-fixture-list{display:grid;gap:10px;margin-top:14px}
+.team-home-upcoming-games-panel .team-home-fixture-list .team-home-fixture-card{
+  display:grid;gap:10px;padding:13px 14px!important;margin:0;border:1px solid rgba(164,224,182,.13);
+  border-radius:13px;background:linear-gradient(112deg,rgba(24,78,51,.52),rgba(7,35,23,.48));
+  box-shadow:inset 3px 0 0 rgba(112,190,139,.55);transition:border-color .18s ease,background .18s ease,transform .18s ease
+}
+.team-home-upcoming-games-panel .team-home-fixture-card:hover{border-color:rgba(164,224,182,.3);background:linear-gradient(112deg,rgba(29,91,59,.62),rgba(8,42,27,.56));transform:translateY(-1px)}
+.team-home-upcoming-games-panel .team-home-fixture-teams{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:12px}
+.team-home-upcoming-games-panel .team-home-fixture-side{gap:10px}
+.team-home-upcoming-games-panel .team-home-fixture-side img,
+.team-home-upcoming-games-panel .team-home-fixture-side>span{
+  width:40px;height:40px;flex:0 0 40px;padding:4px;border-radius:11px;object-fit:contain;
+  background:rgba(255,255,255,.065);border:1px solid rgba(203,239,214,.12)
+}
+.team-home-upcoming-games-panel .team-home-fixture-side strong{font-size:12px;font-weight:700;line-height:1.25;color:#eff8f1}
+.team-home-upcoming-games-panel .team-home-fixture-teams>b{
+  width:30px;height:30px;border-radius:9px;border:1px solid rgba(157,213,174,.17);
+  background:rgba(2,20,12,.28);color:#9bc9aa;font-size:8px;letter-spacing:.08em
+}
+.team-home-upcoming-games-panel .team-home-fixture-details{
+  display:flex;align-items:center;gap:6px 7px;flex-wrap:wrap;margin:0;padding-top:9px;
+  border-top:1px solid rgba(211,255,230,.09);color:#b4cfbd;font-size:10px
+}
+.team-home-upcoming-games-panel .team-home-fixture-details>span{
+  display:inline-flex;align-items:center;min-height:24px;padding:4px 8px;border:1px solid rgba(164,224,182,.1);
+  border-radius:7px;background:rgba(2,22,13,.22);color:#b9d5c2;line-height:1.25
+}
+.team-home-upcoming-games-panel .team-home-fixture-details>span:first-child{color:#e2f1e7;font-weight:700}
+.team-home-upcoming-games-panel .team-home-fixture-details em{min-height:24px;padding:4px 9px;border-radius:7px;background:rgba(87,155,105,.15);border:1px solid rgba(145,207,160,.2);color:#c8e8d0;font-size:9px;font-weight:700}
+@media(max-width:620px){
+ .team-home-upcoming-games-panel .team-home-fixture-list{gap:8px}
+ .team-home-upcoming-games-panel .team-home-fixture-list .team-home-fixture-card{padding:11px 10px!important}
+ .team-home-upcoming-games-panel .team-home-fixture-teams{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:6px}
+ .team-home-upcoming-games-panel .team-home-fixture-side{gap:6px}
+ .team-home-upcoming-games-panel .team-home-fixture-side img,
+ .team-home-upcoming-games-panel .team-home-fixture-side>span{width:32px;height:32px;flex-basis:32px}
+ .team-home-upcoming-games-panel .team-home-fixture-side strong{font-size:10px}
+ .team-home-upcoming-games-panel .team-home-fixture-teams>b{width:24px;height:24px}
+ .team-home-upcoming-games-panel .team-home-fixture-details>span{font-size:9px}
+}
