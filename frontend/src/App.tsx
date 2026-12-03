@@ -16,7 +16,6 @@ import { PlayerGames } from "./PlayerGames";
 import { PlayerTeamAnalysis } from "./PlayerTeamAnalysis";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
-import { openClubPdf } from "./lib/pdfExport";
 
 function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
   const [logoUrl, setLogoUrl] = useState("");
@@ -867,18 +866,6 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     }));
   };
 
-  const exportStaffPdf = () => {
-    if (!viewingStaff) return;
-    const games = staffGameHistory.map(row => {
-      const match = row.competition_matches?.[0] ?? null;
-      return [match?.match_date ? formatDatePt(match.match_date) : "—", match?.match_type === "friendly" ? "Amigável" : "Oficial", !match || match.home_score === null || match.away_score === null ? "—" : match.home_score + " – " + match.away_score, match?.status ?? "—"];
-    });
-    openClubPdf("Ficha individual · Staff", viewingStaff.fullName || viewingStaff.name, [
-      { title: "Identificação e funções", rows: [["Nome",viewingStaff.name],["Nome completo",viewingStaff.fullName],["Email",viewingStaff.email],["Nascimento",viewingStaff.birthDate?formatDatePt(viewingStaff.birthDate):"Não indicado"],["Idade",calculateAge(viewingStaff.birthDate)===null?"—":calculateAge(viewingStaff.birthDate)+" anos"],["Estado",viewingStaff.status],["Funções",viewingStaff.roles.join(", ")||"Sem funções"]] },
-      { title: "Presença nos jogos", rows: [["Jogos acompanhados",String(staffGameHistory.length)],["Último jogo",games[0]?.[0]??"Sem registos"]], table:{headers:["Data","Tipo","Resultado","Estado"],rows:games} }
-    ],"ficha-staff-"+viewingStaff.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
-  };
-
   const ownStaffProfile = staff.find((member) => member.profileId === profile.id) ?? null;
   const statusCount = (status: StaffStatus) => staff.filter((member) => member.status === status).length;
 
@@ -1115,7 +1102,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
       {viewingStaff && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeViewingStaff(); }}>
         <section className="staff-modal staff-profile-modal" role="dialog" aria-modal="true" aria-labelledby="staff-profile-title">
-          <div className="modal-heading"><div><span className="eyebrow">FICHA INDIVIDUAL · EQUIPA TÉCNICA</span><h2 id="staff-profile-title">{viewingStaff.name}</h2></div><div className="staff-profile-heading-actions"><button type="button" className="secondary-button pdf-export-button" onClick={exportStaffPdf}>↓ Exportar PDF</button><button className="icon-button" onClick={closeViewingStaff} aria-label="Fechar">×</button></div></div>
+          <div className="modal-heading"><div><span className="eyebrow">FICHA INDIVIDUAL · EQUIPA TÉCNICA</span><h2 id="staff-profile-title">{viewingStaff.name}</h2></div><div className="staff-profile-heading-actions"><button className="icon-button" onClick={closeViewingStaff} aria-label="Fechar">×</button></div></div>
           <div className="staff-profile-header">
             {viewingStaff.photoUrl ? <img className="staff-profile-photo" src={viewingStaff.photoUrl} alt={`Fotografia de ${viewingStaff.name}`} /> : <span className="staff-profile-photo staff-profile-photo-placeholder">{viewingStaff.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}
             <div><strong>{viewingStaff.fullName || viewingStaff.name}</strong><span>{viewingStaff.roles.join(" · ") || "Sem função atribuída"}</span><span className={`status-pill status-${viewingStaff.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{viewingStaff.status}</span></div>
