@@ -192,8 +192,8 @@ export function PlayerMedicalProfile({ profileId }: { profileId: string }) {
         <div><span>Peso</span><strong>{player.weight_kg===null?"—":player.weight_kg+" kg"}</strong></div><div><span>Altura</span><strong>{player.height_cm===null?"—":player.height_cm+" cm"}</strong></div>
         <div><span>Perímetro abdominal</span><strong>{player.abdominal_perimeter===null?"—":player.abdominal_perimeter+" cm"}</strong></div><div><span>IMC</span><strong>{player.bmi??"—"}</strong></div>
       </section>
-      <PlayerCareerSection playerId={player.id} previousClub={player.previous_club} previousClubId={player.previous_club_id} canManage={false} isGoalkeeper={(player.positions??[]).includes("GR")} onPreviousClubChange={async()=>{}} sectionNumber="05"/>
-      <PlayerLifeDetails playerId={player.id} otherSports={player.other_sports} canManage={false} onSportsChange={async()=>{}} sectionNumber="06"/>
+      <PlayerCareerSection playerId={player.id} previousClub={player.previous_club} previousClubId={player.previous_club_id} canManage={false} isGoalkeeper={(player.positions??[]).includes("GR")} onPreviousClubChange={async () => Promise.resolve()} sectionNumber="05"/>
+      <PlayerLifeDetails playerId={player.id} otherSports={player.other_sports} canManage={false} onSportsChange={async () => Promise.resolve()} sectionNumber="06"/>
       <PlayerPhysicalEvaluation playerId={player.id} canManage={false} birthDate={player.birth_date} sex={player.sex}/>
       <PlayerTechnicalEvaluation playerId={player.id} canManage={false} sectionNumber="10"/>
       <PlayerTacticalEvaluation playerId={player.id} canManage={false} sectionNumber="11"/>
