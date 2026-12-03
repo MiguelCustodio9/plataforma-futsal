@@ -334,9 +334,9 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     if(!slot)return;
     const minute=Math.floor(elapsed/60),second=elapsed%60;
     const {error:closeError}=await supabase.from("match_player_position_periods").update({end_minute:minute,end_second:second}).eq("match_id",match.id).eq("period",period).eq("player_id",playerId).is("end_minute",null);
-    if(closeError){setError("Cartão vermelho registado, mas não foi possível retirar a jogadora do campo: "+closeError.message);return;}
     setLineupSlots(current=>{const next={...current};delete next[slot];return next;});
     setOnFieldLineup(current=>{const next={...current};delete next[slot];return next;});
+    if(closeError){setError("Cartão vermelho registado e jogadora retirada do campo, mas não foi possível fechar o intervalo estatístico: "+closeError.message);return;}
     setNotice("Jogadora expulsa. A equipa fica a jogar com menos uma e a atleta não pode voltar a entrar.");
   };
   const submitCard=async()=>{
