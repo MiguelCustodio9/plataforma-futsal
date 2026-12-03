@@ -182,10 +182,13 @@ describe("plataforma de futsal", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Convocatória do próximo jogo" })).toBeInTheDocument();
     expect(screen.queryByText("Indicadores coletivos")).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Análise/ }));
-    expect(await screen.findByRole("heading", { level: 2, name: "Desempenho da equipa" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Análise desportiva" })).toBeInTheDocument();
     expect(screen.getByText("Época competitiva")).toBeInTheDocument();
     expect(screen.getByText("Indicadores coletivos")).toBeInTheDocument();
     expect(screen.getByText("Produção das atletas")).toBeInTheDocument();
+    expect(screen.queryByText("Presenças nos treinos")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Treinos" }));
+    expect(screen.getByRole("heading", { level: 3, name: "Assiduidade e esforço da equipa" })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(await screen.findByText("Não foram encontrados elementos.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Adicionar elemento/ })).toBeInTheDocument();
@@ -197,7 +200,7 @@ describe("plataforma de futsal", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "O trabalho da equipa, num só lugar." })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Próximo jogo" })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Análise/ }));
-    expect(await screen.findByRole("heading", { level: 2, name: "Desempenho da equipa" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Análise desportiva" })).toBeInTheDocument();
     expect(screen.getByText("Produção das atletas")).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Staff/ }));
     expect(await screen.findByText("Não foram encontrados elementos.")).toBeInTheDocument();
