@@ -83,7 +83,6 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
       if (playerRes.error) throw playerRes.error;
       if (pavilionRes.error) throw pavilionRes.error;
       if (associationRes.error) throw associationRes.error;
-      if (settingsRes.error) throw settingsRes.error;
       if (clubRes.error) throw clubRes.error;
       const sessionRows = (sessionRes.data ?? []) as Session[];
       setSessions(sessionRows);
