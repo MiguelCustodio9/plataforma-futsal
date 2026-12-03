@@ -9601,3 +9601,47 @@ body{
 .calendar-event-row:has(.calendar-event-type.calendar-holiday)>time strong{
   color:#f4c96e;
 }
+
+
+/* Dia atual — marcador visual exclusivo no calendário */
+.calendar-day.is-today{
+  position:relative;
+  border:1px solid rgba(112,211,145,.72);
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(83,190,119,.2),transparent 72%),
+    linear-gradient(155deg,rgba(24,91,51,.34),rgba(7,31,19,.52));
+  box-shadow:inset 0 0 0 1px rgba(112,211,145,.08),0 0 0 2px rgba(74,175,105,.09);
+}
+.calendar-day.is-today>strong{
+  display:inline-grid;
+  min-width:27px;
+  height:27px;
+  place-items:center;
+  border-radius:50%;
+  background:linear-gradient(145deg,#8de0a5,#3caa68);
+  color:#062514;
+  font-weight:900;
+  box-shadow:0 0 0 3px rgba(113,211,143,.13),0 3px 12px rgba(45,153,83,.28);
+}
+.calendar-day.is-today:after{
+  position:absolute;
+  top:7px;
+  right:8px;
+  padding:3px 6px;
+  border:1px solid rgba(133,220,157,.28);
+  border-radius:20px;
+  background:rgba(25,91,49,.78);
+  color:#baf3c8;
+  content:"HOJE";
+  font-size:8px;
+  font-weight:900;
+  letter-spacing:.09em;
+}
+.calendar-day.is-today.has-holiday{
+  border-color:rgba(232,180,79,.78);
+  box-shadow:inset 0 0 0 1px rgba(232,180,79,.12),0 0 0 2px rgba(232,180,79,.09);
+}
+.calendar-day.is-today.has-holiday>strong{
+  background:linear-gradient(145deg,#ffe4a3,#e8b44f);
+  color:#392508;
+}
