@@ -9450,3 +9450,65 @@ body:has([role="dialog"]){
   padding-top:15px;
   border-top:1px solid rgba(151,213,168,.13);
 }
+
+
+/* Acabamento visual da navegação lateral — sem alterar dimensões ou geometria */
+.sidebar{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(54,125,75,.16),transparent 38%),
+    linear-gradient(180deg,#0a2b1d 0%,#071f15 58%,#061a12 100%);
+  border-right-color:rgba(151,213,168,.14);
+}
+.brand{
+  position:relative;
+  text-decoration:none;
+}
+.brand:after{
+  position:absolute;
+  right:10px;
+  bottom:16px;
+  left:10px;
+  height:1px;
+  background:linear-gradient(90deg,rgba(151,213,168,.25),rgba(151,213,168,.04));
+  content:"";
+}
+.brand strong{
+  color:#f2fff5;
+  text-shadow:0 1px 14px rgba(120,196,139,.12);
+}
+.brand small{
+  color:#9fc9aa;
+}
+.sidebar-label{
+  color:#83b994;
+  text-shadow:0 0 12px rgba(99,181,122,.12);
+}
+.sidebar nav{
+  gap:4px;
+}
+.nav-link{
+  position:relative;
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.nav-link:not(.active):hover{
+  background:rgba(151,213,168,.075);
+  color:#f4fff6;
+}
+.nav-link>span:first-child{
+  display:inline-grid;
+  place-items:center;
+  transition:color .18s ease,transform .18s ease;
+}
+.nav-link:not(.active):hover>span:first-child{
+  color:#b5e5c1;
+  transform:translateX(1px);
+}
+.nav-link.active{
+  background:linear-gradient(100deg,rgba(40,112,65,.58),rgba(20,70,43,.78));
+  box-shadow:inset 2px 0 #83c995,0 5px 16px rgba(0,0,0,.12);
+  color:#fff;
+}
+.nav-link.active>span:first-child{
+  color:#a7e1b5;
+  filter:drop-shadow(0 0 5px rgba(125,211,148,.22));
+}
