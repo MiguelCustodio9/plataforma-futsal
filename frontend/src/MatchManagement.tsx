@@ -212,7 +212,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     try {
       const {data:createdMatch,error:insertError} = await supabase.from("competition_matches").insert(payload).select("id").single();
       if (insertError) throw insertError;
-      if (payload.status === "completed") await recalculateMatchRatings(createdMatch.id);
+      
       setFormOpen(false); setDraft(emptyDraft()); setNotice("Jogo amigável registado.");
       await load();
     } catch (saveError) {
@@ -321,7 +321,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     const updated={...selectedMatch,...payload} as Match;
     setSelectedMatch(updated);
     setMatches(current=>current.map(item=>item.id===updated.id?updated:item));
-    if(updated.status==="completed"&&(field==="score"||field==="status"||field==="match_date")){
+    if(updated.status==="completed"&&updated.statistics_recorded&&(field==="score"||field==="status"||field==="match_date")){
       try{await recalculateMatchRatings(updated);}catch(ratingError){setError("O jogo foi atualizado, mas não foi possível recalcular as classificações: "+(ratingError instanceof Error?ratingError.message:""));}
     } else if(field==="status"&&updated.status!=="completed") {
       const [playerRatingsDelete,teamRatingsDelete]=await Promise.all([
