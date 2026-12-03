@@ -350,6 +350,8 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
   };
   const exportMatchPdf = async () => {
     if (!selectedMatch) return;
+    const pdfWindow=window.open("", "_blank", "width=1100,height=800");
+    if(!pdfWindow){window.alert("Permite janelas de pop-up para exportar a ficha PDF.");return;}
     try {
       const [squadRes,lineupRes,staffRes,eventRes,ratingRes]=await Promise.all([
         supabase.from("match_squad").select("player_id,shirt_number,leadership_role,status").eq("match_id",selectedMatch.id),
@@ -375,8 +377,8 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
         {title:"Alinhamentos por parte",table:{headers:["Parte","Atleta","Posição","Titular"],rows:lineups.map(row=>[row.period===1?"1.ª parte":"2.ª parte",playerMap.get(row.player_id)??"Atleta",row.position,row.is_starting?"Sim":"Não"])}},
         {title:"Estatísticas individuais",table:{headers:["Atleta","Minutos","Classificação","Golos","Assistências","Golos sofridos"],rows:ratings.map(row=>[playerMap.get(row.player_id)??"Atleta",Math.round(row.minutes_played),row.rating.toFixed(2),row.goals,row.assists,row.goals_conceded])}},
         {title:"Registo cronológico de eventos",table:{headers:["Parte","Minuto","Equipa","Atleta","Ação"],rows:events.map(row=>[row.period===1?"1.ª":"2.ª",String(row.minute).padStart(2,"0")+":"+String(row.second).padStart(2,"0"),row.team_side==="own"?"Núcleo":"Adversário",row.player_id?playerMap.get(row.player_id)??"—":"—",row.event_type.replaceAll("_"," ")])}}
-      ],"ficha-jogo-"+selectedMatch.id.slice(0,8));
-    }catch(error){console.error("Erro ao preparar PDF do jogo:",error);window.alert("Não foi possível preparar a ficha completa do jogo. Confirma as permissões e tenta novamente.");}
+      ],"ficha-jogo-"+selectedMatch.id.slice(0,8),pdfWindow);
+    }catch(error){console.error("Erro ao preparar PDF do jogo:",error);pdfWindow.close();window.alert("Não foi possível preparar a ficha completa do jogo. Confirma as permissões e tenta novamente.");}
   };
 
   if (selectedMatch && detailTab === "live") {
