@@ -1,4 +1,4 @@
--- Permite que cada Jogadora consulte apenas os seus registos pessoais,
+-- Permite que cada Jogadora consulte os seus próprios registos e os dados de equipa necessários ao portal,
 -- mantendo a gestão reservada ao Treinador Principal e ao Staff autorizado.
 
 drop policy if exists clubs_read_player_portal on public.clubs;
@@ -48,7 +48,6 @@ create policy match_squad_read_player_own on public.match_squad
       select 1 from public.players p
       where p.id = match_squad.player_id
         and p.profile_id = (select auth.uid())
-      )
     )
   );
 
@@ -66,29 +65,12 @@ create policy match_lineups_read_player_own on public.match_lineups
 drop policy if exists training_sessions_read_player_own on public.training_sessions;
 create policy training_sessions_read_player_own on public.training_sessions
   for select to authenticated
-  using (
-    public.current_user_has_role('jogadora'::public.app_role)
-    or exists (
-      select 1
-      from public.training_attendance ta
-      join public.players p on p.id = ta.player_id
-      where ta.session_id = training_sessions.id
-        and p.profile_id = (select auth.uid())
-    )
-  );
+  using (public.current_user_has_role('jogadora'::public.app_role));
 
 drop policy if exists training_plans_read_player_own on storage.objects;
 create policy training_plans_read_player_own on storage.objects
   for select to authenticated
   using (
     bucket_id = 'training-plans'
-    and (
-      public.current_user_has_role('jogadora'::public.app_role)
-      or exists (
-      select 1
-      from public.training_attendance ta
-      join public.players p on p.id = ta.player_id
-      where ta.session_id::text = split_part(storage.objects.name, '/', 1)
-        and p.profile_id = (select auth.uid())
-    )
+    and public.current_user_has_role('jogadora'::public.app_role)
   );
