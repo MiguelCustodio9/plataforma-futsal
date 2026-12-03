@@ -5,12 +5,13 @@ import { summarizeTrainingAttendance } from "./trainingUtils";
 type Session = {
   id: string;
   session_date: string;
+  session_number: number | null;
+  content: string | null;
   start_time: string | null;
+  end_time: string | null;
   duration_minutes: number | null;
   location: string | null;
   pavilion_id: string | null;
-  session_type: string;
-  notes: string | null;
   plan_document_path: string | null;
 };
 type Player = { id: string; name: string; status: string };
@@ -35,18 +36,18 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
   injured: "Lesionada",
   excused: "Falta justificada",
 };
-const SESSION_TYPES = [
-  ["training", "Treino"],
-  ["physical", "Preparação física"],
-  ["tactical", "Treino tático"],
-  ["recovery", "Recuperação"],
-  ["other", "Outro"],
-] as const;
 const today = () => new Date().toLocaleDateString("sv-SE");
-const emptyDraft = () => ({
-  session_date: today(), start_time: "19:00", duration_minutes: "90",
-  location: "", pavilion_id: "", session_type: "training", notes: "",
+const emptyDraft = (nextNumber = 1) => ({
+  session_number: String(nextNumber), content: "", session_date: today(),
+  start_time: "19:00", end_time: "20:30", pavilion_id: "",
 });
+const durationBetween = (start: string, end: string) => {
+  if (!start || !end) return null;
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  const minutes = eh * 60 + em - (sh * 60 + sm);
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
+};
 
 export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -55,7 +56,8 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const [ownClubPavilionIds, setOwnClubPavilionIds] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [attendance, setAttendance] = useState<Record<string, Attendance>>({});
-  const [draft, setDraft] = useState(emptyDraft);
+  const [draft, setDraft] = useState(() => emptyDraft());
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [planFile, setPlanFile] = useState<File | null>(null);
   const [creating, setCreating] = useState(false);
   const [savingAttendance, setSavingAttendance] = useState(false);
@@ -69,7 +71,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     setError("");
     try {
       const [sessionRes, playerRes, pavilionRes, associationRes, settingsRes, clubRes] = await Promise.all([
-        supabase.from("training_sessions").select("id,session_date,start_time,duration_minutes,location,pavilion_id,session_type,notes,plan_document_path").order("session_date", { ascending: false }).order("start_time", { ascending: false }),
+        supabase.from("training_sessions").select("id,session_number,content,session_date,start_time,end_time,duration_minutes,location,pavilion_id,plan_document_path").order("session_date", { ascending: false }).order("start_time", { ascending: false }),
         supabase.from("players").select("id,name,status").neq("status", "arquivada").order("name"),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
@@ -102,6 +104,8 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   useEffect(() => { void load(); }, [load]);
 
   const selected = useMemo(() => sessions.find(item => item.id === selectedId) ?? null, [sessions, selectedId]);
+  const calculatedDuration = durationBetween(draft.start_time, draft.end_time);
+  const nextSessionNumber = Math.max(0, ...sessions.map(item => item.session_number ?? 0)) + 1;
 
   const loadAttendance = useCallback(async (sessionId: string) => {
     setLoadingAttendance(true);
@@ -142,10 +146,14 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
   const createSession = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canManage) return;
-    if (!draft.session_date || !draft.session_type) {
-      setError("Indica a data e o tipo de sessão.");
+    if (!draft.session_date || !draft.session_number || !draft.content.trim() || !draft.start_time || !draft.end_time) {
+      setError("Preenche o número, o conteúdo, o dia e as horas do treino.");
       return;
     }
+    if (!Number.isInteger(Number(draft.session_number)) || Number(draft.session_number) < 1) {
+      setError("O número do treino tem de ser um número inteiro positivo."); return;
+    }
+    if (!calculatedDuration) { setError("A hora de fim tem de ser posterior à hora de início."); return; }
     if (draft.pavilion_id && !ownClubPavilionIds.includes(draft.pavilion_id)) { setError("O pavilhão selecionado não está associado ao nosso clube."); return; }
     setCreating(true);
     setError("");
@@ -154,13 +162,14 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     let uploadedPath = "";
     try {
       const { data, error: insertError } = await supabase.from("training_sessions").insert({
+        session_number: Number(draft.session_number),
+        content: draft.content.trim(),
         session_date: draft.session_date,
-        start_time: draft.start_time || null,
-        duration_minutes: draft.duration_minutes ? Number(draft.duration_minutes) : null,
+        start_time: draft.start_time,
+        end_time: draft.end_time,
+        duration_minutes: calculatedDuration,
         location: pavilions.find(pavilion => pavilion.id === draft.pavilion_id)?.name ?? null,
         pavilion_id: draft.pavilion_id || null,
-        session_type: draft.session_type,
-        notes: draft.notes.trim() || null,
       }).select("id").single();
       if (insertError) throw insertError;
       createdId = data.id;
@@ -172,8 +181,9 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
         const { error: pathError } = await supabase.from("training_sessions").update({ plan_document_path: uploadedPath }).eq("id", createdId);
         if (pathError) throw pathError;
       }
-      setDraft(emptyDraft());
+      setDraft(emptyDraft(nextSessionNumber + 1));
       setPlanFile(null);
+      setShowCreateForm(false);
       setSelectedId(createdId);
       setNotice("Sessão de treino criada.");
       await load();
@@ -247,25 +257,28 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     {notice && <p className="training-notice" role="status">{notice}</p>}
     <section className="training-layout">
       <aside className="training-sessions-panel">
-        <div className="training-panel-heading"><div><span className="eyebrow">AGENDA</span><h3>Sessões de treino</h3></div><strong>{sessions.length}</strong></div>
-        {canManage && <form className="training-create-form" onSubmit={createSession}>
-          <h4>Nova sessão</h4>
-          <label><span>Data</span><input type="date" value={draft.session_date} onChange={event => setDraft(current => ({ ...current, session_date: event.target.value }))} required /></label>
+        <div className="training-panel-heading"><div><span className="eyebrow">AGENDA</span><h3>Treinos</h3></div><strong>{sessions.length}</strong></div>
+        {canManage && <button className="primary-button training-open-create" type="button" onClick={() => { setShowCreateForm(value => !value); setDraft(current => ({ ...current, session_number: current.session_number || String(nextSessionNumber) })); }}>{showCreateForm ? "Fechar criação" : "＋ Criar treino"}</button>}
+        {canManage && showCreateForm && <form className="training-create-form" onSubmit={createSession}>
+          <h4>Novo treino</h4>
+          <label><span>Número do treino</span><input type="number" min="1" step="1" value={draft.session_number} onChange={event => setDraft(current => ({ ...current, session_number: event.target.value }))} required /></label>
+          <label><span>Descrição do conteúdo do treino</span><textarea rows={4} value={draft.content} onChange={event => setDraft(current => ({ ...current, content: event.target.value }))} placeholder="Descreve os exercícios, objetivos e conteúdos a trabalhar…" required /></label>
+          <label><span>Dia</span><input type="date" value={draft.session_date} onChange={event => setDraft(current => ({ ...current, session_date: event.target.value }))} required /></label>
           <div className="training-form-pair">
-            <label><span>Hora</span><input type="time" value={draft.start_time} onChange={event => setDraft(current => ({ ...current, start_time: event.target.value }))} /></label>
-            <label><span>Duração (min)</span><input type="number" min="1" max="600" value={draft.duration_minutes} onChange={event => setDraft(current => ({ ...current, duration_minutes: event.target.value }))} /></label>
+            <label><span>Hora de início</span><input type="time" value={draft.start_time} onChange={event => setDraft(current => ({ ...current, start_time: event.target.value }))} required /></label>
+            <label><span>Hora de fim</span><input type="time" value={draft.end_time} onChange={event => setDraft(current => ({ ...current, end_time: event.target.value }))} required /></label>
           </div>
-          <label><span>Tipo</span><select value={draft.session_type} onChange={event => setDraft(current => ({ ...current, session_type: event.target.value }))}>{SESSION_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <div className="training-duration-preview"><span>Duração calculada</span><strong>{calculatedDuration ? `${Math.floor(calculatedDuration / 60)}h${String(calculatedDuration % 60).padStart(2, "0")}` : "Verifica as horas"}</strong></div>
           <label><span>Pavilhão</span><select value={draft.pavilion_id} onChange={event => setDraft(current => ({ ...current, pavilion_id: event.target.value }))}><option value="">Pavilhão por definir</option>{pavilions.filter(pavilion => ownClubPavilionIds.includes(pavilion.id)).map(pavilion => <option key={pavilion.id} value={pavilion.id}>{pavilion.name}{pavilion.city ? " · " + pavilion.city : ""}</option>)}</select>{ownClubPavilionIds.length === 0 && <small className="training-footnote">Ainda não existem pavilhões associados ao nosso clube.</small>}</label>
-          <label><span>Documento do plano de treino (opcional)</span><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} /></label>
-          <label><span>Observações</span><textarea rows={2} value={draft.notes} onChange={event => setDraft(current => ({ ...current, notes: event.target.value }))} placeholder="Informação complementar da sessão" /></label>
-          <button className="primary-button" type="submit" disabled={creating}>{creating ? "A criar…" : "＋ Criar sessão"}</button>
+          <label className="training-document-field"><span>Documento do treino</span><small>PDF, Word ou imagem · opcional</small><input type="file" accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png" onChange={event => setPlanFile(event.target.files?.[0] ?? null)} />{planFile && <small className="training-selected-file">Documento selecionado: {planFile.name}</small>}</label>
+          <button className="primary-button" type="submit" disabled={creating}>{creating ? "A criar…" : "Guardar treino"}</button>
         </form>}
         <div className="training-session-list">
           {sessions.length === 0 ? <p className="training-empty">Ainda não existem sessões registadas.</p> : sessions.map(session => <button type="button" key={session.id} className={selectedId === session.id ? "training-session-item active" : "training-session-item"} onClick={() => setSelectedId(session.id)}>
             <span>{new Date(session.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "short", year: "numeric" })}</span>
-            <strong>{SESSION_TYPES.find(item => item[0] === session.session_type)?.[1] ?? "Treino"}</strong>
-            <small>{session.start_time ? session.start_time.slice(0, 5) : "Hora por definir"}{session.location ? " · " + session.location : ""}</small>
+            <strong>Treino #{session.session_number ?? "—"}</strong>
+            <small>{session.start_time ? session.start_time.slice(0, 5) : "—"} – {session.end_time ? session.end_time.slice(0, 5) : "—"}{session.location ? " · " + session.location : ""}</small>
+            {session.content && <small>{session.content}</small>}
             {session.plan_document_path && <em>Plano anexado</em>}
           </button>)}
         </div>
@@ -273,10 +286,10 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
       <section className="training-detail-panel">
         {!selected ? <div className="training-empty-state"><strong>Seleciona uma sessão</strong><span>Os detalhes e a assiduidade serão apresentados aqui.</span></div> : <>
           <div className="training-detail-heading">
-            <div><span className="eyebrow">REGISTO DA SESSÃO</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "Hora por definir"}{selected.duration_minutes ? " · " + selected.duration_minutes + " min" : ""}{selected.location ? " · " + selected.location : ""}</p></div>
+            <div><span className="eyebrow">TREINO #{selected.session_number ?? "—"}</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "—"} – {selected.end_time ? selected.end_time.slice(0, 5) : "—"} · {selected.duration_minutes ? selected.duration_minutes + " min" : "Duração não disponível"}{selected.location ? " · " + selected.location : ""}</p></div>
             {selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir plano ↗</button>}
           </div>
-          {selected.notes && <p className="training-session-notes">{selected.notes}</p>}
+          {selected.content && <p className="training-session-notes">{selected.content}</p>}
           <div className="training-attendance-kpis">
             <article><span>Presenças</span><strong>{counts.present}</strong></article>
             <article><span>Faltas</span><strong>{counts.absent}</strong></article>
