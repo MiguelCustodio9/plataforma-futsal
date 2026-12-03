@@ -5928,3 +5928,89 @@ body:has([role="dialog"]){
 }
 
 .team-home-competition-season { display:block; margin-top:3px; color:#8fac9a; font-size:10px; }
+
+
+/* Painel inicial — ação de classificação */
+.team-home-player-list li > .team-home-competition-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 7px 11px;
+  border: 1px solid rgba(155,215,178,.28);
+  border-radius: 8px;
+  background: rgba(13,48,33,.72);
+  color: #bce8cb;
+  font: 700 10px/1.2 "DM Sans", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.team-home-player-list li > .team-home-competition-link:hover {
+  border-color: rgba(155,215,178,.62);
+  background: rgba(21,76,49,.9);
+  color: #f0fff4;
+}
+.team-home-player-list li > .team-home-competition-link:focus-visible {
+  outline: 2px solid #9bd7b2;
+  outline-offset: 3px;
+}
+
+
+/* Módulo de Treinos */
+.training-content{display:grid;gap:18px}
+.training-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:4px}
+.training-heading h2{margin:7px 0 6px;font:600 30px "Space Grotesk",sans-serif}
+.training-heading p{margin:0;color:var(--muted);font-size:13px}
+.training-phase-tag{padding:7px 10px;border:1px solid rgba(0,117,73,.45);border-radius:7px;color:#c5e8d1;font-size:9px;font-weight:800;letter-spacing:.1em}
+.training-layout{display:grid;grid-template-columns:minmax(290px,350px) minmax(0,1fr);gap:16px;align-items:start}
+.training-sessions-panel,.training-detail-panel{min-width:0;padding:20px;border:1px solid var(--line);border-radius:13px;background:#0b2b1d}
+.training-panel-heading,.training-detail-heading,.training-attendance-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.training-panel-heading{margin-bottom:16px}
+.training-panel-heading h3,.training-detail-heading h3{margin:5px 0 0;font:600 17px "Space Grotesk",sans-serif}
+.training-panel-heading>strong{display:grid;place-items:center;min-width:32px;height:32px;border-radius:9px;background:#174b34;color:#d9f6e3;font-size:12px}
+.training-create-form{display:grid;gap:11px;padding:14px;margin-bottom:15px;border:1px solid rgba(211,255,230,.12);border-radius:10px;background:rgba(4,22,14,.34)}
+.training-create-form h4{margin:0 0 2px;font:600 13px "Space Grotesk",sans-serif}
+.training-create-form label{display:grid;gap:5px;min-width:0}
+.training-create-form label>span{color:#b9d4c2;font-size:10px;font-weight:700}
+.training-create-form input,.training-create-form select,.training-create-form textarea,.training-attendance-row input,.training-attendance-row select{width:100%;min-width:0;padding:9px 10px;border:1px solid rgba(211,255,230,.18);border-radius:7px;background:#0d3021;color:#f2fff8;font:500 11px "DM Sans",sans-serif}
+.training-create-form input[type=file]{padding:7px;font-size:10px}
+.training-create-form textarea{resize:vertical}
+.training-form-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.training-create-form .primary-button{width:100%;min-height:39px}
+.training-session-list{display:grid;gap:7px;max-height:620px;overflow:auto}
+.training-session-item{display:grid;gap:4px;width:100%;padding:12px;text-align:left;border:1px solid rgba(211,255,230,.12);border-radius:9px;background:rgba(255,255,255,.025);color:#eaf7ee;cursor:pointer}
+.training-session-item:hover,.training-session-item.active{border-color:rgba(110,205,147,.55);background:rgba(20,77,49,.55)}
+.training-session-item>span{color:#a7cbb4;font-size:10px;text-transform:capitalize}
+.training-session-item strong{font:600 12px "Space Grotesk",sans-serif}
+.training-session-item small{color:#93b29e;font-size:10px}
+.training-session-item em{color:#bce8cb;font-size:9px;font-style:normal;font-weight:700}
+.training-detail-heading{align-items:flex-start;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.training-detail-heading h3{text-transform:capitalize;font-size:19px}
+.training-detail-heading p{margin:6px 0 0;color:#9fbea9;font-size:11px}
+.training-detail-heading .secondary-button{flex:0 0 auto;padding:9px 12px}
+.training-session-notes{margin:14px 0;padding:11px 13px;border-left:2px solid #31845a;background:rgba(255,255,255,.025);color:#bcd3c4;font-size:11px;line-height:1.6}
+.training-attendance-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:16px 0}
+.training-attendance-kpis article{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0d3021}
+.training-attendance-kpis span{color:#a5c3af;font-size:10px}
+.training-attendance-kpis strong{font:700 22px "Space Grotesk",sans-serif}
+.training-attendance-heading{align-items:flex-end;margin:19px 0 12px}
+.training-attendance-heading h4{margin:0;font:600 14px "Space Grotesk",sans-serif}
+.training-attendance-heading p{margin:5px 0 0;color:#9bb9a6;font-size:10px;line-height:1.5}
+.training-attendance-heading .primary-button{flex:0 0 auto;padding:10px 13px}
+.training-attendance-list{display:grid;gap:0;overflow-x:auto}
+.training-attendance-row{display:grid;grid-template-columns:minmax(125px,1.15fr) minmax(120px,.85fr) minmax(145px,1fr) 65px;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid rgba(211,255,230,.08)}
+.training-attendance-row strong{font-size:11px;color:#e4f2e9}
+.training-attendance-row select,.training-attendance-row input{padding:8px;font-size:10px}
+.training-attendance-row select:disabled,.training-attendance-row input:disabled{opacity:.65}
+.training-attendance-header{position:sticky;top:0;background:#0b2b1d;color:#9bb9a6;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.training-empty,.training-empty-state{padding:20px;color:#91ad9b;font-size:11px;line-height:1.6;text-align:center}
+.training-empty-state{display:grid;gap:6px;min-height:190px;place-content:center}
+.training-empty-state strong{color:#e5f4e9;font-size:13px}
+.training-notice{margin:0;padding:10px 12px;border:1px solid rgba(83,190,135,.25);border-radius:8px;background:rgba(26,112,72,.14);color:#bce8cb;font-size:11px}
+.training-footnote{margin:0;color:#8fac9a;font-size:10px;line-height:1.6}
+@media(max-width:980px){.training-layout{grid-template-columns:1fr}.training-session-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}}
+@media(max-width:620px){.training-heading{align-items:flex-start;flex-direction:column}.training-heading h2{font-size:26px}.training-sessions-panel,.training-detail-panel{padding:14px}.training-session-list{grid-template-columns:1fr}.training-attendance-heading{align-items:stretch;flex-direction:column}.training-attendance-heading .primary-button{width:100%}.training-attendance-row{grid-template-columns:minmax(105px,1fr) minmax(110px,1fr) 58px;gap:7px;min-width:400px}.training-attendance-row>input{grid-column:2/4;grid-row:2}.training-attendance-header{display:none}.training-attendance-kpis{gap:6px}.training-attendance-kpis article{padding:10px}.training-form-pair{grid-template-columns:1fr 1fr}}
+
+@media(max-width:620px){.training-attendance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
