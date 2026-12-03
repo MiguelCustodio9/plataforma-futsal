@@ -359,7 +359,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     : profile.role === "staff" || profile.role === "treinador_principal"
       ? ["O meu perfil", ...modules]
       : profile.role === "jogadora"
-        ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Competições", "Calendário", "Análise coletiva", "Biblioteca de vídeos"]
+        ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Competições", "Análise coletiva", "Biblioteca de vídeos", "Calendário"]
         : modules;
   useEffect(() => {
     void testSupabaseConnection();
