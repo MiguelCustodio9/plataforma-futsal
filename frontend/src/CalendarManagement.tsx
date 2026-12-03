@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { supabase } from "./lib/supabase";
+import { openClubPdf } from "./lib/pdfExport";
+
+type CalendarEvent = { id: string; title: string; description: string | null; event_type: string; event_date: string; start_time: string | null; end_time: string | null; location: string | null };
+type MatchRow = { id: string; match_date: string | null; kickoff_time: string | null; status: string; match_type: string; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; opponent_club_id: string | null };
+type TrainingRow = { id: string; session_date: string; session_number: number | null; start_time: string | null; end_time: string | null; content: string | null; location: string | null };
+type ClubRow = { id: string; name: string; short_name: string | null };
+type CalendarItem = { id: string; title: string; type: string; date: string; time: string; location: string; detail: string; source: "event" | "match" | "training" };
+
+const EVENT_TYPES = [["meeting","Reunião"],["dinner","Jantar"],["social","Convívio"],["other","Outro"]] as const;
+const today = () => new Date().toLocaleDateString("sv-SE");
+const emptyDraft = () => ({ title: "", description: "", event_type: "meeting", event_date: today(), start_time: "", end_time: "", location: "" });
+const dateLabel = (value: string) => new Date(value + "T12:00:00").toLocaleDateString("pt-PT",{day:"2-digit",month:"long",year:"numeric"});
+const monthLabel = (value: Date) => value.toLocaleDateString("pt-PT",{month:"long",year:"numeric"});
+
+export function CalendarManagement({ canManage }: { canManage: boolean }) {
+  const [events,setEvents] = useState<CalendarEvent[]>([]);
+  const [matches,setMatches] = useState<MatchRow[]>([]);
+  const [trainings,setTrainings] = useState<TrainingRow[]>([]);
+  const [clubs,setClubs] = useState<ClubRow[]>([]);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
+  const [notice,setNotice] = useState("");
+  const [formOpen,setFormOpen] = useState(false);
+  const [editing,setEditing] = useState<string|null>(null);
+  const [draft,setDraft] = useState(emptyDraft());
+  const [saving,setSaving] = useState(false);
+  const [cursor,setCursor] = useState(()=>new Date());
+  const [view,setView] = useState<"month"|"list">("month");
+  const [typeFilter,setTypeFilter] = useState("all");
+
+  const load = useCallback(async()=>{
+    setLoading(true);setError("");
+    try{
+      const [eventRes,matchRes,trainingRes,clubRes]=await Promise.all([
+        supabase.from("calendar_events").select("id,title,description,event_type,event_date,start_time,end_time,location").order("event_date"),
+        supabase.from("competition_matches").select("id,match_date,kickoff_time,status,match_type,home_score,away_score,home_is_own_team,away_is_own_team,opponent_club_id").or("home_is_own_team.eq.true,away_is_own_team.eq.true").not("match_date","is",null),
+        supabase.from("training_sessions").select("id,session_date,session_number,start_time,end_time,content,location").order("session_date"),
+        supabase.from("clubs").select("id,name,short_name")
+      ]);
+      if(eventRes.error) throw eventRes.error;if(matchRes.error) throw matchRes.error;if(trainingRes.error) throw trainingRes.error;
+      setEvents((eventRes.data??[]) as CalendarEvent[]);setMatches((matchRes.data??[]) as MatchRow[]);setTrainings((trainingRes.data??[]) as TrainingRow[]);setClubs((clubRes.data??[]) as ClubRow[]);
+    }catch(e){setError(e instanceof Error?e.message:"Não foi possível carregar o calendário.");}
+    finally{setLoading(false);}
+  },[]);
+  useEffect(()=>{void load();},[load]);
+
+  const items=useMemo<CalendarItem[]>(()=>{
+    const clubMap=new Map(clubs.map(club=>[club.id,club.short_name||club.name]));
+    return [
+      ...events.map(event=>({id:event.id,title:event.title,type:event.event_type,date:event.event_date,time:event.start_time?.slice(0,5)??"",location:event.location??"",detail:event.description??"",source:"event" as const})),
+      ...matches.map(match=>({id:match.id,title:match.match_type==="friendly"?"Jogo amigável":"Jogo oficial",type:"match",date:match.match_date??"",time:match.kickoff_time?.slice(0,5)??"",location:"",detail:match.home_score!==null&&match.away_score!==null?match.home_score+" – "+match.away_score:match.status,source:"match" as const})),
+      ...trainings.map(session=>({id:session.id,title:"Treino #"+(session.session_number??"—"),type:"training",date:session.session_date,time:session.start_time?.slice(0,5)??"",location:session.location??"",detail:session.content??"",source:"training" as const}))
+    ].filter(item=>item.date).map(item=>item.source==="match"?{...item,location:"Jogo · "+(item.detail||"")}:item).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
+  },[events,matches,trainings,clubs]);
+  const filtered=useMemo(()=>items.filter(item=>typeFilter==="all"||item.type===typeFilter),[items,typeFilter]);
+  const monthStart=new Date(cursor.getFullYear(),cursor.getMonth(),1);
+  const gridStart=new Date(monthStart);gridStart.setDate(1-monthStart.getDay()+1);
+  const days=Array.from({length:42},(_,index)=>{const date=new Date(gridStart);date.setDate(gridStart.getDate()+index);return date;});
+  const saveEvent=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();if(!canManage)return;
+    if(!draft.title.trim()){setError("Indica o nome do evento.");return;}
+    setSaving(true);setError("");setNotice("");
+    try{
+      const payload={title:draft.title.trim(),description:draft.description.trim()||null,event_type:draft.event_type,event_date:draft.event_date,start_time:draft.start_time||null,end_time:draft.end_time||null,location:draft.location.trim()||null};
+      const result=editing?await supabase.from("calendar_events").update(payload).eq("id",editing):await supabase.from("calendar_events").insert(payload);
+      if(result.error)throw result.error;
+      setFormOpen(false);setEditing(null);setDraft(emptyDraft());setNotice(editing?"Evento atualizado.":"Evento adicionado.");await load();
+    }catch(e){setError(e instanceof Error?e.message:"Não foi possível guardar o evento.");}
+    finally{setSaving(false);}
+  };
+  const removeEvent=async(id:string)=>{if(!canManage||!window.confirm("Eliminar este evento do calendário?"))return;const {error:deleteError}=await supabase.from("calendar_events").delete().eq("id",id);if(deleteError){setError(deleteError.message);return;}await load();};
+  const openEdit=(event:CalendarEvent)=>{setEditing(event.id);setDraft({title:event.title,description:event.description??"",event_type:event.event_type,event_date:event.event_date,start_time:event.start_time?.slice(0,5)??"",end_time:event.end_time?.slice(0,5)??"",location:event.location??""});setFormOpen(true);};
+  const exportPdf=()=>openClubPdf("Calendário geral","Agenda integrada de jogos, treinos e eventos do Núcleo.",[{title:"Agenda completa",table:{headers:["Data","Hora","Evento","Local","Detalhes"],rows:filtered.map(item=>[dateLabel(item.date),item.time||"—",item.title,item.location||"—",item.detail||item.type])}}],"calendario-geral");
+
+  return <div className="content calendar-management">
+    <header className="calendar-heading"><div><span className="eyebrow">AGENDA · NÚCLEO</span><h2>Calendário geral</h2><p>Jogos, treinos, reuniões, jantares, convívios e todos os eventos da equipa.</p></div><div className="calendar-actions"><button className="secondary-button" type="button" onClick={exportPdf}>↓ Exportar PDF</button>{canManage&&<button className="primary-button" type="button" onClick={()=>{setEditing(null);setDraft(emptyDraft());setFormOpen(true);}}>＋ Novo evento</button>}</div></header>
+    <div className="calendar-toolbar"><div className="calendar-month-switch"><button type="button" onClick={()=>setCursor(new Date(cursor.getFullYear(),cursor.getMonth()-1,1))}>‹</button><strong>{monthLabel(cursor)}</strong><button type="button" onClick={()=>setCursor(new Date(cursor.getFullYear(),cursor.getMonth()+1,1))}>›</button><button type="button" onClick={()=>setCursor(new Date())}>Hoje</button></div><div className="calendar-filters"><select value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">Todos os eventos</option><option value="match">Jogos</option><option value="training">Treinos</option><option value="meeting">Reuniões</option><option value="dinner">Jantares</option><option value="social">Convívios</option><option value="other">Outros</option></select><div className="calendar-view-switch"><button type="button" className={view==="month"?"active":""} onClick={()=>setView("month")}>Mês</button><button type="button" className={view==="list"?"active":""} onClick={()=>setView("list")}>Lista</button></div></div></div>
+    {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-success" role="status">{notice}</p>}
+    {loading?<div className="empty-state">A carregar calendário…</div>:view==="month"?<div className="calendar-month-grid"><div className="calendar-weekdays">{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>{days.map(day=>{const key=day.toLocaleDateString("sv-SE");const dayItems=filtered.filter(item=>item.date===key);return <article key={key} className={day.getMonth()!==cursor.getMonth()?"calendar-day is-outside": "calendar-day"}><strong>{day.getDate()}</strong><div>{dayItems.map(item=><span key={item.source+item.id} className={"calendar-event-chip calendar-"+item.type} title={item.title}>{item.time?item.time+" · ":""}{item.title}</span>)}</div></article>})}</div>:<div className="calendar-event-list">{filtered.map(item=><article key={item.source+item.id} className="calendar-event-row"><time><strong>{new Date(item.date+"T12:00:00").getDate()}</strong><span>{new Date(item.date+"T12:00:00").toLocaleDateString("pt-PT",{month:"short"})}</span><small>{dateLabel(item.date)}</small></time><div><span className={"calendar-event-type calendar-"+item.type}>{item.source==="match"?"JOGO":item.source==="training"?"TREINO":EVENT_TYPES.find(type=>type[0]===item.type)?.[1].toUpperCase()??"EVENTO"}</span><h3>{item.title}</h3>{item.time&&<span>{item.time}</span>}{item.location&&<span> · {item.location}</span>}{item.detail&&<p>{item.detail}</p>}</div>{item.source==="event"&&canManage&&<div className="calendar-row-actions"><button type="button" onClick={()=>{const event=events.find(value=>value.id===item.id);if(event)openEdit(event);}}>Editar</button><button type="button" onClick={()=>void removeEvent(item.id)}>Eliminar</button></div>}</article>)}</div>}
+    {!loading&&filtered.length===0&&<div className="empty-state">Não existem eventos neste filtro.</div>}
+    {formOpen&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setFormOpen(false);}}><section className="staff-modal calendar-event-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-event-title"><div className="modal-heading"><div><span className="eyebrow">AGENDA · EVENTO PERSONALIZADO</span><h2 id="calendar-event-title">{editing?"Editar evento":"Adicionar evento"}</h2></div><button className="icon-button" type="button" onClick={()=>setFormOpen(false)} disabled={saving}>×</button></div><form onSubmit={e=>void saveEvent(e)}><div className="form-grid"><label><span>Nome do evento *</span><input value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} required maxLength={120}/></label><label><span>Tipo</span><select value={draft.event_type} onChange={e=>setDraft({...draft,event_type:e.target.value})}>{EVENT_TYPES.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label><span>Data</span><input type="date" value={draft.event_date} onChange={e=>setDraft({...draft,event_date:e.target.value})} required/></label><label><span>Local</span><input value={draft.location} onChange={e=>setDraft({...draft,location:e.target.value})} placeholder="Local do evento"/></label><label><span>Hora de início</span><input type="time" value={draft.start_time} onChange={e=>setDraft({...draft,start_time:e.target.value})}/></label><label><span>Hora de fim</span><input type="time" value={draft.end_time} onChange={e=>setDraft({...draft,end_time:e.target.value})}/></label></div><label className="calendar-description-field"><span>Descrição / informações</span><textarea rows={4} value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} placeholder="Detalhes, participantes, notas…"/></label><div className="modal-actions"><button className="secondary-button" type="button" onClick={()=>setFormOpen(false)} disabled={saving}>Cancelar</button><button className="primary-button" type="submit" disabled={saving}>{saving?"A guardar…":"Guardar evento"}</button></div></form></section></div>}
+  </div>;
+}
