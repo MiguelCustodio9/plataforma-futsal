@@ -12,7 +12,6 @@ import { TeamHomeDashboard } from "./TeamHomeDashboard";
 import { TrainingManagement } from "./TrainingManagement";
 import { VideoLibrary } from "./VideoLibrary";
 import { CalendarManagement } from "./CalendarManagement";
-import { PlayerMedicalProfile } from "./PlayerMedicalData";
 import { PlayerGames } from "./PlayerGames";
 import { TrainerProfile } from "./TrainerProfile";
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
@@ -360,7 +359,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     : profile.role === "staff" || profile.role === "treinador_principal"
       ? ["O meu perfil", ...modules]
       : profile.role === "jogadora"
-        ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Biblioteca de vídeos"]
+        ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Competições", "Calendário", "Análise coletiva", "Biblioteca de vídeos"]
         : modules;
   useEffect(() => {
     void testSupabaseConnection();
@@ -950,7 +949,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             </section>
           </div>
         ) : profile.role === "jogadora" && activeArea === "O meu perfil" ? (
-          <PlayerMedicalProfile profileId={profile.id ?? ""} />
+          <PlayerRoster canManage={false} playerProfileId={profile.id ?? ""} />
         ) : profile.role === "staff" && activeArea === "O meu perfil" ? (
           <div className="content staff-content">
             <div className="staff-heading">
