@@ -7065,3 +7065,26 @@ body:has([role="dialog"]){
 .competition-standings-card>header{background:rgba(24,92,52,.16)}
 .competition-standings-table tbody tr.is-own-team{background:rgba(28,132,72,.14)}
 .competition-standings-table tbody tr.is-own-team td{color:#eaffef}
+
+
+/* Treinos — corrigir alinhamento da consulta individual sem interferir na grelha de edição da equipa. */
+.training-attendance-player-header,.training-attendance-player-row{grid-template-columns:minmax(125px,1.1fr) minmax(150px,1fr) minmax(165px,1fr);min-width:0}
+.training-attendance-player-header{display:grid!important}
+.training-attendance-player-row{gap:12px;padding:13px 10px;border:1px solid rgba(147,195,160,.12);border-radius:10px;background:linear-gradient(105deg,rgba(18,61,38,.44),rgba(7,31,20,.48))}
+.training-attendance-player-row+ .training-attendance-player-row{margin-top:7px}
+.training-attendance-player-row>strong{font-size:12px}
+.training-attendance-player-row .training-player-status{white-space:normal;line-height:1.35}
+.training-attendance-player-row .training-player-rpe{min-width:0;gap:7px}
+.training-attendance-player-row .training-player-rpe>small{flex-basis:100%;margin-left:0}
+.training-attendance-player-row .training-player-rpe-empty{padding:6px 9px;border:1px solid rgba(145,190,155,.12);border-radius:8px;background:rgba(255,255,255,.035)}
+.training-content .training-layout{align-items:start}
+.training-content .training-sessions-panel,.training-content .training-detail-panel{min-width:0;border-color:rgba(143,194,158,.16);box-shadow:0 10px 28px rgba(0,0,0,.13)}
+.training-content .training-session-item{border-color:rgba(145,194,158,.15);background:linear-gradient(135deg,rgba(16,54,34,.82),rgba(7,29,19,.92));transition:transform .16s,border-color .16s,background .16s}
+.training-content .training-session-item:hover{transform:translateY(-1px);border-color:rgba(123,207,148,.38);background:linear-gradient(135deg,rgba(22,76,46,.92),rgba(8,35,22,.96))}
+.training-content .training-session-item.active{border-color:rgba(126,211,150,.58);background:linear-gradient(135deg,rgba(25,100,58,.42),rgba(8,39,24,.98));box-shadow:inset 3px 0 #53b875,0 6px 18px rgba(0,0,0,.13)}
+.training-content .training-detail-panel{overflow:hidden}
+.training-content .training-attendance-kpis article{border-color:rgba(143,194,158,.15);background:linear-gradient(145deg,rgba(17,61,38,.75),rgba(8,32,20,.88))}
+.training-content .training-attendance-heading{gap:14px}
+.training-content .training-attendance-heading p{max-width:620px;line-height:1.55}
+@media(max-width:850px){.training-attendance-player-header,.training-attendance-player-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.training-attendance-player-header span:last-child{grid-column:2}.training-attendance-player-row>*:last-child{grid-column:2}}
+@media(max-width:560px){.training-attendance-player-header,.training-attendance-player-row{grid-template-columns:minmax(0,1fr)}.training-attendance-player-header span:last-child,.training-attendance-player-row>*:last-child{grid-column:1}}
