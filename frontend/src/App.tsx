@@ -41,8 +41,8 @@ function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
 }
 
 const modules = [
-  "Staff", "Plantel", "Competições", "Jogos", "Calendário", "Análise", "Treinos",
-  "Biblioteca de vídeos",
+  "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos",
+  "Biblioteca de vídeos", "Calendário",
 ];
 
 const administratorModules = [
@@ -896,7 +896,6 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           {visibleModules.map((module) => (
             <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => setActiveArea(module)} aria-current={activeArea === module ? "page" : undefined}>
               <span aria-hidden="true">◇</span> {module}
-              {module !== "Competições" && module !== "Jogos" && module !== "Plantel" && module !== "Staff" && module !== "Gestão de acessos" && module !== "Configurações da plataforma" && module !== "Segurança e atividade" && module !== "Utilização e limites" && module !== "O meu perfil" && module !== "Análise" && module !== "Treinos" && module !== "Biblioteca de vídeos" && <span className="soon">A preparar</span>}
             </button>
           ))}
         </nav>
