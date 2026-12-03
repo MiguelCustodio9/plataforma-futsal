@@ -293,7 +293,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     const date=new Date(selected.session_date+"T12:00:00").toLocaleDateString("pt-PT");
     openClubPdf("Ficha individual do treino","Treino #"+(selected.session_number??"—")+" · "+date,[
       {title:"Dados da sessão",rows:[["Número do treino",String(selected.session_number??"—")],["Data",date],["Horário",(selected.start_time?.slice(0,5)??"—")+" – "+(selected.end_time?.slice(0,5)??"—")],["Duração",selected.duration_minutes?selected.duration_minutes+" minutos":"—"],["Pavilhão",pavilion?.name??selected.location??"Por definir"],["Conteúdo",selected.content??"Não indicado"],["Documento de apoio",selected.plan_document_path?"Documento anexado":"Sem documento"]]},
-      {title:"Resumo da assiduidade",rows:[["Presenças",String(counts.present)],["Faltas injustificadas",String(counts.absent)],["Faltas justificadas",String(counts.excused)],["Lesionadas",String(counts.injured)],["Por registar",String(counts.unrecorded)]]},
+      {title:"Resumo da assiduidade",rows:[["Presenças",String(counts.present)],["Faltas injustificadas",String(counts.absent)],["Faltas justificadas",String(Object.values(attendance).filter(item=>item.status==="excused").length)],["Lesionadas",String(counts.injured)],["Por registar",String(counts.unrecorded)]]},
       {title:"Registo individual das atletas",table:{headers:["Atleta","Estado","RPE","Motivo / observações"],rows:attendanceRows}}
     ],"ficha-treino-"+(selected.session_number??"sessao")+"-"+selected.session_date);
   };
