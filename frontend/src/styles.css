@@ -6747,3 +6747,27 @@ body:has([role="dialog"]){
 .calendar-description-field textarea{width:100%;resize:vertical}
 @media(max-width:900px){.calendar-heading{align-items:flex-start;flex-direction:column}.calendar-toolbar{align-items:flex-start;flex-direction:column}.calendar-filters{width:100%;justify-content:space-between}.calendar-month-grid{overflow-x:auto;grid-template-columns:repeat(7,minmax(92px,1fr))}.calendar-weekdays{grid-column:1/-1}.calendar-day{min-width:92px}.calendar-day:nth-child(7n+1){border-right:0}}
 @media(max-width:600px){.calendar-heading{padding:20px 17px}.calendar-actions{width:100%}.calendar-actions button{flex:1;padding:0 8px}.calendar-month-switch{width:100%;justify-content:space-between}.calendar-month-switch strong{min-width:0;font-size:15px}.calendar-filters{align-items:stretch;flex-direction:column}.calendar-filters select{width:100%}.calendar-view-switch{width:100%}.calendar-view-switch button{flex:1}.calendar-event-row{grid-template-columns:56px minmax(0,1fr);gap:10px;padding:12px}.calendar-event-row>time{padding-right:8px}.calendar-event-row>time strong{font-size:21px}.calendar-row-actions{grid-column:2;justify-content:flex-end}}
+
+
+/* Área pessoal da atleta */
+.player-self-profile .player-self-header{margin-bottom:22px}
+.player-self-profile .player-self-fields{margin-bottom:26px}
+.player-self-profile .medical-data-panel{margin-top:24px}
+.player-games-stats{margin:18px 0 24px}
+.player-games-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.player-games-toolbar button{border:1px solid rgba(31,111,59,.2);border-radius:999px;background:#fff;color:#244b35;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.player-games-toolbar button:hover,.player-games-toolbar button.active{background:#176b3a;border-color:#176b3a;color:#fff}
+.player-games-list{display:grid;gap:12px}
+.player-game-card{display:grid;grid-template-columns:minmax(115px,.8fr) minmax(170px,1.3fr) minmax(110px,.7fr) minmax(125px,.8fr) auto;align-items:center;gap:16px;padding:17px 19px;border:1px solid rgba(15,55,32,.1);border-radius:16px;background:linear-gradient(115deg,#fff 0%,#f7faf7 100%);box-shadow:0 5px 18px rgba(7,38,19,.045)}
+.player-game-date,.player-game-opponent,.player-game-result,.player-game-personal{display:grid;gap:4px;min-width:0}
+.player-game-date strong,.player-game-result strong{color:#143c25;font-size:15px}
+.player-game-date span,.player-game-opponent small,.player-game-personal small,.player-game-result span{color:#718078;font-size:12px}
+.player-game-opponent>span{color:#25804a;font-size:9px;font-weight:850;letter-spacing:.13em}
+.player-game-opponent h3{margin:0;color:#142d1e;font-size:16px;line-height:1.2}
+.player-game-personal>span{width:max-content;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:800}
+.player-game-played{background:#e2f4e8;color:#176b3a}
+.player-game-called{background:#edf1ed;color:#5a685f}
+.player-game-video{color:#176b3a;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
+.player-game-video:hover{text-decoration:underline}
+@media(max-width:900px){.player-game-card{grid-template-columns:1fr 1.4fr 1fr}.player-game-personal{grid-column:2}.player-game-video{grid-column:3;grid-row:2}}
+@media(max-width:620px){.player-game-card{grid-template-columns:1fr 1fr;gap:12px;padding:15px}.player-game-opponent{grid-column:1/-1;grid-row:1}.player-game-date{grid-column:1;grid-row:2}.player-game-result{grid-column:2;grid-row:2}.player-game-personal{grid-column:1;grid-row:3}.player-game-video{grid-column:2;grid-row:3;justify-self:end}}
