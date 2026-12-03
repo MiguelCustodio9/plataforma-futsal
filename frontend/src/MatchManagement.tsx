@@ -210,7 +210,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       status:draft.administrative_loser || draft.own_score !== "" ? "completed" : "scheduled", notes:draft.notes.trim() || null
     };
     try {
-      const {data:createdMatch,error:insertError} = await supabase.from("competition_matches").insert(payload).select("id").single();
+      const {error:insertError} = await supabase.from("competition_matches").insert(payload);
       if (insertError) throw insertError;
       
       setFormOpen(false); setDraft(emptyDraft()); setNotice("Jogo amigável registado.");
