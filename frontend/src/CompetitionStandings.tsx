@@ -20,7 +20,7 @@ type TableBlock = { id: string; phase: Phase; group: Group | null; rows: TeamRow
 
 const completedMatch = (match: Match) => match.status === "completed" && match.home_score !== null && match.away_score !== null;
 
-export function CompetitionStandings({ competition, onClose }: { competition: Competition; onClose: () => void }) {
+export function CompetitionStandings({ competition }: { competition: Competition }) {
   const [phases, setPhases] = useState<Phase[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
