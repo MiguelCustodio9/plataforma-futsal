@@ -8668,3 +8668,187 @@ body:has([role="dialog"]){
   .match-detail-page .match-summary-facts{grid-template-columns:minmax(0,1fr)}
   .match-detail-page>.match-detail-tabs button{padding-inline:13px}
 }
+
+
+/* Jogo ao vivo — preparação inicial e escolha do cinco. */
+.match-live-prekickoff{
+  width:min(1180px,100%);
+  margin:22px auto 36px;
+  padding:clamp(18px,2.4vw,30px);
+  border:1px solid rgba(126,197,148,.22);
+  border-radius:20px;
+  background:
+    radial-gradient(ellipse at 92% 0%,rgba(45,133,77,.16),transparent 38%),
+    linear-gradient(145deg,#0d3020 0%,#092519 58%,#071d13 100%);
+  box-shadow:0 20px 55px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.match-live-prekickoff .match-live-setup-hero{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:22px;
+  padding:4px 2px 23px;
+  border-bottom:1px solid rgba(150,207,165,.15);
+}
+.match-live-prekickoff .match-live-setup-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:#9bd5ad;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:.17em;
+}
+.match-live-prekickoff .match-live-setup-kicker:before{
+  content:"";
+  width:7px;height:7px;border-radius:50%;
+  background:#69ce88;box-shadow:0 0 12px rgba(105,206,136,.6);
+}
+.match-live-prekickoff .match-live-setup-hero h2{
+  margin:9px 0 7px;
+  color:#f1fff4;
+  font:750 clamp(24px,3vw,34px)/1.12 "Space Grotesk",sans-serif;
+  letter-spacing:-.04em;
+}
+.match-live-prekickoff .match-live-setup-hero p{
+  max-width:650px;margin:0;color:#b1cdb9;font-size:12px;line-height:1.65;
+}
+.match-live-prekickoff .match-live-setup-status{
+  flex:0 0 auto;
+  display:inline-flex;align-items:center;gap:8px;
+  margin-top:5px;padding:9px 12px;
+  border:1px solid rgba(144,210,160,.2);border-radius:999px;
+  background:rgba(38,120,67,.14);color:#c8efd2;
+  font-size:9px;font-weight:850;letter-spacing:.1em;
+}
+.match-live-prekickoff .match-live-setup-status i{
+  width:6px;height:6px;border-radius:50%;background:#79d696;
+}
+.match-live-prekickoff .match-live-setup-section{
+  margin-top:22px;padding:20px;
+  border:1px solid rgba(142,197,155,.15);border-radius:15px;
+  background:linear-gradient(145deg,rgba(18,57,36,.58),rgba(6,29,18,.58));
+}
+.match-live-prekickoff .match-live-setup-section-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:17px;
+}
+.match-live-prekickoff .match-live-setup-section-heading>div{
+  display:flex;align-items:center;gap:12px;min-width:0;
+}
+.match-live-prekickoff .match-live-setup-section-heading>div>span{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  border:1px solid rgba(129,207,151,.25);border-radius:10px;
+  background:rgba(40,132,72,.2);color:#bde9c9;font-size:11px;font-weight:850;
+}
+.match-live-prekickoff .match-live-setup-section-heading h3{
+  margin:0;color:#effff2;font:700 17px/1.2 "Space Grotesk",sans-serif;letter-spacing:-.02em;
+}
+.match-live-prekickoff .match-live-setup-section-heading p{
+  margin:5px 0 0;color:#9fbdab;font-size:11px;line-height:1.45;
+}
+.match-live-prekickoff .match-live-setup-config{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+.match-live-prekickoff .match-live-setup-config>label{
+  min-width:0;padding:13px 14px;border:1px solid rgba(142,197,155,.14);
+  border-radius:11px;background:rgba(2,20,12,.3);
+}
+.match-live-prekickoff .match-live-setup-config>label>span{
+  display:block;margin-bottom:8px;color:#b7d4bf;font-size:10px;font-weight:750;
+}
+.match-live-prekickoff .match-live-setup-config input:not([type=checkbox]),
+.match-live-prekickoff .match-live-setup-config select{
+  width:100%;min-height:40px;border:1px solid rgba(145,201,158,.22);
+  border-radius:8px;background:#0b281a;color:#f1fff4;padding:0 11px;
+}
+.match-live-prekickoff .match-live-setup-config .match-live-setup-overtime{
+  display:flex;align-items:center;gap:11px;grid-column:1/-1;
+}
+.match-live-prekickoff .match-live-setup-config .match-live-setup-overtime>span{flex:1;margin:0}
+.match-live-prekickoff .match-live-setup-config .match-live-setup-overtime strong{display:block;color:#e8f7ec;font-size:11px}
+.match-live-prekickoff .match-live-setup-config .match-live-setup-overtime small{display:block;margin-top:3px;color:#91b19c;font-size:10px}
+.match-live-prekickoff .match-live-setup-config .match-live-setup-overtime>i{
+  color:#a9dcb7;font-size:9px;font-style:normal;font-weight:800;text-transform:uppercase;
+}
+.match-live-prekickoff .match-live-setup-counter{
+  display:flex;align-items:baseline;gap:3px;color:#d9f6e1;
+  font:750 24px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;
+}
+.match-live-prekickoff .match-live-setup-counter small{color:#8eae99;font-size:13px;font-weight:650}
+.match-live-prekickoff .match-live-setup-progress{
+  height:5px;margin:-3px 0 18px;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.07);
+}
+.match-live-prekickoff .match-live-setup-progress>span{
+  display:block;height:100%;border-radius:9px;
+  background:linear-gradient(90deg,#23834a,#82d99a);
+  box-shadow:0 0 12px rgba(94,205,126,.28);transition:width .25s ease;
+}
+.match-live-prekickoff .match-live-lineup-grid{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;
+}
+.match-live-prekickoff .match-live-player-bar{
+  position:relative;display:flex;flex-direction:column;align-items:stretch;gap:9px;
+  min-width:0;min-height:132px;padding:13px 11px 11px;
+  border:1px solid rgba(139,190,151,.17);border-radius:12px;
+  background:linear-gradient(160deg,rgba(9,39,23,.9),rgba(5,25,15,.9));
+  transition:border-color .18s,background .18s,transform .18s,box-shadow .18s;
+}
+.match-live-prekickoff .match-live-player-bar:focus-within,
+.match-live-prekickoff .match-live-player-bar.is-filled{
+  border-color:rgba(105,205,133,.48);
+  background:linear-gradient(155deg,rgba(23,83,46,.55),rgba(6,31,18,.94));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 7px 18px rgba(0,0,0,.12);
+}
+.match-live-prekickoff .match-live-slot-number{
+  display:grid;place-items:center;width:25px;height:25px;border-radius:7px;
+  background:rgba(69,151,91,.18);color:#a9dfb8;font-size:9px;font-weight:850;
+}
+.match-live-prekickoff .match-live-slot-name{
+  min-height:27px;color:#e9f8ed;font-size:11px;font-weight:800;line-height:1.3;
+}
+.match-live-prekickoff .match-live-player-bar select{
+  width:100%;min-width:0;min-height:39px;margin-top:auto;padding:0 9px;
+  border:1px solid rgba(145,199,157,.2);border-radius:8px;
+  background:#0a2619;color:#effff2;font-size:10px;font-weight:650;
+  outline:none;
+}
+.match-live-prekickoff .match-live-player-bar select:focus{
+  border-color:#70ca8a;box-shadow:0 0 0 3px rgba(84,181,111,.12);
+}
+.match-live-prekickoff .match-live-setup-footnote{
+  display:flex;align-items:flex-start;gap:9px;margin:15px 0 0;
+  color:#a7c5b0;font-size:10px;line-height:1.55;
+}
+.match-live-prekickoff .match-live-setup-footnote>span{
+  display:grid;place-items:center;flex:0 0 17px;width:17px;height:17px;
+  border-radius:50%;background:rgba(75,151,96,.18);color:#a9e0b8;font-size:10px;font-weight:800;
+}
+.match-live-prekickoff .match-live-setup-footer{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  margin-top:19px;padding-top:17px;border-top:1px solid rgba(145,199,157,.14);
+}
+.match-live-prekickoff .match-live-setup-cta{
+  display:inline-flex;align-items:center;justify-content:center;gap:20px;
+  min-width:210px;min-height:48px;padding:0 18px;
+  border:1px solid rgba(151,225,169,.35);border-radius:11px;
+  background:linear-gradient(135deg,#27884e,#145c35);color:#fff;
+  box-shadow:0 8px 20px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.13);
+  font-size:11px;font-weight:850;transition:transform .18s,filter .18s;
+}
+.match-live-prekickoff .match-live-setup-cta b{font-size:19px;font-weight:500}
+.match-live-prekickoff .match-live-setup-cta:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
+.match-live-prekickoff .match-live-setup-cta:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.match-live-prekickoff .match-live-reset{min-height:44px;padding:0 15px;border-radius:10px}
+@media(max-width:850px){
+  .match-live-prekickoff .match-live-lineup-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .match-live-prekickoff{margin:12px auto 24px;padding:15px;border-radius:15px}
+  .match-live-prekickoff .match-live-setup-hero{flex-direction:column;gap:13px}
+  .match-live-prekickoff .match-live-setup-status{margin:0}
+  .match-live-prekickoff .match-live-setup-section{padding:14px}
+  .match-live-prekickoff .match-live-setup-config{grid-template-columns:1fr}
+  .match-live-prekickoff .match-live-lineup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .match-live-prekickoff .match-live-setup-footer{align-items:stretch;flex-direction:column-reverse}
+  .match-live-prekickoff .match-live-setup-footer button{width:100%}
+}
