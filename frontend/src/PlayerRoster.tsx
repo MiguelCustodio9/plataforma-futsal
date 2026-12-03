@@ -657,7 +657,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
       const tactical=(tacticalRes.data??[]) as {item_name:string;score:number;evaluated_at:string}[];
       const medical=(medicalRes.data??[]) as {record_type:string;title:string;details:string|null;event_date:string|null;start_date:string|null;end_date:string|null;dosage:string|null;frequency:string|null;is_current:boolean}[];
       const ratings=(ratingsRes.data??[]) as {season_label:string;rating:number;minutes_played:number;goals:number;assists:number;goals_conceded:number}[];
-      const careerRows=careerHistory.map(row=>[row.season_label,row.club_name,row.team_name,row.sport||"Futsal",row.games_played||"—",row.goals||"—"]);
+      const careerRows=careerHistory.map(row=>[row.season_label,row.club_name,row.team_name,"Futsal",row.games_played||"—",row.goals||"—"]);
       const trainingRows=playerTrainingStats.map(row=>[row.session_number??"—",formatDatePt(row.session_date),row.status==="present"?"Presente":row.status==="absent"?"Falta":row.status==="excused"?"Falta justificada":"Lesionada",row.rpe===null?"—":row.rpe+"/5"]);
       const medicalRows=medical.map(row=>[row.record_type==="injury"?"Lesão":row.record_type==="health"?"Problema de saúde":"Medicação",row.title,row.event_date?formatDatePt(row.event_date):row.start_date?formatDatePt(row.start_date):"—",row.end_date?formatDatePt(row.end_date):row.is_current?"Em curso":"—",[row.details,row.dosage,row.frequency].filter(Boolean).join(" · ")||"—"]);
       openClubPdf("Ficha individual da atleta",selected.full_name||selected.name,[
