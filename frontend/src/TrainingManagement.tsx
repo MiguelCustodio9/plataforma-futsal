@@ -311,7 +311,7 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
 
   return <div className="content training-content">
     <header className="training-heading">
-      <div><span className="eyebrow">MÓDULO · PREPARAÇÃO</span><h2>Treinos</h2><p>Planeamento das sessões, assiduidade e perceção subjetiva de esforço.</p></div>
+      <div><h2>Treinos</h2><p>Planeamento das sessões, assiduidade e perceção subjetiva de esforço.</p></div>
       <span className="training-phase-tag">GESTÃO DA EQUIPA</span>
     </header>
     {error && <p className="form-error" role="alert">{error}</p>}
