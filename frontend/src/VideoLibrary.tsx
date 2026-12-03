@@ -22,6 +22,21 @@ type VideoRow = {
 
 type VideoItem = VideoRow & { playbackUrl: string; isMatch?: boolean; thumbnailUrl?: string | null };
 
+type ParticipantRow = { id: string; club_id: string; age_group: string | null };
+type ClubRow = { id: string; name: string; short_name: string | null };
+type MatchVideoRow = {
+  id: string;
+  video_url: string | null;
+  match_date: string | null;
+  home_score: number | null;
+  away_score: number | null;
+  home_is_own_team: boolean;
+  away_is_own_team: boolean;
+  home_participant_id: string | null;
+  away_participant_id: string | null;
+  opponent_club_id: string | null;
+};
+
 const youtubeThumbnail = (rawUrl: string | null) => {
   if (!rawUrl) return null;
   try {
@@ -75,22 +90,31 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
         }
         return { ...row, playbackUrl: signed.signedUrl };
       }));
-      const participants = new Map<string, any>((participantRes.data ?? []).map((item: any) => [item.id, item] as [string, any]));
-      const clubs = new Map<string, any>((clubRes.data ?? []).map((item: any) => [item.id, item] as [string, any]));
-      const matchVideos: VideoItem[] = (matchRes.data ?? []).filter((match: any) => match.video_url).map((match: any) => {
-        const opponentParticipantId = match.home_is_own_team ? match.away_participant_id : match.home_participant_id;
-        const participant: any = opponentParticipantId ? participants.get(opponentParticipantId) : null;
-        const opponent: any = match.opponent_club_id ? clubs.get(match.opponent_club_id) : participant ? clubs.get(participant.club_id) : null;
-        const dateLabel = match.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT") : "";
-        const title = opponent?.name ? "Jogo frente a " + opponent.name : "Vídeo de jogo";
-        const score = match.home_score !== null && match.away_score !== null ? "Resultado: " + match.home_score + " – " + match.away_score : "";
-        return {
-          id: "match-" + match.id, title, description: [dateLabel, score].filter(Boolean).join(" · ") || "Vídeo associado à ficha do jogo",
-          category: "jogo" as VideoCategory, source_type: "link" as const, video_url: match.video_url,
-          storage_path: null, created_at: match.match_date ?? new Date().toISOString(), playbackUrl: match.video_url,
-          isMatch: true, thumbnailUrl: youtubeThumbnail(match.video_url)
-        };
-      });
+      const participants = new Map<string, ParticipantRow>(
+        ((participantRes.data ?? []) as ParticipantRow[]).map(item => [item.id, item])
+      );
+      const clubs = new Map<string, ClubRow>(
+        ((clubRes.data ?? []) as ClubRow[]).map(item => [item.id, item])
+      );
+      const matchRows = (matchRes.data ?? []) as MatchVideoRow[];
+      const matchVideos: VideoItem[] = matchRows
+        .filter((match): match is MatchVideoRow & { video_url: string } => typeof match.video_url === "string" && match.video_url.length > 0)
+        .map(match => {
+          const opponentParticipantId = match.home_is_own_team ? match.away_participant_id : match.home_participant_id;
+          const participant = opponentParticipantId ? participants.get(opponentParticipantId) : undefined;
+          const opponent = match.opponent_club_id
+            ? clubs.get(match.opponent_club_id)
+            : participant ? clubs.get(participant.club_id) : undefined;
+          const dateLabel = match.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT") : "";
+          const title = opponent?.name ? "Jogo frente a " + opponent.name : "Vídeo de jogo";
+          const score = match.home_score !== null && match.away_score !== null ? "Resultado: " + match.home_score + " – " + match.away_score : "";
+          return {
+            id: "match-" + match.id, title, description: [dateLabel, score].filter(Boolean).join(" · ") || "Vídeo associado à ficha do jogo",
+            category: "jogo" as VideoCategory, source_type: "link" as const, video_url: match.video_url,
+            storage_path: null, created_at: match.match_date ?? new Date().toISOString(), playbackUrl: match.video_url,
+            isMatch: true, thumbnailUrl: youtubeThumbnail(match.video_url)
+          };
+        });
       setVideos([...items, ...matchVideos].sort((a, b) => b.created_at.localeCompare(a.created_at)));
     } catch (loadError) {
       console.error("Erro ao carregar biblioteca de vídeos:", loadError);
