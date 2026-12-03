@@ -10,6 +10,7 @@ import { PlayerMedicalData } from "./PlayerMedicalData";
 import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { openClubPdf } from "./lib/pdfExport";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type PlayerTrainingStat = { session_id: string; session_date: string; session_number: number | null; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
@@ -640,6 +641,43 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     setArchiveBusy(false);
   };
 
+  const exportPlayerPdf = async () => {
+    if (!selected) return;
+    try {
+      const [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes] = await Promise.all([
+        supabase.from("player_physical_evaluations").select("category,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
+        supabase.from("player_technical_evaluations").select("group_name,subcategory,item_name,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
+        supabase.from("player_tactical_evaluations").select("item_name,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
+        supabase.from("player_medical_records").select("record_type,title,details,event_date,start_date,end_date,dosage,frequency,is_current").eq("player_id",selected.id).order("created_at",{ascending:false}),
+        supabase.from("match_player_ratings").select("season_label,rating,minutes_played,goals,assists,goals_conceded").eq("player_id",selected.id).order("season_label",{ascending:false})
+      ]);
+      for (const result of [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes]) if(result.error) throw result.error;
+      const physical=(physicalRes.data??[]) as {category:string;score:number;evaluated_at:string}[];
+      const technical=(technicalRes.data??[]) as {group_name:string;subcategory:string;item_name:string;score:number;evaluated_at:string}[];
+      const tactical=(tacticalRes.data??[]) as {item_name:string;score:number;evaluated_at:string}[];
+      const medical=(medicalRes.data??[]) as {record_type:string;title:string;details:string|null;event_date:string|null;start_date:string|null;end_date:string|null;dosage:string|null;frequency:string|null;is_current:boolean}[];
+      const ratings=(ratingsRes.data??[]) as {season_label:string;rating:number;minutes_played:number;goals:number;assists:number;goals_conceded:number}[];
+      const careerRows=careerHistory.map(row=>[row.season_label,row.club_name,row.team_name,row.sport||"Futsal",row.games_played||"—",row.goals||"—"]);
+      const trainingRows=playerTrainingStats.map(row=>[row.session_number??"—",formatDatePt(row.session_date),row.status==="present"?"Presente":row.status==="absent"?"Falta":row.status==="excused"?"Falta justificada":"Lesionada",row.rpe===null?"—":row.rpe+"/5"]);
+      const medicalRows=medical.map(row=>[row.record_type==="injury"?"Lesão":row.record_type==="health"?"Problema de saúde":"Medicação",row.title,row.event_date?formatDatePt(row.event_date):row.start_date?formatDatePt(row.start_date):"—",row.end_date?formatDatePt(row.end_date):row.is_current?"Em curso":"—",[row.details,row.dosage,row.frequency].filter(Boolean).join(" · ")||"—"]);
+      openClubPdf("Ficha individual da atleta",selected.full_name||selected.name,[
+        {title:"Identificação",rows:[["Nome",selected.name],["Nome completo",selected.full_name],["Nascimento",formatDatePt(selected.birth_date)],["Idade",ageFromDate(selected.birth_date)+" anos"],["Sexo",selected.sex||"—"],["Estado",selected.status],["País / local de nascimento",[selected.birth_country,selected.birth_locality].filter(Boolean).join(" · ")||"—"],["Nacionalidade",[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")||"—"],["Contacto",selected.contact_phone||"—"],["Email",accountInfo?.email||selected.contact_email||"—"]]},
+        {title:"Dados desportivos e físicos",rows:[["Posições",selected.positions?.map(position=>positionLabels[position]??position).join(" · ")||"—"],["Pé dominante",selected.dominant_foot||"—"],["Número preferido",String(selected.preferred_number??"—")],["Anos de prática",String(selected.practice_years??"—")],["Peso",selected.weight_kg===null?"—":selected.weight_kg+" kg"],["Altura",selected.height_cm===null?"—":selected.height_cm+" cm"],["IMC",selected.bmi===null?"—":String(selected.bmi)],["Perímetro abdominal",selected.abdominal_perimeter===null?"—":selected.abdominal_perimeter+" cm"],["Clube anterior",selected.previous_club||"—"],["Outras modalidades",selected.other_sports||"—"]]},
+        {title:"Contactos parentais",rows:[["Pai",detailGuardianContacts.father_name||"—"],["Contacto do pai",detailGuardianContacts.father_phone||"—"],["Mãe",detailGuardianContacts.mother_name||"—"],["Contacto da mãe",detailGuardianContacts.mother_phone||"—"]]},
+        {title:"Percurso desportivo",table:{headers:["Época","Clube","Equipa","Modalidade","Jogos","Golos"],rows:careerRows}},
+        {title:"Avaliação física",table:{headers:["Data","Parâmetro","Classificação"],rows:physical.map(row=>[formatDatePt(row.evaluated_at),row.category,row.score+"/5"])}},
+        {title:"Avaliação técnica",table:{headers:["Data","Grupo","Fundamento","Classificação"],rows:technical.map(row=>[formatDatePt(row.evaluated_at),row.group_name,row.item_name+" · "+row.subcategory,row.score+"/5"])}},
+        {title:"Avaliação tática",table:{headers:["Data","Indicador","Classificação"],rows:tactical.map(row=>[formatDatePt(row.evaluated_at),row.item_name,row.score+"/5"])}},
+        {title:"Estatísticas competitivas",table:{headers:["Época","Classificação","Minutos","Golos","Assistências","Golos sofridos"],rows:ratings.map(row=>[row.season_label,row.rating.toFixed(2),Math.round(row.minutes_played),row.goals,row.assists,row.goals_conceded])}},
+        {title:"Histórico de treinos",table:{headers:["Treino","Data","Estado","RPE"],rows:trainingRows}},
+        {title:"Dados médicos",table:{headers:["Tipo","Registo","Data início","Data fim","Detalhes"],rows:medicalRows}}
+      ],"ficha-atleta-"+selected.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
+    } catch(error) {
+      console.error("Erro ao preparar PDF da atleta:",error);
+      window.alert("Não foi possível preparar a ficha PDF completa. Confirma as permissões e tenta novamente.");
+    }
+  };
+
   return <main className="content roster-content">
     <div className="staff-heading">
       <div><span className="eyebrow">GESTÃO DESPORTIVA · JOGADORAS</span><h2>Plantel</h2><p>Fichas desportivas permanentes, com consulta pela equipa técnica e gestão exclusiva do Treinador Principal.</p></div>
@@ -802,7 +840,7 @@ export function PlayerRoster({ canManage }: { canManage: boolean }) {
     {selected && <section className="roster-detail-page" aria-labelledby="player-detail-title">
       <div className="roster-detail-topbar">
         <button className="secondary-button" onClick={closePlayerDetails}>← Voltar ao Plantel</button>
-        <PlayerSportStatus status={selected.status} />
+        <div className="roster-detail-topbar-actions"><PlayerSportStatus status={selected.status} /><button type="button" className="secondary-button pdf-export-button" onClick={()=>void exportPlayerPdf()}>↓ Exportar ficha PDF</button></div>
       </div>
 
       <header className="roster-profile-hero">
