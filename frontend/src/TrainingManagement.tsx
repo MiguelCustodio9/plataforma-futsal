@@ -50,7 +50,7 @@ const durationBetween = (start: string, end: string) => {
   return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
 };
 
-export function TrainingManagement({ canManage }: { canManage: boolean }) {
+export function TrainingManagement({ canManage, playerId }: { canManage: boolean; playerId?: string }) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
@@ -89,8 +89,11 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
       if (associationRes.error) throw associationRes.error;
       if (clubRes.error) throw clubRes.error;
       const sessionRows = (sessionRes.data ?? []) as Session[];
+      const visiblePlayers = (playerRes.data ?? []) as Player[];
+      const ownPlayer = playerId ? await supabase.from("players").select("id,name,status").eq("profile_id", playerId).maybeSingle() : null;
+      if (ownPlayer?.error) throw ownPlayer.error;
       setSessions(sessionRows);
-      setPlayers((playerRes.data ?? []) as Player[]);
+      setPlayers(playerId ? (ownPlayer?.data ? [ownPlayer.data as Player] : []) : visiblePlayers);
       const ownClubName = String(settingsRes.data?.club_name ?? "").trim().toLocaleLowerCase("pt-PT");
       const ownClub = (clubRes.data ?? []).find(club => String(club.name).trim().toLocaleLowerCase("pt-PT") === ownClubName || String((club as { short_name?: string }).short_name ?? "").trim() === "Núcleo SCP CB");
       const associatedIds = ((associationRes.data ?? []) as PavilionAssociation[]).filter(item => item.club_id === ownClub?.id).map(item => item.pavilion_id);
@@ -103,7 +106,7 @@ export function TrainingManagement({ canManage }: { canManage: boolean }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [playerId]);;
 
   useEffect(() => { void load(); }, [load]);
 
