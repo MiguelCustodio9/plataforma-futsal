@@ -9295,3 +9295,123 @@ body:has([role="dialog"]){
   .video-library-filters{gap:6px;padding:8px}
   .video-library-filters button{padding:7px 9px}
 }
+
+
+/* Formulário de eventos — alterações limitadas ao modal */
+.calendar-event-modal{
+  display:flex;
+  flex-direction:column;
+  width:min(680px,calc(100vw - 36px));
+  max-width:680px;
+  max-height:calc(100dvh - 40px);
+  min-height:0;
+  overflow:hidden;
+  border:1px solid rgba(133,205,153,.25);
+  border-radius:18px;
+  background:linear-gradient(155deg,#102f20 0%,#071d13 72%);
+  box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.calendar-event-modal>.modal-heading{
+  flex:0 0 auto;
+  margin:0;
+  padding:22px 24px 17px;
+  border-bottom:1px solid rgba(151,213,168,.14);
+  background:linear-gradient(110deg,rgba(35,103,59,.34),rgba(7,34,21,.12));
+}
+.calendar-event-modal>.modal-heading h2{
+  margin:3px 0 0;
+  color:#f1fff4;
+  font:700 23px "Space Grotesk",sans-serif;
+  letter-spacing:-.025em;
+}
+.calendar-event-modal>.modal-heading .eyebrow{
+  color:#9fd5ad;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.13em;
+}
+.calendar-event-modal>form{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  gap:0;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:20px 24px 22px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(112,196,139,.55) rgba(3,20,12,.3);
+}
+.calendar-event-modal>form::-webkit-scrollbar{width:8px}
+.calendar-event-modal>form::-webkit-scrollbar-track{border-radius:10px;background:rgba(3,20,12,.3)}
+.calendar-event-modal>form::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:10px;background:rgba(112,196,139,.5);background-clip:padding-box}
+.calendar-event-modal>form>.form-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  margin:0;
+}
+.calendar-event-modal>form>.form-grid>label{
+  display:grid;
+  min-width:0;
+  gap:7px;
+  color:#d8eadc;
+  font-size:11px;
+  font-weight:700;
+}
+.calendar-event-modal>form>.form-grid>label>span{
+  color:#d8eadc;
+  font-size:11px;
+  font-weight:700;
+}
+.calendar-event-modal>form .form-grid input,
+.calendar-event-modal>form .form-grid select,
+.calendar-event-modal>form .calendar-description-field textarea{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  border:1px solid rgba(157,205,170,.22);
+  border-radius:10px;
+  background:rgba(2,20,12,.55);
+  color:#f0faf2;
+  padding:11px 12px;
+  font:inherit;
+  outline:none;
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.calendar-event-modal>form .form-grid input:focus,
+.calendar-event-modal>form .form-grid select:focus,
+.calendar-event-modal>form .calendar-description-field textarea:focus{
+  border-color:#82c997;
+  background:rgba(3,29,17,.82);
+  box-shadow:0 0 0 3px rgba(104,184,127,.13);
+}
+.calendar-event-modal>form .form-grid select option{background:#102b1d;color:#f0faf2}
+.calendar-event-modal>form .form-grid input[type="date"],
+.calendar-event-modal>form .form-grid input[type="time"]{color-scheme:dark}
+.calendar-event-modal>form .calendar-description-field{
+  display:grid;
+  gap:7px;
+  margin:18px 0 0;
+}
+.calendar-event-modal>form .calendar-description-field>span{
+  color:#d8eadc;
+  font-size:11px;
+  font-weight:700;
+}
+.calendar-event-modal>form .calendar-description-field textarea{
+  min-height:104px;
+  resize:vertical;
+  line-height:1.55;
+}
+.calendar-event-modal>form .modal-actions{
+  display:flex;
+  flex:0 0 auto;
+  justify-content:flex-end;
+  gap:9px;
+  margin-top:20px;
+  padding:15px 0 0;
+  border-top:1px solid rgba(151,213,168,.13);
+  background:transparent;
+}
