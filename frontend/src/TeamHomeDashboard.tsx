@@ -13,6 +13,7 @@ type ParticipantRow = { id: string; club_id: string };
 type NamedRow = { id: string; name: string };
 type CompetitionRow = { id: string; name: string; season_label: string };
 type SquadRow = { player_id: string; status: string; shirt_number: number | null };
+type TrainingRow = { id: string; session_number: number | null; content: string | null; session_date: string; start_time: string | null; end_time: string | null; location: string | null };
 
 const dateLabel = (value: string | null) => value
   ? new Date(value + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
@@ -31,6 +32,7 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
   const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [squad, setSquad] = useState<SquadRow[]>([]);
+  const [trainingSessions, setTrainingSessions] = useState<TrainingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -40,16 +42,17 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
       setLoading(true);
       setError("");
       try {
-        const [matchRes, playerRes, staffRes, competitionRes, pavilionRes, clubRes, participantRes] = await Promise.all([
+        const [matchRes, playerRes, staffRes, competitionRes, pavilionRes, clubRes, participantRes, trainingRes] = await Promise.all([
           supabase.from("competition_matches").select("id,match_date,kickoff_time,status,home_is_own_team,away_is_own_team,home_score,away_score,competition_id,pavilion_id,home_participant_id,away_participant_id,opponent_club_id,match_type").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date", { ascending: true }),
           supabase.from("players").select("id,name,status,positions,photo_path").neq("status", "arquivada").order("name"),
           supabase.from("staff_members").select("id", { count: "exact", head: true }).eq("status", "ativo"),
           supabase.from("competitions").select("id,name,season_label").order("season_label", { ascending: false }),
           supabase.from("pavilions").select("id,name").eq("is_active", true).order("name"),
           supabase.from("clubs").select("id,name,short_name,logo_path").order("name"),
-          supabase.from("competition_participants").select("id,club_id")
+          supabase.from("competition_participants").select("id,club_id"),
+          supabase.from("training_sessions").select("id,session_number,content,session_date,start_time,end_time,location").gte("session_date", new Date().toLocaleDateString("sv-SE")).order("session_date", { ascending: true }).order("start_time", { ascending: true }).limit(4)
         ]);
-        for (const result of [matchRes, playerRes, staffRes, competitionRes, pavilionRes, clubRes, participantRes]) {
+        for (const result of [matchRes, playerRes, staffRes, competitionRes, pavilionRes, clubRes, participantRes, trainingRes]) {
           if (result.error) throw result.error;
         }
         const ownMatches = (matchRes.data ?? []) as MatchRow[];
@@ -86,6 +89,7 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
         setClubs(clubRows);
         setParticipants((participantRes.data ?? []) as ParticipantRow[]);
         setSquad(nextSquad);
+        setTrainingSessions((trainingRes.data ?? []) as TrainingRow[]);
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar o painel inicial.");
       } finally {
@@ -187,8 +191,8 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
         {competitions.length === 0 ? <p className="team-home-muted">Ainda não existem competições registadas.</p> : <ul className="team-home-player-list">{competitions.slice(0, 5).map(item => <li key={item.id}><span>{item.name}<small className="team-home-competition-season">{item.season_label}</small></span><button type="button" className="team-home-competition-link" onClick={() => onOpenCompetition(item.id)}>Classificação ↗</button></li>)}</ul>}
       </article>
       <article className="team-home-panel team-home-training-panel">
-        <div className="team-home-section-heading"><div><span className="eyebrow">MICROCICLO</span><h3>Treinos e assiduidade</h3></div><button type="button" onClick={() => onNavigate("Treinos")}>Abrir ↗</button></div>
-        <p className="team-home-muted">Planeia sessões, anexa o documento do plano de treino e regista a assiduidade e o RPE das atletas.</p>
+        <div className="team-home-section-heading"><div><span className="eyebrow">MICROCICLO</span><h3>Próximos treinos</h3></div><button type="button" onClick={() => onNavigate("Treinos")}>Abrir treinos ↗</button></div>
+        {trainingSessions.length === 0 ? <p className="team-home-muted">Não existem treinos futuros agendados.</p> : <ul className="team-home-fixture-list team-home-training-list">{trainingSessions.map(session => <li key={session.id}><div><strong>Treino #{session.session_number ?? "—"}</strong><small>{dateLabel(session.session_date)} · {timeLabel(session.start_time)}{session.end_time ? "–" + timeLabel(session.end_time) : ""}</small>{session.content && <small>{session.content}</small>}</div><span>{session.location || "Pavilhão por definir"}</span></li>)}</ul>}
       </article>
       <article className="team-home-panel">
         <div className="team-home-section-heading"><div><span className="eyebrow">ALERTAS DA EQUIPA</span><h3>Atenção necessária</h3></div></div>
