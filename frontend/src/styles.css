@@ -7280,7 +7280,7 @@ body:has([role="dialog"]){
 
 /* Formulários e confirmações em modal. */
 .modal-backdrop{z-index:1000;padding:22px;background:rgba(0,9,5,.82);backdrop-filter:blur(8px)}
-.staff-modal{width:min(700px,100%);max-height:min(90vh,880px);padding:27px;border:1px solid rgba(133,202,151,.27);border-radius:18px;background:radial-gradient(ellipse at 100% 0%,rgba(38,120,67,.16),transparent 38%),linear-gradient(145deg,#0d3020,#071e14 78%);box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.035);scrollbar-color:#286b43 #092217}
+.staff-modal{width:min(700px,100%);max-height:calc(100dvh - 44px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:27px;border:1px solid rgba(133,202,151,.27);border-radius:18px;background:radial-gradient(ellipse at 100% 0%,rgba(38,120,67,.16),transparent 38%),linear-gradient(145deg,#0d3020,#071e14 78%);box-shadow:0 28px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.035);scrollbar-color:#286b43 #092217}
 .staff-modal .modal-heading{align-items:flex-start;gap:15px;margin-bottom:21px;padding-bottom:17px;border-bottom:1px solid rgba(132,190,146,.16)}
 .staff-modal .modal-heading .eyebrow{color:#9fd2ad;font-size:9px;font-weight:800;letter-spacing:.14em}
 .staff-modal .modal-heading h2{color:#f2fff5;font-size:23px;letter-spacing:-.025em}
