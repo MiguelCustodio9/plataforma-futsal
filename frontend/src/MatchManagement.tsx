@@ -26,7 +26,7 @@ type Draft = {
 };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"];
 const FRIENDLY_TYPES = [["preparation","Preparação"],["presentation","Apresentação"],["tournament","Torneio"],["commemorative","Comemorativo"],["other","Outro"]] as const;
-const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed:"Concluído", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
+const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed_unrecorded:"Concluído · sem estatísticas", completed:"Concluído · com registo", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
 const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", notes:"", administrative_loser:"" });
 
 type MatchSummaryEditOption={value:string;label:string};
@@ -340,7 +340,7 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
       calledUpIds={squadIds}
       emergencyGoalkeeperReplacementId={keeperReplacementId}
       canManage={canManage}
-      onBack={()=>setDetailTab("summary")}
+      onBack={()=>{setDetailTab("summary");void load();}}
       onMatchReset={()=>{setStartingByPeriod({1:[],2:[]});setPositionsByPeriod({});}}
     />;
   }
