@@ -144,24 +144,20 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
     </section>
     {error && <p className="form-error" role="alert">{error}</p>}
     <section className="team-home-match-grid" aria-label="Resumo de jogos">
-      <article className="team-home-feature-card">
+      <article className="team-home-feature-card team-home-next-match-card">
         <div className="team-home-card-heading"><h3>Próximo jogo</h3><button type="button" onClick={() => onNavigate("Jogos")}>Ver calendário ↗</button></div>
         {nextMatch ? <>
           <span className="team-home-match-date">{dateLabel(nextMatch.match_date)} · {timeLabel(nextMatch.kickoff_time)}</span>
-          <h3>vs {opponentName(nextMatch)}</h3>
-          <div className="team-home-versus">
-            <span className="team-home-crest">{nextMatch.home_is_own_team
+          <div className="team-home-versus team-home-versus-named">
+            <div className="team-home-team-identity"><span className="team-home-crest">{nextMatch.home_is_own_team
               ? <span className="team-home-own-crest">{ownClubLogoUrl ? <img src={ownClubLogoUrl} alt="Emblema do Núcleo" /> : "NS"}</span>
-              : clubLogoUrls[opponentClubId(nextMatch) || ""] ? <img src={clubLogoUrls[opponentClubId(nextMatch) || ""]} alt={opponentName(nextMatch)} /> : <span>{opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}
-            </span>
+              : clubLogoUrls[opponentClubId(nextMatch) || ""] ? <img src={clubLogoUrls[opponentClubId(nextMatch) || ""]} alt={opponentName(nextMatch)} /> : <span>{opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}</span><strong>{nextMatch.home_is_own_team ? ownClub?.short_name || "Núcleo SCP CB" : opponentName(nextMatch)}</strong></div>
             <b>VS</b>
-            <span className="team-home-crest">{nextMatch.away_is_own_team
+            <div className="team-home-team-identity"><span className="team-home-crest">{nextMatch.away_is_own_team
               ? <span className="team-home-own-crest">{ownClubLogoUrl ? <img src={ownClubLogoUrl} alt="Emblema do Núcleo" /> : "NS"}</span>
-              : clubLogoUrls[opponentClubId(nextMatch) || ""] ? <img src={clubLogoUrls[opponentClubId(nextMatch) || ""]} alt={opponentName(nextMatch)} /> : <span>{opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}
-            </span>
+              : clubLogoUrls[opponentClubId(nextMatch) || ""] ? <img src={clubLogoUrls[opponentClubId(nextMatch) || ""]} alt={opponentName(nextMatch)} /> : <span>{opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}</span><strong>{nextMatch.away_is_own_team ? ownClub?.short_name || "Núcleo SCP CB" : opponentName(nextMatch)}</strong></div>
           </div>
-          <p>{competitionMap.get(nextMatch.competition_id || "") || (nextMatch.match_type === "friendly" ? "Jogo amigável" : "Competição não identificada")}</p>
-          <small>{nextMatch.pavilion_id ? pavilionMap.get(nextMatch.pavilion_id) || "Pavilhão não identificado" : "Pavilhão por definir"}</small>
+          <div className="team-home-next-match-info"><p>{competitionMap.get(nextMatch.competition_id || "") || (nextMatch.match_type === "friendly" ? "Jogo amigável" : "Competição não identificada")}</p><small>{nextMatch.pavilion_id ? pavilionMap.get(nextMatch.pavilion_id) || "Pavilhão não identificado" : "Pavilhão por definir"}</small></div>
         </> : <div className="team-home-empty"><strong>Sem jogos agendados</strong><span>Quando existir um próximo jogo, aparecerá aqui.</span></div>}
       </article>
       <article className="team-home-feature-card team-home-last-result">
