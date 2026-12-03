@@ -74,3 +74,6 @@ $$;
 revoke all on function public.get_player_match_team_event_summary(uuid) from public;
 revoke all on function public.get_player_match_team_event_summary(uuid) from anon;
 grant execute on function public.get_player_match_team_event_summary(uuid) to authenticated;
+
+drop policy if exists team_season_leadership_read_player_portal on public.team_season_leadership;
+create policy team_season_leadership_read_player_portal on public.team_season_leadership for select to authenticated using (public.current_user_has_role('jogadora'::public.app_role));
