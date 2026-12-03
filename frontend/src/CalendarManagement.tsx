@@ -87,9 +87,10 @@ export function CalendarManagement({ canManage }: { canManage: boolean }) {
     return [
       ...events.map(event=>({id:event.id,title:event.title,type:event.event_type,date:event.event_date,time:event.start_time?.slice(0,5)??"",endTime:event.end_time?.slice(0,5)??"",location:event.location??"",detail:event.description??"",source:"event" as const})),
       ...matches.map(match=>{const homeClub=match.home_is_own_team?"Núcleo SCP CB":clubMap.get(participantMap.get(match.home_participant_id??"")??"")??"Adversário";const awayClub=match.away_is_own_team?"Núcleo SCP CB":match.match_type==="friendly"?clubMap.get(match.opponent_club_id??"")??"Adversário":clubMap.get(participantMap.get(match.away_participant_id??"")??"")??"Adversário";return {id:match.id,title:homeClub+" – "+awayClub,type:"match",date:match.match_date??"",time:match.kickoff_time?.slice(0,5)??"",endTime:"",location:pavilionMap.get(match.pavilion_id??"")??"",detail:match.home_score!==null&&match.away_score!==null?match.home_score+" – "+match.away_score:match.status,source:"match" as const};}),
-      ...trainings.map(session=>({id:session.id,title:"Treino #"+(session.session_number??"—"),type:"training",date:session.session_date,time:session.start_time?.slice(0,5)??"",endTime:session.end_time?.slice(0,5)??"",location:pavilionMap.get(session.pavilion_id??"")??session.location??"",detail:session.content??"",source:"training" as const}))
+      ...trainings.map(session=>({id:session.id,title:"Treino #"+(session.session_number??"—"),type:"training",date:session.session_date,time:session.start_time?.slice(0,5)??"",endTime:session.end_time?.slice(0,5)??"",location:pavilionMap.get(session.pavilion_id??"")??session.location??"",detail:session.content??"",source:"training" as const})),
+      ...[-1,0,1].flatMap(offset=>portugueseHolidays(cursor.getFullYear()+offset))
      ].filter(item=>item.date).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
-  },[events,matches,trainings,clubs,participants,pavilions]);
+  },[events,matches,trainings,clubs,participants,pavilions,cursor]);
   const filtered=useMemo(()=>items.filter(item=>typeFilter==="all"||item.type===typeFilter),[items,typeFilter]);
   const monthStart=new Date(cursor.getFullYear(),cursor.getMonth(),1);
   const gridStart=new Date(monthStart);gridStart.setDate(1-((monthStart.getDay()+6)%7));
