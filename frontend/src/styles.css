@@ -10076,3 +10076,115 @@ body{
     white-space:nowrap;
   }
 }
+
+
+/* Telemóvel na horizontal — perfis pessoais de Treinador Principal e Staff.
+   Tablet horizontal (>= 951px) e todos os layouts desktop permanecem intocados. */
+@media screen and (max-width:950px) and (orientation:landscape){
+  .trainer-profile-content,
+  .staff-own-profile-content{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    padding:16px 16px calc(22px + env(safe-area-inset-bottom));
+    gap:14px;
+    box-sizing:border-box;
+  }
+  .trainer-profile-redesign-heading,
+  .staff-own-profile-heading{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .trainer-profile-redesign-heading h2,
+  .staff-own-profile-heading h2{
+    margin:3px 0 4px;
+    font-size:clamp(20px,3.2vw,25px);
+  }
+  .trainer-profile-redesign-heading>div>p,
+  .staff-own-profile-heading>div>p{
+    max-width:100%;
+    font-size:11px;
+  }
+  .trainer-profile-redesign-identity{
+    grid-template-columns:130px minmax(0,1fr);
+    gap:16px;
+    min-height:0;
+    padding:16px;
+    border-radius:14px;
+  }
+  .trainer-profile-redesign .trainer-profile-photo,
+  .trainer-profile-redesign .trainer-profile-photo-placeholder{
+    width:84px;
+    height:84px;
+    border-radius:19px;
+  }
+  .trainer-profile-redesign .trainer-profile-photo-wrap{gap:7px}
+  .trainer-profile-redesign .trainer-profile-summary h3{font-size:20px}
+  .trainer-profile-redesign .trainer-profile-summary p{font-size:11px;line-height:1.5}
+  .trainer-profile-redesign-section{
+    padding:15px;
+    border-radius:12px;
+  }
+  .trainer-profile-redesign .trainer-profile-section-heading{margin-bottom:13px}
+  .trainer-profile-redesign .trainer-profile-fields{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  .trainer-profile-redesign .trainer-profile-actions{
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .trainer-profile-redesign .trainer-profile-actions button{
+    min-height:38px;
+  }
+  .staff-own-profile-hero{
+    min-height:0;
+    gap:15px;
+    margin-bottom:10px;
+    padding:17px;
+    border-radius:14px;
+  }
+  .staff-own-profile-hero .staff-profile-photo{
+    width:78px;
+    height:78px;
+    flex:0 0 78px;
+    border-radius:18px;
+  }
+  .staff-own-profile-hero>div{gap:6px}
+  .staff-own-profile-hero>div>strong{font-size:clamp(17px,2.8vw,22px)}
+  .staff-own-profile-hero>div>span:not(.status-pill){font-size:11px}
+  .staff-own-profile-details{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  .staff-own-profile-details>div{
+    min-height:66px;
+    padding:11px 12px;
+    gap:5px;
+  }
+  .staff-own-profile-details>div>span{font-size:9px}
+  .staff-own-profile-details>div>strong{font-size:11px}
+  .staff-own-profile-details .staff-roles span{font-size:9px;padding:5px 7px}
+}
+@media screen and (max-width:650px) and (orientation:landscape){
+  .trainer-profile-content,
+  .staff-own-profile-content{padding-right:11px;padding-left:11px}
+  .trainer-profile-redesign-identity{
+    grid-template-columns:100px minmax(0,1fr);
+    gap:11px;
+    padding:12px;
+  }
+  .trainer-profile-redesign .trainer-profile-photo,
+  .trainer-profile-redesign .trainer-profile-photo-placeholder{
+    width:68px;height:68px;border-radius:15px;
+  }
+  .trainer-profile-redesign .trainer-photo-select{min-height:31px;padding:6px 8px;font-size:9px}
+  .trainer-profile-redesign .trainer-profile-fields{grid-template-columns:minmax(0,1fr)}
+  .trainer-profile-redesign-section{padding:12px}
+  .staff-own-profile-hero{gap:11px;padding:13px}
+  .staff-own-profile-hero .staff-profile-photo{width:64px;height:64px;flex-basis:64px}
+  .staff-own-profile-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .staff-own-profile-details>div{padding:9px;min-height:58px}
+}
