@@ -9696,3 +9696,8 @@ body{
   outline:2px solid #9be0ad;
   outline-offset:3px;
 }
+
+/* Pré-visualização de publicações e reels públicos do Instagram */
+.video-library-media:has(.video-library-instagram-frame){display:block;aspect-ratio:auto;min-height:420px;background:#fff}
+.video-library-instagram-frame{display:block;width:100%;height:540px;border:0;background:#fff}
+@media(max-width:620px){.video-library-media:has(.video-library-instagram-frame){min-height:440px}.video-library-instagram-frame{height:560px}}
