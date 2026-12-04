@@ -9983,3 +9983,13 @@ body{
 .calendar-month-switch .calendar-nav-arrow:first-child::before{
   transform:translate(-50%,-50%) rotate(225deg);
 }
+
+
+/* Centro de jogo: alinhar a largura do marcador com a área útil no desktop */
+@media (min-width: 761px){
+  .match-live-scoreboard-pro{
+    box-sizing:border-box;
+    width:min(1440px,100%);
+    max-width:100%;
+  }
+}
