@@ -10485,3 +10485,104 @@ body{
     vertical-align:middle;
   }
 }
+
+
+/* Ficha de Jogadora — experiência mobile vertical e horizontal.
+   Tablets e PC ficam fora destes breakpoints e mantêm o layout desktop. */
+@media screen and (max-width:760px) and (orientation:portrait){
+  .roster-content:has(.roster-detail-page){padding:12px 12px 28px;min-width:0}
+  .roster-detail-page{width:100%;max-width:none;min-width:0;gap:14px;padding:2px 0 24px}
+  .roster-detail-topbar{align-items:center;flex-wrap:wrap;gap:8px}
+  .roster-detail-topbar-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px}
+  .roster-detail-topbar button{min-height:36px;padding:8px 10px;font-size:10px}
+  .roster-profile-hero{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px;border-radius:15px;text-align:center}
+  .roster-profile-photo-column{width:100%;gap:8px}
+  .roster-profile-photo-frame{width:116px;max-width:42vw;border-radius:15px}
+  .roster-photo-upload{width:min(100%,230px);min-height:37px}
+  .roster-profile-intro h2{margin:5px 0 3px;font-size:clamp(22px,7vw,30px)}
+  .roster-profile-fullname{font-size:11px}
+  .roster-profile-quickfacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px 0 0}
+  .roster-profile-quickfacts>span{min-width:0;padding:9px 6px;border-radius:9px}
+  .roster-profile-quickfacts small{font-size:8px}
+  .roster-profile-quickfacts strong{font-size:10px;overflow-wrap:anywhere}
+  .roster-detail-tabs{position:relative;display:flex;gap:6px;margin:0;padding:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;border-radius:11px}
+  .roster-detail-tabs button{flex:0 0 auto;min-height:38px;padding:8px 11px;font-size:10px}
+  .roster-detail-section{padding:15px 12px 16px;border-radius:13px}
+  .roster-detail-section-title{gap:9px;margin-bottom:13px;padding-bottom:11px}
+  .roster-detail-section-title>span{flex-basis:30px;width:30px;height:30px;border-radius:8px;font-size:10px}
+  .roster-detail-section-title h3{font-size:14px}
+  .roster-detail-section-title p{font-size:9px}
+  .roster-detail-page .roster-detail-grid,
+  .roster-detail-page .roster-detail-grid-compact{grid-template-columns:minmax(0,1fr);gap:8px}
+  .roster-detail-page .roster-detail-grid>div{min-height:58px;padding:10px 11px}
+  .roster-detail-page .roster-detail-grid>div>span,
+  .roster-editable-field>span{font-size:8px}
+  .roster-detail-page .roster-detail-grid>div>strong{font-size:11px}
+  .roster-editable-value{gap:8px}
+  .roster-editable-value strong{font-size:11px;overflow-wrap:anywhere}
+  .roster-field-pencil{flex:0 0 32px;width:32px;height:32px}
+  .roster-editable-control input,.roster-editable-control select,
+  .roster-phone-control input,.roster-phone-control select{width:100%;min-width:0;min-height:40px;font-size:12px}
+  .roster-phone-control{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .roster-editable-actions{display:flex;flex-wrap:wrap;gap:7px}
+  .roster-editable-actions button{flex:1;min-height:38px}
+  .roster-career-list{gap:8px}
+  .roster-career-list article{grid-template-columns:minmax(0,1fr);gap:9px;padding:12px}
+  .roster-career-stats{grid-column:auto;gap:12px;padding-top:9px;border-top:1px solid rgba(133,190,148,.14)}
+  .roster-detail-related{padding:14px}
+  .roster-detail-footer{flex-direction:column-reverse;gap:8px}
+  .roster-detail-footer button{width:100%;min-height:40px}
+  .roster-account-create{align-items:stretch}
+  .roster-account-create label{flex:1 1 100%;min-width:0}
+  .roster-account-create button{width:100%}
+  .staff-photo-review{width:100%;grid-template-columns:64px minmax(0,1fr);gap:9px}
+  .staff-photo-review-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px}
+  .staff-photo-review-actions button{flex:1;min-width:0}
+}
+@media screen and (max-width:950px) and (orientation:landscape){
+  .roster-content:has(.roster-detail-page){padding:10px 14px 22px;min-width:0}
+  .roster-detail-page{width:100%;max-width:none;min-width:0;gap:12px;padding:2px 0 20px}
+  .roster-detail-topbar{gap:8px}
+  .roster-detail-topbar button{min-height:34px;padding:7px 10px;font-size:10px}
+  .roster-profile-hero{grid-template-columns:116px minmax(0,1fr);gap:16px;padding:14px;border-radius:14px;text-align:left}
+  .roster-profile-photo-column{gap:6px}
+  .roster-profile-photo-frame{width:94px;border-radius:12px}
+  .roster-photo-upload{width:100%;min-height:32px;padding:6px 7px;font-size:9px}
+  .roster-photo-hint{font-size:8px}
+  .roster-profile-intro h2{margin:3px 0;font-size:clamp(20px,3.4vw,27px)}
+  .roster-profile-fullname{font-size:10px}
+  .roster-profile-quickfacts{gap:7px;margin:10px 0 0}
+  .roster-profile-quickfacts>span{min-width:0;flex:1 1 0;padding:8px 9px}
+  .roster-profile-quickfacts small{font-size:8px}
+  .roster-profile-quickfacts strong{font-size:10px}
+  .roster-detail-tabs{gap:5px;margin:0;padding:5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+  .roster-detail-tabs button{min-height:34px;padding:7px 9px;font-size:9px}
+  .roster-detail-section{padding:13px 14px 15px;border-radius:12px}
+  .roster-detail-section-title{gap:9px;margin-bottom:11px;padding-bottom:9px}
+  .roster-detail-section-title>span{flex-basis:28px;width:28px;height:28px;font-size:9px}
+  .roster-detail-section-title h3{font-size:13px}
+  .roster-detail-section-title p{font-size:8px}
+  .roster-detail-page .roster-detail-grid,
+  .roster-detail-page .roster-detail-grid-compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .roster-detail-page .roster-detail-grid>div{min-height:52px;padding:8px 10px}
+  .roster-detail-page .roster-detail-grid>div>span,
+  .roster-editable-field>span{font-size:8px}
+  .roster-detail-page .roster-detail-grid>div>strong{font-size:10px}
+  .roster-editable-value strong{font-size:10px;overflow-wrap:anywhere}
+  .roster-field-pencil{flex:0 0 29px;width:29px;height:29px}
+  .roster-phone-control{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1.2fr);gap:7px}
+  .roster-editable-control input,.roster-editable-control select,
+  .roster-phone-control input,.roster-phone-control select{min-width:0;min-height:34px;font-size:10px}
+  .roster-editable-actions{display:flex;flex-wrap:wrap;gap:6px}
+  .roster-editable-actions button{min-height:32px;padding:6px 9px;font-size:9px}
+  .roster-career-list{gap:7px}
+  .roster-career-list article{grid-template-columns:100px minmax(100px,1fr);gap:10px;padding:10px}
+  .roster-career-stats{grid-column:1/-1;gap:11px;padding-top:8px;border-top:1px solid rgba(133,190,148,.14)}
+  .roster-detail-related{padding:12px}
+  .roster-detail-footer{gap:8px}
+  .roster-detail-footer button{min-height:34px;padding:7px 10px}
+  .roster-account-create{gap:8px}
+  .roster-account-create label{flex:1 1 220px;min-width:0}
+  .staff-photo-review{grid-template-columns:60px minmax(0,1fr);gap:8px}
+  .staff-photo-review-actions{grid-column:1/-1;display:flex;gap:7px}
+}
