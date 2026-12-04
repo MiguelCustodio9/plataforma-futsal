@@ -10003,3 +10003,151 @@ body{
   margin-left:auto;
   margin-right:auto;
 }
+
+
+/* Mobile portrait — Staff e Plantel apresentados como cartões legíveis */
+@media screen and (max-width:760px) and (orientation:portrait){
+  .staff-content .staff-table-wrap,
+  .roster-content:not(:has(.roster-detail-page))>.staff-table-wrap{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    overflow:hidden;
+    border-radius:14px;
+  }
+  .staff-content .staff-directory-list,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list{
+    display:grid;
+    width:100%;
+    min-width:0;
+    gap:0;
+    padding:8px;
+    background:transparent;
+  }
+  .staff-content .staff-directory-list>.staff-directory-head,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-directory-head{
+    display:none!important;
+  }
+  .staff-content .staff-directory-list>.staff-row,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row{
+    display:grid;
+    width:100%;
+    min-width:0!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:11px 12px;
+    align-items:start;
+    margin:0;
+    padding:14px 12px;
+    border:1px solid rgba(132,190,146,.17);
+    border-radius:12px;
+    background:linear-gradient(145deg,rgba(18,58,38,.78),rgba(7,31,20,.92));
+  }
+  .staff-content .staff-directory-list>.staff-row+.staff-row,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row+.staff-row{
+    margin-top:9px;
+  }
+  .staff-content .staff-directory-list .staff-person,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .staff-person{
+    grid-column:1/-1;
+    min-width:0;
+    gap:11px;
+    align-items:center;
+  }
+  .staff-content .staff-directory-list .staff-avatar,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .staff-avatar{
+    width:43px;
+    height:43px;
+    flex:0 0 43px;
+  }
+  .staff-content .staff-directory-list .staff-person>div,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .staff-person>div{
+    min-width:0;
+    display:grid;
+    gap:4px;
+  }
+  .staff-content .staff-directory-list .staff-person strong,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .staff-person strong{
+    overflow-wrap:anywhere;
+    white-space:normal;
+    font-size:13px;
+    line-height:1.3;
+  }
+  .staff-content .staff-directory-list .staff-person>div>span,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .staff-person>div>span{
+    overflow-wrap:anywhere;
+    white-space:normal;
+    font-size:10px;
+    line-height:1.4;
+  }
+  .staff-content .staff-directory-list>.staff-row>.staff-roles,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row>.staff-roles{
+    grid-column:1/-1;
+    min-width:0;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .staff-content .staff-directory-list>.staff-row>.staff-roles:before,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row>.staff-roles:before{
+    content:"Funções / posição";
+    flex:0 0 100%;
+    color:#91b49d;
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+  }
+  .staff-content .staff-directory-list>.staff-row>.staff-row-state,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row>div:nth-child(3),
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row>div:nth-child(4){
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:6px;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row>div:nth-child(3):before{
+    content:"Estado desportivo";
+    color:#91b49d;
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row>div:nth-child(4):before{
+    content:"Estado da conta";
+    color:#91b49d;
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .staff-content .staff-directory-list .staff-actions,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .roster-actions{
+    grid-column:1/-1;
+    display:flex;
+    width:100%;
+    min-width:0;
+    justify-content:stretch;
+    flex-wrap:wrap;
+    gap:7px;
+    padding-top:9px;
+    border-top:1px solid rgba(132,190,146,.13);
+  }
+  .staff-content .staff-directory-list .staff-actions button,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .roster-actions button{
+    flex:1 1 120px;
+    min-width:0;
+    min-height:38px;
+    justify-content:center;
+    font-size:11px;
+  }
+  .staff-content .staff-directory-list .staff-roles span,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .staff-roles span,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .status-pill{
+    max-width:100%;
+    overflow-wrap:anywhere;
+    white-space:normal;
+    line-height:1.35;
+  }
+}
