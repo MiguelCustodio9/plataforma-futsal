@@ -41,9 +41,9 @@ const instagramEmbedUrl = (rawUrl: string | null) => {
   if (!rawUrl) return null;
   try {
     const url = new URL(rawUrl);
-    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
     if (host !== "instagram.com" && host !== "instagr.am") return null;
-    const match = url.pathname.match(/^\\/(p|reel|reels|tv)\\/([A-Za-z0-9_-]+)\\/?/);
+    const match = url.pathname.match(/^\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)\/?/);
     if (!match) return null;
     const kind = match[1] === "reels" ? "reel" : match[1];
     return "https://www.instagram.com/" + kind + "/" + match[2] + "/embed/";
