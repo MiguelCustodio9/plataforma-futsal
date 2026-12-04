@@ -9959,3 +9959,27 @@ body{
   .auth-visual { min-height: 100vh; padding: 38px clamp(30px,6vw,90px); }
   .auth-panel { min-height: 100vh; padding: 60px clamp(30px,6vw,90px); }
 }
+
+
+/* Correção ótica: setas do calendário centradas no próprio botão */
+.calendar-month-switch .calendar-nav-arrow{
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0!important;
+  line-height:0;
+}
+.calendar-month-switch .calendar-nav-arrow::before{
+  position:absolute;
+  top:50%;
+  left:50%;
+  display:block;
+  width:9px;
+  height:9px;
+  margin:0;
+  transform:translate(-50%,-50%) rotate(45deg);
+}
+.calendar-month-switch .calendar-nav-arrow:first-child::before{
+  transform:translate(-50%,-50%) rotate(225deg);
+}
