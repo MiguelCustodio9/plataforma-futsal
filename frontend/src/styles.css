@@ -10188,3 +10188,22 @@ body{
   .staff-own-profile-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .staff-own-profile-details>div{padding:9px;min-height:58px}
 }
+
+
+/* Plantel no PC: cabeçalho com o mesmo tratamento visual do menu Staff.
+   Restrito a desktop; não altera tablet nem qualquer versão mobile. */
+@media screen and (min-width:1101px) and (orientation:landscape){
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-directory-head{
+    position:sticky;
+    top:0;
+    z-index:1;
+    padding-top:12px;
+    padding-bottom:12px;
+    background:#103522;
+    color:#a9d2b5;
+    font-size:9px;
+    font-weight:850;
+    letter-spacing:.075em;
+    text-transform:uppercase;
+  }
+}
