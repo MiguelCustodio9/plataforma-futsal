@@ -10151,3 +10151,22 @@ body{
     line-height:1.35;
   }
 }
+
+
+/* Afinar os rótulos dos cartões mobile sem alterar a grelha desktop */
+@media screen and (max-width:760px) and (orientation:portrait){
+  .staff-content .staff-directory-list>.staff-row>.staff-roles:before{
+    content:"Funções";
+  }
+  .staff-content .staff-directory-list>.staff-row>div:nth-child(3):before{
+    content:"Estado";
+    color:#91b49d;
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row>.staff-roles:before{
+    content:"Posição";
+  }
+}
