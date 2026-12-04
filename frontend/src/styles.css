@@ -10052,3 +10052,27 @@ body{
     flex-wrap:wrap;
   }
 }
+
+
+/* Plantel desktop: manter as ações dentro da quinta coluna, alinhadas à direita. */
+@media screen and (min-width:1001px) and (orientation:landscape){
+  .roster-directory-list>.staff-row{
+    grid-template-columns:minmax(220px,1.3fr) minmax(140px,.8fr) 145px 145px minmax(220px,1fr);
+  }
+  .roster-directory-list>.staff-row>.roster-actions{
+    grid-column:5;
+    justify-self:stretch;
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    display:flex;
+    flex-wrap:nowrap;
+    justify-content:flex-end;
+    align-items:center;
+    gap:7px;
+  }
+  .roster-directory-list>.staff-row>.roster-actions button{
+    flex:0 0 auto;
+    white-space:nowrap;
+  }
+}
