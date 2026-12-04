@@ -10207,3 +10207,52 @@ body{
     text-transform:uppercase;
   }
 }
+
+
+/* Plantel do Treinador Principal e Staff — igualar cabeçalho e indicadores ao menu Staff.
+   Apenas PC: não altera tablet nem qualquer breakpoint mobile. */
+@media screen and (min-width:1101px) and (orientation:landscape){
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list{
+    min-width:1060px;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-row{
+    grid-template-columns:minmax(220px,1.3fr) minmax(140px,.8fr) minmax(155px,.9fr) minmax(155px,.9fr) minmax(190px,1fr);
+    column-gap:16px;
+    align-items:center;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-directory-head{
+    display:grid;
+    padding:12px 19px;
+    background:#103522;
+    color:#a9d2b5;
+    font-size:9px;
+    font-weight:800;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list>.staff-directory-head>span{
+    min-width:0;
+    white-space:nowrap;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .staff-roles span,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .player-sport-status,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .status-pill,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .roster-actions button{
+    box-sizing:border-box;
+    min-height:28px;
+    padding:6px 9px;
+    font-size:10px;
+    line-height:1;
+    font-weight:700;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .staff-roles,
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .roster-actions{
+    align-items:center;
+  }
+  .roster-content:not(:has(.roster-detail-page)) .roster-directory-list .roster-actions{
+    grid-column:5;
+    justify-content:flex-start;
+    flex-wrap:nowrap;
+    gap:7px;
+  }
+}
