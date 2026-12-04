@@ -9993,3 +9993,13 @@ body{
     max-width:100%;
   }
 }
+
+
+/* Marcador do centro de jogo alinhado exatamente com o painel de preparação */
+.match-live-pro .match-live-scoreboard-pro{
+  width:min(1360px,100%);
+  max-width:1360px;
+  box-sizing:border-box;
+  margin-left:auto;
+  margin-right:auto;
+}
