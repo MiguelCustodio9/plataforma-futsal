@@ -20,7 +20,7 @@ type VideoRow = {
   created_at: string;
 };
 
-type VideoItem = VideoRow & { playbackUrl: string; isMatch?: boolean; thumbnailUrl?: string | null };
+type VideoItem = VideoRow & { playbackUrl: string; isMatch?: boolean; thumbnailUrl?: string | null; instagramEmbedUrl?: string | null };
 
 type ParticipantRow = { id: string; club_id: string; age_group: string | null };
 type ClubRow = { id: string; name: string; short_name: string | null };
@@ -35,6 +35,19 @@ type MatchVideoRow = {
   home_participant_id: string | null;
   away_participant_id: string | null;
   opponent_club_id: string | null;
+};
+
+const instagramEmbedUrl = (rawUrl: string | null) => {
+  if (!rawUrl) return null;
+  try {
+    const url = new URL(rawUrl);
+    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    if (host !== "instagram.com" && host !== "instagr.am") return null;
+    const match = url.pathname.match(/^\\/(p|reel|reels|tv)\\/([A-Za-z0-9_-]+)\\/?/);
+    if (!match) return null;
+    const kind = match[1] === "reels" ? "reel" : match[1];
+    return "https://www.instagram.com/" + kind + "/" + match[2] + "/embed/";
+  } catch { return null; }
 };
 
 const youtubeThumbnail = (rawUrl: string | null) => {
@@ -81,7 +94,7 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
       if (matchRes.error) throw matchRes.error;
       const rows = (libraryRes.data ?? []) as VideoRow[];
       const items = await Promise.all(rows.map(async row => {
-        if (row.source_type === "link") return { ...row, playbackUrl: row.video_url ?? "", thumbnailUrl: youtubeThumbnail(row.video_url) };
+        if (row.source_type === "link") return { ...row, playbackUrl: row.video_url ?? "", thumbnailUrl: youtubeThumbnail(row.video_url), instagramEmbedUrl: instagramEmbedUrl(row.video_url) };
         if (!row.storage_path) return { ...row, playbackUrl: "" };
         const { data: signed, error: signedError } = await supabase.storage.from("match-videos").createSignedUrl(row.storage_path, 3600);
         if (signedError) {
@@ -112,7 +125,7 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
             id: "match-" + match.id, title, description: [dateLabel, score].filter(Boolean).join(" · ") || "Vídeo associado à ficha do jogo",
             category: "jogo" as VideoCategory, source_type: "link" as const, video_url: match.video_url,
             storage_path: null, created_at: match.match_date ?? new Date().toISOString(), playbackUrl: match.video_url,
-            isMatch: true, thumbnailUrl: youtubeThumbnail(match.video_url)
+            isMatch: true, thumbnailUrl: youtubeThumbnail(match.video_url), instagramEmbedUrl: instagramEmbedUrl(match.video_url)
           };
         });
       setVideos([...items, ...matchVideos].sort((a, b) => b.created_at.localeCompare(a.created_at)));
@@ -240,7 +253,9 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
           <div className="video-library-media">
             {video.source_type === "upload" && video.playbackUrl
               ? <video src={video.playbackUrl} controls preload="metadata" />
-              : video.thumbnailUrl
+              : video.instagramEmbedUrl
+                ? <iframe className="video-library-instagram-frame" src={video.instagramEmbedUrl} title={"Publicação Instagram: " + video.title} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" />
+                : video.thumbnailUrl
                 ? <a className="video-library-thumbnail" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><img src={video.thumbnailUrl} alt="" loading="lazy" /><span aria-hidden="true">▶</span></a>
                 : <a className="video-library-link-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
           </div>
@@ -262,7 +277,7 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
           <label className="video-library-field"><span>Tipo de vídeo</span><select value={category} onChange={event => setCategory(event.target.value as VideoCategory)}>{VIDEO_CATEGORIES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
           <label className="video-library-field"><span>Descrição <small>Opcional</small></span><textarea rows={3} value={description} onChange={event => setDescription(event.target.value)} maxLength={1000} placeholder="Contexto, equipa, exercício ou aspetos a analisar…" /></label>
           <div className="video-library-source-toggle"><button type="button" className={sourceType === "link" ? "is-active" : ""} onClick={() => { setSourceType("link"); setFile(null); }}>Adicionar link</button><button type="button" className={sourceType === "upload" ? "is-active" : ""} onClick={() => { setSourceType("upload"); setVideoUrl(""); }}>Carregar ficheiro</button></div>
-          {sourceType === "link" ? <label className="video-library-field"><span>Link do vídeo</span><input type="url" value={videoUrl} onChange={event => setVideoUrl(event.target.value)} required placeholder="https://…" /></label>
+          {sourceType === "link" ? <label className="video-library-field"><span>Link do vídeo</span><input type="url" value={videoUrl} onChange={event => setVideoUrl(event.target.value)} required placeholder="YouTube ou Instagram · https://…" /><small>Suporta vídeos do YouTube e publicações/reels públicos do Instagram.</small></label>
             : <label className="video-library-field"><span>Ficheiro de vídeo</span><input type="file" accept="video/*" onChange={event => setFile(event.currentTarget.files?.[0] ?? null)} required/><small>MP4, MOV, WEBM ou outro formato de vídeo · máximo 100 MB</small>{file && <small className="video-library-file-name">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>}</label>}
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={resetForm} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : "Adicionar à biblioteca"}</button></div>
