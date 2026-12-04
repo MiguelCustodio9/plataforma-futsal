@@ -5535,7 +5535,7 @@ body:has([role="dialog"]){
 
 
 /* Centro de jogo: modo compacto para caber integralmente no ecrã móvel. */
-@media (max-width: 900px) and (max-height: 850px) {
+@media (max-width: 620px) and (max-height: 850px) {
   html:has(.match-live-pro), body:has(.match-live-pro) {
     height: 100%;
     overflow: hidden !important;
