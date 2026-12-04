@@ -10256,3 +10256,199 @@ body{
     gap:7px;
   }
 }
+
+
+/* Identidade visual da ficha de Jogadora — harmonizada com Treinador Principal e Staff.
+   Apenas PC: preserva integralmente a disposição, dimensões e geometria dos elementos. */
+@media screen and (min-width:1101px){
+  .roster-content:has(.roster-detail-page) .roster-detail-topbar .secondary-button{
+    border-color:rgba(133,190,148,.22);
+    background:linear-gradient(145deg,rgba(16,54,34,.78),rgba(7,29,19,.9));
+    color:#d9f0df;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-hero{
+    position:relative;
+    overflow:hidden;
+    border-color:rgba(126,197,146,.24);
+    background:radial-gradient(ellipse at 88% 8%,rgba(71,167,100,.2),transparent 38%),linear-gradient(115deg,#103923 0%,#092719 58%,#071d13 100%);
+    box-shadow:0 14px 34px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.045);
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-hero:after{
+    content:"";
+    position:absolute;
+    right:-42px;
+    bottom:-105px;
+    width:250px;
+    height:250px;
+    border:1px solid rgba(150,218,165,.12);
+    border-radius:50%;
+    box-shadow:0 0 0 28px rgba(150,218,165,.025),0 0 0 58px rgba(150,218,165,.02);
+    pointer-events:none;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-photo-column,
+  .roster-content:has(.roster-detail-page) .roster-profile-intro{
+    position:relative;
+    z-index:1;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-photo-frame{
+    border-color:rgba(164,224,177,.55);
+    box-shadow:0 8px 24px rgba(0,0,0,.25);
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-photo-empty{
+    background:linear-gradient(145deg,#28794a,#123d28);
+    color:#effff2;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-photo-empty span{
+    border-color:rgba(180,230,197,.35);
+    background:rgba(16,91,61,.45);
+    color:#effff2;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-photo-empty small,
+  .roster-content:has(.roster-detail-page) .roster-photo-hint{
+    color:#a8c9b1;
+  }
+  .roster-content:has(.roster-detail-page) .roster-photo-upload{
+    border-color:rgba(151,222,171,.32);
+    background:linear-gradient(135deg,#27834c,#145d36);
+    color:#effff2;
+    box-shadow:0 7px 18px rgba(0,0,0,.18);
+  }
+  .roster-content:has(.roster-detail-page) .roster-photo-upload:hover{
+    border-color:rgba(151,222,171,.55);
+    background:linear-gradient(135deg,#319457,#176b3e);
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-intro .eyebrow{
+    color:#a8d7b6;
+    font-weight:800;
+    letter-spacing:.16em;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-intro h2{
+    color:#f2fff5;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-fullname{
+    color:#b7d9c0;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-quickfacts > span{
+    border-color:rgba(133,190,148,.2);
+    background:linear-gradient(145deg,rgba(16,54,34,.78),rgba(7,29,19,.9));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-quickfacts small{
+    color:#8eae98;
+    font-weight:800;
+  }
+  .roster-content:has(.roster-detail-page) .roster-profile-quickfacts strong{
+    color:#e9f8ed;
+    font-weight:650;
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-tabs{
+    border-color:rgba(133,190,148,.17);
+    background:linear-gradient(145deg,rgba(12,43,27,.88),rgba(7,29,19,.94));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-tabs button{
+    color:#a8c9b1;
+    font-family:"Inter","Segoe UI",sans-serif;
+    font-weight:700;
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-tabs button:hover{
+    background:rgba(255,255,255,.045);
+    color:#effff2;
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-tabs button.active{
+    border-color:rgba(127,211,149,.28);
+    background:rgba(25,112,62,.3);
+    color:#d9ffe2;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-section{
+    border-color:rgba(133,190,148,.16);
+    background:linear-gradient(145deg,rgba(16,54,34,.72),rgba(7,29,19,.88));
+    box-shadow:0 10px 28px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-section-title{
+    border-bottom-color:rgba(133,190,148,.17);
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-section-title > span{
+    border:1px solid rgba(119,194,140,.2);
+    background:rgba(28,112,62,.2);
+    color:#a9dcb6;
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-section-title h3,
+  .roster-content:has(.roster-detail-page) .roster-detail-related h3{
+    color:#effff2;
+    font-family:"Space Grotesk",sans-serif;
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-section-title p{
+    color:#a8c9b1;
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-grid > div,
+  .roster-content:has(.roster-detail-page) .roster-detail-related,
+  .roster-content:has(.roster-detail-page) .roster-career-list article,
+  .roster-content:has(.roster-detail-page) .roster-empty-history,
+  .roster-content:has(.roster-detail-page) .roster-editable-field{
+    border-color:rgba(133,190,148,.16);
+    background:linear-gradient(145deg,rgba(16,54,34,.58),rgba(7,29,19,.72));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.02);
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-grid > div > span,
+  .roster-content:has(.roster-detail-page) .roster-editable-field > span,
+  .roster-content:has(.roster-detail-page) .roster-career-season span,
+  .roster-content:has(.roster-detail-page) .roster-career-main p,
+  .roster-content:has(.roster-detail-page) .roster-career-stats span{
+    color:#9fc2a9;
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-grid > div > strong,
+  .roster-content:has(.roster-detail-page) .roster-editable-value strong,
+  .roster-content:has(.roster-detail-page) .roster-career-main h4{
+    color:#e9f8ed;
+  }
+  .roster-content:has(.roster-detail-page) .roster-career-season strong{
+    color:#a9dcb6;
+  }
+  .roster-content:has(.roster-detail-page) .roster-career-stats strong{
+    color:#effff2;
+  }
+  .roster-content:has(.roster-detail-page) .roster-editable-field input,
+  .roster-content:has(.roster-detail-page) .roster-editable-field select,
+  .roster-content:has(.roster-detail-page) .roster-account-management input,
+  .roster-content:has(.roster-detail-page) .roster-account-create input,
+  .roster-content:has(.roster-detail-page) .roster-account-create select{
+    border-color:rgba(137,190,150,.22);
+    background:rgba(3,22,13,.62);
+    color:#effff2;
+  }
+  .roster-content:has(.roster-detail-page) .roster-editable-field input:focus,
+  .roster-content:has(.roster-detail-page) .roster-editable-field select:focus,
+  .roster-content:has(.roster-detail-page) .roster-account-management input:focus,
+  .roster-content:has(.roster-detail-page) .roster-account-create input:focus{
+    outline:none;
+    border-color:#65bd7e;
+    box-shadow:0 0 0 3px rgba(75,170,103,.14);
+  }
+  .roster-content:has(.roster-detail-page) .roster-field-pencil,
+  .roster-content:has(.roster-detail-page) .roster-field-save{
+    border-color:rgba(119,194,140,.24);
+    background:rgba(28,112,62,.2);
+    color:#d9ffe2;
+  }
+  .roster-content:has(.roster-detail-page) .roster-field-cancel,
+  .roster-content:has(.roster-detail-page) .roster-detail-footer .secondary-button,
+  .roster-content:has(.roster-detail-page) .roster-detail-related button.secondary-button{
+    border-color:rgba(133,190,148,.2);
+    background:rgba(16,54,34,.72);
+    color:#d9f0df;
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-page .primary-button{
+    border-color:rgba(151,222,171,.32);
+    background:linear-gradient(135deg,#27834c,#145d36);
+    color:#f2fff5;
+    box-shadow:0 7px 18px rgba(0,0,0,.18);
+  }
+  .roster-content:has(.roster-detail-page) .roster-detail-page button:hover{
+    filter:brightness(1.1);
+  }
+  .roster-content:has(.roster-detail-page) .roster-account-section{
+    border-color:rgba(126,197,146,.24);
+  }
+}
