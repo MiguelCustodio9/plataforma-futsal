@@ -10586,3 +10586,37 @@ body{
   .staff-photo-review{grid-template-columns:60px minmax(0,1fr);gap:8px}
   .staff-photo-review-actions{grid-column:1/-1;display:flex;gap:7px}
 }
+
+
+/* Tablet — o Centro de Jogo é uma página fixa com scroll próprio.
+   Evita que os painéis flex encolham e escondam o conteúdo final em ecrãs táteis. */
+@media screen and (min-width:761px) and (max-width:1100px){
+  .match-live-screen.match-live-pro{
+    position:fixed!important;
+    inset:0!important;
+    width:100%;
+    height:100dvh!important;
+    min-height:0!important;
+    max-height:100dvh;
+    box-sizing:border-box;
+    display:flex!important;
+    flex-direction:column!important;
+    justify-content:flex-start!important;
+    align-items:stretch!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-y:contain;
+    touch-action:pan-y;
+  }
+  .match-live-screen.match-live-pro>*{
+    flex:0 0 auto!important;
+    min-height:max-content;
+  }
+  .match-live-pro .match-live-record-layout,
+  .match-live-pro .match-live-actions-panel,
+  .match-live-pro .match-live-player-action-list{
+    min-height:max-content!important;
+    overflow:visible!important;
+  }
+}
