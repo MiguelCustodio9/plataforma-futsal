@@ -10452,3 +10452,36 @@ body{
     border-color:rgba(126,197,146,.24);
   }
 }
+
+
+/* Compactação da tabela do Plantel — apenas PC. */
+@media screen and (min-width:1101px){
+  .roster-directory-list .staff-row{
+    min-height:58px;
+    padding-top:7px;
+    padding-bottom:7px;
+  }
+  .roster-directory-list .staff-directory-head{
+    min-height:42px;
+    padding-top:8px;
+    padding-bottom:8px;
+    box-sizing:border-box;
+  }
+  .roster-directory-list .staff-roles{
+    align-items:center;
+    justify-content:flex-start;
+  }
+  .roster-directory-list .staff-roles span,
+  .roster-directory-list .player-sport-status,
+  .roster-directory-list .status-pill{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    box-sizing:border-box;
+    min-height:27px;
+    padding:4px 10px;
+    line-height:1;
+    text-align:center;
+    vertical-align:middle;
+  }
+}
