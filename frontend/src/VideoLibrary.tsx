@@ -254,7 +254,13 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
             {video.source_type === "upload" && video.playbackUrl
               ? <video src={video.playbackUrl} controls preload="metadata" />
               : video.instagramEmbedUrl
-                ? <iframe className="video-library-instagram-frame" src={video.instagramEmbedUrl} title={"Publicação Instagram: " + video.title} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" />
+                ? <a className="video-library-instagram-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir publicação Instagram " + video.title}>
+                    <span className="video-library-instagram-mark" aria-hidden="true">◎</span>
+                    <span className="video-library-instagram-label">INSTAGRAM</span>
+                    <span className="video-library-instagram-play" aria-hidden="true">▶</span>
+                    <strong>Ver publicação ou Reel</strong>
+                    <small>ABRIR NO INSTAGRAM ↗</small>
+                  </a>
                 : video.thumbnailUrl
                 ? <a className="video-library-thumbnail" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><img src={video.thumbnailUrl} alt="" loading="lazy" /><span aria-hidden="true">▶</span></a>
                 : <a className="video-library-link-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
