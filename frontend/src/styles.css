@@ -11170,3 +11170,21 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-keeper-modal-options .is-interception{background:linear-gradient(110deg,rgba(35,91,117,.28),rgba(13,40,52,.62))}
 .match-live-keeper-modal-options .is-interception>span{background:rgba(104,186,217,.16);color:#a8def1}
 @media(max-width:760px){.match-live-actions-heading-tools{gap:7px}.match-live-global-goal{min-height:42px;padding:7px 10px}.match-live-action-group{padding:9px}.match-live-action-group-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:7px}.match-live-action-group .match-live-action-choice{min-width:0;width:auto;flex:initial}.match-live-action-group .match-live-action-ball{width:100%!important;height:44px!important}.match-live-team-restarts button{min-height:66px}.match-live-opponent-shots>button{min-width:80px}}
+
+
+/* Série de grandes penalidades */
+.match-live-pro .match-live-penalty-panel{display:grid;gap:16px;margin-top:24px;padding:20px;border:1px solid rgba(135,190,151,.24);border-radius:18px;background:linear-gradient(145deg,rgba(17,45,29,.94),rgba(8,19,13,.98));color:#f3fff5}
+.match-live-pro .match-live-penalty-panel>h2{margin:0;font-size:clamp(20px,3vw,27px);font-weight:900}
+.match-live-pro .match-live-penalty-score{display:flex;align-items:center;justify-content:center;gap:24px;padding:14px;border:1px solid rgba(174,219,187,.18);border-radius:14px;background:rgba(255,255,255,.035)}
+.match-live-pro .match-live-penalty-score strong{font-size:38px;font-weight:950;font-variant-numeric:tabular-nums}
+.match-live-pro .match-live-penalty-score span{font-size:24px;color:#a8cbb1}
+.match-live-pro .match-live-penalty-entry{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;gap:12px}
+.match-live-pro .match-live-penalty-entry label{display:grid;gap:7px;color:#d9ebde;font-size:12px;font-weight:800}
+.match-live-pro .match-live-penalty-entry select{width:100%;min-height:44px;padding:0 12px;border:1px solid rgba(174,219,187,.24);border-radius:10px;background:#102519;color:#f5fff7}
+.match-live-pro .match-live-penalty-entry .match-live-goal-submit{min-height:44px;align-self:end}
+.match-live-pro .match-live-penalty-history{display:grid;gap:7px}
+.match-live-pro .match-live-penalty-history article{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;border:1px solid rgba(174,219,187,.14);border-radius:11px;background:rgba(255,255,255,.035);font-size:13px}
+.match-live-pro .match-live-penalty-history article>strong{flex:1}
+.match-live-pro .match-live-penalty-history article>small{color:#b8d5c0}
+.match-live-pro .match-live-penalty-history article>button{border:0;background:transparent;color:#ffc1b8;font-weight:800;cursor:pointer}
+@media(max-width:620px){.match-live-pro .match-live-penalty-panel{padding:14px}.match-live-pro .match-live-penalty-entry{grid-template-columns:1fr}}
