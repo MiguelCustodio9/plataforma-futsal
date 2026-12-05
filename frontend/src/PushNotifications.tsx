@@ -19,7 +19,14 @@ export function PushNotifications({ profileId }: { profileId: string }) {
     let cancelled=false;
     void navigator.serviceWorker.ready.then(async registration=>{
       const subscription=await registration.pushManager.getSubscription();
-      if(subscription && profileId){\n        const json=subscription.toJSON();\n        if(json.keys?.p256dh && json.keys?.auth){\n          const {error}=await supabase.from("push_subscriptions").upsert({profile_id:profileId,endpoint:subscription.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,updated_at:new Date().toISOString()},{onConflict:"profile_id,endpoint"});\n          if(error)console.warn("Não foi possível associar a subscrição push à conta atual:",error.message);\n        }\n      }\n      if(!cancelled)setActive(Boolean(subscription));
+      if(subscription && profileId){
+        const json=subscription.toJSON();
+        if(json.keys?.p256dh && json.keys?.auth){
+          const {error}=await supabase.from("push_subscriptions").upsert({profile_id:profileId,endpoint:subscription.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,updated_at:new Date().toISOString()},{onConflict:"profile_id,endpoint"});
+          if(error)console.warn("Não foi possível associar a subscrição push à conta atual:",error.message);
+        }
+      }
+      if(!cancelled)setActive(Boolean(subscription));
     }).catch(()=>undefined);
     return()=>{cancelled=true;};
   },[]);
