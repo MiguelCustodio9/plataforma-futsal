@@ -93,16 +93,18 @@ Deno.serve(async (request) => {
     if(currentUserError||!currentUser.user)return respond(409,{error:"Não foi possível consultar o email atual da conta."});
     const previousEmail=currentUser.user.email??"";
     if(email===previousEmail)return respond(200,{message:"O email já está atualizado.",email});
-    const {error:updateError}=await admin.auth.admin.updateUserById(uid,{email,email_confirm:false});
+    const isPending=target.status==="convite_pendente";
+    const wasEmailConfirmed=Boolean(currentUser.user.email_confirmed_at);
+    const {error:updateError}=await admin.auth.admin.updateUserById(uid,{email,email_confirm:isPending?true:false});
     if(updateError)return respond(409,{error:updateError.message});
     const {error:playerEmailError}=await admin.from("players").update({contact_email:email}).eq("id",player.id);
     if(playerEmailError){
-      await admin.auth.admin.updateUserById(uid,{email:previousEmail,email_confirm:true});
+      await admin.auth.admin.updateUserById(uid,{email:previousEmail,email_confirm:wasEmailConfirmed});
       return respond(500,{error:"Não foi possível atualizar o email na ficha da atleta. A alteração da conta foi revertida."});
     }
-    const ae=await audit(uid,"player_account_email_updated",target.status,{previous_email:previousEmail,email});
+    const ae=await audit(uid,"player_account_email_updated",target.status,{previous_email:previousEmail,email,confirmation_required:!isPending});
     if(ae)return respond(500,{error:"Email atualizado, mas falhou o registo de auditoria."});
-    return respond(200,{message:"Email de acesso atualizado. A atleta terá de confirmar o novo endereço.",email});
+    return respond(200,{message:isPending?"Email de acesso atualizado. A atleta poderá usar o novo endereço no primeiro acesso.":"Email de acesso atualizado. A atleta terá de confirmar o novo endereço.",email,confirmationRequired:!isPending});
   }
   if(p.action==="delete"){
     const {error:detachError}=await admin.from("players").update({profile_id:null,contact_email:null}).eq("id",player.id);
