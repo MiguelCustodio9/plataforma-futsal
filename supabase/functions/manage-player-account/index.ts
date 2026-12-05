@@ -89,9 +89,18 @@ Deno.serve(async (request) => {
   if(p.action==="update_email"){
     const email=typeof p.email==="string"?p.email.trim().toLowerCase():"";
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>320)return respond(400,{error:"Indica um email válido."});
+    const {data:currentUser,error:currentUserError}=await admin.auth.admin.getUserById(uid);
+    if(currentUserError||!currentUser.user)return respond(409,{error:"Não foi possível consultar o email atual da conta."});
+    const previousEmail=currentUser.user.email??"";
+    if(email===previousEmail)return respond(200,{message:"O email já está atualizado.",email});
     const {error:updateError}=await admin.auth.admin.updateUserById(uid,{email,email_confirm:false});
     if(updateError)return respond(409,{error:updateError.message});
-    const ae=await audit(uid,"player_account_email_updated",target.status,{email});
+    const {error:playerEmailError}=await admin.from("players").update({contact_email:email}).eq("id",player.id);
+    if(playerEmailError){
+      await admin.auth.admin.updateUserById(uid,{email:previousEmail,email_confirm:true});
+      return respond(500,{error:"Não foi possível atualizar o email na ficha da atleta. A alteração da conta foi revertida."});
+    }
+    const ae=await audit(uid,"player_account_email_updated",target.status,{previous_email:previousEmail,email});
     if(ae)return respond(500,{error:"Email atualizado, mas falhou o registo de auditoria."});
     return respond(200,{message:"Email de acesso atualizado. A atleta terá de confirmar o novo endereço.",email});
   }
