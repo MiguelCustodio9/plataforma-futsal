@@ -468,10 +468,14 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
   const submitConcededGoal=async()=>{
     if(!concededGoalKeeper)return;
     if(concededOwnGoal&&!concededOwnGoalPlayer){setError("Identifica a jogadora responsável pelo autogolo.");return;}
+    if(concededOwnGoal){
+      const ownGoalSaved=await record("own_goal",concededOwnGoalPlayer,"own",{goal_zone:concededGoalZone,finishing:concededGoalFinish,goal_kind:concededGoalContext,conceded_goal:true});
+      if(!ownGoalSaved)return;
+    }
     const saved=await record("keeper_goal_conceded",concededGoalKeeper,"own",{goal_zone:concededGoalZone,finishing:concededGoalFinish,goal_kind:concededGoalContext,own_goal:concededOwnGoal,own_goal_player_id:concededOwnGoal?concededOwnGoalPlayer:null});
     if(saved){setConcededGoalModal(false);setConcededGoalKeeper("");setConcededOwnGoal(false);setConcededOwnGoalPlayer("");}
   };
-n  const submitGoal=async()=>{
+  const submitGoal=async()=>{
     if(!goalOwnGoal&&!goalPlayer){setError("Seleciona a marcadora do golo.");return;}
     if(!goalOwnGoal&&goalAssist===goalPlayer){setError("A marcadora do golo não pode ser também a assistente.");return;}
     const saved=await record(goalOwnGoal?"own_goal":"goal",goalOwnGoal?null:goalPlayer,"own",{goal_kind:goalContext,goal_zone:goalZoneDetail,finishing:goalFinish,assist_player_id:goalAssist||null});
