@@ -10952,3 +10952,42 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 .evaluation-history-item .evaluation-score-control{border-color:rgba(112,190,139,.22)}
 .evaluation-session-card{border-color:rgba(112,190,139,.2)}
 .evaluation-history-modal>header{border-bottom-color:rgba(127,190,145,.16)}
+
+
+/* Correção da checkbox de medicação: preservar o desenho customizado global. */
+.medical-record-form>label.medical-current-toggle{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-start;
+  gap:10px;
+}
+.medical-record-form>label.medical-current-toggle>input[type="checkbox"]{
+  -webkit-appearance:none;
+  appearance:none;
+  display:inline-grid;
+  place-content:center;
+  box-sizing:border-box;
+  flex:0 0 18px;
+  width:18px;
+  min-width:18px;
+  height:18px;
+  min-height:18px;
+  margin:0;
+  padding:0;
+  vertical-align:middle;
+  accent-color:#159765;
+}
+.medical-record-form>label.medical-current-toggle>input[type="checkbox"]::before{
+  content:"";
+  display:block;
+  width:9px;
+  height:5px;
+  border:solid #f2fff8;
+  border-width:0 0 2px 2px;
+  transform:rotate(-45deg) scale(0);
+  transform-origin:center;
+}
+.medical-record-form>label.medical-current-toggle>input[type="checkbox"]:checked::before{
+  transform:rotate(-45deg) scale(1);
+}
