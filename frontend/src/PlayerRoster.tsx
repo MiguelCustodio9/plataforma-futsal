@@ -555,7 +555,7 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
       if (ratingsResult.error) throw ratingsResult.error;
       if (squadResult.error) throw squadResult.error;
       setPlayerMatchStats((ratingsResult.data ?? []) as PlayerMatchStat[]);
-      setPlayerConvocationStats([...new Map((squadResult.data ?? []).filter(row => ["called_up","not_called","injured"].includes(row.status)).map(row=>[row.match_id,{match_id:row.match_id,status:row.status}])).values()]);
+      setPlayerConvocationStats([...new Map((squadResult.data ?? []).filter(row => ["called_up","not_called","injured"].includes(row.status)).map(row=>[row.match_id,{match_id:row.match_id,status:row.status}] as const)).values()]);
     } catch (loadError) { console.error("Erro ao carregar estatísticas individuais:", loadError); setMatchStatsError("Não foi possível carregar as tuas estatísticas de jogo."); setPlayerMatchStats([]); }
     finally { setMatchStatsLoading(false); }
   };
