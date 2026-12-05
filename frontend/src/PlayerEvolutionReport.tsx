@@ -120,7 +120,7 @@ export function PlayerEvolutionReport({playerId,playerName,matchStats,trainingSt
   const chartWidth=760,chartHeight=250,left=48,right=18,top=18,bottom=42;
   const xFor=(date:string)=>chartDates.length<=1?(chartWidth-left-right)/2+left:left+chartDates.indexOf(date)*(chartWidth-left-right)/(chartDates.length-1);
   const yFor=(score:number)=>chartHeight-bottom-(score-1)/4*(chartHeight-top-bottom);
-  function linePoints<T extends EvaluationRow>(sessions:Session<T>[]) { return sessions.map(session=>xFor(session.date.slice(0,10))+","+yFor(session.average)).join(" "); }
+  function linePoints(sessions:{date:string;average:number}[]) { return sessions.map(session=>xFor(session.date.slice(0,10))+","+yFor(session.average)).join(" "); }
   const latestDate=historyRows[0]?.date??"";
   const deltaCards=[
     {label:"Física",session:physicalSessions[0],change:deltaFor(physicalSessions)},
