@@ -1727,7 +1727,7 @@ function InstallAppButton() {
 export default function App() {
   return (
     <>
-      <Suspense fallback={<div className="app-loading-state" role="status">A carregar módulo…</div>}>
+      <Suspense fallback={<div role="status" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", color: "#a9c7b6", fontSize: 13 }}>A carregar módulo…</div>}>
         <AuthGate />
       </Suspense>
       <InstallAppButton />
