@@ -10661,7 +10661,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 .cookie-settings-trigger{
   position:fixed;left:20px;bottom:20px;z-index:1250;display:inline-flex;align-items:center;gap:9px;
   min-height:42px;padding:0 15px;border:1px solid rgba(133,205,155,.3);border-radius:12px;
-  background:linear-gradient(145deg,#103b27,#071d13);color:#e8f5ec;font:700 11px inherit;
+  background:linear-gradient(145deg,#103b27,#071d13);color:#e8f5ec;font-family:inherit;font-size:11px;font-weight:700;
   box-shadow:0 9px 26px rgba(0,0,0,.3);cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease;
 }
 .cookie-settings-trigger:hover{transform:translateY(-2px);background:#10452c;border-color:rgba(133,205,155,.62)}
@@ -10691,7 +10691,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 .cookie-consent-copy{max-width:450px;margin:0;color:#b5cbbb;font-size:12px;line-height:1.75}
 .cookie-consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:24px}
 .cookie-primary-action,.cookie-secondary-action,.cookie-text-action{
-  min-height:46px;padding:11px 15px;border-radius:11px;font:750 11px inherit;cursor:pointer;
+  min-height:46px;padding:11px 15px;border-radius:11px;font-family:inherit;font-size:11px;font-weight:750;cursor:pointer;
   transition:transform .16s ease,background .16s ease,border-color .16s ease;
 }
 .cookie-primary-action{border:1px solid #35a66b;background:linear-gradient(135deg,#16834a,#0d6b3b);color:#fff;box-shadow:0 6px 18px rgba(8,105,56,.2)}
