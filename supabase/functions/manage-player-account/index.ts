@@ -54,7 +54,7 @@ Deno.serve(async (request) => {
     if(ae){await admin.from("players").update({profile_id:null,contact_email:player.contact_email??null}).eq("id",player.id);await admin.from("profiles").delete().eq("id",uid);await admin.auth.admin.deleteUser(uid);return respond(500,{error:"Falhou o registo de auditoria. O convite foi revertido."});}
     return respond(200,{message:"Conta da atleta criada. Já pode definir a palavra-passe no primeiro acesso.",profileId:uid,email});
   }
-  if(p.action==="resend_invite"||p.action==="set_status"||p.action==="update_email"){
+  if(p.action==="resend_invite"||p.action==="set_status"){
     return respond(410,{error:"Esta operação foi desativada. O estado da conta é apenas de consulta."});
   }
   if(p.action==="get"){
@@ -93,7 +93,7 @@ Deno.serve(async (request) => {
     if(updateError)return respond(409,{error:updateError.message});
     const ae=await audit(uid,"player_account_email_updated",target.status,{email});
     if(ae)return respond(500,{error:"Email atualizado, mas falhou o registo de auditoria."});
-    return respond(200,{message:"Email de acesso atualizado. A atleta terá de confirmar o novo endereço."});
+    return respond(200,{message:"Email de acesso atualizado. A atleta terá de confirmar o novo endereço.",email});
   }
   if(p.action==="delete"){
     const {error:detachError}=await admin.from("players").update({profile_id:null,contact_email:null}).eq("id",player.id);

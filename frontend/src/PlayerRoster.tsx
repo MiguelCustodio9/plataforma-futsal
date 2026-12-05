@@ -379,15 +379,15 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
     };
   };
 
-  const managePlayerAccount = async (action:"get"|"create"|"delete", player: Player | null = selected, emailOverride = accountEmail) => {
+  const managePlayerAccount = async (action:"get"|"create"|"update_email"|"delete", player: Player | null = selected, emailOverride = accountEmail) => {
     if(!player)return;
     setAccountBusy(true);setAccountError("");setAccountMessage("");
     try{
-      const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:player.id,...(action==="create"?{email:emailOverride}:{})}});
+      const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:player.id,...(action==="create"||action==="update_email"?{email:emailOverride}:{})}});
       if(error||data?.error)throw new Error(data?.error||error?.message||"Não foi possível concluir a operação.");
       setAccountMessage(data?.message||"");
       if(action==="get"){setAccountInfo({email:data.email||"",status:data.status||""});setAccountEmail(data.email||"");setSelected(current=>current?.id===player.id?{...current,contact_email:data.email||null}:current);}
-      else if(action==="create"){const createdEmail=data.email||emailOverride;setAccountInfo({email:createdEmail,status:"convite_pendente"});setSelected(current=>current?.id===player.id?{...current,profile_id:data.profileId||current.profile_id,contact_email:createdEmail}:current);setAccountStatuses(current=>({...current,[player.id]:"convite_pendente"}));await loadPlayers();}
+      else if(action==="create"){const createdEmail=data.email||emailOverride;setAccountInfo({email:createdEmail,status:"convite_pendente"});setAccountEmail(createdEmail);setSelected(current=>current?.id===player.id?{...current,profile_id:data.profileId||current.profile_id,contact_email:createdEmail}:current);setAccountStatuses(current=>({...current,[player.id]:"convite_pendente"}));await loadPlayers();}\n      else if(action==="update_email"){const updatedEmail=data.email||emailOverride.trim().toLowerCase();setAccountInfo(current=>({...current,email:updatedEmail}));setAccountEmail(updatedEmail);setSelected(current=>current?.id===player.id?{...current,contact_email:updatedEmail}:current);}
       else if(action==="delete"){setAccountInfo(null);setSelected(current=>current?.id===player.id?{...current,profile_id:null,contact_email:null}:current);setAccountStatuses(current=>({...current,[player.id]:"Sem conta"}));await loadPlayers();}
     }catch(e){const message=e instanceof Error?e.message:"Erro inesperado.";setAccountError(message);if(!selected)setError(message);}
     finally{setAccountBusy(false);}
@@ -963,7 +963,7 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
           <label><span>Email de acesso</span><input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} placeholder="atleta@exemplo.pt"/></label>
           <button className="primary-button" disabled={accountBusy||!accountEmail.trim()} onClick={()=>void managePlayerAccount("create")}>{accountBusy?"A criar…":"Criar conta"}</button>
         </div> : <div className="roster-detail-grid roster-detail-grid-compact">
-          <div><span>Email de acesso</span><strong>{accountInfo?.email||"A carregar…"}</strong></div>
+          <EditableDetailField label="Email de acesso" value={accountInfo?.email||""} type="email" canEdit={Boolean(accountInfo?.email)&&!accountBusy} onSave={async value=>{await managePlayerAccount("update_email",selected,value);}}/>
           <div><span>Estado da conta</span><strong>{accountInfo?.status==="ativo"?"Ativa":accountInfo?.status==="convite_pendente"?"Por ativar":accountInfo?.status||"A carregar…"}</strong></div>
           <div className="roster-account-action"><button className="danger-button" disabled={accountBusy} onClick={()=>setConfirmDeleteAccount(true)}>Eliminar conta</button></div>
         </div>}
