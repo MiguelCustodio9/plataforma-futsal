@@ -11091,3 +11091,30 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-halftime-stats span{color:#b5d1bf;font-size:10px}
 .match-live-halftime-note{grid-column:1/-1;padding-top:12px;border-top:1px solid rgba(173,220,188,.14)}
 @media(max-width:680px){.match-live-halftime-summary{grid-template-columns:1fr;padding:17px;gap:14px}.match-live-halftime-score{justify-content:center}.match-live-halftime-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch}.match-live-halftime-stats>div{min-width:0;padding:9px 5px}.match-live-halftime-stats span{font-size:9px}}
+
+
+/* Centro de jogo: garantir que os controlos de preparação recebem toque/clique.
+   Mantém o painel e a barra de ações acima de camadas decorativas do ecrã. */
+.match-live-pro .match-live-setup-panel{
+  position:relative;
+  z-index:20;
+  isolation:isolate;
+}
+.match-live-pro .match-live-setup-footer{
+  position:relative;
+  z-index:30;
+  isolation:isolate;
+}
+.match-live-pro .match-live-setup-footer > button{
+  position:relative;
+  z-index:31;
+  pointer-events:auto!important;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:rgba(105,213,146,.22);
+}
+.match-live-pro .match-live-setup-panel::before,
+.match-live-pro .match-live-setup-panel::after,
+.match-live-pro .match-live-setup-footer::before,
+.match-live-pro .match-live-setup-footer::after{
+  pointer-events:none!important;
+}
