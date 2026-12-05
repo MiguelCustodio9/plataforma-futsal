@@ -177,12 +177,12 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
         const remaining=readOfflineQueue(match.id).filter(item=>item.id!==op.id);
         writeOfflineQueue(match.id,remaining);setPendingOperations(remaining);
       }
-      await load(true);
+      // Evita desmontar e voltar a montar o centro: os estados já estão atualizados localmente.
       if(phaseStatus==="completed"){try{await refreshRatings();}catch{/* As estatísticas serão recalculadas na próxima consulta. */}}
       setNotice("Jogo sincronizado. Os registos guardados neste dispositivo já estão na plataforma.");
     }catch(e){if(isNetworkFailure(e))setIsOnline(false);setError("Existem alterações por sincronizar. Mantivemos os registos neste dispositivo e tentaremos novamente. "+(e instanceof Error?e.message:""));}
     finally{syncLock.current=false;}
-  },[isOnline,match.id,load,phaseStatus,refreshRatings]);
+  },[isOnline,match.id,phaseStatus,refreshRatings]);
   const queueMutation=useCallback((op:Omit<OfflineOperation,"id">)=>{
     const next:OfflineOperation={...op,id:localUuid()};const queue=[...readOfflineQueue(match.id),next];
     if(!writeOfflineQueue(match.id,queue)){setError("O armazenamento local está indisponível. Não foi possível guardar esta alteração offline.");return false;}
@@ -204,7 +204,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     const startedAt=new Date(clock.started_at).getTime();
     const tick=()=>setElapsed(base+Math.max(0,Math.floor((Date.now()-startedAt)/1000)));
     tick();
-    const timer=window.setInterval(tick,250);
+    const timer=window.setInterval(tick,1000);
     return()=>window.clearInterval(timer);
   },[clock.is_running,clock.started_at,clock.elapsed_seconds]);
   const persistClock=async(next:ClockRow)=>{
@@ -253,7 +253,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       queueMutation({table:"match_events",action:"insert",values:{...assistRow,match_id:match.id},onConflict:"id"});
       setEvents(current=>[...current,assistRow]);
     }
-    if((match.statistics_recorded===true||phaseStatus==="completed")&&isOnline&&readOfflineQueue(match.id).length===0){try{await refreshRatings();}catch(ratingError){setError("A ação foi registada, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
+    if((match.statistics_recorded===true||phaseStatus==="completed")&&isOnline&&readOfflineQueue(match.id).length===0){void refreshRatings().catch(ratingError=>setError("A ação foi registada, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:"")));}
     setNotice(LABELS[type]??"Acontecimento registado.");setSaving(false);return true;
   };
   const removeEvent=async(id:string)=>{
