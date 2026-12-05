@@ -226,7 +226,19 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     return()=>window.clearInterval(timer);
   },[clock.is_running,clock.started_at,clock.elapsed_seconds]);
   const persistClock=async(next:ClockRow)=>{
-    if(!queueMutation({table:"match_clock_state",action:"upsert",values:{match_id:match.id,...next},onConflict:"match_id"}))throw new Error("Não foi possível guardar o cronómetro neste dispositivo.");
+    const values={match_id:match.id,...next};
+    if(isOnline){
+      const {error:saveError}=await supabase.from("match_clock_state").upsert(values,{onConflict:"match_id"});
+      if(saveError){
+        if(!isNetworkFailure(saveError))throw new Error(saveError.message);
+        setIsOnline(false);
+      }else{
+        const remaining=readOfflineQueue(match.id).filter(operation=>!(operation.table==="match_clock_state"&&operation.action==="upsert"));
+        writeOfflineQueue(match.id,remaining);setPendingOperations(remaining);
+        setClock(next);return;
+      }
+    }
+    if(!queueMutation({table:"match_clock_state",action:"upsert",values,onConflict:"match_id"}))throw new Error("Não foi possível guardar o cronómetro neste dispositivo.");
     setClock(next);
   };
   const finishHistoricalEditing=async()=>{
@@ -361,7 +373,7 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
     Object.keys(next).forEach(key=>{if(next[key]===id)delete next[key];});
     if(id)next[slot]=id;else delete next[slot];
     if(Object.values(next).filter(Boolean).length>expectedOnFieldCount){setNotice("A equipa está reduzida a "+expectedOnFieldCount+" jogadoras devido às expulsões.");return;}
-    setLineupSlots(next);if(historyEditing)setOnFieldLineup(next);if(Object.values(next).filter(Boolean).length===expectedOnFieldCount)void saveLineup(next);
+    setLineupSlots(next);if(historyEditing){setOnFieldLineup(next);if(Object.values(next).filter(Boolean).length===expectedOnFieldCount)void saveLineup(next);}
   };
   const swapLineupSlots=async(target:string)=>{
     if(!dragSlot||dragSlot===target)return;
@@ -498,7 +510,7 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
           <p className="match-live-setup-footnote"><span>ⓘ</span> {expectedOnFieldCount===5?(period===1?"O jogo só começa quando as cinco posições estiverem preenchidas.":"Confirma o cinco inicial para iniciar a segunda parte. Podes manter ou alterar as posições."):"A equipa foi reduzida pelas expulsões. Seleciona apenas "+expectedOnFieldCount+" jogadoras para retomar."}</p>
         </section>
         <footer className="match-live-setup-footer">
-          <button type="button" className="match-live-start match-live-setup-cta" disabled={!canManage||saving||!isOnline||Object.keys(lineupSlots).length!==5||new Set(Object.values(lineupSlots)).size!==5} onClick={()=>period>1?setStartConfirm(true):void startPeriod()}><span>{saving?"A guardar…":match.status==="completed"&&!match.statistics_recorded?"Iniciar registo estatístico":period===1?"Dar início ao jogo":"Iniciar "+periodLabel(period)}</span><b>→</b></button>
+          <button type="button" className="match-live-start match-live-setup-cta" disabled={!canManage||saving||!isOnline||Object.values(lineupSlots).filter(Boolean).length!==expectedOnFieldCount||new Set(Object.values(lineupSlots).filter(Boolean)).size!==expectedOnFieldCount} onClick={()=>period>1?setStartConfirm(true):void startPeriod()}><span>{saving?"A guardar…":match.status==="completed"&&!match.statistics_recorded?"Iniciar registo estatístico":period===1?"Dar início ao jogo":"Iniciar "+periodLabel(period)}</span><b>→</b></button>
           {(period>1||events.length>0)&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving||!isOnline}>Reiniciar jogo</button>}
         </footer>
       </section>:phaseStatus==="completed"?<section className="match-live-setup-panel"><span className="eyebrow">JOGO TERMINADO</span><h2>Registo concluído</h2><p>As estatísticas ficam guardadas. Podes acrescentar ou corrigir dados deste encontro sem apagar o registo existente.</p><div className="match-live-reset-actions">{canManage&&<button type="button" className="match-live-reset-confirm" onClick={()=>{setHistoryEditing(true);setPhaseStatus("live");setLiveTab("record");setShowHistory(true);}} disabled={saving||!isOnline}>Editar registo histórico</button>}<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving||!isOnline}>Reiniciar jogo</button></div></section>:<>
