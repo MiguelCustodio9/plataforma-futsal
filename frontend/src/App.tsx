@@ -1651,7 +1651,7 @@ function InstallAppButton() {
   const [isAppleMobile, setIsAppleMobile] = useState(false);
 
   useEffect(() => {
-    const standalone = window.matchMedia("(display-mode: standalone)").matches ||
+    const standalone = (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) ||
       Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
     setInstalled(standalone);
     setIsAppleMobile(/iPhone|iPad|iPod/.test(navigator.userAgent) ||
