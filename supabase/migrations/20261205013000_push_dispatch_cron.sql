@@ -1,6 +1,0 @@
-create or replace function public.get_push_runtime_config() returns jsonb language sql security definer set search_path=public,vault,pg_temp as $$ select jsonb_build_object('vapid_private_key',(select decrypted_secret from vault.decrypted_secrets where name='nucleo_push_vapid_private' limit 1),'cron_secret',(select decrypted_secret from vault.decrypted_secrets where name='nucleo_push_cron_secret' limit 1)); $$;
-revoke all on function public.get_push_runtime_config() from public,anon,authenticated; grant execute on function public.get_push_runtime_config() to service_role;
-create or replace function public.invoke_push_dispatch() returns void language plpgsql security definer set search_path=public,vault,extensions,pg_temp as $$
-declare v_secret text; begin select decrypted_secret into v_secret from vault.decrypted_secrets where name='nucleo_push_cron_secret' limit 1; perform net.http_post(url:='https://tuimyjeuykecyxbawwlz.supabase.co/functions/v1/dispatch-push',headers:=jsonb_build_object('Content-Type','application/json','x-push-cron-secret',v_secret),body:='{}'::jsonb); end $$;
-revoke all on function public.invoke_push_dispatch() from public,anon,authenticated;
-select cron.schedule('nucleo-push-dispatch','* * * * *','select public.invoke_push_dispatch();');
