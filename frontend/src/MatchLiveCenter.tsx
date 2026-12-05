@@ -85,6 +85,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  useEffect(()=>{if(!notice)return;const timeout=window.setTimeout(()=>setNotice(""),1800);return()=>window.clearTimeout(timeout);},[notice]);
   const [showHistory,setShowHistory]=useState(false);
   const [resetModal,setResetModal]=useState(false);
   const [periodConfirm,setPeriodConfirm]=useState<"next"|"final"|"overtime"|null>(null);
@@ -469,7 +470,7 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
       <div className="match-live-team match-live-team-away"><span className="match-live-team-label">{match.home_is_own_team?"ADVERSÁRIO":"NOSSA EQUIPA"}</span><strong>{awayName}</strong></div>
     </section>
     {(!isOnline||pendingOperations.length>0)&&<div className={"match-live-offline-banner"+(!isOnline?" is-offline":"")} role="status"><span className="match-live-offline-indicator"/><div><strong>{!isOnline?"Modo offline ativo":"A sincronizar alterações"}</strong><small>{!isOnline?"Os acontecimentos e o cronómetro ficam guardados neste dispositivo até a ligação regressar.":"A enviar os registos pendentes para a plataforma."}</small></div><b>{pendingOperations.length} pendentes</b></div>}
-    {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="match-live-notice" role="status">{notice}</p>}
+    {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<div className="match-live-notice-toast" role="status" aria-live="polite"><span aria-hidden="true">✓</span>{notice}</div>}
     {clockLoading?<div className="match-live-empty">A carregar dados do encontro…</div>:phaseStatus==="setup"?<section className="match-live-setup-panel match-live-prekickoff">
         <header className="match-live-setup-hero">
           <div className="match-live-setup-hero-copy">
