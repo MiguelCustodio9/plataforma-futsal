@@ -21,30 +21,7 @@ type Tab = "overview" | "players" | "goalkeepers" | "positions" | "evolution" | 
 const count = (rows: EventRow[], types: string[]) => rows.filter(row => types.includes(row.event_type)).length;
 const pct = (n: number, d: number) => d ? Math.round(n / d * 100) : null;
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1 }).format(n);
-const fmtMinutes = (n: number) => fmt(n) + " min";
-const actionGroups = [
-  { label: "Passes", types: ["pass_success", "pass_failed"] },
-  { label: "Dribles", types: ["dribble_success", "dribble_failed"] },
-  { label: "Remates", types: ["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"] },
-  { label: "Grandes oportunidades", types: ["big_chance_converted", "big_chance_missed"] },
-  { label: "Recuperações", types: ["recovery"] },
-  { label: "Alívios", types: ["clearance"] },
-  { label: "Antecipações", types: ["anticipation"] },
-  { label: "Interceções", types: ["interception"] },
-  { label: "Desarmes", types: ["tackle"] },
-  { label: "Perdas de bola", types: ["turnover"] },
-  { label: "Faltas cometidas", types: ["foul_committed"] },
-  { label: "Faltas sofridas", types: ["foul_suffered"] },
-  { label: "Cartões amarelos", types: ["yellow_card"] },
-  { label: "Cartões vermelhos", types: ["red_card"] },
-  { label: "Golos", types: ["goal"] },
-  { label: "Assistências", types: ["assist"] },
-  { label: "Defesas da GR", types: ["keeper_save_incomplete", "keeper_save_complete", "keeper_difficult_save", "keeper_big_chance_saved"] },
-  { label: "Reposições da GR", types: ["keeper_distribution_success", "keeper_distribution_failed"] },
-  { label: "Saídas da GR", types: ["keeper_exit_success", "keeper_exit_failed"] },
-  { label: "Saídas de pés da GR", types: ["keeper_foot_play_success", "keeper_foot_play_failed"] },
-  { label: "Golos sofridos pela GR", types: ["keeper_goal_conceded"] }
-];
+
 function AverageTotalCell({ average, total, unit = "" }: { average: number | null; total: number; unit?: string }) { return <td className="analysis-average-total-cell"><strong>{average === null ? "—" : fmt(average) + unit}</strong><small>Total: {fmt(total)}{unit}</small></td>; }
 function StatCard({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
   return <article className="advanced-stat-card"><span>{label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</article>;
@@ -313,7 +290,7 @@ export function SportsStatisticsDashboard() {
     const label=match.match_date?new Date(match.match_date+"T12:00:00").toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit"}):"—";
     return {match,label,ownGoals:Number(ownGoals??0),oppGoals:Number(oppGoals??0),passRate:passes?pct(passOk,passes):null,dribbleRate:dribbles?pct(dribblesOk,dribbles):null,shotRate:shotTotal?pct(shotsIn,shotTotal):null,chanceRate:chances?pct(won,chances):null,defensive:count(own,["recovery","anticipation","interception","tackle","clearance"]),keeperSaves:count(own,["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]),teamRating:filteredTeamRatings.find(row=>row.match_id===match.id)?.rating??null};
   }).slice(-12);
-  const evolutionBars=(key:"ownGoals"|"oppGoals"|"passRate"|"dribbleRate"|"shotRate"|"chanceRate"|"defensive"|"keeperSaves"|"teamRating",label:string)=>matchEvolution.filter(row=>row[key]!==null).map(row=>({label:row.label,value:Number(row[key]??0),detail:row.match.home_is_own_team?"Casa":"Fora"}));
+  const evolutionBars=(key:"ownGoals"|"oppGoals"|"passRate"|"dribbleRate"|"shotRate"|"chanceRate"|"defensive"|"keeperSaves"|"teamRating")=>matchEvolution.filter(row=>row[key]!==null).map(row=>({label:row.label,value:Number(row[key]??0),detail:row.match.home_is_own_team?"Casa":"Fora"}));
   const winPercentage=played.length?Math.round(outcomes.wins/played.length*100):null;
   const cleanSheets=played.filter(match=>(match.home_is_own_team?match.away_score:match.home_score)===0).length;
   const scoringMatches=played.filter(match=>(match.home_is_own_team?match.home_score:match.away_score)!>0).length;
