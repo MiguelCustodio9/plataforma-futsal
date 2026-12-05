@@ -10991,3 +10991,64 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 .medical-record-form>label.medical-current-toggle>input[type="checkbox"]:checked::before{
   transform:rotate(-45deg) scale(1);
 }
+
+/* Ajustes finais do centro de jogo — ecrãs grandes, tablets e telemóveis */
+.match-live-pro{box-sizing:border-box;width:100%;min-width:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:max(28px,calc(22px + env(safe-area-inset-bottom,0px)))}
+.match-live-pro .match-live-topbar,.match-live-pro .match-live-tabs,.match-live-pro .match-live-record-layout,.match-live-pro .match-live-setup-panel,.match-live-pro .match-live-statistics-panel{min-width:0;box-sizing:border-box}
+.match-live-pro .match-live-tabs{align-items:stretch;gap:10px}
+.match-live-pro .match-live-tab-buttons{display:flex;gap:8px}
+.match-live-pro .match-live-tab-buttons button{flex:1 1 0;min-width:110px;min-height:44px;border:1px solid rgba(177,218,194,.2);border-radius:11px}
+.match-live-pro .match-live-tabs .match-live-finish-period{min-height:44px;border-radius:11px}
+.match-live-pro .match-live-record-layout{grid-template-columns:minmax(0,1fr) 205px;align-items:start}
+.match-live-pro .match-live-record-layout .match-live-clock-panel{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:16px;width:100%;min-width:0;margin:0;padding:18px 14px}
+.match-live-pro .match-live-clock-panel .match-live-possession-heading{text-align:center}
+.match-live-pro .match-live-clock-panel .match-live-side-clock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding-top:14px;border-top:1px solid rgba(148,205,169,.18)}
+.match-live-pro .match-live-clock-panel .match-live-side-clock>div{grid-column:1/-1;display:grid;gap:4px;text-align:center}
+.match-live-pro .match-live-clock-panel .match-live-side-clock>div>strong{font-size:clamp(30px,4vw,42px);color:#f1fff5;font-variant-numeric:tabular-nums}
+.match-live-pro .match-live-clock-panel .match-live-side-clock>button{min-width:0;min-height:42px;padding:8px;white-space:normal}
+.match-live-pro .match-live-lineup-grid,.match-live-pro .match-live-setup-lineup .match-live-lineup-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.match-live-pro .match-live-action-balls{flex-wrap:wrap;align-items:center}
+.match-live-pro .match-live-action-choice{flex:0 1 58px;min-width:48px}
+.match-live-pro .match-live-sub-button{background:#17432d!important;border-color:#65d594!important;color:#d9f5e2!important}
+@media(min-width:761px) and (max-width:1100px){
+.match-live-pro{padding:16px;gap:16px}
+.match-live-pro .match-live-record-layout{grid-template-columns:minmax(0,1fr) 190px}
+.match-live-pro .match-live-lineup-grid,.match-live-pro .match-live-setup-lineup .match-live-lineup-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.match-live-pro .match-live-record-layout .match-live-action-balls{gap:6px!important}
+.match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice{flex:0 1 50px;width:auto;min-width:44px}
+.match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>.match-live-action-ball{width:44px!important;min-width:44px!important}
+}
+@media(max-width:760px){
+.match-live-pro{padding:12px 12px max(26px,env(safe-area-inset-bottom,0px));gap:14px}
+.match-live-pro .match-live-topbar{align-items:flex-start;flex-wrap:wrap;gap:8px}
+.match-live-pro .match-live-topbar-right{width:100%;justify-content:space-between}
+.match-live-pro .match-live-scoreboard-pro{width:calc(100% - 24px);gap:8px;padding:14px 10px}
+.match-live-pro .match-live-team strong{font-size:clamp(13px,3.4vw,19px)}
+.match-live-pro .match-live-scoreboard-pro .match-live-score strong{font-size:clamp(30px,8vw,46px)}
+.match-live-pro .match-live-tabs{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.match-live-pro .match-live-tab-buttons{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.match-live-pro .match-live-tab-buttons button{min-width:0;width:100%;padding:10px 8px;font-size:13px}
+.match-live-pro .match-live-tabs .match-live-finish-period{width:100%;white-space:normal}
+.match-live-pro .match-live-record-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+.match-live-pro .match-live-record-layout .match-live-clock-panel{grid-row:1;width:100%;padding:14px}
+.match-live-pro .match-live-clock-panel .match-live-side-clock{grid-template-columns:repeat(2,minmax(0,1fr))}
+.match-live-pro .match-live-lineup-grid,.match-live-pro .match-live-setup-lineup .match-live-lineup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.match-live-pro .match-live-action-balls{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:7px}
+.match-live-pro .match-live-action-choice{width:auto;min-width:0;flex:initial}
+.match-live-pro .match-live-action-balls .match-live-action-ball{width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important}
+.match-live-pro .match-live-action-choice>small{max-width:100%!important;font-size:9px!important;text-align:center}
+.match-live-pro .match-live-keeper-actions-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));width:100%!important;gap:7px!important}
+.match-live-pro .match-live-keeper-actions-row .match-live-keeper-choice{width:auto;min-width:0;flex:initial}
+.match-live-pro .match-live-keeper-actions-row .match-live-action-ball{width:100%!important;min-width:0!important;height:44px!important}
+.match-live-pro .match-live-setup-config{grid-template-columns:minmax(0,1fr)}
+.match-live-pro .match-live-setup-config .match-live-setup-overtime{grid-column:auto}
+.match-live-pro .match-live-card-fab{right:16px;left:auto;bottom:max(16px,env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:420px){
+.match-live-pro .match-live-lineup-grid,.match-live-pro .match-live-setup-lineup .match-live-lineup-grid{grid-template-columns:minmax(0,1fr)}
+.match-live-pro .match-live-scoreboard-pro{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.match-live-pro .match-live-team strong{font-size:12px}
+.match-live-pro .match-live-team-label{font-size:8px}
+.match-live-pro .match-live-setup-footer{flex-direction:column;align-items:stretch}
+.match-live-pro .match-live-setup-footer button{width:100%}
+}
