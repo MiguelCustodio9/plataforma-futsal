@@ -103,7 +103,10 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
 
   const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].map(([playerId, minutes]) => {
     const playerEvents = ownEvents.filter(event => event.player_id === playerId);
-    const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR";
+    const keeperActionTypes = ["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_distribution_success","keeper_distribution_failed","keeper_exit_success","keeper_exit_failed","keeper_foot_play_success","keeper_foot_play_failed","keeper_goal_conceded"];
+    const hasGoalkeeperActions = playerEvents.some(event => keeperActionTypes.includes(event.event_type));
+    const hasGoalkeeperPosition = playerPositionRows.some(row => row.position_slot === "GR" || row.position === "GR" || row.position === "Guarda-Redes" || row.position === "Guarda-redes");
+    const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR" || hasGoalkeeperPosition || hasGoalkeeperActions;
     const playerPositionRows = positions.filter(row => row.player_id === playerId);
     const playerLineups = lineups.filter(row => row.player_id === playerId && row.is_starting);
     const stats: Record<string, number> = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
