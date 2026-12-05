@@ -44,6 +44,7 @@
   <p>A plataforma utiliza um cookie próprio chamado <strong>nucleo_cookie_consent</strong> para guardar a escolha relativa às categorias de cookies. A preferência fica guardada durante 180 dias. O cookie é limitado ao caminho da aplicação e utiliza SameSite=Lax; em HTTPS é também marcado como Secure.</p>
   <ul>
     <li><strong>Estritamente necessários:</strong> autenticação, segurança e funcionamento. O Supabase mantém a sessão no armazenamento local do navegador; a navegação também utiliza sessionStorage para preservar temporariamente a área selecionada. O Service Worker utiliza a cache do navegador para disponibilizar a estrutura básica da aplicação.</li>
+    <li><strong>Modo offline do centro de jogo:</strong> o navegador guarda temporariamente uma cópia local do jogo e uma fila de acontecimentos e alterações do cronómetro ainda não sincronizados. Quando a ligação regressa, esses registos são enviados para a plataforma. Os dados ficam no armazenamento deste navegador e podem ser perdidos se os dados do site forem limpos antes da sincronização.</li>
     <li><strong>Estatística:</strong> não existe atualmente uma ferramenta de analytics ativa na aplicação.</li>
     <li><strong>Marketing:</strong> não existe atualmente uma ferramenta de publicidade ou marketing ativa na aplicação.</li>
   </ul>

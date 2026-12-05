@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "./lib/supabase";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
 
@@ -7,6 +7,22 @@ type LiveMatch = { id:string; home_score:number|null; away_score:number|null; ho
 type EventRow = { id:string; team_side:"own"|"opponent"; player_id:string|null; event_type:string; period:number; minute:number; second:number; details:Record<string,unknown>; created_at:string };
 type ClockRow = { period:number; elapsed_seconds:number; half_duration_seconds:number; regular_period_duration_seconds:number; is_running:boolean; started_at:string|null; number_of_periods:number; overtime_allowed:boolean; phase_status:"setup"|"live"|"completed" };
 type PossessionSegment = {id:string;team_side:"own"|"opponent";period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null};
+type OfflineOperation={id:string;table:"match_events"|"match_clock_state"|"match_player_position_periods";action:"upsert"|"insert"|"update"|"delete";values?:Record<string,unknown>;filters?:{column:string;operator?:"eq"|"is";value:unknown}[];onConflict?:string};
+type MatchLiveSnapshot={events:EventRow[];clock:ClockRow;period:number;elapsed:number;duration:number;numberOfPeriods:number;overtimeAllowed:boolean;phaseStatus:"setup"|"live"|"completed";lineupSlots:Record<string,string>;possessionSegments:PossessionSegment[];possession:"own"|"opponent"|"none"};
+const offlineKey=(matchId:string,kind:"queue"|"snapshot")=>"nucleo.match-live.v1."+matchId+"."+kind;
+const readOfflineQueue=(matchId:string):OfflineOperation[]=>{try{const raw=localStorage.getItem(offlineKey(matchId,"queue"));const parsed=raw?JSON.parse(raw):[];return Array.isArray(parsed)?parsed:[];}catch{return[];}};
+const writeOfflineQueue=(matchId:string,queue:OfflineOperation[])=>{try{localStorage.setItem(offlineKey(matchId,"queue"),JSON.stringify(queue));return true;}catch{return false;}};
+const readOfflineSnapshot=(matchId:string):MatchLiveSnapshot|null=>{try{const raw=localStorage.getItem(offlineKey(matchId,"snapshot"));return raw?JSON.parse(raw) as MatchLiveSnapshot:null;}catch{return null;}};
+const writeOfflineSnapshot=(matchId:string,snapshot:MatchLiveSnapshot)=>{try{localStorage.setItem(offlineKey(matchId,"snapshot"),JSON.stringify(snapshot));}catch{/* Cache local best-effort. */}};
+const localUuid=()=>typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function"?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);});
+type OfflineQuery=PromiseLike<{error:{message:string;code?:string}|null}>&{eq:(column:string,value:unknown)=>OfflineQuery;is:(column:string,value:unknown)=>OfflineQuery};
+const executeOfflineOperation=async(op:OfflineOperation)=>{
+ const client=supabase as unknown as {from:(table:OfflineOperation["table"])=>{upsert:(values:Record<string,unknown>,options?:{onConflict?:string})=>OfflineQuery;insert:(values:Record<string,unknown>)=>OfflineQuery;update:(values:Record<string,unknown>)=>OfflineQuery;delete:()=>OfflineQuery}};
+ const table=client.from(op.table);let query=op.action==="upsert"?table.upsert(op.values??{},{onConflict:op.onConflict??"id"}):op.action==="insert"?table.insert(op.values??{}):op.action==="update"?table.update(op.values??{}):table.delete();
+ for(const filter of op.filters??[])query=filter.operator==="is"?query.is(filter.column,filter.value):query.eq(filter.column,filter.value);
+ const result=await query;if(result.error&&!(op.action==="insert"&&result.error.code==="23505"))throw new Error(result.error.message);
+};
+const isNetworkFailure=(error:unknown)=>{const message=error instanceof Error?error.message:String(error??"");return(typeof navigator!=="undefined"&&!navigator.onLine)||error instanceof TypeError||/failed to fetch|network|offline|connection|load failed/i.test(message);};
 
 type ActionItem = readonly [type: string, label: string];
 type ActionGroup = { group: string; items: readonly ActionItem[] };
@@ -50,6 +66,10 @@ const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,..
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,emergencyGoalkeeperReplacementId,advancedGoalkeeperId,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];emergencyGoalkeeperReplacementId:string;advancedGoalkeeperId:string;canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
+  const [isOnline,setIsOnline]=useState(()=>typeof navigator==="undefined"||navigator.onLine);
+  const [pendingOperations,setPendingOperations]=useState<OfflineOperation[]>(()=>readOfflineQueue(match.id));
+  const [cacheHydrated,setCacheHydrated]=useState(false);
+  const syncLock=useRef(false);
   const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,regular_period_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"});
   const [elapsed,setElapsed]=useState(0);
   const [period,setPeriod]=useState(1);
@@ -97,7 +117,28 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const [startingGoalkeeperId,setStartingGoalkeeperId]=useState("");
   const playerMap=useMemo(()=>new Map(players.map(p=>[p.id,p.name])),[players]);
   const score={home:match.home_score,away:match.away_score};
-  const load=useCallback(async()=>{
+  const restoreSnapshot=(snapshot:MatchLiveSnapshot|null)=>{
+    const queue=readOfflineQueue(match.id);
+    let restoredEvents=[...(snapshot?.events??[])];
+    for(const op of queue.filter(item=>item.table==="match_events")){
+      if((op.action==="insert"||op.action==="upsert")&&op.values){const row=op.values as unknown as EventRow;restoredEvents=[...restoredEvents.filter(item=>item.id!==row.id),row];}
+      if(op.action==="delete"){const id=op.filters?.find(filter=>filter.column==="id")?.value;restoredEvents=restoredEvents.filter(item=>item.id!==id);}
+    }
+    const clockOperation=queue.filter(item=>item.table==="match_clock_state"&&item.action==="upsert").slice(-1)[0];
+    const restoredClock=clockOperation?.values?clockOperation.values as unknown as ClockRow:snapshot?.clock??{period:1,elapsed_seconds:0,half_duration_seconds:1200,regular_period_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"};
+    setEvents(restoredEvents);setClock(restoredClock);setPeriod(snapshot?.period??restoredClock.period??1);setElapsed(snapshot?.elapsed??restoredClock.elapsed_seconds??0);
+    setDuration(snapshot?.duration??Math.round((restoredClock.regular_period_duration_seconds??1200)/60));setNumberOfPeriods(snapshot?.numberOfPeriods??restoredClock.number_of_periods??2);setOvertimeAllowed(snapshot?.overtimeAllowed??restoredClock.overtime_allowed??false);
+    setPhaseStatus(snapshot?.phaseStatus??restoredClock.phase_status??"setup");setLineupSlots(snapshot?.lineupSlots??{});setOnFieldLineup(snapshot?.lineupSlots??{});
+    setPossessionSegments(snapshot?.possessionSegments??[]);setPossession(snapshot?.possession??"none");
+  };
+  const load=useCallback(async(forceRemote=false)=>{
+    const queue=readOfflineQueue(match.id),cached=readOfflineSnapshot(match.id);
+    setPendingOperations(queue);
+    if(!forceRemote&&(!isOnline||queue.length>0)){
+      if(cached)restoreSnapshot(cached);
+      else if(!isOnline)setError("Sem ligação à internet e sem cópia local deste jogo. Liga-te para carregar o encontro.");
+      setCacheHydrated(true);setClockLoading(false);return;
+    }
     setClockLoading(true);setError("");
     const [eventRes,clockRes,possessionRes,lineupRes,substitutionRes,positionRes]=await Promise.all([
       supabase.from("match_events").select("id,team_side,player_id,event_type,period,minute,second,details,created_at").eq("match_id",match.id).order("period").order("minute").order("second"),
@@ -107,13 +148,13 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       supabase.from("match_substitutions").select("player_out_id,player_in_id,period,created_at").eq("match_id",match.id).eq("period",period).order("created_at"),
       supabase.from("match_player_position_periods").select("player_id,position_slot,end_minute,created_at").eq("match_id",match.id).eq("period",period).order("created_at")
     ]);
-    if(eventRes.error){setError("Não foi possível carregar os acontecimentos: "+eventRes.error.message);setClockLoading(false);return;}
+    if(eventRes.error){if(cached){restoreSnapshot(cached);setCacheHydrated(true);}setError(isNetworkFailure(eventRes.error)&&cached?"Sem ligação. A mostrar a cópia local do jogo.":"Não foi possível carregar os acontecimentos: "+eventRes.error.message);setClockLoading(false);return;}
     setEvents((eventRes.data??[]) as EventRow[]);
-    if(clockRes.error){setError("Aplica a migration das estatísticas do jogo ao vivo: "+clockRes.error.message);setClockLoading(false);return;}
-    if(possessionRes.error){setError("Não foi possível carregar a posse de bola: "+possessionRes.error.message);setClockLoading(false);return;}
+    if(clockRes.error){if(cached&&isNetworkFailure(clockRes.error)){restoreSnapshot(cached);setCacheHydrated(true);setError("Sem ligação. A mostrar a cópia local do jogo.");}else setError("Aplica a migration das estatísticas do jogo ao vivo: "+clockRes.error.message);setClockLoading(false);return;}
+    if(possessionRes.error){if(cached&&isNetworkFailure(possessionRes.error)){restoreSnapshot(cached);setCacheHydrated(true);setError("Sem ligação. A mostrar a cópia local do jogo.");}else setError("Não foi possível carregar a posse de bola: "+possessionRes.error.message);setClockLoading(false);return;}
     setPossessionSegments((possessionRes.data??[]) as PossessionSegment[]);
-    if(lineupRes.error){setError("Não foi possível carregar o cinco inicial: "+lineupRes.error.message);setClockLoading(false);return;}
-    if(substitutionRes.error){setError("Não foi possível carregar as substituições: "+substitutionRes.error.message);setClockLoading(false);return;}if(positionRes.error){setError("Não foi possível carregar o histórico de posições: "+positionRes.error.message);setClockLoading(false);return;}
+    if(lineupRes.error){if(cached&&isNetworkFailure(lineupRes.error)){restoreSnapshot(cached);setCacheHydrated(true);setError("Sem ligação. A mostrar a cópia local do jogo.");}else setError("Não foi possível carregar o cinco inicial: "+lineupRes.error.message);setClockLoading(false);return;}
+    if(substitutionRes.error){if(cached&&isNetworkFailure(substitutionRes.error)){restoreSnapshot(cached);setCacheHydrated(true);setError("Sem ligação. A mostrar a cópia local do jogo.");}else setError("Não foi possível carregar as substituições: "+substitutionRes.error.message);setClockLoading(false);return;}if(positionRes.error){if(cached&&isNetworkFailure(positionRes.error)){restoreSnapshot(cached);setCacheHydrated(true);setError("Sem ligação. A mostrar a cópia local do jogo.");}else setError("Não foi possível carregar o histórico de posições: "+positionRes.error.message);setClockLoading(false);return;}
     const dismissedOnLoad=new Set((eventRes.data??[]).filter(row=>row.team_side==="own"&&row.event_type==="red_card"&&row.player_id).map(row=>row.player_id as string));
     const saved=(lineupRes.data??[]).filter(row=>!dismissedOnLoad.has(row.player_id));const alas=saved.filter(row=>row.position==="Ala"&&row.is_starting);
     const startingKeeper=saved.find(row=>row.position==="GR"&&row.is_starting)?.player_id??"";
@@ -131,8 +172,35 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setPossession((possessionRes.data??[]).find(segment=>segment.end_minute===null)?.team_side as "own"|"opponent"|undefined??"none");
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);if(!historyEditing){setPeriod(c.period);setDuration(Math.round((c.regular_period_duration_seconds??c.half_duration_seconds)/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(match.statistics_recorded===true?"completed":c.phase_status==="completed"?"setup":c.phase_status??"setup");}else{setPhaseStatus("live");}}
     else if(!historyEditing){setElapsed(0);setPeriod(1);setPhaseStatus(match.status==="completed"?(match.statistics_recorded===true?"completed":"setup"):"setup");setNumberOfPeriods(2);setOvertimeAllowed(false);}
-    setClockLoading(false);
-  },[match.id,match.status,match.statistics_recorded,period,historyEditing]);
+    setCacheHydrated(true);setClockLoading(false);
+  },[match.id,match.status,match.statistics_recorded,period,historyEditing,isOnline]);
+  const syncPendingOperations=useCallback(async()=>{
+    if(!isOnline||syncLock.current)return;syncLock.current=true;
+    try{
+      while(true){
+        const queue=readOfflineQueue(match.id);if(!queue.length)break;
+        const op=queue[0];await executeOfflineOperation(op);
+        const remaining=readOfflineQueue(match.id).filter(item=>item.id!==op.id);
+        writeOfflineQueue(match.id,remaining);setPendingOperations(remaining);
+      }
+      await load(true);
+      if(phaseStatus==="completed"){try{await refreshRatings();}catch{/* As estatísticas serão recalculadas na próxima consulta. */}}
+      setNotice("Jogo sincronizado. Os registos guardados neste dispositivo já estão na plataforma.");
+    }catch(e){if(isNetworkFailure(e))setIsOnline(false);setError("Existem alterações por sincronizar. Mantivemos os registos neste dispositivo e tentaremos novamente. "+(e instanceof Error?e.message:""));}
+    finally{syncLock.current=false;}
+  },[isOnline,match.id,load,phaseStatus]);
+  const queueMutation=useCallback((op:Omit<OfflineOperation,"id">)=>{
+    const next:OfflineOperation={...op,id:localUuid()};const queue=[...readOfflineQueue(match.id),next];
+    if(!writeOfflineQueue(match.id,queue)){setError("O armazenamento local está indisponível. Não foi possível guardar esta alteração offline.");return false;}
+    setPendingOperations(queue);return true;
+  },[match.id]);
+  useEffect(()=>{const on=()=>setIsOnline(true),off=()=>setIsOnline(false);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);};},[]);
+  useEffect(()=>{if(isOnline&&pendingOperations.length)void syncPendingOperations();},[isOnline,pendingOperations.length,syncPendingOperations]);
+  useEffect(()=>{
+    if(!cacheHydrated)return;
+    const timer=window.setTimeout(()=>writeOfflineSnapshot(match.id,{events,clock,period,elapsed,duration,numberOfPeriods,overtimeAllowed,phaseStatus,lineupSlots,possessionSegments,possession}),700);
+    return()=>window.clearTimeout(timer);
+  },[match.id,cacheHydrated,events,clock,period,duration,numberOfPeriods,overtimeAllowed,phaseStatus,lineupSlots,possessionSegments,possession]);
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{if(phaseStatus!=="completed")return;void(async()=>{const [pr,tr]=await Promise.all([supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded,is_starting,substitute_appearances,position_minutes").eq("match_id",match.id),supabase.from("match_team_ratings").select("rating").eq("match_id",match.id).maybeSingle()]);if(!pr.error)setSavedPlayerRatings((pr.data??[]) as typeof savedPlayerRatings);if(!tr.error&&tr.data)setSavedTeamRating(Number(tr.data.rating));})();},[match.id,phaseStatus]);
   useEffect(()=>{
@@ -145,8 +213,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     return()=>window.clearInterval(timer);
   },[clock.is_running,clock.started_at,clock.elapsed_seconds]);
   const persistClock=async(next:ClockRow)=>{
-    const {error:e}=await supabase.from("match_clock_state").upsert({match_id:match.id,...next},{onConflict:"match_id"});
-    if(e)throw e;setClock(next);
+    if(!queueMutation({table:"match_clock_state",action:"upsert",values:{match_id:match.id,...next},onConflict:"match_id"}))throw new Error("Não foi possível guardar o cronómetro neste dispositivo.");
+    setClock(next);
   };
   const refreshRatings=async()=>{const result=await recalculateMatchRatings(match);setSavedPlayerRatings(result.playerRatings);setSavedTeamRating(result.teamRating);};
   const finishHistoricalEditing=async()=>{
@@ -186,36 +254,35 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     if((type==="goal"||type==="own_goal")&&playerId&&details.assist_player_id===playerId){setError("A marcadora do golo não pode ser também a assistente.");return false;}
     setSaving(true);setError("");setNotice("");
     const minute=Math.floor(elapsed/60),second=elapsed%60;
-    const {data,error:e}=await supabase.from("match_events").insert({match_id:match.id,team_side:side,player_id:playerId,event_type:type,period,minute,second,details}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
-    if(e){setError(e.message);setSaving(false);return false;}
-    const row=data as EventRow;setEvents(current=>[...current,row]);
+    const row:EventRow={id:localUuid(),team_side:side,player_id:playerId,event_type:type,period,minute,second,details,created_at:new Date().toISOString()};
+    if(!queueMutation({table:"match_events",action:"insert",values:{id:row.id,match_id:match.id,...row},onConflict:"id"})){setSaving(false);return false;}
+    setEvents(current=>[...current,row]);
     if(type==="goal"&&side==="own"){
       const alreadyRecordedShot=events.some(event=>event.player_id===playerId&&event.event_type==="shot_on_target"&&event.period===period&&Math.abs((event.minute*60+event.second)-(minute*60+second))<=5);
       const derivedTypes=[...(alreadyRecordedShot?[]:["shot_on_target"]),...(details.goal_kind==="big_chance"?["big_chance_converted"]:[])];
       for(const derivedType of derivedTypes){
-        const {data:derived,error:derivedError}=await supabase.from("match_events").insert({match_id:match.id,team_side:side,player_id:playerId,event_type:derivedType,period,minute,second,details:{goal_event_id:row.id}}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
-        if(derivedError)setError("Golo registado, mas uma estatística derivada falhou: "+derivedError.message);
-        else setEvents(current=>[...current,derived as EventRow]);
+        const derived:EventRow={id:localUuid(),team_side:side,player_id:playerId,event_type:derivedType,period,minute,second,details:{goal_event_id:row.id},created_at:new Date().toISOString()};
+        queueMutation({table:"match_events",action:"insert",values:{id:derived.id,match_id:match.id,...derived},onConflict:"id"});
+        setEvents(current=>[...current,derived]);
       }
     }
     if((type==="goal"||type==="own_goal")&&typeof details.assist_player_id==="string"&&details.assist_player_id){
-      const {data:assistRow,error:assistError}=await supabase.from("match_events").insert({match_id:match.id,team_side:"own",player_id:details.assist_player_id,event_type:"assist",period,minute,second,details:{goal_event_id:row.id}}).select("id,team_side,player_id,event_type,period,minute,second,details,created_at").single();
-      if(assistError)setError("Golo registado, mas não foi possível guardar a assistência: "+assistError.message);
-      else setEvents(current=>[...current,assistRow as EventRow]);
+      const assistRow:EventRow={id:localUuid(),team_side:"own",player_id:details.assist_player_id,event_type:"assist",period,minute,second,details:{goal_event_id:row.id},created_at:new Date().toISOString()};
+      queueMutation({table:"match_events",action:"insert",values:{id:assistRow.id,match_id:match.id,...assistRow},onConflict:"id"});
+      setEvents(current=>[...current,assistRow]);
     }
-    if(match.statistics_recorded===true||phaseStatus==="completed"){try{await refreshRatings();}catch(ratingError){setError("A ação foi registada, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
+    if((match.statistics_recorded===true||phaseStatus==="completed")&&isOnline&&readOfflineQueue(match.id).length===0){try{await refreshRatings();}catch(ratingError){setError("A ação foi registada, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
     setNotice(LABELS[type]??"Acontecimento registado.");setSaving(false);return true;
   };
   const removeEvent=async(id:string)=>{
     if(!canManage)return;const row=events.find(e=>e.id===id);if(!row)return;
     if(!window.confirm("Eliminar este acontecimento? As estatísticas do jogo serão atualizadas. O resultado oficial não é alterado."))return;
     const relatedAssists=row.event_type==="goal"||row.event_type==="own_goal"?events.filter(x=>["assist","shot_on_target","big_chance_converted"].includes(x.event_type)&&x.details.goal_event_id===id):[];
-    const {error:e}=await supabase.from("match_events").delete().eq("id",id);
-    if(e){setError(e.message);return;}
-    for(const assist of relatedAssists){const {error:assistDeleteError}=await supabase.from("match_events").delete().eq("id",assist.id);if(assistDeleteError){setError("O golo foi eliminado, mas não foi possível eliminar as estatísticas associadas: "+assistDeleteError.message);return;}}
+    if(!queueMutation({table:"match_events",action:"delete",filters:[{column:"id",value:id}]}))return;
+    for(const assist of relatedAssists)queueMutation({table:"match_events",action:"delete",filters:[{column:"id",value:assist.id}]});
     const removedIds=new Set([id,...relatedAssists.map(x=>x.id)]);
     setEvents(current=>current.filter(x=>!removedIds.has(x.id)));
-    if(match.statistics_recorded===true||phaseStatus==="completed"){try{await refreshRatings();}catch(ratingError){setError("O acontecimento foi eliminado, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
+    if((match.statistics_recorded===true||phaseStatus==="completed")&&isOnline&&readOfflineQueue(match.id).length===0){try{await refreshRatings();}catch(ratingError){setError("O acontecimento foi eliminado, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
   };
   const activePlayerIds=Object.values(lineupSlots).filter(Boolean);
   const dismissalEvents=events.filter(event=>event.team_side==="own"&&event.event_type==="red_card"&&event.player_id);
@@ -334,10 +401,9 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     const slot=Object.keys(lineupSlots).find(key=>lineupSlots[key]===playerId);
     if(!slot)return;
     const minute=Math.floor(elapsed/60),second=elapsed%60;
-    const {error:closeError}=await supabase.from("match_player_position_periods").update({end_minute:minute,end_second:second}).eq("match_id",match.id).eq("period",period).eq("player_id",playerId).is("end_minute",null);
+    queueMutation({table:"match_player_position_periods",action:"update",values:{end_minute:minute,end_second:second},filters:[{column:"match_id",value:match.id},{column:"period",value:String(period)},{column:"player_id",value:playerId},{column:"end_minute",operator:"is",value:null}]});
     setLineupSlots(current=>{const next={...current};delete next[slot];return next;});
     setOnFieldLineup(current=>{const next={...current};delete next[slot];return next;});
-    if(closeError){setError("Cartão vermelho registado e jogadora retirada do campo, mas não foi possível fechar o intervalo estatístico: "+closeError.message);return;}
     setNotice("Jogadora expulsa. A equipa fica a jogar com menos uma e a atleta não pode voltar a entrar.");
   };
   const submitCard=async()=>{
@@ -411,12 +477,13 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const periodLabel=(value:number)=>value<=numberOfPeriods?(value===1?"1.ª parte":value===2?"2.ª parte":value+".ª parte"):(value===numberOfPeriods+1?"Prolongamento 1":"Prolongamento 2");
   const recent=[...events].reverse().slice(0,8);
   return <main className="match-live-screen match-live-pro">
-    <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={onBack}>← Ficha do jogo</button><div className="match-live-topbar-right"><span className="match-live-status"><i/> {clock.is_running?"CRONÓMETRO ATIVO":"CENTRO DE JOGO"}</span>{phaseStatus==="live"&&<button type="button" className="match-live-history-toggle" onClick={()=>setShowHistory(v=>!v)}>{showHistory?"Ocultar registo":"Registo de eventos"} · {events.length}</button>}</div></header>
+    <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={onBack}>← Ficha do jogo</button><div className="match-live-topbar-right"><span className="match-live-status"><i/> {!isOnline?"SEM LIGAÇÃO":clock.is_running?"CRONÓMETRO ATIVO":"CENTRO DE JOGO"}</span>{phaseStatus==="live"&&<button type="button" className="match-live-history-toggle" onClick={()=>setShowHistory(v=>!v)}>{showHistory?"Ocultar registo":"Registo de eventos"} · {events.length}</button>}</div></header>
     <section className="match-live-scoreboard match-live-scoreboard-pro">
       <div className="match-live-team"><span className="match-live-team-label">{match.home_is_own_team?"NOSSA EQUIPA":"ADVERSÁRIO"}</span><strong>{homeName}</strong></div>
       <div className="match-live-score"><strong>{score.home===null||score.away===null?"VS":<>{score.home} <small>–</small> {score.away}</>}</strong><span>{periodLabel(period)}</span></div>
       <div className="match-live-team match-live-team-away"><span className="match-live-team-label">{match.home_is_own_team?"ADVERSÁRIO":"NOSSA EQUIPA"}</span><strong>{awayName}</strong></div>
     </section>
+    {(!isOnline||pendingOperations.length>0)&&<div className={"match-live-offline-banner"+(!isOnline?" is-offline":"")} role="status"><span className="match-live-offline-indicator"/><div><strong>{!isOnline?"Modo offline ativo":"A sincronizar alterações"}</strong><small>{!isOnline?"Os acontecimentos e o cronómetro ficam guardados neste dispositivo até a ligação regressar.":"A enviar os registos pendentes para a plataforma."}</small></div><b>{pendingOperations.length} pendentes</b></div>}
     {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="match-live-notice" role="status">{notice}</p>}
     {clockLoading?<div className="match-live-empty">A carregar dados do encontro…</div>:phaseStatus==="setup"?<section className="match-live-setup-panel match-live-prekickoff">
         <header className="match-live-setup-hero">
@@ -438,18 +505,18 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
         <section className="match-live-setup-section match-live-setup-lineup">
           <div className="match-live-setup-section-heading"><div><span>{period===1?"02":"01"}</span><div><h3>Cinco inicial</h3><p>Escolhe uma atleta para cada posição em campo.</p></div></div><strong className="match-live-setup-counter">{Object.values(lineupSlots).filter(Boolean).length}<small> / {expectedOnFieldCount}</small></strong></div>
           <div className="match-live-setup-progress"><span style={{width:(Object.values(lineupSlots).filter(Boolean).length/Math.max(1,expectedOnFieldCount)*100)+"%"}}/></div>
-          <div className="match-live-lineup-grid">{["GR","Fixo","Ala E","Ala D","Pivot"].map((slot,index)=><label className={lineupSlots[slot]?"match-live-player-bar is-filled":"match-live-player-bar"} key={slot}><span className="match-live-slot-number">0{index+1}</span><span className="match-live-slot-name">{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot==="GR"?"Guarda-redes":slot}</span><select value={lineupSlots[slot]??""} onChange={e=>setLineupSlot(slot,e.target.value)} disabled={!canManage||saving}><option value="">Selecionar atleta</option>{players.filter(p=>calledUpIds.includes(p.id)&&!dismissedPlayerIds.has(p.id)&&(!activePlayerIds.includes(p.id)||p.id===lineupSlots[slot])&&(slot!=="GR"||canPlayGoalkeeper(p.id))).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}</div>
+          <div className="match-live-lineup-grid">{["GR","Fixo","Ala E","Ala D","Pivot"].map((slot,index)=><label className={lineupSlots[slot]?"match-live-player-bar is-filled":"match-live-player-bar"} key={slot}><span className="match-live-slot-number">0{index+1}</span><span className="match-live-slot-name">{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot==="GR"?"Guarda-redes":slot}</span><select value={lineupSlots[slot]??""} onChange={e=>setLineupSlot(slot,e.target.value)} disabled={!canManage||saving||!isOnline}><option value="">Selecionar atleta</option>{players.filter(p=>calledUpIds.includes(p.id)&&!dismissedPlayerIds.has(p.id)&&(!activePlayerIds.includes(p.id)||p.id===lineupSlots[slot])&&(slot!=="GR"||canPlayGoalkeeper(p.id))).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}</div>
           <p className="match-live-setup-footnote"><span>ⓘ</span> {expectedOnFieldCount===5?(period===1?"O jogo só começa quando as cinco posições estiverem preenchidas.":"Confirma o novo cinco inicial para retomar o jogo."):"A equipa foi reduzida pelas expulsões. Seleciona apenas "+expectedOnFieldCount+" jogadoras para retomar."}</p>
         </section>
         <footer className="match-live-setup-footer">
-          <button type="button" className="match-live-start match-live-setup-cta" disabled={!canManage||saving||Object.keys(lineupSlots).length!==5||new Set(Object.values(lineupSlots)).size!==5} onClick={()=>period>1?setStartConfirm(true):void startPeriod()}><span>{saving?"A guardar…":match.status==="completed"&&!match.statistics_recorded?"Iniciar registo estatístico":period===1?"Dar início ao jogo":"Iniciar "+periodLabel(period)}</span><b>→</b></button>
-          {(period>1||events.length>0)&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving}>Reiniciar jogo</button>}
+          <button type="button" className="match-live-start match-live-setup-cta" disabled={!canManage||saving||!isOnline||Object.keys(lineupSlots).length!==5||new Set(Object.values(lineupSlots)).size!==5} onClick={()=>period>1?setStartConfirm(true):void startPeriod()}><span>{saving?"A guardar…":match.status==="completed"&&!match.statistics_recorded?"Iniciar registo estatístico":period===1?"Dar início ao jogo":"Iniciar "+periodLabel(period)}</span><b>→</b></button>
+          {(period>1||events.length>0)&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving||!isOnline}>Reiniciar jogo</button>}
         </footer>
-      </section>:phaseStatus==="completed"?<section className="match-live-setup-panel"><span className="eyebrow">JOGO TERMINADO</span><h2>Registo concluído</h2><p>As estatísticas ficam guardadas. Podes acrescentar ou corrigir dados deste encontro sem apagar o registo existente.</p><div className="match-live-reset-actions">{canManage&&<button type="button" className="match-live-reset-confirm" onClick={()=>{setHistoryEditing(true);setPhaseStatus("live");setLiveTab("record");setShowHistory(true);}} disabled={saving}>Editar registo histórico</button>}<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving}>Reiniciar jogo</button></div></section>:<>
-      <nav className="match-live-tabs"><div className="match-live-tab-buttons"><button type="button" className={liveTab==="record"?"is-active":""} onClick={()=>setLiveTab("record")}>Registo</button><button type="button" className={liveTab==="stats"?"is-active":""} onClick={()=>setLiveTab("stats")}>Estatísticas</button></div>{canManage&&!historyEditing&&<button type="button" className="match-live-finish-period" onClick={()=>setPeriodConfirm(period>=numberOfPeriods+(overtimeAllowed?2:0)?"final":period===numberOfPeriods&&overtimeAllowed?"overtime":"next")} disabled={saving}>{period>=numberOfPeriods+(overtimeAllowed?2:0)?"Terminar jogo":"Terminar "+periodLabel(period)}</button>}{historyEditing&&<button type="button" className="match-live-finish-period" onClick={()=>void finishHistoricalEditing()} disabled={saving}>{saving?"A guardar…":"Guardar edição histórica"}</button>}</nav>
+      </section>:phaseStatus==="completed"?<section className="match-live-setup-panel"><span className="eyebrow">JOGO TERMINADO</span><h2>Registo concluído</h2><p>As estatísticas ficam guardadas. Podes acrescentar ou corrigir dados deste encontro sem apagar o registo existente.</p><div className="match-live-reset-actions">{canManage&&<button type="button" className="match-live-reset-confirm" onClick={()=>{setHistoryEditing(true);setPhaseStatus("live");setLiveTab("record");setShowHistory(true);}} disabled={saving||!isOnline}>Editar registo histórico</button>}<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={!canManage||saving||!isOnline}>Reiniciar jogo</button></div></section>:<>
+      <nav className="match-live-tabs"><div className="match-live-tab-buttons"><button type="button" className={liveTab==="record"?"is-active":""} onClick={()=>setLiveTab("record")}>Registo</button><button type="button" className={liveTab==="stats"?"is-active":""} onClick={()=>setLiveTab("stats")}>Estatísticas</button></div>{canManage&&!historyEditing&&<button type="button" className="match-live-finish-period" onClick={()=>setPeriodConfirm(period>=numberOfPeriods+(overtimeAllowed?2:0)?"final":period===numberOfPeriods&&overtimeAllowed?"overtime":"next")} disabled={saving||!isOnline}>{period>=numberOfPeriods+(overtimeAllowed?2:0)?"Terminar jogo":"Terminar "+periodLabel(period)}</button>}{historyEditing&&<button type="button" className="match-live-finish-period" onClick={()=>void finishHistoricalEditing()} disabled={saving||!isOnline}>{saving?"A guardar…":"Guardar edição histórica"}</button>}</nav>
       {liveTab==="record"?<>
         {(phaseStatus!=="live"||historyEditing)&&(<section className="match-live-lineup-panel"><div className="match-live-panel-heading"><div><span className="eyebrow">CINCO INICIAL</span><h2>Jogadoras em campo</h2></div><span>{activePlayerIds.length}/5</span></div>
-          <div className="match-live-lineup-grid">{["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=><label className="match-live-player-bar" key={slot}><span>{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot}</span><select value={lineupSlots[slot]??""} onChange={e=>setLineupSlot(slot,e.target.value)} disabled={!canManage}><option value="">Escolher atleta</option>{players.filter(p=>calledUpIds.includes(p.id)&&(!activePlayerIds.includes(p.id)||p.id===lineupSlots[slot])).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}</div>
+          <div className="match-live-lineup-grid">{["GR","Fixo","Ala E","Ala D","Pivot"].map(slot=><label className="match-live-player-bar" key={slot}><span>{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot}</span><select value={lineupSlots[slot]??""} onChange={e=>setLineupSlot(slot,e.target.value)} disabled={!canManage||!isOnline}><option value="">Escolher atleta</option>{players.filter(p=>calledUpIds.includes(p.id)&&(!activePlayerIds.includes(p.id)||p.id===lineupSlots[slot])).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}</div>
           <p className="match-live-hint">Define o cinco inicial. Durante o jogo, arrasta as barras das jogadoras para trocar posições.</p>
         </section>
         )}
@@ -472,7 +539,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
               {label:"Desarme",icon:"tackle",directType:"tackle"},
               {label:"Falta",icon:"foul",success:"foul_suffered",failure:"foul_committed",successLabel:"Sofrida",failureLabel:"Cometida"},
               {label:"Grande oportunidade",icon:"target",modal:"bigChance"}
-            ];return id?<article className={dragSlot===slot?"match-live-action-player is-dragging":"match-live-action-player"} key={slot} draggable onDragStart={()=>setDragSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={()=>void swapLineupSlots(slot)} onDragEnd={()=>setDragSlot(null)}>
+            ];return id?<article className={dragSlot===slot?"match-live-action-player is-dragging":"match-live-action-player"} key={slot} draggable={isOnline} onDragStart={()=>setDragSlot(slot)} onDragOver={e=>e.preventDefault()} onDrop={()=>void swapLineupSlots(slot)} onDragEnd={()=>setDragSlot(null)}>
             <div className="match-live-action-player-head"><span className="match-live-drag-grip" aria-hidden="true">⠿</span>{players.find(p=>p.id===id)?.photoUrl?<img className="match-live-player-avatar" src={players.find(p=>p.id===id)?.photoUrl} alt={`Fotografia de ${name}`}/>:<span className="match-live-player-avatar match-live-player-avatar-fallback" aria-label={`Sem fotografia de ${name}`}>{name?.split(/\s+/).map(part=>part[0]).slice(0,2).join("").toUpperCase()}</span>}<div><strong>{name}</strong><span>{slot==="Ala E"?"Ala esquerda":slot==="Ala D"?"Ala direita":slot}</span></div></div>
             <div className="match-live-action-balls">
               {slot==="GR"&&!isAdvancedGoalkeeper(id)&&<div className="match-live-keeper-actions-row">{KEEPER_ACTIONS.map(group=><div className="match-live-action-choice match-live-keeper-choice" key={group.group}>
@@ -487,11 +554,11 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
                 }}><ActionIcon name={a.icon}/></button><small>{a.label}</small>
               </div>)}
               <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-goal-ball" title="Golo" aria-label="Golo" onClick={()=>{setGoalPlayer(id);setGoalAssist("");setGoalModal(true);}}><ActionIcon name="goal"/></button><small>Golo</small></div>
-              <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-sub-button" title="Substituir" aria-label="Substituir" onClick={()=>{setSubOut(id);setSubIn("");}}><ActionIcon name="substitute"/></button><small>Trocar</small></div>
+              <div className="match-live-action-choice"><button type="button" className="match-live-action-ball match-live-sub-button" title="Substituir" aria-label="Substituir" disabled={!isOnline} onClick={()=>{if(isOnline){setSubOut(id);setSubIn("");}}}><ActionIcon name="substitute"/></button><small>Trocar</small></div>
             </div></article>:null})}
           </div>
         </section>
-        <aside className="match-live-possession-panel" aria-label="Posse de bola e gestão do tempo"><div className="match-live-possession-heading"><span>POSSE DE BOLA</span><small>Tempo e percentagem acumulados</small></div><div className="match-live-possession-stats"><div><span>Nossa equipa</span><strong>{possessionTotals.ownPct}%</strong><small>{formatPossession(possessionTotals.own)}</small></div><div><span>Adversária</span><strong>{possessionTotals.opponentPct}%</strong><small>{formatPossession(possessionTotals.opponent)}</small></div></div><div className="match-live-possession">{(["own","opponent","none"] as const).map(v=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>void changePossession(v)} disabled={!canManage||saving}>{v==="own"?"Nossa equipa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div><div className="match-live-side-clock"><div><span>CRONÓMETRO · {periodLabel(period)}</span><strong>{mins}</strong><small>{clock.is_running?"A CONTAR":"PARADO"}</small></div>{canManage&&<button type="button" className={clock.is_running?"match-live-stop":"match-live-start"} onClick={()=>void toggleClock()}>{clock.is_running?"Pausar":"Iniciar relógio"}</button>}{canManage&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={saving}>Reiniciar</button>}</div></aside>
+        <aside className="match-live-possession-panel" aria-label="Posse de bola e gestão do tempo"><div className="match-live-possession-heading"><span>POSSE DE BOLA</span><small>Tempo e percentagem acumulados</small></div><div className="match-live-possession-stats"><div><span>Nossa equipa</span><strong>{possessionTotals.ownPct}%</strong><small>{formatPossession(possessionTotals.own)}</small></div><div><span>Adversária</span><strong>{possessionTotals.opponentPct}%</strong><small>{formatPossession(possessionTotals.opponent)}</small></div></div><div className="match-live-possession">{(["own","opponent","none"] as const).map(v=><button type="button" key={v} className={possession===v?"is-active":""} onClick={()=>void changePossession(v)} disabled={!canManage||saving||!isOnline}>{v==="own"?"Nossa equipa":v==="opponent"?"Adversária":"Sem posse"}</button>)}</div><div className="match-live-side-clock"><div><span>CRONÓMETRO · {periodLabel(period)}</span><strong>{mins}</strong><small>{clock.is_running?"A CONTAR":"PARADO"}</small></div>{canManage&&<button type="button" className={clock.is_running?"match-live-stop":"match-live-start"} onClick={()=>void toggleClock()}>{clock.is_running?"Pausar":"Iniciar relógio"}</button>}{canManage&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={saving||!isOnline}>Reiniciar</button>}</div></aside>
         </div>
       </>:<section className="match-live-statistics-panel">
 <div className="match-live-panel-heading"><div><span className="eyebrow">ANÁLISE COMPLETA · JOGO AO VIVO</span><h2>Estatísticas do encontro</h2><p className="match-live-hint">Todas as ações da nossa equipa, organizadas por categoria e atleta.</p></div><span className="match-live-event-time">{ownEvents.length} ações</span></div>
