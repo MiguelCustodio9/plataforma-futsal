@@ -184,8 +184,9 @@ export function SportsStatisticsDashboard() {
   const possessionPct = possessionTotals.own + possessionTotals.opponent ? Math.round(possessionTotals.own / (possessionTotals.own + possessionTotals.opponent) * 100) : null;
   const averageTeamRating = filteredTeamRatings.length ? filteredTeamRatings.reduce((sum, row) => sum + Number(row.rating || 0), 0) / filteredTeamRatings.length : null;
   const teamComponentAverages = ["result", "attack", "defence", "technique", "discipline"].map(key => ({ label: key === "result" ? "Resultado" : key === "attack" ? "Ataque" : key === "defence" ? "Defesa" : key === "technique" ? "Execução técnica" : "Disciplina", value: filteredTeamRatings.filter(row => row.components && typeof row.components[key] === "number").length ? filteredTeamRatings.reduce((sum, row) => sum + Number(row.components?.[key] || 0), 0) / filteredTeamRatings.filter(row => row.components && typeof row.components[key] === "number").length : null })).filter(row => row.value !== null);
-  const keeperSaves = count(filteredEvents, ["keeper_save_incomplete", "keeper_save_complete", "keeper_difficult_save", "keeper_big_chance_saved"]);
-  const goalsConcededByKeepers = filteredRatings.reduce((sum, row) => sum + Number(row.goals_conceded || 0), 0);
+  const primaryGoalkeeperIds = new Set(players.filter(player => player.positions?.[0] === "GR").map(player => player.id));
+  const keeperSaves = filteredEvents.filter(event => event.player_id !== null && primaryGoalkeeperIds.has(event.player_id) && ["keeper_save_incomplete", "keeper_save_complete", "keeper_difficult_save", "keeper_big_chance_saved"].includes(event.event_type)).length;
+  const goalsConcededByKeepers = filteredEvents.filter(event => event.player_id !== null && primaryGoalkeeperIds.has(event.player_id) && event.event_type === "keeper_goal_conceded").length;
   const yellowCards = count(filteredEvents, ["yellow_card"]), redCards = count(filteredEvents, ["red_card"]);
   const playerMap = useMemo(() => new Map(players.map(player => [player.id, player.name])), [players]);
   const playerTotals = useMemo(() => {
@@ -210,7 +211,8 @@ export function SportsStatisticsDashboard() {
   const selectedEvents = filteredEvents.filter(event => event.player_id === selectedPlayer);
   const selectedRatings = filteredRatings.filter(row => row.player_id === selectedPlayer);
   const selectedTotal = playerTotals.find(row => row.id === selectedPlayer);
-  const selectedActions = actionGroups.map(group => ({ label: group.label, value: count(selectedEvents, group.types) })).filter(row => row.value > 0);
+  const selectedPlayerIsGoalkeeper = players.find(player => player.id === selectedPlayer)?.positions?.[0] === "GR";
+  const selectedActions = actionGroups.filter(group => selectedPlayerIsGoalkeeper || !group.types.some(type => type.startsWith("keeper_"))).map(group => ({ label: group.label, value: count(selectedEvents, group.types) })).filter(row => row.value > 0);
   const positionEventTotals = filteredPositions.filter(row => row.player_id === selectedPlayer).reduce((totals, row) => {
     if (row.end_minute === null || row.end_second === null) return totals;
     const minutes = Math.max(0, (row.end_minute * 60 + row.end_second - row.start_minute * 60 - row.start_second) / 60);
