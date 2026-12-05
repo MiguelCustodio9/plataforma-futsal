@@ -11188,3 +11188,18 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-pro .match-live-penalty-history article>small{color:#b8d5c0}
 .match-live-pro .match-live-penalty-history article>button{border:0;background:transparent;color:#ffc1b8;font-weight:800;cursor:pointer}
 @media(max-width:620px){.match-live-pro .match-live-penalty-panel{padding:14px}.match-live-pro .match-live-penalty-entry{grid-template-columns:1fr}}
+
+
+/* Modal de ações defensivas no mesmo formato dos restantes modais. */
+.match-live-pro .match-live-defensive-outcomes{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.match-live-pro .match-live-defensive-outcomes button{min-width:0;min-height:132px;padding:14px 9px}
+.match-live-pro .match-live-defensive-outcomes button>span{width:48px;height:48px;font-size:25px}
+.match-live-pro .match-live-defensive-outcomes .is-anticipation{border-color:#4dbb7a;background:linear-gradient(155deg,#174b32,#102d20)}
+.match-live-pro .match-live-defensive-outcomes .is-anticipation>span{background:#65d594;color:#062416}
+.match-live-pro .match-live-defensive-outcomes .is-tackle{border-color:#c49b43;background:linear-gradient(155deg,#51401b,#302711)}
+.match-live-pro .match-live-defensive-outcomes .is-tackle>span{background:#e2bd62;color:#30230a}
+.match-live-pro .match-live-defensive-outcomes .is-interception{border-color:#b7c8bb;background:linear-gradient(155deg,#394a40,#202d25)}
+.match-live-pro .match-live-defensive-outcomes .is-interception>span{background:#c5d8ca;color:#17251c}
+.match-live-pro .match-live-defensive-outcomes button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12)}
+.match-live-pro .match-live-defensive-outcomes button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){.match-live-pro .match-live-defensive-outcomes{grid-template-columns:1fr}.match-live-pro .match-live-defensive-outcomes button{min-height:76px;grid-template-columns:48px 1fr;justify-items:start;text-align:left;padding:11px 14px}.match-live-pro .match-live-defensive-outcomes button>span{width:42px;height:42px}}
