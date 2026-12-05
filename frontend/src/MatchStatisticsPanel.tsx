@@ -12,25 +12,26 @@ const showRate=(value:number|null)=>value===null?"—":value+"%";
 function Metric({label,value,detail}:{label:string;value:string|number;detail?:string}){return <article className="advanced-stat-card"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</article>;}
 function ActionBars({rows}:{rows:{label:string;value:number}[]}){const max=Math.max(1,...rows.map(x=>x.value));return <div className="advanced-bars">{rows.map(x=><div className="advanced-bar-row" key={x.label}><span>{x.label}</span><div><i style={{width:(x.value/max*100)+"%"}}/></div><b>{x.value}</b></div>)}</div>;}
 export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:Player[]}){
- const [events,setEvents]=useState<EventRow[]>([]),[ratings,setRatings]=useState<PlayerRating[]>([]),[teamRating,setTeamRating]=useState<TeamRating|null>(null),[possession,setPossession]=useState<Possession[]>([]),[goalkeepers,setGoalkeepers]=useState<Set<string>>(new Set()),[selected,setSelected]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [events,setEvents]=useState<EventRow[]>([]),[ratings,setRatings]=useState<PlayerRating[]>([]),[teamRating,setTeamRating]=useState<TeamRating|null>(null),[possession,setPossession]=useState<Possession[]>([]),[playerPositions,setPlayerPositions]=useState<Map<string,string[]>>(new Map()),[selected,setSelected]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState("");
  useEffect(()=>{let active=true;void(async()=>{setLoading(true);setError("");try{
   await recalculateMatchRatings(matchId);
-   const [e,p,t,s,l,positions]=await Promise.all([
+   const [e,p,t,s,l,positions,profiles]=await Promise.all([
    supabase.from("match_events").select("id,player_id,event_type,team_side,period,minute,second,details").eq("match_id",matchId).eq("team_side","own").order("period").order("minute").order("second"),
    supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded,stats").eq("match_id",matchId),
    supabase.from("match_team_ratings").select("rating,components").eq("match_id",matchId).maybeSingle(),
    supabase.from("match_possession_segments").select("team_side,start_minute,start_second,end_minute,end_second").eq("match_id",matchId),
    supabase.from("match_lineups").select("player_id,position").eq("match_id",matchId),
-   supabase.from("match_player_position_periods").select("player_id,position").eq("match_id",matchId)
+   supabase.from("match_player_position_periods").select("player_id,position").eq("match_id",matchId),
+   players.length?supabase.from("players").select("id,positions").in("id",players.map(player=>player.id)):Promise.resolve({data:[],error:null})
   ]);
-  for(const x of [e,p,t,s,l,positions])if(x.error&&x.error.code!=="42P01")throw x.error;
-  const gk=new Set<string>();for(const x of [...(l.data??[]),...(positions.data??[])])if(x.position==="GR")gk.add(x.player_id);
-  if(active){setEvents((e.data??[]) as EventRow[]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPossession((s.data??[]) as Possession[]);setGoalkeepers(gk);setSelected(p.data?.[0]?.player_id??"");}
+  for(const x of [e,p,t,s,l,positions,profiles])if(x.error&&x.error.code!=="42P01")throw x.error;
+  const roleMap=new Map(((profiles.data??[]) as {id:string;positions:string[]|null}[]).map(row=>[row.id,row.positions??[]]));
+  if(active){setEvents((e.data??[]) as EventRow[]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPossession((s.data??[]) as Possession[]);setPlayerPositions(roleMap);setSelected(p.data?.[0]?.player_id??"");}
  }catch(x){if(active)setError(x instanceof Error?x.message:"Não foi possível carregar as estatísticas do jogo.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[matchId]);
  const own=events.filter(e=>e.team_side==="own"),passAttempts=total(own,["pass_success","pass_failed"]),shotAttempts=total(own,["shot_on_target","shot_off_target","shot_post"]),chanceAttempts=total(own,["big_chance_converted","big_chance_missed"]);
  const possessionTotals=possession.reduce((a,r)=>{if(r.end_minute===null||r.end_second===null)return a;const n=Math.max(0,r.end_minute*60+r.end_second-r.start_minute*60-r.start_second);if(r.team_side==="own")a.own+=n;else a.opponent+=n;return a;},{own:0,opponent:0});
  const possessionPct=possessionTotals.own+possessionTotals.opponent?Math.round(possessionTotals.own/(possessionTotals.own+possessionTotals.opponent)*100):null;
- const playerEvents=own.filter(e=>e.player_id===selected),playerRating=ratings.find(r=>r.player_id===selected),isKeeper=goalkeepers.has(selected)||Object.keys(playerRating?.stats??{}).some(k=>k.startsWith("keeper_"));
+ const playerEvents=own.filter(e=>e.player_id===selected),playerRating=ratings.find(r=>r.player_id===selected),isKeeper=playerPositions.get(selected)?.[0]==="GR";
  const name=new Map(players.map(p=>[p.id,p.name]));
  const groupRows=useMemo(()=>[
   {label:"Passes",value:total(own,["pass_success","pass_failed"])},
@@ -58,7 +59,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  const individualGroups=isKeeper?[
   ["Passes",["pass_success","pass_failed"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Defesas",["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]],["Reposições",["keeper_distribution_success","keeper_distribution_failed"]],["Saídas",["keeper_exit_success","keeper_exit_failed"]],["Saídas de pés",["keeper_foot_play_success","keeper_foot_play_failed"]],["Golos sofridos",["keeper_goal_conceded"]]
  ] as [string,string[]][]:[
-  ["Passes",["pass_success","pass_failed"]],["Passes chave",["key_pass"]],["Dribles",["dribble_success","dribble_failed"]],["Remates",["shot_on_target","shot_off_target","shot_post"]],["Grandes oportunidades",["big_chance_converted","big_chance_missed"]],["Recuperações",["recovery"]],["Interceções",["interception"]],["Desarmes",["tackle"]],["Perdas de bola",["turnover"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Disciplina",["yellow_card","red_card"]]
+  ["Passes",["pass_success","pass_failed"]],["Passes chave",["key_pass"]],["Dribles",["dribble_success","dribble_failed"]],["Remates",["shot_on_target","shot_off_target","shot_post","shot_blocked"]],["Grandes oportunidades",["big_chance_converted","big_chance_missed"]],["Recuperações",["recovery"]],["Interceções",["interception"]],["Desarmes",["tackle"]],["Perdas de bola",["turnover"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Disciplina",["yellow_card","red_card"]]
  ] as [string,string[]][];
  const individualRows=individualGroups.map(([label,types])=>({label,value:total(playerEvents,types)})).filter(x=>x.value>0);
  const efficiency=isKeeper?[
@@ -69,7 +70,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  ]:[
   {label:"Precisão de passe",good:["pass_success"],bad:["pass_failed"]},
   {label:"Dribles eficazes",good:["dribble_success"],bad:["dribble_failed"]},
-  {label:"Remates enquadrados",good:["shot_on_target"],bad:["shot_off_target","shot_post"]},
+  {label:"Remates enquadrados",good:["shot_on_target"],bad:["shot_off_target","shot_post","shot_blocked"]},
   {label:"Grandes oportunidades aproveitadas",good:["big_chance_converted"],bad:["big_chance_missed"]}
  ];
  if(loading)return <div className="empty-state">A carregar estatísticas do encontro…</div>;
