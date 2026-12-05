@@ -62,7 +62,7 @@ function ActionIcon({name}:{name:ActionIconName}){
   };
   return <svg className="match-live-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
-const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade aproveitada",big_chance_missed:"Grande oportunidade perdida",error_causing_goal:"Erro que originou golo",keeper_goal_conceded:"Golo sofrido",team_kick_in:"Fora da equipa",team_corner:"Canto da equipa",team_free_kick:"Livre da equipa"};
+const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade aproveitada",big_chance_missed:"Grande oportunidade perdida",error_causing_goal:"Erro que originou golo",keeper_goal_conceded:"Golo sofrido",opponent_shot:"Remate do adversário",team_kick_in:"Fora da equipa",team_corner:"Canto da equipa",team_free_kick:"Livre da equipa"};
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,emergencyGoalkeeperReplacementId,advancedGoalkeeperId,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];emergencyGoalkeeperReplacementId:string;advancedGoalkeeperId:string;canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);

@@ -11128,3 +11128,13 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-team-restarts button span{font-size:12px;font-weight:800;letter-spacing:.01em}
 .match-live-team-restarts button strong{display:grid;place-items:center;min-width:27px;height:27px;padding:0 6px;border-radius:8px;background:#d9f99d;color:#20351e;font-size:15px;font-variant-numeric:tabular-nums}
 @media(max-width:560px){.match-live-team-restarts{gap:6px;margin-top:9px}.match-live-team-restarts button{min-height:44px;padding:7px 8px;gap:5px;border-radius:9px}.match-live-team-restarts button span{font-size:10px}.match-live-team-restarts button strong{min-width:24px;height:24px;font-size:13px}}
+
+/* Centro de jogo: contador dos remates adversários abaixo dos reinícios da nossa equipa. */
+.match-live-opponent-shots{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:11px 12px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:rgba(255,255,255,.045)}
+.match-live-opponent-shots>span{color:#d8e9de;font-size:12px;font-weight:800}
+.match-live-opponent-shots>button{display:flex;align-items:center;gap:9px;min-height:40px;padding:6px 10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(255,255,255,.07);color:#f2fff5;cursor:pointer}
+.match-live-opponent-shots>button:hover:not(:disabled){border-color:#a8d7b5;background:rgba(255,255,255,.13)}
+.match-live-opponent-shots>button:disabled{opacity:.55;cursor:not-allowed}
+.match-live-opponent-shots strong{display:grid;place-items:center;min-width:26px;height:26px;border-radius:7px;background:#d9f99d;color:#20351e;font-size:15px;font-variant-numeric:tabular-nums}
+.match-live-opponent-shots small{font-size:11px;font-weight:800}
+@media(max-width:560px){.match-live-opponent-shots{gap:7px;padding:9px}.match-live-opponent-shots>span{font-size:10px}.match-live-opponent-shots>button{gap:6px;min-height:38px;padding:5px 8px}.match-live-opponent-shots small{font-size:10px}}
