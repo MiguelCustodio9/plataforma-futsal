@@ -11203,3 +11203,27 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-pro .match-live-defensive-outcomes button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12)}
 .match-live-pro .match-live-defensive-outcomes button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:560px){.match-live-pro .match-live-defensive-outcomes{grid-template-columns:1fr}.match-live-pro .match-live-defensive-outcomes button{min-height:76px;grid-template-columns:48px 1fr;justify-items:start;text-align:left;padding:11px 14px}.match-live-pro .match-live-defensive-outcomes button>span{width:42px;height:42px}}
+
+/* Estatísticas de convocatórias — adaptação ao sistema visual da plataforma. */
+.convocation-analysis{display:grid;gap:16px}
+.convocation-analysis .advanced-stat-grid{margin-top:0}
+.convocation-analysis-note{padding:12px 15px;border:1px solid rgba(112,174,132,.22);border-radius:12px;background:rgba(26,91,54,.16);color:var(--text-secondary,#b8c9bd);font-size:12px;line-height:1.55}
+.convocation-analysis .advanced-stat-table-wrap{margin-top:4px}
+.match-convocation-statistics{margin-bottom:20px}
+.match-convocation-statistics .advanced-stat-grid{margin-top:12px}
+.player-games-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+@media(max-width:760px){
+ .convocation-analysis{gap:12px}
+ .convocation-analysis .advanced-stat-section-heading{align-items:flex-start;gap:8px;flex-direction:column}
+ .convocation-analysis .advanced-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .convocation-analysis .advanced-stat-card{min-width:0;padding:13px}
+ .convocation-analysis .advanced-stat-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .convocation-analysis .advanced-stat-table{min-width:650px}
+ .match-convocation-statistics .advanced-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .match-convocation-statistics .advanced-stat-card{padding:11px 9px}
+ .player-games-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){
+ .match-convocation-statistics .advanced-stat-grid{grid-template-columns:1fr}
+ .convocation-analysis .advanced-stat-grid{grid-template-columns:1fr 1fr}
+}

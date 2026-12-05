@@ -4,6 +4,7 @@ import { seasonLabelFromDate } from "./matchRatings";
 import { recalculateCompletedMatchRatings } from "./recalculateMatchRatings";
 
 type MatchRow = { id: string; match_date: string | null; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; match_type: "official" | "friendly"; status: string };
+type SquadRow = { match_id: string; player_id: string; status: "called_up" | "not_called" | "injured" };
 type EventRow = { match_id: string; team_side: string; player_id: string | null; event_type: string; period: number; minute: number; second: number };
 type SubstitutionRow={match_id:string;player_out_id:string;player_in_id:string;position_slot:string|null;period:number;minute:number;second:number};
 type RatingRow = { match_id: string; player_id: string; season_label: string; rating: number | null; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number> | null; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> | null };
@@ -13,7 +14,7 @@ type TrainingAttendanceRow = { player_id: string; session_id: string; status: "p
 type TrainingSessionRow = { id: string; session_date: string; session_number: number | null };
 type PossessionRow = { match_id: string; team_side: string; start_minute: number; start_second: number; end_minute: number | null; end_second: number | null };
 type PositionRow = { match_id: string; player_id: string; position: string; position_slot: string | null; start_minute: number; start_second: number; end_minute: number | null; end_second: number | null };
-type Tab = "overview" | "players" | "goalkeepers" | "positions" | "evolution" | "matches" | "training";
+type Tab = "overview" | "players" | "goalkeepers" | "positions" | "evolution" | "matches" | "convocations" | "training";
 
 const count = (rows: EventRow[], types: string[]) => rows.filter(row => types.includes(row.event_type)).length;
 const pct = (n: number, d: number) => d ? Math.round(n / d * 100) : null;
@@ -57,6 +58,7 @@ export function SportsStatisticsDashboard() {
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [substitutions,setSubstitutions]=useState<SubstitutionRow[]>([]);
+  const [squadRows,setSquadRows]=useState<SquadRow[]>([]);
   const [ratings, setRatings] = useState<RatingRow[]>([]);
   const [teamRatings, setTeamRatings] = useState<TeamRating[]>([]);
   const [players, setPlayers] = useState<PlayerRow[]>([]);
@@ -96,27 +98,29 @@ export function SportsStatisticsDashboard() {
         }
         const matchRows = (matchResult.data ?? []) as MatchRow[];
         const ids = matchRows.map(match => match.id);
-        let eventRows: EventRow[] = [], ratingRows: RatingRow[] = [], teamRows: TeamRating[] = [], possessionRows: PossessionRow[] = [], positionRows: PositionRow[] = [], substitutionRows:SubstitutionRow[]=[];
+        let eventRows: EventRow[] = [], ratingRows: RatingRow[] = [], teamRows: TeamRating[] = [], possessionRows: PossessionRow[] = [], positionRows: PositionRow[] = [], substitutionRows:SubstitutionRow[]=[], squadStatusRows:SquadRow[]=[];
         if (ids.length) {
-          const [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult] = await Promise.all([
+          const [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult, squadResult] = await Promise.all([
             supabase.from("match_events").select("match_id,team_side,player_id,event_type,period,minute,second").in("match_id", ids).eq("team_side", "own"),
             supabase.from("match_player_ratings").select("match_id,player_id,season_label,rating,minutes_played,goals,assists,goals_conceded,stats,is_starting,substitute_appearances,position_minutes").in("match_id", ids),
             supabase.from("match_team_ratings").select("match_id,rating,components").in("match_id", ids),
             supabase.from("match_possession_segments").select("match_id,team_side,start_minute,start_second,end_minute,end_second").in("match_id", ids),
             supabase.from("match_player_position_periods").select("match_id,player_id,position,position_slot,start_minute,start_second,end_minute,end_second").in("match_id", ids),
-            supabase.from("match_substitutions").select("match_id,player_out_id,player_in_id,position_slot,period,minute,second").in("match_id",ids).order("period").order("minute").order("second")
+            supabase.from("match_substitutions").select("match_id,player_out_id,player_in_id,position_slot,period,minute,second").in("match_id",ids).order("period").order("minute").order("second"),
+            supabase.from("match_squad").select("match_id,player_id,status").in("match_id",ids)
           ]);
-          for (const result of [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult]) if (result.error && result.error.code !== "42P01") throw result.error;
+          for (const result of [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult, squadResult]) if (result.error && result.error.code !== "42P01") throw result.error;
           eventRows = (eventResult.data ?? []) as EventRow[];
           ratingRows = (ratingResult.data ?? []) as RatingRow[];
           teamRows = (teamResult.data ?? []) as TeamRating[];
           possessionRows = (possessionResult.data ?? []) as PossessionRow[];
           positionRows = (positionResult.data ?? []) as PositionRow[];
           substitutionRows = (substitutionResult.data ?? []) as SubstitutionRow[];
+          squadStatusRows = (squadResult.data ?? []) as SquadRow[];
         }
         if (active) {
           setMatches(matchRows); setPlayers((playerResult.data ?? []) as PlayerRow[]); setEvents(eventRows);
-          setRatings(ratingRows); setTeamRatings(teamRows); setPossession(possessionRows); setPositionPeriods(positionRows);setSubstitutions(substitutionRows);
+          setRatings(ratingRows); setTeamRatings(teamRows); setPossession(possessionRows); setPositionPeriods(positionRows);setSubstitutions(substitutionRows);setSquadRows(squadStatusRows);
           setTrainingAttendance(trainingRows); setTrainingSessions(trainingSessionRows);
           setSelectedPlayer((playerResult.data?.[0] as PlayerRow | undefined)?.id ?? "");
         }
@@ -138,6 +142,8 @@ export function SportsStatisticsDashboard() {
   const filteredPossession = useMemo(() => possession.filter(row => matchIds.has(row.match_id)), [possession, matchIds]);
   const filteredPositions = useMemo(() => positionPeriods.filter(row => matchIds.has(row.match_id)), [positionPeriods, matchIds]);
   const filteredSubstitutions=useMemo(()=>substitutions.filter(row=>matchIds.has(row.match_id)),[substitutions,matchIds]);
+  const filteredSquadRows=useMemo(()=>squadRows.filter(row=>matchIds.has(row.match_id)),[squadRows,matchIds]);
+  const convocationMetrics=useMemo(()=>{const totals={calledUp:0,notCalled:0,injured:0};const byPlayer=new Map<string,{calledUp:number;notCalled:number;injured:number}>();const byMatch=new Map<string,{calledUp:number;notCalled:number;injured:number}>();filteredSquadRows.forEach(row=>{if(!["called_up","not_called","injured"].includes(row.status))return;const key=row.status==="called_up"?"calledUp":row.status==="not_called"?"notCalled":"injured";totals[key]++;const player=byPlayer.get(row.player_id)??{calledUp:0,notCalled:0,injured:0};player[key]++;byPlayer.set(row.player_id,player);const match=byMatch.get(row.match_id)??{calledUp:0,notCalled:0,injured:0};match[key]++;byMatch.set(row.match_id,match);});return {totals,byPlayer,byMatch,recordedMatches:byMatch.size,records:totals.calledUp+totals.notCalled+totals.injured};},[filteredSquadRows]);
   const trainingSessionMap = useMemo(() => new Map(trainingSessions.map(row => [row.id, row])), [trainingSessions]);
   const filteredTrainingAttendance = useMemo(() => trainingAttendance.filter(row => {
     const session = trainingSessionMap.get(row.session_id);
@@ -249,7 +255,7 @@ export function SportsStatisticsDashboard() {
     </header>
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="analysis-tabs" role="tablist" aria-label="Secções de análise">
-      {[["overview", "Visão geral"], ["players", "Jogadoras"], ["goalkeepers", "Guarda-redes"], ["positions", "Posições e minutos"], ["evolution", "Evolução"], ["matches", "Jogos"], ["training", "Treinos"]].map(([value, label]) => <button type="button" key={value} className={tab === value ? "active" : ""} role="tab" aria-selected={tab === value} onClick={() => setTab(value as Tab)}>{label}</button>)}
+      {[["overview", "Visão geral"], ["players", "Jogadoras"], ["goalkeepers", "Guarda-redes"], ["positions", "Posições e minutos"], ["evolution", "Evolução"], ["matches", "Jogos"], ["convocations", "Convocatórias"], ["training", "Treinos"]].map(([value, label]) => <button type="button" key={value} className={tab === value ? "active" : ""} role="tab" aria-selected={tab === value} onClick={() => setTab(value as Tab)}>{label}</button>)}
       <span className="analysis-export-actions"><button type="button" onClick={exportCsv}>Exportar Excel (CSV)</button></span>
     </div>
 
@@ -279,7 +285,9 @@ export function SportsStatisticsDashboard() {
       <p className="advanced-stat-footnote">Os resultados podem existir sem registo detalhado do jogo. As estatísticas de ações, minutagem e classificação só aparecem quando estão guardadas. Não são reconstruídos dados históricos em falta.</p>
     </>}
 
-    {tab === "players" && <section className="advanced-stat-section">
+{tab === "convocations" && <section className="advanced-stat-section convocation-analysis"><div className="advanced-stat-section-heading"><div><span className="eyebrow">DISPONIBILIDADE · CONVOCATÓRIAS</span><h3>Participação nas convocatórias</h3></div><span>{convocationMetrics.recordedMatches} jogos com registos de convocatória</span></div><div className="advanced-stat-grid"><StatCard label="Convocações registadas" value={convocationMetrics.totals.calledUp}/><StatCard label="Não convocadas" value={convocationMetrics.totals.notCalled}/><StatCard label="Lesionadas" value={convocationMetrics.totals.injured}/><StatCard label="Registos guardados" value={convocationMetrics.records}/></div>{convocationMetrics.records===0?<p className="advanced-stat-empty">Ainda não existem estados de convocatória guardados nos jogos e filtros selecionados.</p>:<><div className="convocation-analysis-note">As percentagens individuais consideram apenas os jogos em que o estado da atleta foi efetivamente guardado. Registos em falta não são classificados como «Não convocada».</div><div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Atleta</th><th>Convocada</th><th>Não convocada</th><th>Lesionada</th><th>Taxa de convocação</th><th>Registos</th></tr></thead><tbody>{players.map(player=>{const row=convocationMetrics.byPlayer.get(player.id);if(!row)return null;const recorded=row.calledUp+row.notCalled+row.injured;return <tr key={player.id}><td>{player.name}</td><td>{row.calledUp}</td><td>{row.notCalled}</td><td>{row.injured}</td><td>{recorded?Math.round(row.calledUp/recorded*100)+"%":"—"}</td><td>{recorded}</td></tr>;})}</tbody></table></div><div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Jogo</th><th>Data</th><th>Convocadas</th><th>Não convocadas</th><th>Lesionadas</th></tr></thead><tbody>{filteredMatches.filter(match=>convocationMetrics.byMatch.has(match.id)).map(match=>{const row=convocationMetrics.byMatch.get(match.id)!;return <tr key={match.id}><td>{match.home_score??"—"} – {match.away_score??"—"}</td><td>{match.match_date?new Date(match.match_date+"T12:00:00").toLocaleDateString("pt-PT"):"—"}</td><td>{row.calledUp}</td><td>{row.notCalled}</td><td>{row.injured}</td></tr>;})}</tbody></table></div></>}</section>}
+
+        {tab === "players" && <section className="advanced-stat-section">
       <div className="advanced-stat-section-heading"><div><span className="eyebrow">ANÁLISE INDIVIDUAL</span><h3>Produção por atleta</h3></div><label className="analysis-player-select">Atleta<select value={selectedPlayer} onChange={event => setSelectedPlayer(event.target.value)}>{players.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label></div>
       {!selectedTotal ? <p className="advanced-stat-empty">Não existem ações individuais ou classificações automáticas guardadas para a atleta selecionada.</p> : <>
         <div className="advanced-stat-grid"><StatCard label="Jogos" value={selectedTotal.games || "—"}/><StatCard label="Minutos em campo" value={fmtMinutes(selectedTotal.minutes)}/><StatCard label="Titularidades" value={selectedTotal.games ? selectedTotal.starts : "—"}/><StatCard label="Entradas como suplente" value={selectedTotal.games ? selectedTotal.substituteEntries : "—"}/><StatCard label="Substituições em que entrou" value={selectedSubstitutions.filter(row=>row.player_in_id===selectedPlayer).length}/><StatCard label="Substituições em que saiu" value={selectedSubstitutions.filter(row=>row.player_out_id===selectedPlayer).length}/><StatCard label="Erros que originaram golos" value={count(selectedEvents,["error_causing_goal"])}/><StatCard label="Golos" value={selectedTotal.goals}/><StatCard label="Assistências" value={selectedTotal.assists}/><StatCard label="Classificação média" value={selectedTotal.ratedGames ? (selectedTotal.ratingTotal / selectedTotal.ratedGames).toFixed(2) + "/10" : "—"}/></div>

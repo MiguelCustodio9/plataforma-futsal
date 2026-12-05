@@ -2,6 +2,7 @@ import { useEffect,useMemo,useState } from "react";
 import { supabase } from "./lib/supabase";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
 type Player={id:string;name:string};
+type SquadStatus={player_id:string;status:"called_up"|"not_called"|"injured"};
 type EventRow={id:string;player_id:string|null;event_type:string;team_side:string;period:number;minute:number;second:number;details:Record<string,unknown>};
 type Substitution={player_out_id:string;player_in_id:string;position_slot:string|null;period:number;minute:number;second:number};
 type PlayerRating={player_id:string;rating:number|null;minutes_played:number;goals:number;assists:number;goals_conceded:number;stats:Record<string,number>|null};
@@ -13,10 +14,10 @@ const showRate=(value:number|null)=>value===null?"—":value+"%";
 function Metric({label,value,detail}:{label:string;value:string|number;detail?:string}){return <article className="advanced-stat-card"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</article>;}
 function ActionBars({rows}:{rows:{label:string;value:number}[]}){const max=Math.max(1,...rows.map(x=>x.value));return <div className="advanced-bars">{rows.map(x=><div className="advanced-bar-row" key={x.label}><span>{x.label}</span><div><i style={{width:(x.value/max*100)+"%"}}/></div><b>{x.value}</b></div>)}</div>;}
 export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:Player[]}){
- const [events,setEvents]=useState<EventRow[]>([]),[substitutions,setSubstitutions]=useState<Substitution[]>([]),[ratings,setRatings]=useState<PlayerRating[]>([]),[teamRating,setTeamRating]=useState<TeamRating|null>(null),[possession,setPossession]=useState<Possession[]>([]),[playerPositions,setPlayerPositions]=useState<Map<string,string[]>>(new Map()),[selected,setSelected]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [events,setEvents]=useState<EventRow[]>([]),[substitutions,setSubstitutions]=useState<Substitution[]>([]),[squadStatuses,setSquadStatuses]=useState<SquadStatus[]>([]),[ratings,setRatings]=useState<PlayerRating[]>([]),[teamRating,setTeamRating]=useState<TeamRating|null>(null),[possession,setPossession]=useState<Possession[]>([]),[playerPositions,setPlayerPositions]=useState<Map<string,string[]>>(new Map()),[selected,setSelected]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState("");
  useEffect(()=>{let active=true;void(async()=>{setLoading(true);setError("");try{
   await recalculateMatchRatings(matchId);
-   const [e,p,t,s,l,positions,profiles,subs]=await Promise.all([
+   const [e,p,t,s,l,positions,profiles,subs,squadResult]=await Promise.all([
    supabase.from("match_events").select("id,player_id,event_type,team_side,period,minute,second,details").eq("match_id",matchId).eq("team_side","own").order("period").order("minute").order("second"),
    supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded,stats").eq("match_id",matchId),
    supabase.from("match_team_ratings").select("rating,components").eq("match_id",matchId).maybeSingle(),
@@ -24,12 +25,14 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
    supabase.from("match_lineups").select("player_id,position").eq("match_id",matchId),
    supabase.from("match_player_position_periods").select("player_id,position").eq("match_id",matchId),
    players.length?supabase.from("players").select("id,positions").in("id",players.map(player=>player.id)):Promise.resolve({data:[],error:null}),
-   supabase.from("match_substitutions").select("player_out_id,player_in_id,position_slot,period,minute,second").eq("match_id",matchId).order("period").order("minute").order("second")
+   supabase.from("match_substitutions").select("player_out_id,player_in_id,position_slot,period,minute,second").eq("match_id",matchId).order("period").order("minute").order("second"),
+   supabase.from("match_squad").select("player_id,status").eq("match_id",matchId)
   ]);
-  for(const x of [e,p,t,s,l,positions,profiles,subs])if(x.error&&x.error.code!=="42P01")throw x.error;
+  for(const x of [e,p,t,s,l,positions,profiles,subs,squadResult])if(x.error&&x.error.code!=="42P01")throw x.error;
   const roleMap=new Map(((profiles.data??[]) as {id:string;positions:string[]|null}[]).map(row=>[row.id,row.positions??[]]));
-  if(active){setEvents((e.data??[]) as EventRow[]);setSubstitutions((subs.data??[]) as Substitution[]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPossession((s.data??[]) as Possession[]);setPlayerPositions(roleMap);setSelected(p.data?.[0]?.player_id??"");}
+  if(active){setEvents((e.data??[]) as EventRow[]);setSubstitutions((subs.data??[]) as Substitution[]);setSquadStatuses((squadResult.data??[]) as SquadStatus[]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPossession((s.data??[]) as Possession[]);setPlayerPositions(roleMap);setSelected(p.data?.[0]?.player_id??"");}
  }catch(x){if(active)setError(x instanceof Error?x.message:"Não foi possível carregar as estatísticas do jogo.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[matchId]);
+ const squadTotals=squadStatuses.reduce((totals,row)=>{if(row.status==="called_up")totals.calledUp++;else if(row.status==="not_called")totals.notCalled++;else if(row.status==="injured")totals.injured++;return totals;},{calledUp:0,notCalled:0,injured:0});
  const own=events.filter(e=>e.team_side==="own"),passAttempts=total(own,["pass_success","pass_failed"]),shotAttempts=total(own,["shot_on_target","shot_off_target","shot_post","shot_blocked"]),chanceAttempts=total(own,["big_chance_converted","big_chance_missed"]);
  const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions[0]==="GR").map(([id])=>id));
  const keeperTotal=(types:string[])=>own.filter(event=>event.player_id!==null&&primaryGoalkeeperIds.has(event.player_id)&&types.includes(event.event_type)).length;
@@ -80,6 +83,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  ];
  if(loading)return <div className="empty-state">A carregar estatísticas do encontro…</div>;
  return <div className="advanced-match-statistics">{error&&<p className="form-error" role="alert">{error}</p>}
+  <section className="advanced-stat-section match-convocation-statistics"><div className="advanced-stat-section-heading"><div><span className="eyebrow">DISPONIBILIDADE</span><h3>Convocatória do encontro</h3></div><strong>{squadStatuses.length?squadStatuses.length+" estados guardados":"Sem registo"}</strong></div>{squadStatuses.length?<div className="advanced-stat-grid"><Metric label="Convocadas" value={squadTotals.calledUp}/><Metric label="Não convocadas" value={squadTotals.notCalled}/><Metric label="Lesionadas" value={squadTotals.injured}/></div>:<p className="advanced-stat-empty">Ainda não foi guardado o estado das atletas para este encontro.</p>}</section>
   <section className="advanced-stat-section"><div className="advanced-stat-section-heading"><div><span className="eyebrow">DESEMPENHO COLETIVO</span><h3>Resumo do encontro</h3></div><strong>{teamRating?Number(teamRating.rating).toFixed(2)+"/10":"Sem classificação"}</strong></div><div className="advanced-stat-grid">
    <Metric label="Golos marcados" value={total(own,["goal","own_goal"])}/><Metric label="Substituições" value={substitutions.length}/><Metric label="Erros que originaram golos" value={total(own,["error_causing_goal"])}/><Metric label="Passes certos / tentados" value={passAttempts?total(own,["pass_success"])+"/"+passAttempts:"—"}/><Metric label="Precisão de passe" value={showRate(rate(own,["pass_success"],["pass_failed"]))}/><Metric label="Remates enquadrados" value={showRate(rate(own,["shot_on_target"],["shot_off_target","shot_post","shot_blocked"]))}/><Metric label="Grandes oportunidades" value={chanceAttempts?total(own,["big_chance_converted"])+"/"+chanceAttempts:"—"} detail="Aproveitadas / total"/><Metric label="Posse de bola" value={possessionPct===null?"—":possessionPct+"%"}/><Metric label="Recuperações" value={total(own,["recovery"])}/><Metric label="Antecipações, desarmes e interceções" value={total(own,["anticipation","interception","tackle"])}/><Metric label="Perdas de bola" value={total(own,["turnover"])}/><Metric label="Defesas da GR" value={keeperTotal(["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"])}/><Metric label="Golos sofridos pela GR" value={keeperTotal(["keeper_goal_conceded"])}/>
   </div></section>
