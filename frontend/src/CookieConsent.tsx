@@ -76,7 +76,7 @@ export function CookieConsent() {
 
       {visible && (
         <div className="cookie-consent-layer" role="presentation">
-          <section className="cookie-consent-panel" role="dialog" aria-modal="true" aria-labelledby="cookie-consent-title">
+          <section className="cookie-consent-panel" role="region" aria-label="Preferências de cookies" aria-labelledby="cookie-consent-title">
             <div className="cookie-consent-heading">
               <span className="cookie-consent-kicker">NÚCLEO SPORTING CP CB</span>
               <button type="button" className="cookie-consent-close" onClick={() => {
