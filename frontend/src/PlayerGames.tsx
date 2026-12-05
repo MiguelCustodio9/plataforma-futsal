@@ -44,7 +44,6 @@ export function PlayerGames({ profileId }: { profileId: string }) {
   const sb=new Map(squad.map(x=>[x.match_id,x]));
   const rb=new Map(ratings.map(x=>[x.match_id,x]));
   const completedMatches=((mr.data??[]) as Match[]).filter(match=>match.status==="completed");
-  const completedIds=new Set(completedMatches.map(match=>match.id));
   const result=completedMatches.map(match=>{
     const participantId=match.home_is_own_team?match.away_participant_id:match.home_participant_id;
     const clubId=match.opponent_club_id??(participantId?participants.get(participantId)?.club_id:null);
