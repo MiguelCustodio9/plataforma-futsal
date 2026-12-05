@@ -548,14 +548,22 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
   const loadPlayerMatchStats = async (playerId: string) => {
     setMatchStatsLoading(true); setMatchStatsError("");
     try {
-      const [ratingsResult, squadResult] = await Promise.all([
+      const [ratingsResult, completedMatchesResult] = await Promise.all([
         supabase.from("match_player_ratings").select("match_id,season_label,match_date,rating,minutes_played,goals,assists,goals_conceded,stats,position_minutes,is_starting,substitute_appearances").eq("player_id", playerId).order("match_date", { ascending: false, nullsFirst: false }),
-        supabase.from("match_squad").select("match_id,status").eq("player_id", playerId)
+        supabase.from("competition_matches").select("id").eq("status", "completed").or("home_is_own_team.eq.true,away_is_own_team.eq.true")
       ]);
       if (ratingsResult.error) throw ratingsResult.error;
-      if (squadResult.error) throw squadResult.error;
-      setPlayerMatchStats((ratingsResult.data ?? []) as PlayerMatchStat[]);
-      setPlayerConvocationStats([...new Map((squadResult.data ?? []).filter(row => ["called_up","not_called","injured"].includes(row.status)).map(row=>[row.match_id,{match_id:row.match_id,status:row.status}] as const)).values()]);
+      if (completedMatchesResult.error) throw completedMatchesResult.error;
+      const completedMatchIds = new Set((completedMatchesResult.data ?? []).map(row => row.id));
+      const completedRatings = (ratingsResult.data ?? []).filter(row => completedMatchIds.has(row.match_id));
+      let squadRows: PlayerConvocationStat[] = [];
+      if (completedMatchIds.size) {
+        const { data, error: squadError } = await supabase.from("match_squad").select("match_id,status").eq("player_id", playerId).in("match_id", [...completedMatchIds]);
+        if (squadError) throw squadError;
+        squadRows = (data ?? []) as PlayerConvocationStat[];
+      }
+      setPlayerMatchStats(completedRatings as PlayerMatchStat[]);
+      setPlayerConvocationStats([...new Map(squadRows.filter(row => ["called_up","not_called","injured"].includes(row.status)).map(row=>[row.match_id,{match_id:row.match_id,status:row.status}] as const)).values()]);
     } catch (loadError) { console.error("Erro ao carregar estatísticas individuais:", loadError); setMatchStatsError("Não foi possível carregar as tuas estatísticas de jogo."); setPlayerMatchStats([]); }
     finally { setMatchStatsLoading(false); }
   };
