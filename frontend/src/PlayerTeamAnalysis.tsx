@@ -6,6 +6,7 @@ type MatchRow = { id:string; match_date:string|null; home_score:number|null; awa
 type TeamRating = { match_id:string; rating:number|null; components:Record<string,unknown>|null };
 type EventSummary = { team_side:string; event_type:string; period:number; event_count:number };
 type TrainingSummary = { sessions_with_attendance:number; present_count:number; absent_count:number; injured_count:number; excused_count:number; average_rpe:number|null; rpe_responses:number };
+type SquadSummary = { match_id:string; status:"called_up"|"not_called"|"injured" };
 const eventLabels:Record<string,string> = { goal:"Golos",shot:"Remates",shot_on_target:"Remates enquadrados",foul_committed:"Faltas cometidas",foul_suffered:"Faltas sofridas",interception:"Interceções",tackle:"Desarmes",recovery:"Recuperações",clearance:"Alívios",dribble_success:"Dribles certos",dribble_failed:"Dribles falhados",pass_success:"Passes certos",pass_failed:"Passes falhados",key_pass:"Passes-chave",yellow_card:"Cartões amarelos",red_card:"Cartões vermelhos",save:"Defesas" };
 
 export function PlayerTeamAnalysis(){
@@ -13,6 +14,7 @@ export function PlayerTeamAnalysis(){
  const [ratings,setRatings]=useState<TeamRating[]>([]);
  const [events,setEvents]=useState<EventSummary[]>([]);
  const [trainingSummary,setTrainingSummary]=useState<TrainingSummary|null>(null);
+ const [squadRows,setSquadRows]=useState<SquadSummary[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
 
@@ -32,6 +34,9 @@ export function PlayerTeamAnalysis(){
     const ownMatches=(matchResult.data??[]) as MatchRow[];
     const ownMatchIds=new Set(ownMatches.map(match=>match.id));
     const ownRatings=((ratingResult.data??[]) as TeamRating[]).filter(row=>ownMatchIds.has(row.match_id));
+    const completedIds=ownMatches.filter(match=>match.status==="completed").map(match=>match.id);
+    const squadResult=completedIds.length?await supabase.from("match_squad").select("match_id,status").in("match_id",completedIds):{data:[],error:null};
+    if(squadResult.error&&squadResult.error.code!=="42P01")throw squadResult.error;
     const summaries=await Promise.all(ownMatches.filter(match=>match.status==="completed").map(async match=>{
      const {data,error:rpcError}=await supabase.rpc("get_player_match_team_event_summary",{p_match_id:match.id});
      if(rpcError){console.warn("Resumo coletivo indisponível:",rpcError.message);return [] as EventSummary[];}
@@ -41,6 +46,7 @@ export function PlayerTeamAnalysis(){
      setMatches(ownMatches);setRatings(ownRatings);
      setEvents(summaries.flat().filter(row=>row.team_side==="own"));
      setTrainingSummary(((trainingResult.data??[]) as TrainingSummary[])[0]??null);
+     setSquadRows((squadResult.data??[]) as SquadSummary[]);
     }
    }catch(e){console.error("Erro ao carregar análise coletiva:",e);if(active)setError("Não foi possível carregar a análise coletiva da equipa.");}
    finally{if(active)setLoading(false);}
@@ -58,6 +64,8 @@ export function PlayerTeamAnalysis(){
  const averageRating=ratings.length?ratings.reduce((sum,row)=>sum+Number(row.rating??0),0)/ratings.length:null;
  const eventTotals=useMemo(()=>{const totals=new Map<string,number>();for(const row of events)totals.set(row.event_type,(totals.get(row.event_type)??0)+Number(row.event_count));return [...totals.entries()].sort((a,b)=>b[1]-a[1]);},[events]);
  const totalEvents=eventTotals.reduce((n,row)=>n+row[1],0);
+ const convocationTotals=squadRows.reduce((totals,row)=>{if(row.status==="called_up")totals.calledUp++;else if(row.status==="not_called")totals.notCalled++;else if(row.status==="injured")totals.injured++;return totals;},{calledUp:0,notCalled:0,injured:0});
+ const convocationMatches=new Set(squadRows.map(row=>row.match_id)).size;
  const winRate=completed.length?Math.round(outcomes.wins/completed.length*100):0;
 
  return <main className="content team-analysis-redesign">
@@ -73,6 +81,7 @@ export function PlayerTeamAnalysis(){
     <article className="team-analysis-kpi"><span>Golos sofridos</span><strong>{outcomes.goalsAgainst}</strong><small>Indicador defensivo</small></article>
     <article className="team-analysis-kpi"><span>Rating coletivo</span><strong>{averageRating===null?"—":averageRating.toFixed(2)}<small>/5</small></strong><small>Média dos jogos avaliados</small></article>
    </section>
+   <section className="team-analysis-redesign-panel team-analysis-convocations-panel"><header><div><span className="eyebrow">DISPONIBILIDADE</span><h3>Estatísticas das convocatórias</h3></div><span className="team-analysis-total-pill">{convocationMatches} jogos com registo</span></header>{squadRows.length?<div className="team-analysis-training-stats"><div><span>Convocadas</span><strong>{convocationTotals.calledUp}</strong></div><div><span>Não convocadas</span><strong>{convocationTotals.notCalled}</strong></div><div><span>Lesionadas</span><strong>{convocationTotals.injured}</strong></div><div><span>Estados registados</span><strong>{convocationTotals.calledUp+convocationTotals.notCalled+convocationTotals.injured}</strong></div></div>:<div className="team-analysis-empty-inline">Ainda não existem estados de convocatória guardados nos jogos concluídos.</div>}</section>
    <div className="team-analysis-redesign-columns">
     <section className="team-analysis-redesign-panel team-analysis-results-panel">
      <header><div><span className="eyebrow">COMPETIÇÃO</span><h3>Balanço de resultados</h3></div><span className="team-analysis-total-pill">{completed.length} jogos</span></header>

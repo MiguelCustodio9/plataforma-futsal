@@ -34,7 +34,9 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  }catch(x){if(active)setError(x instanceof Error?x.message:"Não foi possível carregar as estatísticas do jogo.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[matchId]);
  const squadTotals=squadStatuses.reduce((totals,row)=>{if(row.status==="called_up")totals.calledUp++;else if(row.status==="not_called")totals.notCalled++;else if(row.status==="injured")totals.injured++;return totals;},{calledUp:0,notCalled:0,injured:0});
  const own=events.filter(e=>e.team_side==="own"),passAttempts=total(own,["pass_success","pass_failed"]),shotAttempts=total(own,["shot_on_target","shot_off_target","shot_post","shot_blocked"]),chanceAttempts=total(own,["big_chance_converted","big_chance_missed"]);
- const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions[0]==="GR").map(([id])=>id));
+ const keeperEventTypes=["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_distribution_success","keeper_distribution_failed","keeper_exit_success","keeper_exit_failed","keeper_foot_play_success","keeper_foot_play_failed","keeper_goal_conceded"];
+ const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions.some(position=>position==="GR"||position==="Guarda-Redes"||position==="Guarda-redes")).map(([id])=>id));
+ own.filter(event=>event.player_id!==null&&keeperEventTypes.includes(event.event_type)).forEach(event=>primaryGoalkeeperIds.add(event.player_id!));
  const keeperTotal=(types:string[])=>own.filter(event=>event.player_id!==null&&primaryGoalkeeperIds.has(event.player_id)&&types.includes(event.event_type)).length;
  const possessionTotals=possession.reduce((a,r)=>{if(r.end_minute===null||r.end_second===null)return a;const n=Math.max(0,r.end_minute*60+r.end_second-r.start_minute*60-r.start_second);if(r.team_side==="own")a.own+=n;else a.opponent+=n;return a;},{own:0,opponent:0});
  const possessionPct=possessionTotals.own+possessionTotals.opponent?Math.round(possessionTotals.own/(possessionTotals.own+possessionTotals.opponent)*100):null;
@@ -47,6 +49,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
   {label:"Remates",value:shotAttempts},
   {label:"Grandes oportunidades",value:chanceAttempts},
   {label:"Recuperações",value:total(own,["recovery"])},
+  {label:"Alívios",value:total(own,["clearance"])},
   {label:"Antecipações",value:total(own,["anticipation"])},
   {label:"Interceções",value:total(own,["interception"])},
   {label:"Desarmes",value:total(own,["tackle"])},
@@ -67,7 +70,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  const individualGroups=isKeeper?[
   ["Passes",["pass_success","pass_failed"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Defesas",["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]],["Reposições",["keeper_distribution_success","keeper_distribution_failed"]],["Saídas",["keeper_exit_success","keeper_exit_failed"]],["Saídas de pés",["keeper_foot_play_success","keeper_foot_play_failed"]],["Golos sofridos",["keeper_goal_conceded"]]
  ] as [string,string[]][]:[
-  ["Passes",["pass_success","pass_failed"]],["Passes chave",["key_pass"]],["Dribles",["dribble_success","dribble_failed"]],["Remates",["shot_on_target","shot_off_target","shot_post","shot_blocked"]],["Grandes oportunidades",["big_chance_converted","big_chance_missed"]],["Recuperações",["recovery"]],["Antecipações",["anticipation"]],["Interceções",["interception"]],["Desarmes",["tackle"]],["Perdas de bola",["turnover"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Disciplina",["yellow_card","red_card"]]
+  ["Passes",["pass_success","pass_failed"]],["Passes chave",["key_pass"]],["Dribles",["dribble_success","dribble_failed"]],["Remates",["shot_on_target","shot_off_target","shot_post","shot_blocked"]],["Grandes oportunidades",["big_chance_converted","big_chance_missed"]],["Recuperações",["recovery"]],["Alívios",["clearance"]],["Antecipações",["anticipation"]],["Interceções",["interception"]],["Desarmes",["tackle"]],["Perdas de bola",["turnover"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Disciplina",["yellow_card","red_card"]]
  ] as [string,string[]][];
  const individualRows=individualGroups.map(([label,types])=>({label,value:total(playerEvents,types)})).filter(x=>x.value>0);
  const efficiency=isKeeper?[

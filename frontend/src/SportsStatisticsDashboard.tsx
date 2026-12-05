@@ -27,6 +27,7 @@ const actionGroups = [
   { label: "Remates", types: ["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"] },
   { label: "Grandes oportunidades", types: ["big_chance_converted", "big_chance_missed"] },
   { label: "Recuperações", types: ["recovery"] },
+  { label: "Alívios", types: ["clearance"] },
   { label: "Antecipações", types: ["anticipation"] },
   { label: "Interceções", types: ["interception"] },
   { label: "Desarmes", types: ["tackle"] },
@@ -40,7 +41,8 @@ const actionGroups = [
   { label: "Defesas da GR", types: ["keeper_save_incomplete", "keeper_save_complete", "keeper_difficult_save", "keeper_big_chance_saved"] },
   { label: "Reposições da GR", types: ["keeper_distribution_success", "keeper_distribution_failed"] },
   { label: "Saídas da GR", types: ["keeper_exit_success", "keeper_exit_failed"] },
-  { label: "Saídas de pés da GR", types: ["keeper_foot_play_success", "keeper_foot_play_failed"] }
+  { label: "Saídas de pés da GR", types: ["keeper_foot_play_success", "keeper_foot_play_failed"] },
+  { label: "Golos sofridos pela GR", types: ["keeper_goal_conceded"] }
 ];
 function StatCard({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
   return <article className="advanced-stat-card"><span>{label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</article>;
@@ -193,7 +195,8 @@ export function SportsStatisticsDashboard() {
   const possessionPct = possessionTotals.own + possessionTotals.opponent ? Math.round(possessionTotals.own / (possessionTotals.own + possessionTotals.opponent) * 100) : null;
   const averageTeamRating = filteredTeamRatings.length ? filteredTeamRatings.reduce((sum, row) => sum + Number(row.rating || 0), 0) / filteredTeamRatings.length : null;
   const teamComponentAverages = ["result", "attack", "defence", "technique", "discipline"].map(key => ({ label: key === "result" ? "Resultado" : key === "attack" ? "Ataque" : key === "defence" ? "Defesa" : key === "technique" ? "Execução técnica" : "Disciplina", value: filteredTeamRatings.filter(row => row.components && typeof row.components[key] === "number").length ? filteredTeamRatings.reduce((sum, row) => sum + Number(row.components?.[key] || 0), 0) / filteredTeamRatings.filter(row => row.components && typeof row.components[key] === "number").length : null })).filter(row => row.value !== null);
-  const primaryGoalkeeperIds = new Set(players.filter(player => player.positions?.[0] === "GR").map(player => player.id));
+  const keeperEventTypes = ["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_distribution_success","keeper_distribution_failed","keeper_exit_success","keeper_exit_failed","keeper_foot_play_success","keeper_foot_play_failed","keeper_goal_conceded"];
+  const primaryGoalkeeperIds = new Set(filteredEvents.filter(event => event.player_id !== null && keeperEventTypes.includes(event.event_type)).map(event => event.player_id!));
   const keeperSaves = filteredEvents.filter(event => event.player_id !== null && primaryGoalkeeperIds.has(event.player_id) && ["keeper_save_incomplete", "keeper_save_complete", "keeper_difficult_save", "keeper_big_chance_saved"].includes(event.event_type)).length;
   const goalsConcededByKeepers = filteredEvents.filter(event => event.player_id !== null && primaryGoalkeeperIds.has(event.player_id) && event.event_type === "keeper_goal_conceded").length;
   const yellowCards = count(filteredEvents, ["yellow_card"]), redCards = count(filteredEvents, ["red_card"]);
@@ -221,7 +224,7 @@ export function SportsStatisticsDashboard() {
   const selectedSubstitutions=filteredSubstitutions.filter(row=>row.player_in_id===selectedPlayer||row.player_out_id===selectedPlayer);
   const selectedRatings = filteredRatings.filter(row => row.player_id === selectedPlayer);
   const selectedTotal = playerTotals.find(row => row.id === selectedPlayer);
-  const selectedPlayerIsGoalkeeper = players.find(player => player.id === selectedPlayer)?.positions?.[0] === "GR";
+  const selectedPlayerIsGoalkeeper = primaryGoalkeeperIds.has(selectedPlayer) || players.find(player => player.id === selectedPlayer)?.positions?.[0] === "GR";
   const selectedActions = actionGroups.filter(group => selectedPlayerIsGoalkeeper || !group.types.some(type => type.startsWith("keeper_"))).map(group => ({ label: group.label, value: count(selectedEvents, group.types) })).filter(row => row.value > 0);
   const positionEventTotals = filteredPositions.filter(row => row.player_id === selectedPlayer).reduce((totals, row) => {
     if (row.end_minute === null || row.end_second === null) return totals;
@@ -230,7 +233,7 @@ export function SportsStatisticsDashboard() {
     totals[key] = (totals[key] ?? 0) + minutes;
     return totals;
   }, {} as Record<string, number>);
-  const goalkeeperPlayers = players.filter(player => player.positions?.[0] === "GR");
+  const goalkeeperPlayers = players.filter(player => player.positions?.[0] === "GR" || primaryGoalkeeperIds.has(player.id));
   const keeperLeaders = goalkeeperPlayers.map(player => {
     const ownRatings = filteredRatings.filter(row => row.player_id === player.id);
     const ownEvents = filteredEvents.filter(event => event.player_id === player.id);
