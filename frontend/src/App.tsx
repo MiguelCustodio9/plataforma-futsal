@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { supabase, testSupabaseConnection } from "./lib/supabase";
 import { formatDatePt, formatDateTimePt } from "./lib/dateFormat";
-import { PlatformSettings } from "./PlatformSettings";
-import { SecurityActivity } from "./SecurityActivity";
-import { UsageLimits } from "./UsageLimits";
-import { PlayerRoster } from "./PlayerRoster";
-import { CompetitionManagement } from "./CompetitionManagement";
-import { MatchManagement } from "./MatchManagement";
-import { SportsStatisticsDashboard } from "./SportsStatisticsDashboard";
-import { TeamHomeDashboard } from "./TeamHomeDashboard";
-import { TrainingManagement } from "./TrainingManagement";
-import { VideoLibrary } from "./VideoLibrary";
-import { CalendarManagement } from "./CalendarManagement";
-import { PlayerGames } from "./PlayerGames";
-import { PlayerTeamAnalysis } from "./PlayerTeamAnalysis";
-import { TrainerProfile } from "./TrainerProfile";
+const PlatformSettings = lazy(() => import("./PlatformSettings").then((module) => ({ default: module.PlatformSettings })));
+const SecurityActivity = lazy(() => import("./SecurityActivity").then((module) => ({ default: module.SecurityActivity })));
+const UsageLimits = lazy(() => import("./UsageLimits").then((module) => ({ default: module.UsageLimits })));
+const PlayerRoster = lazy(() => import("./PlayerRoster").then((module) => ({ default: module.PlayerRoster })));
+const CompetitionManagement = lazy(() => import("./CompetitionManagement").then((module) => ({ default: module.CompetitionManagement })));
+const MatchManagement = lazy(() => import("./MatchManagement").then((module) => ({ default: module.MatchManagement })));
+const SportsStatisticsDashboard = lazy(() => import("./SportsStatisticsDashboard").then((module) => ({ default: module.SportsStatisticsDashboard })));
+const TeamHomeDashboard = lazy(() => import("./TeamHomeDashboard").then((module) => ({ default: module.TeamHomeDashboard })));
+const TrainingManagement = lazy(() => import("./TrainingManagement").then((module) => ({ default: module.TrainingManagement })));
+const VideoLibrary = lazy(() => import("./VideoLibrary").then((module) => ({ default: module.VideoLibrary })));
+const CalendarManagement = lazy(() => import("./CalendarManagement").then((module) => ({ default: module.CalendarManagement })));
+const PlayerGames = lazy(() => import("./PlayerGames").then((module) => ({ default: module.PlayerGames })));
+const PlayerTeamAnalysis = lazy(() => import("./PlayerTeamAnalysis").then((module) => ({ default: module.PlayerTeamAnalysis })));
+const TrainerProfile = lazy(() => import("./TrainerProfile").then((module) => ({ default: module.TrainerProfile })));
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 
 function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
@@ -1725,5 +1725,12 @@ function InstallAppButton() {
 }
 
 export default function App() {
-  return <><AuthGate /><InstallAppButton /></>;
+  return (
+    <>
+      <Suspense fallback={<div className="app-loading-state" role="status">A carregar módulo…</div>}>
+        <AuthGate />
+      </Suspense>
+      <InstallAppButton />
+    </>
+  );
 }
