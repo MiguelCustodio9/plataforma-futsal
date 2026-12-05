@@ -341,7 +341,15 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     try{
 const {error:closePositionError}=await supabase.from("match_player_position_periods").update({end_minute:Math.floor(elapsed/60),end_second:elapsed%60}).eq("match_id",match.id).eq("period",period).is("end_minute",null);if(closePositionError)throw closePositionError;
       if(finalPeriod){const completed={...clock,elapsed_seconds:elapsed,is_running:false,started_at:null,phase_status:"completed" as const};await persistClock(completed);const {error:statsStatusError}=await supabase.from("competition_matches").update({status:"completed",statistics_recorded:true}).eq("id",match.id);if(statsStatusError)throw statsStatusError;setPhaseStatus("completed");try{await saveAutomaticRatings();setNotice("Jogo terminado. Classificações individuais e coletiva calculadas.");}catch(ratingError){setError("Jogo terminado, mas não foi possível guardar as classificações automáticas. Confirma que aplicaste a migration 20261202130000_automatic_match_ratings.sql. "+(ratingError instanceof Error?ratingError.message:""));setNotice("Jogo terminado.");}setPeriodConfirm(null);setSaving(false);return;}
-      const nextPeriod=period+1;const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,regular_period_duration_seconds:clock.regular_period_duration_seconds??duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
+      const nextPeriod=period+1;
+      // Guarda no período seguinte o alinhamento que terminou a parte, incluindo
+      // substituições e mudanças de posição feitas durante o jogo.
+      const slots=["GR","Fixo","Ala E","Ala D","Pivot"];
+      const nextLineupRows=slots.filter(slot=>onFieldLineup[slot]).map((slot,index)=>({match_id:match.id,period:nextPeriod,player_id:onFieldLineup[slot],position:slot.startsWith("Ala")?"Ala":slot,is_starting:true,created_at:new Date(Date.now()+index*1000).toISOString()}));
+      const {error:clearNextLineupError}=await supabase.from("match_lineups").delete().eq("match_id",match.id).eq("period",nextPeriod);
+      if(clearNextLineupError)throw clearNextLineupError;
+      if(nextLineupRows.length){const {error:copyLineupError}=await supabase.from("match_lineups").insert(nextLineupRows);if(copyLineupError)throw copyLineupError;}
+      const next:ClockRow={period:nextPeriod,elapsed_seconds:0,half_duration_seconds:nextPeriod>numberOfPeriods?300:duration*60,regular_period_duration_seconds:clock.regular_period_duration_seconds??duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"setup"};
       await persistClock(next);setPeriod(nextPeriod);setDuration(nextPeriod>numberOfPeriods?5:duration);setElapsed(0);setPhaseStatus("setup");setNotice(startsOvertime?"Prolongamento preparado. Define o cinco inicial.":"Intervalo concluído. Confirma ou ajusta o cinco inicial para a segunda parte.");setPeriodConfirm(null);
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível terminar a parte.");}
     setSaving(false);
