@@ -16,6 +16,7 @@ const PlayerGames = lazy(() => import("./PlayerGames").then((module) => ({ defau
 const PlayerTeamAnalysis = lazy(() => import("./PlayerTeamAnalysis").then((module) => ({ default: module.PlayerTeamAnalysis })));
 const TrainerProfile = lazy(() => import("./TrainerProfile").then((module) => ({ default: module.TrainerProfile })));
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
+import { CookieConsent } from "./CookieConsent";
 
 function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
   const [logoUrl, setLogoUrl] = useState("");
@@ -1731,6 +1732,7 @@ export default function App() {
         <AuthGate />
       </Suspense>
       <InstallAppButton />
+      <CookieConsent />
     </>
   );
 }
