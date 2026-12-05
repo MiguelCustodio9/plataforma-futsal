@@ -316,20 +316,34 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setNotice("Cinco inicial guardado.");return true;
   };
   const startPeriod=async()=>{
-    if(!canManage||new Set(Object.values(lineupSlots).filter(Boolean)).size!==expectedOnFieldCount||Object.values(lineupSlots).filter(Boolean).length!==expectedOnFieldCount){setError("Seleciona "+expectedOnFieldCount+" jogadoras diferentes para iniciar a parte, tendo em conta as expulsões.");return;}
-    setSaving(true);setError("");
-    const saved=await saveLineup(lineupSlots);
-    if(!saved){setSaving(false);return;}
-    setStartingGoalkeeperId(lineupSlots.GR);
-    try{
-      const {error:clearPositionsError}=await supabase.from("match_player_position_periods").delete().eq("match_id",match.id).eq("period",period);if(clearPositionsError)throw clearPositionsError;
-      const positionRows=Object.entries(lineupSlots).filter(([,player_id])=>Boolean(player_id)).map(([slot,player_id])=>({match_id:match.id,player_id,period,position:slot.startsWith("Ala")?"Ala":slot,position_slot:slot,start_minute:0,start_second:0,end_minute:null,end_second:null}));
-      const {error:positionsError}=await supabase.from("match_player_position_periods").insert(positionRows);if(positionsError)throw positionsError;
-      const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,regular_period_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};
-      await persistClock(next);setLineupSlots({...lineupSlots});setOnFieldLineup({...lineupSlots});setElapsed(0);setPhaseStatus("live");
+    if(!canManage||saving)return;
+    const selectedIds=Object.values(lineupSlots).filter(Boolean);
+    if(selectedIds.length!==expectedOnFieldCount||new Set(selectedIds).size!==expectedOnFieldCount){
+      setError("Seleciona "+expectedOnFieldCount+" jogadoras diferentes para iniciar a parte.");
+      return;
     }
-    catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar a parte.");}
-    setSaving(false);
+    setSaving(true);setError("");setNotice("");
+    try{
+      const saved=await saveLineup(lineupSlots);
+      if(!saved)throw new Error("Não foi possível guardar o cinco inicial. Confirma as posições e tenta novamente.");
+      setStartingGoalkeeperId(lineupSlots.GR);
+      const {error:clearPositionsError}=await supabase.from("match_player_position_periods").delete().eq("match_id",match.id).eq("period",period);
+      if(clearPositionsError)throw clearPositionsError;
+      const positionRows=Object.entries(lineupSlots).filter(([,player_id])=>Boolean(player_id)).map(([slot,player_id])=>({match_id:match.id,player_id,period,position:slot.startsWith("Ala")?"Ala":slot,position_slot:slot,start_minute:0,start_second:0,end_minute:null,end_second:null}));
+      if(positionRows.length){
+        const {error:positionsError}=await supabase.from("match_player_position_periods").insert(positionRows);
+        if(positionsError)throw positionsError;
+      }
+      const next:ClockRow={period,elapsed_seconds:0,half_duration_seconds:duration*60,regular_period_duration_seconds:duration*60,is_running:false,started_at:null,number_of_periods:numberOfPeriods,overtime_allowed:overtimeAllowed,phase_status:"live"};
+      await persistClock(next);
+      setLineupSlots({...lineupSlots});setOnFieldLineup({...lineupSlots});setElapsed(0);setPhaseStatus("live");
+      setStartConfirm(false);
+      setNotice("Registo da "+periodLabel(period)+" iniciado.");
+    }catch(e){
+      setError(e instanceof Error?e.message:"Não foi possível iniciar o registo. Tenta novamente.");
+    }finally{
+      setSaving(false);
+    }
   };
   const saveAutomaticRatings=refreshRatings;
   const finishPeriod=async(choice:"continue"|"end"="continue")=>{
