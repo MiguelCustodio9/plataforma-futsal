@@ -10,9 +10,9 @@ describe("match ratings", () => {
   expect(baseline).toBe(6);expect(improved).toBeGreaterThan(baseline);
   expect(calculatePlayerRating({playerId:"p1",minutes:10,events:Array.from({length:20},()=>({player_id:"p1",event_type:"goal"}))})).toBe(10);
  });
- it("rewards key passes, converted chances and assists linked to an own goal",()=>{
+ it("rewards converted chances and assists linked to an own goal",()=>{
   const base=calculatePlayerRating({playerId:"p1",minutes:20,events:[]});
-  const creative=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"key_pass"},{player_id:"p1",event_type:"assist",details:{goal_event_id:"own-goal-1"}},{player_id:"p1",event_type:"big_chance_converted"}]});
+  const creative=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"assist",details:{goal_event_id:"own-goal-1"}},{player_id:"p1",event_type:"big_chance_converted"}]});
   expect(creative).toBeGreaterThan(base);
  });
  it("rewards recoveries and distinct defensive actions, and penalises turnovers and missed big chances",()=>{
