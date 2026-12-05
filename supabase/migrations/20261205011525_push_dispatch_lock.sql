@@ -1,0 +1,1 @@
+alter table public.push_notifications add column if not exists processing_at timestamptz;

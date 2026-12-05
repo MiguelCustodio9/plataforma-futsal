@@ -10768,3 +10768,12 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 .video-library-external-preview strong{font-size:12px}
 .video-library-external-preview small{max-width:250px;color:#9eb8a7;font-size:10px;line-height:1.5}
 .video-library-external-preview:hover{border-color:rgba(143,204,160,.55);background:linear-gradient(145deg,rgba(22,91,57,.8),rgba(4,23,14,.96))}
+
+.push-notifications-control{position:relative;display:flex;align-items:center}
+.push-notifications-button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 11px;border:1px solid rgba(115,190,135,.34);border-radius:9px;background:rgba(20,103,58,.17);color:#c8efd1;font:inherit;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s}
+.push-notifications-button:hover,.push-notifications-button.is-active{background:rgba(27,128,70,.3);border-color:rgba(130,211,150,.62)}
+.push-notifications-button:disabled{opacity:.6;cursor:wait}
+.push-notifications-button>span{font-size:15px}
+.push-notifications-message{position:absolute;z-index:30;top:calc(100% + 8px);right:0;width:min(290px,80vw);padding:10px 12px;border:1px solid rgba(115,190,135,.3);border-radius:9px;background:#071b10;color:#d9f3df;font-size:11px;line-height:1.45;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+@media(max-width:900px){.push-notifications-button{font-size:0;width:36px;justify-content:center;padding:0}.push-notifications-button>span{font-size:17px}}
+@media(max-width:600px){.topbar-meta .push-notifications-control{display:flex}}

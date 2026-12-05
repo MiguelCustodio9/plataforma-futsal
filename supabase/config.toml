@@ -6,3 +6,6 @@ verify_jwt = true
 
 [functions.bootstrap-first-admin]
 verify_jwt = false
+
+[functions.dispatch-push]
+verify_jwt = false

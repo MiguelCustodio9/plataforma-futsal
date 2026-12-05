@@ -36,3 +36,4 @@ jobs:
           supabase functions deploy manage-player-account --project-ref tuimyjeuykecyxbawwlz --yes
           supabase functions deploy manage-staff-account --project-ref tuimyjeuykecyxbawwlz --yes
           supabase functions deploy monitor-platform-usage --project-ref tuimyjeuykecyxbawwlz --yes
+          supabase functions deploy dispatch-push --no-verify-jwt --project-ref tuimyjeuykecyxbawwlz --yes
