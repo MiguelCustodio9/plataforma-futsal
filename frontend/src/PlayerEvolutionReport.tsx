@@ -40,15 +40,19 @@ export function PlayerEvolutionReport({playerId,playerName,matchStats,trainingSt
 
   const load=useCallback(async()=>{
     setLoading(true);setError("");
-    const [physicalResult,technicalResult,tacticalResult]=await Promise.all([
-      supabase.from("player_physical_evaluations").select("id,evaluation_id,category,score,evaluated_at,weight_kg,height_cm").eq("player_id",playerId).order("evaluated_at",{ascending:false}),
-      supabase.from("player_technical_evaluations").select("id,evaluation_id,group_name,subcategory,item_name,score,evaluated_at").eq("player_id",playerId).order("evaluated_at",{ascending:false}),
-      supabase.from("player_tactical_evaluations").select("id,evaluation_id,item_name,score,evaluated_at").eq("player_id",playerId).order("evaluated_at",{ascending:false})
-    ]);
-    const failure=physicalResult.error??technicalResult.error??tacticalResult.error;
-    if(failure){setError("Não foi possível preparar o relatório de evolução. "+failure.message);setPhysical([]);setTechnical([]);setTactical([]);}
-    else {setPhysical((physicalResult.data??[]) as PhysicalRow[]);setTechnical((technicalResult.data??[]) as TechnicalRow[]);setTactical((tacticalResult.data??[]) as TacticalRow[]);}
-    setLoading(false);
+    try{
+      const [physicalResult,technicalResult,tacticalResult]=await Promise.all([
+        supabase.from("player_physical_evaluations").select("id,evaluation_id,category,score,evaluated_at,weight_kg,height_cm").eq("player_id",playerId).order("evaluated_at",{ascending:false}),
+        supabase.from("player_technical_evaluations").select("id,evaluation_id,group_name,subcategory,item_name,score,evaluated_at").eq("player_id",playerId).order("evaluated_at",{ascending:false}),
+        supabase.from("player_tactical_evaluations").select("id,evaluation_id,item_name,score,evaluated_at").eq("player_id",playerId).order("evaluated_at",{ascending:false})
+      ]);
+      const failure=physicalResult.error??technicalResult.error??tacticalResult.error;
+      if(failure)throw failure;
+      setPhysical((physicalResult.data??[]) as PhysicalRow[]);setTechnical((technicalResult.data??[]) as TechnicalRow[]);setTactical((tacticalResult.data??[]) as TacticalRow[]);
+    }catch(loadError){
+      setError("Não foi possível preparar o relatório de evolução. "+(loadError instanceof Error?loadError.message:"Verifica a ligação e as permissões."));
+      setPhysical([]);setTechnical([]);setTactical([]);
+    }finally{setLoading(false);}
   },[playerId]);
   useEffect(()=>{void load();},[load]);
 
