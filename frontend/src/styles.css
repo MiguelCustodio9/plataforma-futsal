@@ -10715,3 +10715,43 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 @media(prefers-reduced-motion:reduce){
   .cookie-settings-trigger{transition:none}
 }
+
+
+/* Identidade cromática do clube — controlos e área pessoal. */
+:root {
+  accent-color: #159765;
+}
+.trainer-profile-content,
+.player-self-profile,
+.staff-own-profile-content {
+  --text-color: #effff2;
+  --muted-text: #a9c7b6;
+  --border-color: rgba(137,190,150,.24);
+  --panel-bg: rgba(3,22,13,.62);
+  accent-color: #159765;
+}
+.trainer-profile-content :is(input, select, textarea),
+.player-self-profile :is(input, select, textarea),
+.staff-own-profile-content :is(input, select, textarea) {
+  accent-color: #159765;
+  color-scheme: dark;
+}
+.trainer-profile-content :is(input, select, textarea):focus,
+.player-self-profile :is(input, select, textarea):focus,
+.staff-own-profile-content :is(input, select, textarea):focus {
+  outline-color: #65bd7e;
+  border-color: #65bd7e !important;
+  box-shadow: 0 0 0 3px rgba(75,170,103,.14) !important;
+}
+.trainer-profile-content input[type="date"]::-webkit-calendar-picker-indicator,
+.player-self-profile input[type="date"]::-webkit-calendar-picker-indicator,
+.staff-own-profile-content input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(74%) sepia(22%) saturate(670%) hue-rotate(82deg) brightness(94%) contrast(88%);
+  opacity: .95;
+}
+.trainer-profile-content :is(a, button):focus-visible,
+.player-self-profile :is(a, button):focus-visible,
+.staff-own-profile-content :is(a, button):focus-visible {
+  outline: 2px solid #65bd7e;
+  outline-offset: 3px;
+}
