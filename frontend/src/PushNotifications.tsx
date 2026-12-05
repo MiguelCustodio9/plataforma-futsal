@@ -29,7 +29,7 @@ export function PushNotifications({ profileId }: { profileId: string }) {
       if(!cancelled)setActive(Boolean(subscription));
     }).catch(()=>undefined);
     return()=>{cancelled=true;};
-  },[]);
+  },[profileId]);
   const enable=async()=>{
     if(!profileId||busy)return;
     setBusy(true);setMessage("");
