@@ -44,7 +44,47 @@ export async function removeWhiteBackgroundFromImageUrl(url: string): Promise<st
           data[offset + 3] = whiteness >= 250 ? 0 : Math.round((250 - whiteness) * 51);
         }
         context.putImageData(imageData, 0, 0);
-        resolve(canvas.toDataURL("image/png"));
+
+        // Recorta o espaço transparente exterior para centrar o símbolo visível,
+        // em vez de centrar apenas as dimensões originais do ficheiro.
+        let minX = width, minY = height, maxX = -1, maxY = -1;
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            if (data[(y * width + x) * 4 + 3] <= 8) continue;
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+          }
+        }
+        if (maxX < minX || maxY < minY) {
+          resolve(canvas.toDataURL("image/png"));
+          return;
+        }
+
+        const cropWidth = maxX - minX + 1;
+        const cropHeight = maxY - minY + 1;
+        const outputSize = Math.max(width, height);
+        const output = document.createElement("canvas");
+        output.width = outputSize;
+        output.height = outputSize;
+        const outputContext = output.getContext("2d");
+        if (!outputContext) { resolve(canvas.toDataURL("image/png")); return; }
+        const padding = outputSize * 0.07;
+        const scale = Math.min(
+          (outputSize - padding * 2) / cropWidth,
+          (outputSize - padding * 2) / cropHeight,
+        );
+        const drawWidth = cropWidth * scale;
+        const drawHeight = cropHeight * scale;
+        outputContext.drawImage(
+          canvas,
+          minX, minY, cropWidth, cropHeight,
+          (outputSize - drawWidth) / 2,
+          (outputSize - drawHeight) / 2,
+          drawWidth, drawHeight,
+        );
+        resolve(output.toDataURL("image/png"));
       } catch {
         resolve(url);
       }
