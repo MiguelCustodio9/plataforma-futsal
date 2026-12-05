@@ -87,8 +87,7 @@ export function CookieConsent() {
             </div>
             <h2 id="cookie-consent-title">{customizing ? "Escolhe as tuas preferências" : "A tua privacidade. As tuas escolhas."}</h2>
             <p className="cookie-consent-copy">
-              Utilizamos cookies e armazenamento local para manter a sessão segura e garantir o funcionamento da plataforma.
-              Podes escolher se autorizas categorias opcionais. Neste momento não temos ferramentas de análise ou publicidade ativas. Os conteúdos externos só são carregados quando os abres ou pedes expressamente.
+              Os cookies essenciais mantêm a tua sessão e protegem a plataforma. Podes decidir se autorizas categorias opcionais. Atualmente, não temos ferramentas de análise ou publicidade ativas.
             </p>
 
             {customizing ? (
