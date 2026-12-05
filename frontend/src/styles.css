@@ -11019,6 +11019,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 .match-live-pro .match-live-record-layout .match-live-action-balls .match-live-action-choice>.match-live-action-ball{width:44px!important;min-width:44px!important}
 }
 @media(max-width:760px){
+.match-live-screen.match-live-pro{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y}
 .match-live-pro{padding:12px 12px max(26px,env(safe-area-inset-bottom,0px));gap:14px}
 .match-live-pro .match-live-topbar{align-items:flex-start;flex-wrap:wrap;gap:8px}
 .match-live-pro .match-live-topbar-right{width:100%;justify-content:space-between}
