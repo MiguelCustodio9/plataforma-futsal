@@ -7,7 +7,7 @@ type SubstitutionRow = { player_out_id: string; player_in_id: string; period: nu
 type PositionRow = { player_id: string; period: number; position: string; position_slot: string | null; start_minute: number; start_second: number; end_minute: number | null; end_second: number | null };
 type PlayerPositionRow = { id: string; positions: string[] | null };
 type ClockRow = { period: number; elapsed_seconds: number; regular_period_duration_seconds: number; is_running: boolean; started_at: string | null; number_of_periods: number; overtime_allowed: boolean };
-export type StoredPlayerRating = { player_id: string; rating: number; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number>; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> };
+export type StoredPlayerRating = { player_id: string; rating: number | null; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number>; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> };
 const secondsAt = (minute: number | null | undefined, second: number | null | undefined) => (Number(minute) || 0) * 60 + (Number(second) || 0);
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -101,13 +101,13 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     }
   }
 
-  const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].filter(([, minutes]) => hasMinimumMinutesForRating(minutes)).map(([playerId, minutes]) => {
+  const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].map(([playerId, minutes]) => {
     const playerEvents = ownEvents.filter(event => event.player_id === playerId);
     const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR";
     const stats = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
     return {
       player_id: playerId,
-      rating: calculatePlayerRating({ playerId, minutes, events: ownEvents, isGoalkeeper }),
+      rating: hasMinimumMinutesForRating(minutes) ? calculatePlayerRating({ playerId, minutes, events: ownEvents, isGoalkeeper }) : null,
       minutes_played: round2(minutes),
       goals: playerEvents.filter(event => event.event_type === "goal").length,
       assists: playerEvents.filter(event => event.event_type === "assist").length,
