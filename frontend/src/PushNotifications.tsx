@@ -19,7 +19,7 @@ export function PushNotifications({ profileId }: { profileId: string }) {
     let cancelled=false;
     void navigator.serviceWorker.ready.then(async registration=>{
       const subscription=await registration.pushManager.getSubscription();
-      if(!cancelled)setActive(Boolean(subscription));
+      if(subscription && profileId){\n        const json=subscription.toJSON();\n        if(json.keys?.p256dh && json.keys?.auth){\n          const {error}=await supabase.from("push_subscriptions").upsert({profile_id:profileId,endpoint:subscription.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,updated_at:new Date().toISOString()},{onConflict:"profile_id,endpoint"});\n          if(error)console.warn("Não foi possível associar a subscrição push à conta atual:",error.message);\n        }\n      }\n      if(!cancelled)setActive(Boolean(subscription));
     }).catch(()=>undefined);
     return()=>{cancelled=true;};
   },[]);
@@ -54,5 +54,5 @@ export function PushNotifications({ profileId }: { profileId: string }) {
     finally{setBusy(false);}
   };
   if(!supported||!profileId)return null;
-  return <div className="push-notifications-control"><button type="button" className={active?"push-notifications-button is-active":"push-notifications-button"} onClick={()=>void(active?disable():enable())} disabled={busy} aria-label={active?"Desativar notificações push":"Ativar notificações push"}><span aria-hidden="true">♧</span>{busy?"A atualizar…":active?"Notificações ativas":"Ativar notificações"}</button>{message&&<span className="push-notifications-message" role="status">{message}</span>}</div>;
+  return <div className="push-notifications-control"><button type="button" className={active?"push-notifications-button is-active":"push-notifications-button"} onClick={()=>void(active?disable():enable())} disabled={busy} aria-label={active?"Desativar notificações push":"Ativar notificações push"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>{busy?"A atualizar…":active?"Notificações ativas":"Ativar notificações"}</button>{message&&<span className="push-notifications-message" role="status">{message}</span>}</div>;
 }
