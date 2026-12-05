@@ -9,8 +9,8 @@ type PhysicalCategory =
   | "Resistência física"
   | "Mobilidade e equilíbrio";
 
-type Evaluation = { id: string; evaluation_id: string; category: PhysicalCategory; score: number; evaluated_at: string; weight_kg: number | null; height_cm: number | null; abdominal_perimeter: number | null };
-type EvaluationSession = { id: string; date: string; items: Evaluation[]; weight_kg: number | null; height_cm: number | null; abdominal_perimeter: number | null };
+type Evaluation = { id: string; evaluation_id: string; category: PhysicalCategory; score: number; evaluated_at: string; weight_kg: number | null; height_cm: number | null };
+type EvaluationSession = { id: string; date: string; items: Evaluation[]; weight_kg: number | null; height_cm: number | null };
 
 const categories: PhysicalCategory[] = [
   "Velocidade e aceleração",
@@ -71,7 +71,7 @@ function bmiClassification(bmi: number, birthDate: string, sex: string | null, d
 export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, sectionNumber = "08" }: { playerId: string; canManage: boolean; birthDate: string; sex: string | null; sectionNumber?: string }) {
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
-  const [measurements, setMeasurements] = useState({ weight_kg: "", height_cm: "", abdominal_perimeter: "" });
+  const [measurements, setMeasurements] = useState({ weight_kg: "", height_cm: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -83,7 +83,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, 
     const grouped = new Map<string, EvaluationSession>();
     history.forEach(item => {
       const key = item.evaluation_id || item.id;
-      const session = grouped.get(key) ?? { id: key, date: item.evaluated_at, items: [], weight_kg: item.weight_kg, height_cm: item.height_cm, abdominal_perimeter: item.abdominal_perimeter };
+      const session = grouped.get(key) ?? { id: key, date: item.evaluated_at, items: [], weight_kg: item.weight_kg, height_cm: item.height_cm };
       session.items.push(item);
       grouped.set(key, session);
     });
@@ -95,7 +95,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, 
     setError("");
     const { data, error: loadError } = await supabase
       .from("player_physical_evaluations")
-      .select("id,evaluation_id,category,score,evaluated_at,weight_kg,height_cm,abdominal_perimeter")
+      .select("id,evaluation_id,category,score,evaluated_at,weight_kg,height_cm")
       .eq("player_id", playerId)
       .order("evaluated_at", { ascending: false })
       .order("created_at", { ascending: false });
@@ -123,11 +123,9 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, 
     const parseMeasurement = (value: string) => value.trim() === "" ? null : Number(value.replace(",", "."));
     const weight = parseMeasurement(measurements.weight_kg);
     const height = parseMeasurement(measurements.height_cm);
-    const perimeter = parseMeasurement(measurements.abdominal_perimeter);
     if ((weight !== null && (!Number.isFinite(weight) || weight <= 0 || weight > 300)) ||
-        (height !== null && (!Number.isFinite(height) || height < 50 || height > 250)) ||
-        (perimeter !== null && (!Number.isFinite(perimeter) || perimeter <= 0 || perimeter > 300))) {
-      setError("Confirma os valores: peso até 300 kg, altura entre 50 e 250 cm e perímetro abdominal até 300 cm.");
+        (height !== null && (!Number.isFinite(height) || height < 50 || height > 250))) {
+      setError("Confirma os valores: peso até 300 kg e altura entre 50 e 250 cm.");
       setSaving(false);
       return;
     }
@@ -139,13 +137,12 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, 
       evaluated_at: today,
       weight_kg: weight,
       height_cm: height,
-      abdominal_perimeter: perimeter,
     }));
     const { error: saveError } = await supabase.from("player_physical_evaluations").insert(rows);
     if (saveError) setError("Não foi possível guardar a avaliação completa. Confirma as permissões e se as migrations estão aplicadas.");
     else {
       setScores({});
-      setMeasurements({ weight_kg: "", height_cm: "", abdominal_perimeter: "" });
+      setMeasurements({ weight_kg: "", height_cm: "" });
       setNotice("Avaliação completa registada com sucesso.");
       await load();
     }
@@ -168,7 +165,6 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, 
       <div className="physical-measurements-grid">
         <label><span>Peso (kg)</span><input type="number" min="0.1" max="300" step="0.1" inputMode="decimal" placeholder="Ex.: 58.5" value={measurements.weight_kg} onChange={event => setMeasurements(current => ({ ...current, weight_kg: event.target.value }))} /></label>
         <label><span>Altura (cm)</span><input type="number" min="50" max="250" step="0.1" inputMode="decimal" placeholder="Ex.: 165" value={measurements.height_cm} onChange={event => setMeasurements(current => ({ ...current, height_cm: event.target.value }))} /></label>
-        <label><span>Perímetro abdominal (cm)</span><input type="number" min="0.1" max="300" step="0.1" inputMode="decimal" placeholder="Ex.: 72" value={measurements.abdominal_perimeter} onChange={event => setMeasurements(current => ({ ...current, abdominal_perimeter: event.target.value }))} /></label>
         <div className="physical-measurement-bmi"><span>IMC calculado</span><strong>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? (Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2)).toFixed(2) : "—"}</strong>
           <small>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? bmiClassification(Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2), birthDate, sex, todayForBmi) : "—"}</small></div>
       </div>
@@ -190,9 +186,9 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, 
                 return <div className="physical-session-item" key={category}><span>{category}</span>{item ? <div className="physical-history-score" aria-label={`Classificação ${item.score} em 5`}>{[1,2,3,4,5].map(n=><i key={n} className={n <= item.score ? "filled" : ""}/>)}<b>{item.score}/5</b></div> : <em>Sem registo</em>}</div>;
               })}
             </div>
-            {(session.weight_kg !== null || session.height_cm !== null || session.abdominal_perimeter !== null) && <div className="physical-history-measurements">
+            {(session.weight_kg !== null || session.height_cm !== null) && <div className="physical-history-measurements">
               <h5>Dados físicos e antropométricos</h5>
-              <div><span>Peso<strong>{session.weight_kg !== null ? String(session.weight_kg) + " kg" : "—"}</strong></span><span>Altura<strong>{session.height_cm !== null ? String(session.height_cm) + " cm" : "—"}</strong></span><span>Perímetro abdominal<strong>{session.abdominal_perimeter !== null ? String(session.abdominal_perimeter) + " cm" : "—"}</strong></span><span>IMC<strong>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? (session.weight_kg / Math.pow(session.height_cm / 100, 2)).toFixed(2) : "—"}</strong><em>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? bmiClassification(session.weight_kg / Math.pow(session.height_cm / 100, 2), birthDate, sex, session.date) : "—"}</em></span></div>
+              <div><span>Peso<strong>{session.weight_kg !== null ? String(session.weight_kg) + " kg" : "—"}</strong></span><span>Altura<strong>{session.height_cm !== null ? String(session.height_cm) + " cm" : "—"}</strong></span><span>IMC<strong>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? (session.weight_kg / Math.pow(session.height_cm / 100, 2)).toFixed(2) : "—"}</strong><em>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? bmiClassification(session.weight_kg / Math.pow(session.height_cm / 100, 2), birthDate, sex, session.date) : "—"}</em></span></div>
             </div>}
           </article>)}
         </div>
