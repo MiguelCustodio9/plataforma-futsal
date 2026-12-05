@@ -11,6 +11,8 @@ const FIELD_WEIGHTS: Record<string, number> = {
   keeper_foot_play_success: 0.07, keeper_foot_play_failed: -0.1, keeper_goal_conceded: -0.22,
   error_causing_goal: -1.2,
 };
+export const MINIMUM_RATED_MINUTES = 3;
+export const hasMinimumMinutesForRating = (minutes: number) => Number.isFinite(minutes) && minutes >= MINIMUM_RATED_MINUTES;
 const round = (value: number) => Math.round(value * 100) / 100;
 const clamp = (value: number, min = 0, max = 10) => Math.max(min, Math.min(max, value));
 export function calculatePlayerRating(input: PlayerRatingInput): number {
