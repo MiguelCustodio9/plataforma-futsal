@@ -257,20 +257,20 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setSaving(true);setError("");setNotice("");
     const minute=Math.floor(elapsed/60),second=elapsed%60;
     const row:EventRow={id:localUuid(),team_side:side,player_id:playerId,event_type:type,period,minute,second,details,created_at:new Date().toISOString()};
-    if(!queueMutation({table:"match_events",action:"insert",values:{id:row.id,match_id:match.id,...row},onConflict:"id"})){setSaving(false);return false;}
+    if(!queueMutation({table:"match_events",action:"insert",values:{...row,match_id:match.id},onConflict:"id"})){setSaving(false);return false;}
     setEvents(current=>[...current,row]);
     if(type==="goal"&&side==="own"){
       const alreadyRecordedShot=events.some(event=>event.player_id===playerId&&event.event_type==="shot_on_target"&&event.period===period&&Math.abs((event.minute*60+event.second)-(minute*60+second))<=5);
       const derivedTypes=[...(alreadyRecordedShot?[]:["shot_on_target"]),...(details.goal_kind==="big_chance"?["big_chance_converted"]:[])];
       for(const derivedType of derivedTypes){
         const derived:EventRow={id:localUuid(),team_side:side,player_id:playerId,event_type:derivedType,period,minute,second,details:{goal_event_id:row.id},created_at:new Date().toISOString()};
-        queueMutation({table:"match_events",action:"insert",values:{id:derived.id,match_id:match.id,...derived},onConflict:"id"});
+        queueMutation({table:"match_events",action:"insert",values:{...derived,match_id:match.id},onConflict:"id"});
         setEvents(current=>[...current,derived]);
       }
     }
     if((type==="goal"||type==="own_goal")&&typeof details.assist_player_id==="string"&&details.assist_player_id){
       const assistRow:EventRow={id:localUuid(),team_side:"own",player_id:details.assist_player_id,event_type:"assist",period,minute,second,details:{goal_event_id:row.id},created_at:new Date().toISOString()};
-      queueMutation({table:"match_events",action:"insert",values:{id:assistRow.id,match_id:match.id,...assistRow},onConflict:"id"});
+      queueMutation({table:"match_events",action:"insert",values:{...assistRow,match_id:match.id},onConflict:"id"});
       setEvents(current=>[...current,assistRow]);
     }
     if((match.statistics_recorded===true||phaseStatus==="completed")&&isOnline&&readOfflineQueue(match.id).length===0){try{await refreshRatings();}catch(ratingError){setError("A ação foi registada, mas não foi possível atualizar as classificações: "+(ratingError instanceof Error?ratingError.message:""));}}
