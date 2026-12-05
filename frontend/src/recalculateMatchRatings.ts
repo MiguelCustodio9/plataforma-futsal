@@ -1,5 +1,5 @@
 import { supabase } from "./lib/supabase";
-import { calculatePlayerRating, calculateTeamRating, seasonLabelFromDate, type RatingEvent } from "./matchRatings";
+import { calculatePlayerRating, calculateTeamRating, hasMinimumMinutesForRating, seasonLabelFromDate, type RatingEvent } from "./matchRatings";
 
 type MatchForRatings = { id: string; home_score: number | null; away_score: number | null; home_is_own_team: boolean; status?: string; match_date?: string | null };
 type LineupRow = { player_id: string; period: number; position: string; is_starting: boolean };
@@ -101,7 +101,7 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     }
   }
 
-  const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].filter(([, minutes]) => minutes >= 3).map(([playerId, minutes]) => {
+  const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].filter(([, minutes]) => hasMinimumMinutesForRating(minutes)).map(([playerId, minutes]) => {
     const playerEvents = ownEvents.filter(event => event.player_id === playerId);
     const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR";
     const stats = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
