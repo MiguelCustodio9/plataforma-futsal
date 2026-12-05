@@ -12,7 +12,7 @@ const COOKIE_NAME = "nucleo_cookie_consent";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 180;
 
 function readPreferences(): CookiePreferences | null {
-  const entry = document.cookie.split("; ").find((item) => item.startsWith(`${COOKIE_NAME}=`));
+  const entry = document.cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith(`${COOKIE_NAME}=`));
   if (!entry) return null;
   try {
     const value = JSON.parse(decodeURIComponent(entry.slice(COOKIE_NAME.length + 1))) as Partial<CookiePreferences>;
@@ -49,6 +49,7 @@ export function CookieConsent() {
       setPreferences(saved);
       setAnalytics(saved.analytics);
       setMarketing(saved.marketing);
+      window.dispatchEvent(new CustomEvent("nucleo:cookie-consent-changed", { detail: saved }));
     } else {
       setVisible(true);
     }
@@ -58,6 +59,7 @@ export function CookieConsent() {
     savePreferences(allowAnalytics, allowMarketing);
     const saved = readPreferences();
     setPreferences(saved);
+    if (saved) window.dispatchEvent(new CustomEvent("nucleo:cookie-consent-changed", { detail: saved }));
     setVisible(false);
     setCustomizing(false);
   };
@@ -86,7 +88,7 @@ export function CookieConsent() {
             <h2 id="cookie-consent-title">{customizing ? "Definições de cookies" : "A tua privacidade importa"}</h2>
             <p className="cookie-consent-copy">
               Utilizamos cookies e armazenamento local para manter a sessão segura e garantir o funcionamento da plataforma.
-              Podes escolher se autorizas categorias opcionais. Não utilizamos cookies de publicidade nem ferramentas de análise neste momento.
+              Podes escolher se autorizas categorias opcionais. Neste momento não temos ferramentas de análise ou publicidade ativas. Os conteúdos externos só são carregados quando os abres ou pedes expressamente.
             </p>
 
             {customizing ? (
@@ -96,11 +98,11 @@ export function CookieConsent() {
                   <span className="cookie-always-on">Sempre ativos</span>
                 </div>
                 <label className="cookie-preference-row" htmlFor="cookie-analytics">
-                  <div><strong>Estatística e desempenho</strong><small>Permitem medir a utilização e melhorar a plataforma. Não estão ativos atualmente.</small></div>
+                  <div><strong>Estatística e desempenho</strong><small>Não existe atualmente qualquer ferramenta de estatística ligada a esta categoria.</small></div>
                   <input id="cookie-analytics" type="checkbox" checked={analytics} onChange={(event) => setAnalytics(event.target.checked)} />
                 </label>
                 <label className="cookie-preference-row" htmlFor="cookie-marketing">
-                  <div><strong>Marketing</strong><small>Permitem personalizar conteúdos promocionais. Não estão ativos atualmente.</small></div>
+                  <div><strong>Marketing</strong><small>Não existe atualmente qualquer ferramenta de publicidade ou marketing ligada a esta categoria.</small></div>
                   <input id="cookie-marketing" type="checkbox" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} />
                 </label>
                 <button type="button" className="cookie-primary-action" onClick={() => persist(analytics, marketing)}>Guardar preferências</button>
@@ -114,6 +116,7 @@ export function CookieConsent() {
             )}
             <p className="cookie-consent-footnote">
               A tua escolha fica guardada neste navegador durante 180 dias. Podes alterá-la a qualquer momento em «Cookies».
+              {" "}<a href={`${import.meta.env.BASE_URL}privacidade.html`}>Consultar Política de Privacidade e Cookies</a>
             </p>
           </section>
         </div>

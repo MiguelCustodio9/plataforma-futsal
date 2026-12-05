@@ -79,6 +79,7 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
   const [videoUrl, setVideoUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<VideoItem | null>(null);
+  const [loadedExternalPreviews, setLoadedExternalPreviews] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -261,9 +262,13 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
                     <strong>Ver publicação ou Reel</strong>
                     <small>ABRIR NO INSTAGRAM ↗</small>
                   </a>
+                : video.thumbnailUrl && loadedExternalPreviews.includes(video.id)
+                ? <a className="video-library-thumbnail" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><img src={video.thumbnailUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /><span aria-hidden="true">▶</span></a>
                 : video.thumbnailUrl
-                ? <a className="video-library-thumbnail" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><img src={video.thumbnailUrl} alt="" loading="lazy" /><span aria-hidden="true">▶</span></a>
-                : <a className="video-library-link-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
+                  ? <button type="button" className="video-library-external-preview" onClick={() => setLoadedExternalPreviews(current => current.includes(video.id) ? current : [...current, video.id])}>
+                      <span aria-hidden="true">▶</span><strong>Carregar miniatura do YouTube</strong><small>O pedido ao YouTube só acontece depois de carregares aqui.</small>
+                    </button>
+                  : <a className="video-library-link-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
           </div>
           <div className="video-library-card-body">
             <div className="video-library-card-meta"><span>{video.isMatch ? "Vídeo de jogo" : categoryLabel(video.category)}</span><time dateTime={video.created_at}>{new Date(video.created_at).toLocaleDateString("pt-PT")}</time></div>
