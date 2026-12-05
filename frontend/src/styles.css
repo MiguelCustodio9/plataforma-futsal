@@ -11074,3 +11074,20 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
     bottom:max(14px,env(safe-area-inset-bottom,0px))!important;width:52px;height:52px;
   }
 }
+
+.match-live-halftime-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 22px;align-items:center;margin:0 0 22px;padding:22px 24px;border:1px solid rgba(119,190,145,.28);border-radius:20px;background:linear-gradient(125deg,rgba(13,62,38,.88),rgba(4,27,17,.94));box-shadow:0 14px 34px rgba(0,0,0,.18)}
+.match-live-halftime-heading{grid-column:1/-1}
+.match-live-halftime-heading h2{margin:5px 0;font-size:clamp(20px,3vw,27px);color:#f1fff5}
+.match-live-halftime-heading p,.match-live-halftime-note{margin:0;color:#b5d1bf;font-size:13px}
+.match-live-halftime-score{display:flex;align-items:center;gap:18px}
+.match-live-halftime-score>div{display:grid;gap:4px;min-width:76px}
+.match-live-halftime-score>div:last-child{text-align:right}
+.match-live-halftime-score span{color:#c0d8c8;font-size:11px;font-weight:700}
+.match-live-halftime-score strong{font-size:36px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.match-live-halftime-score>b{color:#9db9a8;font-size:21px}
+.match-live-halftime-stats{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.match-live-halftime-stats>div{display:grid;gap:3px;min-width:86px;padding:10px 12px;border:1px solid rgba(173,220,188,.15);border-radius:12px;background:rgba(255,255,255,.045);text-align:center}
+.match-live-halftime-stats strong{color:#fff;font-size:19px}
+.match-live-halftime-stats span{color:#b5d1bf;font-size:10px}
+.match-live-halftime-note{grid-column:1/-1;padding-top:12px;border-top:1px solid rgba(173,220,188,.14)}
+@media(max-width:680px){.match-live-halftime-summary{grid-template-columns:1fr;padding:17px;gap:14px}.match-live-halftime-score{justify-content:center}.match-live-halftime-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch}.match-live-halftime-stats>div{min-width:0;padding:9px 5px}.match-live-halftime-stats span{font-size:9px}}
