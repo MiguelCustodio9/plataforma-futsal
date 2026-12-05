@@ -2,23 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 
-type PhysicalCategory =
-  | "Velocidade e aceleração"
-  | "Agilidade e mudanças de direção"
-  | "Força e potência"
-  | "Resistência física"
-  | "Mobilidade e equilíbrio";
+type PhysicalCategory = string;
 
 type Evaluation = { id: string; evaluation_id: string; category: PhysicalCategory; score: number; evaluated_at: string; weight_kg: number | null; height_cm: number | null };
 type EvaluationSession = { id: string; date: string; items: Evaluation[]; weight_kg: number | null; height_cm: number | null };
-
-const categories: PhysicalCategory[] = [
-  "Velocidade e aceleração",
-  "Agilidade e mudanças de direção",
-  "Força e potência",
-  "Resistência física",
-  "Mobilidade e equilíbrio",
-];
 
 function ageInMonthsOnDate(birthDate: string, date: string) {
   const birth = new Date(`${birthDate}T00:00:00`);
@@ -68,7 +55,8 @@ function bmiClassification(bmi: number, birthDate: string, sex: string | null, d
   return "Obesidade grau III";
 }
 
-export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, sectionNumber = "08" }: { playerId: string; canManage: boolean; birthDate: string; sex: string | null; sectionNumber?: string }) {
+export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = false, birthDate, sex, sectionNumber = "08" }: { playerId: string; canManage: boolean; isGoalkeeper?: boolean; birthDate: string; sex: string | null; sectionNumber?: string }) {
+  const categories: PhysicalCategory[] = isGoalkeeper ? ["Velocidade de reação", "Agilidade", "Explosividade", "Flexibilidade", "Mobilidade articular", "Coordenação motora", "Equilíbrio e estabilidade", "Resistência específica"] : ["Velocidade e aceleração", "Agilidade e mudanças de direção", "Força e potência", "Resistência física", "Mobilidade e equilíbrio"];
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [measurements, setMeasurements] = useState({ weight_kg: "", height_cm: "" });
@@ -150,7 +138,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, 
   };
 
   return <section className="roster-detail-section roster-evaluation-panel">
-    <div className="roster-detail-section-title"><span>{sectionNumber}</span><div><h3>Avaliação física</h3><p>Preenche as cinco capacidades e regista a avaliação completa de uma só vez, numa escala de 1 a 5</p></div></div>
+    <div className="roster-detail-section-title"><span>{sectionNumber}</span><div><h3>Avaliação física</h3><p>Preenche as capacidades específicas da posição e regista a avaliação completa de uma só vez, numa escala de 1 a 5</p></div></div>
     {canManage && <div className="physical-evaluation-grid">
       {categories.map((category, index) => <article className="physical-evaluation-card" key={category}>
         <div className="physical-evaluation-card-heading"><span>0{index + 1}</span><h4>{category}</h4></div>
@@ -169,17 +157,17 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, birthDate, sex, 
           <small>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? bmiClassification(Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2), birthDate, sex, todayForBmi) : "Aguardam-se peso e altura"}</small></div>
       </div>
     </section>}
-    {canManage && <div className="physical-submit-row"><span>{categories.filter(category => scores[category]).length} de 5 categorias avaliadas</span><button type="button" className="primary-button" disabled={saving || categories.some(category => !scores[category])} onClick={() => void save()}>{saving ? "A guardar avaliação…" : "Registar avaliação completa"}</button></div>}
+    {canManage && <div className="physical-submit-row"><span>{categories.filter(category => scores[category]).length} de {categories.length} capacidades avaliadas</span><button type="button" className="primary-button" disabled={saving || categories.some(category => !scores[category])} onClick={() => void save()}>{saving ? "A guardar avaliação…" : "Registar avaliação completa"}</button></div>}
     {notice && <p className="physical-evaluation-notice" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="physical-history-heading"><div><h4>Histórico de avaliações</h4><p>Consulta cada avaliação completa numa janela própria</p></div><button type="button" className="physical-history-open" onClick={() => setHistoryOpen(true)} disabled={loading || sessions.length === 0}>Ver avaliações <span>{sessions.length}</span></button></div>
-    {loading ? <div className="roster-empty-history">A carregar avaliações…</div> : sessions.length === 0 ? <div className="roster-empty-history">Ainda não existem avaliações físicas registadas para esta atleta.</div> : <div className="physical-session-preview">{sessions.slice(0, 2).map(session => <div key={session.id}><strong>{formatDatePt(session.date)}</strong><span>{session.items.length}/5 categorias registadas</span></div>)}</div>}
+    {loading ? <div className="roster-empty-history">A carregar avaliações…</div> : sessions.length === 0 ? <div className="roster-empty-history">Ainda não existem avaliações físicas registadas para esta atleta.</div> : <div className="physical-session-preview">{sessions.slice(0, 2).map(session => <div key={session.id}><strong>{formatDatePt(session.date)}</strong><span>{session.items.length}/{categories.length} capacidades registadas</span></div>)}</div>}
     {historyOpen && <div className="physical-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
       <section className="physical-history-modal" role="dialog" aria-modal="true" aria-labelledby="physical-history-modal-title">
         <header><div><span>HISTÓRICO</span><h3 id="physical-history-modal-title">Avaliações físicas</h3><p>{sessions.length} {sessions.length === 1 ? "avaliação completa" : "avaliações registadas"}</p></div><button type="button" aria-label="Fechar" onClick={() => setHistoryOpen(false)}>×</button></header>
         <div className="physical-history-modal-content">
           {sessions.map((session, index) => <article className="physical-session-card" key={session.id}>
-            <div className="physical-session-title"><div><span>AVALIAÇÃO {String(sessions.length - index).padStart(2, "0")}</span><h4>{formatDatePt(session.date)}</h4></div><b>{session.items.length}/5</b></div>
+            <div className="physical-session-title"><div><span>AVALIAÇÃO {String(sessions.length - index).padStart(2, "0")}</span><h4>{formatDatePt(session.date)}</h4></div><b>{session.items.length}/{categories.length}</b></div>
             <div className="physical-session-items">
               {categories.map(category => {
                 const item = session.items.find(entry => entry.category === category);

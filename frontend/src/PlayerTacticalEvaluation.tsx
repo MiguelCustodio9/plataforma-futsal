@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 
-const items = ["Inteligência tática","Posicionamento defensivo","Posicionamento ofensivo","Modelo de jogo","Entradas de fixo e ala","Tabelas","Paralelas","Jogo de pivot","Bolas paradas ofensivas","Bolas paradas defensivas"];
+const fieldItems = ["Inteligência tática","Posicionamento defensivo","Posicionamento ofensivo","Modelo de jogo","Entradas de fixo e ala","Tabelas","Paralelas","Jogo de pivot","Bolas paradas ofensivas","Bolas paradas defensivas"];
+const goalkeeperItems = ["Leitura do jogo","Posicionamento defensivo","Gestão dos ângulos","Leitura do 1x1","Temporização","Cobertura defensiva","Comunicação defensiva","Organização defensiva","Transição ofensiva","Decisão na reposição","Participação no 5x4","Gestão dos momentos do jogo"];
 type Entry = { id:string; evaluation_id:string; item_name:string; score:number; evaluated_at:string };
 type Session = { id:string; date:string; entries:Entry[] };
 const options=[1,2,3,4,5];
@@ -15,7 +16,8 @@ function TacticalProgress({count}:{count:number}) {
  return <div className="evaluation-progress-card"><div className="evaluation-progress-copy"><span>Progresso desta avaliação</span><span className="evaluation-progress-count"><b>{count}</b><i>/ {items.length}</i></span></div><div className="evaluation-progress-track" role="progressbar" aria-label="Progresso da avaliação" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={count}><span style={{width:`${percent}%`}}/></div><div className="evaluation-progress-foot"><span>{percent}% concluído</span><span>{count===items.length?"Pronto a registar":`Faltam ${items.length-count} classificações`}</span></div></div>;
 }
 
-export function PlayerTacticalEvaluation({playerId,canManage,sectionNumber="11"}:{playerId:string;canManage:boolean;sectionNumber?:string}) {
+export function PlayerTacticalEvaluation({playerId,canManage,isGoalkeeper=false,sectionNumber="11"}:{playerId:string;canManage:boolean;isGoalkeeper?:boolean;sectionNumber?:string}) {
+ const items = isGoalkeeper ? goalkeeperItems : fieldItems;
  const [history,setHistory]=useState<Entry[]>([]);
  const [scores,setScores]=useState<Record<string,number>>({});
  const [loading,setLoading]=useState(true);
@@ -31,7 +33,7 @@ export function PlayerTacticalEvaluation({playerId,canManage,sectionNumber="11"}
  const count=items.filter(item=>scores[item]).length;
  return <section className="evaluation-workspace evaluation-workspace-tactical">
   <div className="roster-detail-section-title evaluation-section-title"><span>{sectionNumber}</span><div><h3>Avaliação tática</h3><p>Leitura do jogo, ocupação dos espaços e comportamentos coletivos</p></div></div>
-  <div className="evaluation-hero evaluation-hero-tactical"><div className="evaluation-hero-main"><span className="evaluation-kicker">OBSERVAÇÃO DO JOGO · FUTSAL</span><h3>Comportamento tático</h3><p>Classifica os dez parâmetros numa única sessão. O registo fica associado à data e disponível no histórico.</p></div><div className="evaluation-hero-stats"><div><strong>10</strong><span>parâmetros</span></div><div><strong>01</strong><span>sessão</span></div><div><strong>1–5</strong><span>escala</span></div></div></div>
+  <div className="evaluation-hero evaluation-hero-tactical"><div className="evaluation-hero-main"><span className="evaluation-kicker">OBSERVAÇÃO DO JOGO · FUTSAL</span><h3>Comportamento tático</h3><p>Classifica os parâmetros específicos da posição numa única sessão. O registo fica associado à data e disponível no histórico.</p></div><div className="evaluation-hero-stats"><div><strong>{items.length}</strong><span>parâmetros</span></div><div><strong>01</strong><span>sessão</span></div><div><strong>1–5</strong><span>escala</span></div></div></div>
   {canManage&&<><TacticalProgress count={count}/><div className="evaluation-scale-guide"><span className="evaluation-scale-dot"/> Seleciona uma classificação para cada parâmetro <strong>1 a 5</strong>. Todos são obrigatórios para guardar a sessão.</div>
    <div className="tactical-parameter-grid">{items.map((item,index)=><article className={`tactical-parameter-card ${scores[item]?"has-score":""}`} key={item}><div className="tactical-parameter-top"><span className="tactical-parameter-index">{String(index+1).padStart(2,"0")}</span>{scores[item]?<b>Registado</b>:<em>Por avaliar</em>}</div><h4>{item}</h4><div className="tactical-parameter-score"><span>Classificação <small>1 a 5</small></span><TacticalScore label={item} value={scores[item]} onChange={score=>setScores(current=>({...current,[item]:score}))}/></div></article>)}</div>
    <div className="evaluation-save-bar"><div><strong>{count===items.length?"Avaliação completa":`${items.length-count} parâmetros por classificar`}</strong><span>{count} de {items.length} classificações preenchidas</span></div><button type="button" className="primary-button" disabled={saving||count!==items.length} onClick={()=>void save()}>{saving?"A guardar…":"Guardar avaliação tática"}</button></div></>}

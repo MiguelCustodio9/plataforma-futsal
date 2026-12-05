@@ -6,7 +6,7 @@ type TechnicalItem = { group_name: string; subcategory: string; item_name: strin
 type Evaluation = TechnicalItem & { id: string; evaluation_id: string; score: number; evaluated_at: string };
 type Session = { id: string; date: string; items: Evaluation[] };
 
-const groups: { name: string; sections: { name: string; items: string[] }[] }[] = [
+const fieldGroups: { name: string; sections: { name: string; items: string[] }[] }[] = [
   { name: "Fundamentos ofensivos", sections: [
     { name: "Progressão", items: ["Orientação corporal (apoios)", "Domínio do campo visual", "Lateralidade", "Domínio espacial com bola em relação ao marcador direto"] },
     { name: "Cobertura Ofensiva", items: ["Virar o jogo (alterar a orientação do jogo)", "Fixar o defensor", "Criar linhas de passe"] },
@@ -24,7 +24,20 @@ const groups: { name: string; sections: { name: string; items: string[] }[] }[] 
     { name: "Ações Individuais Defensivas", items: ["Marcação", "Antecipação", "Desarme", "Interceção"] },
   ]},
 ];
-const allItems: TechnicalItem[] = groups.flatMap(group => group.sections.flatMap(section => section.items.map(item => ({ group_name: group.name, subcategory: section.name, item_name: item }))));
+const goalkeeperGroups: { name: string; sections: { name: string; items: string[] }[] }[] = [
+  { name: "Controlo e técnica de baliza", sections: [
+    { name: "Posicionamento e enquadramento", items: ["Posição base", "Enquadramento na baliza", "Ajuste da posição à trajetória da bola"] },
+    { name: "Técnicas de defesa", items: ["Defesas com membros inferiores", "Defesas com membros superiores", "Defesas rasteiras", "Defesas a meia altura", "Defesas altas"] },
+  ]},
+  { name: "Situações específicas", sections: [
+    { name: "Intervenções", items: ["Manchas", "Saídas 1x1", "Quedas e recuperação", "Agarrar e controlar a bola"] },
+  ]},
+  { name: "Distribuição", sections: [
+    { name: "Reposições e jogo de pés", items: ["Reposição com a mão", "Reposição com o pé", "Jogo de pés (controlo, passe e receção)"] },
+  ]},
+];
+const scoreOptions = [1, 2, 3, 4, 5];
+
 const keyOf = (item: TechnicalItem) => [item.group_name, item.subcategory, item.item_name].join("::");
 const scoreOptions = [1, 2, 3, 4, 5];
 
@@ -43,7 +56,9 @@ function ProgressSummary({ count, total, title }: { count: number; total: number
   </div>;
 }
 
-export function PlayerTechnicalEvaluation({ playerId, canManage, sectionNumber = "10" }: { playerId: string; canManage: boolean; sectionNumber?: string }) {
+export function PlayerTechnicalEvaluation({ playerId, canManage, isGoalkeeper = false, sectionNumber = "10" }: { playerId: string; canManage: boolean; isGoalkeeper?: boolean; sectionNumber?: string }) {
+  const groups = isGoalkeeper ? goalkeeperGroups : fieldGroups;
+  const allItems: TechnicalItem[] = groups.flatMap(group => group.sections.flatMap(section => section.items.map(item => ({ group_name: group.name, subcategory: section.name, item_name: item }))));
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -98,8 +113,8 @@ export function PlayerTechnicalEvaluation({ playerId, canManage, sectionNumber =
   return <section className="evaluation-workspace evaluation-workspace-technical">
     <div className="roster-detail-section-title evaluation-section-title"><span>{sectionNumber}</span><div><h3>Avaliação técnica</h3><p>Fundamentos, comportamentos e ações individuais com registo evolutivo</p></div></div>
     <div className="evaluation-hero evaluation-hero-technical">
-      <div className="evaluation-hero-main"><span className="evaluation-kicker">OBSERVAÇÃO INDIVIDUAL · FUTSAL</span><h3>Domínio técnico</h3><p>Classifica os 32 indicadores numa única sessão. Cada registo fica associado à data e integra o histórico da atleta.</p></div>
-      <div className="evaluation-hero-stats"><div><strong>32</strong><span>indicadores</span></div><div><strong>04</strong><span>domínios</span></div><div><strong>1–5</strong><span>escala</span></div></div>
+      <div className="evaluation-hero-main"><span className="evaluation-kicker">OBSERVAÇÃO INDIVIDUAL · FUTSAL</span><h3>Domínio técnico</h3><p>Classifica todos os indicadores específicos da posição numa única sessão. Cada registo fica associado à data e integra o histórico da atleta.</p></div>
+      <div className="evaluation-hero-stats"><div><strong>{allItems.length}</strong><span>indicadores</span></div><div><strong>{groups.length.toString().padStart(2, "0")}</strong><span>domínios</span></div><div><strong>1–5</strong><span>escala</span></div></div>
     </div>
 
     {canManage && <>

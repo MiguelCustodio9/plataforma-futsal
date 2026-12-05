@@ -972,9 +972,9 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
       </section>}
 
       </>}
-      {activeDetailTab==="fisica" && <PlayerPhysicalEvaluation playerId={selected.id} canManage={canManage} birthDate={selected.birth_date} sex={selected.sex} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"08":"07"):(canManage?"07":"06")} />}
-      {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"09":"08"):(canManage?"08":"07")} />}
-      {activeDetailTab==="tatica" && <PlayerTacticalEvaluation playerId={selected.id} canManage={canManage} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"10":"09"):(canManage?"09":"08")}/>}
+      {activeDetailTab==="fisica" && <PlayerPhysicalEvaluation playerId={selected.id} canManage={canManage} isGoalkeeper={selected.positions[0] === "GR"} birthDate={selected.birth_date} sex={selected.sex} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"08":"07"):(canManage?"07":"06")} />}
+      {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} isGoalkeeper={selected.positions[0] === "GR"} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"09":"08"):(canManage?"08":"07")} />}
+      {activeDetailTab==="tatica" && <PlayerTacticalEvaluation playerId={selected.id} canManage={canManage} isGoalkeeper={selected.positions[0] === "GR"} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"10":"09"):(canManage?"09":"08")}/>}
       {activeDetailTab==="medicos" && <PlayerMedicalData playerId={selected.id} canManage={canManage} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"11":"10"):(canManage?"10":"09")}/>}
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel">
         <div className="roster-detail-section-title"><span>{Number(ageFromDate(selected.birth_date))<18?(canManage?"12":"11"):(canManage?"11":"10")}</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div>
