@@ -56,7 +56,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
   {label:"Reposições da GR",value:keeperTotal(["keeper_distribution_success","keeper_distribution_failed"])},
   {label:"Saídas da GR",value:keeperTotal(["keeper_exit_success","keeper_exit_failed"])},
   {label:"Saídas de pés da GR",value:keeperTotal(["keeper_foot_play_success","keeper_foot_play_failed"])},
-  {label:"Golos sofridos pela GR",value:total(own,["keeper_goal_conceded"])},
+  {label:"Golos sofridos pela GR",value:keeperTotal(["keeper_goal_conceded"])},
  ],[own,shotAttempts,chanceAttempts,primaryGoalkeeperIds]);
  const individualGroups=isKeeper?[
   ["Passes",["pass_success","pass_failed"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Defesas",["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]],["Reposições",["keeper_distribution_success","keeper_distribution_failed"]],["Saídas",["keeper_exit_success","keeper_exit_failed"]],["Saídas de pés",["keeper_foot_play_success","keeper_foot_play_failed"]],["Golos sofridos",["keeper_goal_conceded"]]
