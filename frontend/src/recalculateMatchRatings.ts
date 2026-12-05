@@ -5,6 +5,7 @@ type MatchForRatings = { id: string; home_score: number | null; away_score: numb
 type LineupRow = { player_id: string; period: number; position: string; is_starting: boolean };
 type SubstitutionRow = { player_out_id: string; player_in_id: string; period: number; minute: number; second: number };
 type PositionRow = { player_id: string; period: number; position: string; position_slot: string | null; start_minute: number; start_second: number; end_minute: number | null; end_second: number | null };
+type PlayerPositionRow = { id: string; positions: string[] | null };
 type ClockRow = { period: number; elapsed_seconds: number; regular_period_duration_seconds: number; is_running: boolean; started_at: string | null; number_of_periods: number; overtime_allowed: boolean };
 export type StoredPlayerRating = { player_id: string; rating: number; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number>; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> };
 const secondsAt = (minute: number | null | undefined, second: number | null | undefined) => (Number(minute) || 0) * 60 + (Number(second) || 0);
@@ -37,18 +38,19 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
   const events = (eventsResult.data ?? []) as (RatingEvent & { team_side: string })[];
   const clock = (clockResult.data ?? null) as ClockRow | null;
   const ownEvents = events.filter(event => event.team_side === "own") as RatingEvent[];
+  const participantIds = [...new Set([...lineups.map(row => row.player_id), ...positions.map(row => row.player_id), ...substitutions.flatMap(row => [row.player_out_id, row.player_in_id])])];
+  const playerPositionsResult = participantIds.length ? await supabase.from("players").select("id,positions").in("id", participantIds) : { data: [], error: null };
+  if (playerPositionsResult.error) throw playerPositionsResult.error;
+  const primaryPositionByPlayer = new Map(((playerPositionsResult.data ?? []) as PlayerPositionRow[]).map(row => [row.id, row.positions?.[0] ?? ""]));
   const maxPeriod = Math.max(0, ...lineups.map(row => row.period), ...substitutions.map(row => row.period), ...positions.map(row => row.period));
   const configuredPeriods = clock?.number_of_periods ?? Math.max(2, maxPeriod);
   const totalPeriods = Math.max(maxPeriod, configuredPeriods + (clock?.overtime_allowed ? 2 : 0));
   const regularDuration = Number(clock?.regular_period_duration_seconds) || 0;
   const minutesByPlayer = new Map<string, number>();
   const positionMinutesByPlayer = new Map<string, Record<string, number>>();
-  const goalkeeperIds = new Set<string>();
   const startingIds = new Set(lineups.filter(row => row.period === 1 && row.is_starting).map(row => row.player_id));
   const substituteAppearances = new Map<string, number>();
 
-  for (const row of lineups) if (row.position === "GR") goalkeeperIds.add(row.player_id);
-  for (const row of positions) if (row.position === "GR") goalkeeperIds.add(row.player_id);
   for (const sub of substitutions) substituteAppearances.set(sub.player_in_id, (substituteAppearances.get(sub.player_in_id) ?? 0) + 1);
   for (let period = 2; period <= totalPeriods; period++) {
     const previousParticipants = new Set(lineups.filter(row => row.period < period && row.is_starting).map(row => row.player_id));
@@ -99,9 +101,9 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     }
   }
 
-  const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].filter(([, minutes]) => minutes > 0).map(([playerId, minutes]) => {
+  const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].filter(([, minutes]) => minutes >= 3).map(([playerId, minutes]) => {
     const playerEvents = ownEvents.filter(event => event.player_id === playerId);
-    const isGoalkeeper = goalkeeperIds.has(playerId) || playerEvents.some(event => event.event_type.startsWith("keeper_"));
+    const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR";
     const stats = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
     return {
       player_id: playerId,
