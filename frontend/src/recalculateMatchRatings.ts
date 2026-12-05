@@ -111,6 +111,7 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     const playerLineups = lineups.filter(row => row.player_id === playerId && row.is_starting);
     const stats: Record<string, number> = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
     stats.five_appearances = new Set(playerPositionRows.map(row => row.period)).size;
+    stats.second_five_appearances = new Set(playerPositionRows.filter(row => row.period === 2).map(row => row.player_id)).size;
     stats.starting_five_appearances = playerLineups.length;
     for (const row of playerPositionRows) {
       const key = (row.position_slot ?? row.position).replace(/[^a-zA-Z0-9]+/g, "_").toLowerCase();
