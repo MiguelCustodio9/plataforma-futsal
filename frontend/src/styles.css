@@ -10620,3 +10620,23 @@ body{
     overflow:visible!important;
   }
 }
+
+
+/* Instalação da aplicação — CTA discreto em todas as áreas da plataforma. */
+.pwa-install-root{position:fixed;right:22px;bottom:20px;z-index:1350}
+.pwa-install-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 16px;border:1px solid rgba(181,231,198,.34);border-radius:999px;background:linear-gradient(135deg,#087447,#075b3b);color:#f4fff7;font:750 12px "Space Grotesk",sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.28);cursor:pointer;transition:transform .18s ease,filter .18s ease}
+.pwa-install-button:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.pwa-install-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pwa-install-backdrop{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:20px;background:rgba(1,12,7,.76);backdrop-filter:blur(7px)}
+.pwa-install-dialog{position:relative;width:min(440px,100%);padding:28px;border:1px solid rgba(142,207,164,.28);border-radius:19px;background:linear-gradient(150deg,#123b29,#071b12);color:#effaf2;box-shadow:0 26px 90px rgba(0,0,0,.52)}
+.pwa-install-dialog h2{margin:8px 34px 18px 0;font:700 24px "Space Grotesk",sans-serif;letter-spacing:-.03em}
+.pwa-install-kicker{color:#8ed0a5;font-size:9px;font-weight:850;letter-spacing:.15em}
+.pwa-install-close{position:absolute;top:17px;right:17px;width:32px;height:32px;border:1px solid rgba(181,231,198,.2);border-radius:9px;background:rgba(255,255,255,.05);color:#effaf2;font-size:21px;cursor:pointer}
+.pwa-install-dialog ol{display:grid;gap:12px;margin:0;padding-left:22px;color:#c5d9cb;font-size:13px;line-height:1.65}
+.pwa-install-dialog li::marker{color:#8ed0a5;font-weight:800}
+.pwa-install-dialog strong{color:#fff}
+.pwa-install-dialog p{margin:19px 0 0;padding-top:15px;border-top:1px solid rgba(181,231,198,.14);color:#9fb9a8;font-size:11px;line-height:1.6}
+.pwa-install-confirm{width:100%;min-height:42px;margin-top:18px;border:0;border-radius:10px;background:#087447;color:#fff;font-weight:800;cursor:pointer}
+@media(max-width:600px){.pwa-install-root{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}.pwa-install-button{min-height:42px;padding:0 13px;font-size:11px}.pwa-install-dialog{padding:24px 20px}}
+@media(prefers-reduced-motion:reduce){.pwa-install-button{transition:none}}
+body:has(.match-live-pro) .pwa-install-root{display:none}

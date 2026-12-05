@@ -1638,6 +1638,92 @@ function AuthGate() {
   );
 }
 
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+
+function InstallAppButton() {
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [showHelp, setShowHelp] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const [isAppleMobile, setIsAppleMobile] = useState(false);
+
+  useEffect(() => {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    setInstalled(standalone);
+    setIsAppleMobile(/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setInstallPrompt(null);
+      setShowHelp(false);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  const install = async () => {
+    if (!installPrompt) {
+      setShowHelp(true);
+      return;
+    }
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    setInstallPrompt(null);
+    if (choice.outcome === "accepted") setInstalled(true);
+    else setShowHelp(true);
+  };
+
+  if (installed) return null;
+
+  return (
+    <div className="pwa-install-root">
+      <button className="pwa-install-button" type="button" onClick={() => void install()} aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v3h14v-3" /></svg>
+        <span>Instalar aplicação</span>
+      </button>
+      {showHelp && (
+        <div className="pwa-install-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setShowHelp(false);
+        }}>
+          <section className="pwa-install-dialog" role="dialog" aria-modal="true" aria-labelledby="pwa-install-title">
+            <button className="pwa-install-close" type="button" onClick={() => setShowHelp(false)} aria-label="Fechar">×</button>
+            <span className="pwa-install-kicker">NÚCLEO SPORTING CP CB</span>
+            <h2 id="pwa-install-title">Instalar a plataforma</h2>
+            {isAppleMobile ? (
+              <ol>
+                <li>Abre esta página no <strong>Safari</strong>.</li>
+                <li>Carrega em <strong>Partilhar</strong> (quadrado com seta).</li>
+                <li>Escolhe <strong>Adicionar ao ecrã principal</strong> e confirma.</li>
+              </ol>
+            ) : (
+              <ol>
+                <li>Abre o menu do navegador (ícone <strong>⋮</strong> ou <strong>⋯</strong>).</li>
+                <li>Escolhe <strong>Instalar aplicação</strong> ou <strong>Instalar página como aplicação</strong>.</li>
+                <li>Confirma a instalação. A plataforma ficará disponível no ecrã inicial ou no menu de aplicações.</li>
+              </ol>
+            )}
+            <p>A instalação cria um atalho de aplicação. O acesso continua protegido pelas credenciais habituais.</p>
+            <button className="pwa-install-confirm" type="button" onClick={() => setShowHelp(false)}>Percebi</button>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
-  return <AuthGate />;
+  return <><AuthGate /><InstallAppButton /></>;
 }

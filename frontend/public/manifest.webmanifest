@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Núcleo Sporting CP CB",
+  "short_name": "Núcleo Futsal",
+  "description": "Plataforma privada de gestão e análise de futsal do Núcleo Sporting CP CB.",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#071b12",
+  "theme_color": "#075b3b",
+  "categories": ["sports", "productivity"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
