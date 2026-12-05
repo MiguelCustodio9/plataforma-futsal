@@ -11227,3 +11227,22 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
  .match-convocation-statistics .advanced-stat-grid{grid-template-columns:1fr}
  .convocation-analysis .advanced-stat-grid{grid-template-columns:1fr 1fr}
 }
+
+/* Análise desportiva: média em destaque e total acumulado por baixo. */
+.analysis-average-table{min-width:1500px}
+.analysis-average-total-cell{min-width:94px;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+.analysis-average-total-cell strong{display:block;color:var(--text-primary,#f5fff7);font-size:13px;font-weight:850}
+.analysis-average-total-cell small{display:block;margin-top:4px;color:var(--text-secondary,#a9bdb0);font-size:10px;font-weight:650;line-height:1.35}
+.analysis-average-table tbody td:first-child{min-width:150px;font-weight:800}
+.analysis-evolution-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.analysis-match-opponent{display:flex;align-items:center;gap:10px;min-width:170px}
+.analysis-match-opponent img,.analysis-opponent-placeholder{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;object-fit:contain;border:1px solid rgba(133,181,146,.24);border-radius:50%;background:rgba(255,255,255,.055)}
+.analysis-opponent-placeholder{color:#d9f3df;font-size:15px;font-weight:900}
+.analysis-match-opponent strong{font-size:12px;line-height:1.35}
+.analysis-matches-table{min-width:850px}
+@media(max-width:760px){
+ .analysis-evolution-grid{grid-template-columns:minmax(0,1fr)}
+ .analysis-average-table{min-width:1450px}
+ .analysis-average-total-cell{min-width:86px}
+ .analysis-match-opponent{min-width:150px}
+}
