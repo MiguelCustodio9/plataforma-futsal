@@ -36,8 +36,6 @@ const goalkeeperGroups: { name: string; sections: { name: string; items: string[
     { name: "Reposições e jogo de pés", items: ["Reposição com a mão", "Reposição com o pé", "Jogo de pés (controlo, passe e receção)"] },
   ]},
 ];
-const scoreOptions = [1, 2, 3, 4, 5];
-
 const keyOf = (item: TechnicalItem) => [item.group_name, item.subcategory, item.item_name].join("::");
 const scoreOptions = [1, 2, 3, 4, 5];
 
