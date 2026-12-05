@@ -117,7 +117,8 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const [startingGoalkeeperId,setStartingGoalkeeperId]=useState("");
   const playerMap=useMemo(()=>new Map(players.map(p=>[p.id,p.name])),[players]);
   const score={home:match.home_score,away:match.away_score};
-  const restoreSnapshot=(snapshot:MatchLiveSnapshot|null)=>{
+  const refreshRatings=useCallback(async()=>{const result=await recalculateMatchRatings(match);setSavedPlayerRatings(result.playerRatings);setSavedTeamRating(result.teamRating);},[match]);
+  const restoreSnapshot=useCallback((snapshot:MatchLiveSnapshot|null)=>{
     const queue=readOfflineQueue(match.id);
     let restoredEvents=[...(snapshot?.events??[])];
     for(const op of queue.filter(item=>item.table==="match_events")){
@@ -130,7 +131,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setDuration(snapshot?.duration??Math.round((restoredClock.regular_period_duration_seconds??1200)/60));setNumberOfPeriods(snapshot?.numberOfPeriods??restoredClock.number_of_periods??2);setOvertimeAllowed(snapshot?.overtimeAllowed??restoredClock.overtime_allowed??false);
     setPhaseStatus(snapshot?.phaseStatus??restoredClock.phase_status??"setup");setLineupSlots(snapshot?.lineupSlots??{});setOnFieldLineup(snapshot?.lineupSlots??{});
     setPossessionSegments(snapshot?.possessionSegments??[]);setPossession(snapshot?.possession??"none");
-  };
+  },[match.id]);
   const load=useCallback(async(forceRemote=false)=>{
     const queue=readOfflineQueue(match.id),cached=readOfflineSnapshot(match.id);
     setPendingOperations(queue);
@@ -173,7 +174,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     if(c){const liveElapsed=c.elapsed_seconds+(c.is_running&&c.started_at?Math.max(0,Math.floor((Date.now()-new Date(c.started_at).getTime())/1000)):0);setClock(c);if(!historyEditing){setPeriod(c.period);setDuration(Math.round((c.regular_period_duration_seconds??c.half_duration_seconds)/60));setElapsed(liveElapsed);setNumberOfPeriods(c.number_of_periods??2);setOvertimeAllowed(c.overtime_allowed??false);setPhaseStatus(match.statistics_recorded===true?"completed":c.phase_status==="completed"?"setup":c.phase_status??"setup");}else{setPhaseStatus("live");}}
     else if(!historyEditing){setElapsed(0);setPeriod(1);setPhaseStatus(match.status==="completed"?(match.statistics_recorded===true?"completed":"setup"):"setup");setNumberOfPeriods(2);setOvertimeAllowed(false);}
     setCacheHydrated(true);setClockLoading(false);
-  },[match.id,match.status,match.statistics_recorded,period,historyEditing,isOnline]);
+  },[match.id,match.status,match.statistics_recorded,period,historyEditing,isOnline,restoreSnapshot]);
   const syncPendingOperations=useCallback(async()=>{
     if(!isOnline||syncLock.current)return;syncLock.current=true;
     try{
@@ -188,7 +189,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       setNotice("Jogo sincronizado. Os registos guardados neste dispositivo já estão na plataforma.");
     }catch(e){if(isNetworkFailure(e))setIsOnline(false);setError("Existem alterações por sincronizar. Mantivemos os registos neste dispositivo e tentaremos novamente. "+(e instanceof Error?e.message:""));}
     finally{syncLock.current=false;}
-  },[isOnline,match.id,load,phaseStatus]);
+  },[isOnline,match.id,load,phaseStatus,refreshRatings]);
   const queueMutation=useCallback((op:Omit<OfflineOperation,"id">)=>{
     const next:OfflineOperation={...op,id:localUuid()};const queue=[...readOfflineQueue(match.id),next];
     if(!writeOfflineQueue(match.id,queue)){setError("O armazenamento local está indisponível. Não foi possível guardar esta alteração offline.");return false;}
@@ -216,7 +217,6 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     if(!queueMutation({table:"match_clock_state",action:"upsert",values:{match_id:match.id,...next},onConflict:"match_id"}))throw new Error("Não foi possível guardar o cronómetro neste dispositivo.");
     setClock(next);
   };
-  const refreshRatings=async()=>{const result=await recalculateMatchRatings(match);setSavedPlayerRatings(result.playerRatings);setSavedTeamRating(result.teamRating);};
   const finishHistoricalEditing=async()=>{
     if(!historyEditing||!canManage||saving)return;
     setSaving(true);setError("");

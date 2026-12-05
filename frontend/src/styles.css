@@ -10801,12 +10801,12 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 
 /* Centro de jogo: estado de ligação e sincronização offline */
 .match-live-offline-banner{width:min(1280px,100%);margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid rgba(21,151,101,.3);border-radius:14px;background:rgba(21,151,101,.09);color:var(--text-color,#17251d)}
-.match-live-offline-banner.is-offline{border-color:rgba(205,145,45,.45);background:rgba(205,145,45,.1)}
+.match-live-offline-banner.is-offline{border-color:rgba(21,151,101,.45);background:rgba(21,151,101,.1)}
 .match-live-offline-indicator{width:10px;height:10px;flex:none;border-radius:50%;background:#159765;box-shadow:0 0 0 4px rgba(21,151,101,.13)}
-.match-live-offline-banner.is-offline .match-live-offline-indicator{background:#d39a36;box-shadow:0 0 0 4px rgba(211,154,54,.15)}
+.match-live-offline-banner.is-offline .match-live-offline-indicator{background:#159765;box-shadow:0 0 0 4px rgba(21,151,101,.18)}
 .match-live-offline-banner>div{display:grid;gap:2px;min-width:0;flex:1}
 .match-live-offline-banner strong{font-size:12px;font-weight:850}
 .match-live-offline-banner small{font-size:11px;line-height:1.45;color:var(--text-muted,#68746c)}
 .match-live-offline-banner>b{flex:none;padding:6px 9px;border-radius:8px;background:rgba(21,151,101,.12);font-size:10px;font-weight:850;white-space:nowrap}
-.match-live-offline-banner.is-offline>b{background:rgba(211,154,54,.16)}
+.match-live-offline-banner.is-offline>b{background:rgba(21,151,101,.16)}
 @media(max-width:520px){.match-live-offline-banner{align-items:flex-start;padding:11px 12px}.match-live-offline-banner>b{font-size:9px}}
