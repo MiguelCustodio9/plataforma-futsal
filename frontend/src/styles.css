@@ -11118,3 +11118,13 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-pro .match-live-setup-footer::after{
   pointer-events:none!important;
 }
+
+
+/* Contadores coletivos de bolas paradas, colocados imediatamente sob o cronómetro. */
+.match-live-team-restarts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.match-live-team-restarts button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:48px;padding:8px 12px;border:1px solid #ffffff24;border-radius:11px;background:#ffffff0b;color:#effff3;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.match-live-team-restarts button:hover:not(:disabled){background:#ffffff18;border-color:#a8d7b5;transform:translateY(-1px)}
+.match-live-team-restarts button:disabled{opacity:.55;cursor:not-allowed}
+.match-live-team-restarts button span{font-size:12px;font-weight:800;letter-spacing:.01em}
+.match-live-team-restarts button strong{display:grid;place-items:center;min-width:27px;height:27px;padding:0 6px;border-radius:8px;background:#d9f99d;color:#20351e;font-size:15px;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.match-live-team-restarts{gap:6px;margin-top:9px}.match-live-team-restarts button{min-height:44px;padding:7px 8px;gap:5px;border-radius:9px}.match-live-team-restarts button span{font-size:10px}.match-live-team-restarts button strong{min-width:24px;height:24px;font-size:13px}}

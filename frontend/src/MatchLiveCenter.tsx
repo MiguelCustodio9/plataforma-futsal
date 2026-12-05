@@ -61,7 +61,7 @@ function ActionIcon({name}:{name:ActionIconName}){
   };
   return <svg className="match-live-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
-const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade aproveitada",big_chance_missed:"Grande oportunidade perdida",keeper_goal_conceded:"Golo sofrido"};
+const LABELS:Record<string,string> = {...Object.fromEntries([...FIELD_ACTIONS,...KEEPER_ACTIONS].flatMap(g=>g.items)),assist:"Assistência",big_chance_converted:"Grande oportunidade aproveitada",big_chance_missed:"Grande oportunidade perdida",keeper_goal_conceded:"Golo sofrido",team_kick_in:"Fora da equipa",team_corner:"Canto da equipa",team_free_kick:"Livre da equipa"};
 
 export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,emergencyGoalkeeperReplacementId,advancedGoalkeeperId,canManage,onBack,onMatchReset}:{match:LiveMatch;homeName:string;awayName:string;players:LivePlayer[];calledUpIds:string[];emergencyGoalkeeperReplacementId:string;advancedGoalkeeperId:string;canManage:boolean;onBack:()=>void;onMatchReset:()=>void}) {
   const [events,setEvents]=useState<EventRow[]>([]);
@@ -474,6 +474,7 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
     {label:"Recuperações",types:["recovery"]},{label:"Antecipações, desarmes e interceções",types:["anticipation","tackle","interception"]},
     {label:"Perdas de bola",types:["turnover"]},
     {label:"Faltas (cometidas + sofridas)",types:["foul_committed","foul_suffered"]},
+    {label:"Foras, cantos e livres da equipa",types:["team_kick_in","team_corner","team_free_kick"]},
     {label:"Disciplina (amarelos + vermelhos)",types:["yellow_card","red_card"]},
     {label:"Produção ofensiva (golos, autogolos e assistências)",types:["goal","own_goal","assist"]},
     {label:"Guarda-redes (defesas, reposições, saídas e golos sofridos)",types:KEEPER_ACTIONS.flatMap(g=>g.items.map(item=>item[0])).concat("keeper_goal_conceded")}
@@ -583,7 +584,7 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
             </div></article>:null})}
           </div>
         </section>
-        <aside className="match-live-possession-panel match-live-clock-panel" aria-label="Gestão do cronómetro"><div className="match-live-possession-heading"><span>GESTÃO DO JOGO</span><small>Tempo oficial do encontro</small></div><div className="match-live-side-clock"><div><span>CRONÓMETRO · {periodLabel(period)}</span><strong>{mins}</strong><small>{clock.is_running?"A CONTAR":"PARADO"}</small></div>{canManage&&<button type="button" className={clock.is_running?"match-live-stop":"match-live-start"} onClick={()=>void toggleClock()}>{clock.is_running?"Pausar":"Iniciar relógio"}</button>}{canManage&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={saving||!isOnline}>Reiniciar</button>}</div></aside>
+        <aside className="match-live-possession-panel match-live-clock-panel" aria-label="Gestão do cronómetro"><div className="match-live-possession-heading"><span>GESTÃO DO JOGO</span><small>Tempo oficial do encontro</small></div><div className="match-live-side-clock"><div><span>CRONÓMETRO · {periodLabel(period)}</span><strong>{mins}</strong><small>{clock.is_running?"A CONTAR":"PARADO"}</small></div>{canManage&&<button type="button" className={clock.is_running?"match-live-stop":"match-live-start"} onClick={()=>void toggleClock()}>{clock.is_running?"Pausar":"Iniciar relógio"}</button>}{canManage&&<button type="button" className="match-live-reset" onClick={()=>void resetMatch()} disabled={saving||!isOnline}>Reiniciar</button>}</div><div className="match-live-team-restarts" aria-label="Contadores coletivos da equipa"><button type="button" onClick={()=>void record("team_kick_in",null)} disabled={!canManage||saving} aria-label={"Registar fora. Total: "+count(ownEvents,["team_kick_in"])}><span>Foras</span><strong>{count(ownEvents,["team_kick_in"])}</strong></button><button type="button" onClick={()=>void record("team_corner",null)} disabled={!canManage||saving} aria-label={"Registar canto. Total: "+count(ownEvents,["team_corner"])}><span>Cantos</span><strong>{count(ownEvents,["team_corner"])}</strong></button><button type="button" onClick={()=>void record("team_free_kick",null)} disabled={!canManage||saving} aria-label={"Registar livre. Total: "+count(ownEvents,["team_free_kick"])}><span>Livres</span><strong>{count(ownEvents,["team_free_kick"])}</strong></button></div></aside>
         </div>
       </>:<section className="match-live-statistics-panel">
 <div className="match-live-panel-heading"><div><span className="eyebrow">ANÁLISE COMPLETA · JOGO AO VIVO</span><h2>Estatísticas do encontro</h2><p className="match-live-hint">Todas as ações da nossa equipa, organizadas por categoria e atleta.</p></div><span className="match-live-event-time">{ownEvents.length} ações</span></div>
