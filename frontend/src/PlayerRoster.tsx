@@ -16,6 +16,7 @@ import { openClubPdf } from "./lib/pdfExport";
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type PlayerTrainingStat = { session_id: string; session_date: string; session_number: number | null; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
 type PlayerMatchStat = { match_id:string; season_label:string; match_date:string|null; rating:number|null; minutes_played:number|null; goals:number|null; assists:number|null; goals_conceded:number|null; stats:Record<string,number>|null; position_minutes:Record<string,number>|null; is_starting:boolean; substitute_appearances:number };
+type PlayerConvocationStat = { match_id:string; status:string };
 type Player = {
   id: string; profile_id: string | null; name: string; full_name: string; sex: string | null; positions: string[];
   birth_date: string; birth_country: string | null; birth_locality: string | null;
@@ -190,6 +191,7 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
   const [trainingStatsLoading, setTrainingStatsLoading] = useState(false);
   const [trainingStatsError, setTrainingStatsError] = useState("");
   const [playerMatchStats,setPlayerMatchStats]=useState<PlayerMatchStat[]>([]);
+  const [playerConvocationStats,setPlayerConvocationStats]=useState<PlayerConvocationStat[]>([]);
   const [matchStatsLoading,setMatchStatsLoading]=useState(false);
   const [matchStatsError,setMatchStatsError]=useState("");
   useEffect(() => () => {
@@ -545,9 +547,14 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
   const loadPlayerMatchStats = async (playerId: string) => {
     setMatchStatsLoading(true); setMatchStatsError("");
     try {
-      const { data, error: loadError } = await supabase.from("match_player_ratings").select("match_id,season_label,match_date,rating,minutes_played,goals,assists,goals_conceded,stats,position_minutes,is_starting,substitute_appearances").eq("player_id", playerId).order("match_date", { ascending: false, nullsFirst: false });
-      if (loadError) throw loadError;
-      setPlayerMatchStats((data ?? []) as PlayerMatchStat[]);
+      const [ratingsResult, squadResult] = await Promise.all([
+        supabase.from("match_player_ratings").select("match_id,season_label,match_date,rating,minutes_played,goals,assists,goals_conceded,stats,position_minutes,is_starting,substitute_appearances").eq("player_id", playerId).order("match_date", { ascending: false, nullsFirst: false }),
+        supabase.from("match_squad").select("match_id,status").eq("player_id", playerId)
+      ]);
+      if (ratingsResult.error) throw ratingsResult.error;
+      if (squadResult.error) throw squadResult.error;
+      setPlayerMatchStats((ratingsResult.data ?? []) as PlayerMatchStat[]);
+      setPlayerConvocationStats((squadResult.data ?? []).filter(row => ["called_up","not_called","injured"].includes(row.status)));
     } catch (loadError) { console.error("Erro ao carregar estatísticas individuais:", loadError); setMatchStatsError("Não foi possível carregar as tuas estatísticas de jogo."); setPlayerMatchStats([]); }
     finally { setMatchStatsLoading(false); }
   };
@@ -978,6 +985,7 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
       {activeDetailTab==="medicos" && <PlayerMedicalData playerId={selected.id} canManage={canManage} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"11":"10"):(canManage?"10":"09")}/>}
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel">
         <div className="roster-detail-section-title"><span>{Number(ageFromDate(selected.birth_date))<18?(canManage?"12":"11"):(canManage?"11":"10")}</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div>
+        {(() => { const called=playerConvocationStats.filter(row=>row.status==="called_up").length; const notCalled=playerConvocationStats.filter(row=>row.status==="not_called").length; const injured=playerConvocationStats.filter(row=>row.status==="injured").length; const recorded=called+notCalled+injured; return <div className="advanced-stat-grid player-convocation-stat-grid"><article className="advanced-stat-card"><span>Convocada</span><strong>{called}</strong></article><article className="advanced-stat-card"><span>Não convocada</span><strong>{notCalled}</strong></article><article className="advanced-stat-card"><span>Lesionada</span><strong>{injured}</strong></article><article className="advanced-stat-card"><span>Taxa de convocação</span><strong>{recorded?Math.round(called/recorded*100)+"%":"—"}</strong><small>{recorded} estados registados</small></article></div>; })()}
         {matchStatsLoading ? <div className="roster-empty-history">A carregar as tuas estatísticas…</div> : matchStatsError ? <p className="form-error" role="alert">{matchStatsError}</p> : playerMatchStats.length === 0 ? <div className="roster-empty-history">Ainda não existem estatísticas individuais registadas nos jogos.</div> : <><div className="staff-stats player-personal-match-kpis"><article><span>Jogos realizados</span><strong>{playerMatchStats.filter(row => Number(row.minutes_played ?? 0) > 0).length}</strong></article><article><span>Minutos</span><strong>{Math.round(playerMatchStats.reduce((sum,row) => sum + Number(row.minutes_played ?? 0),0))}</strong></article><article><span>Golos</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.goals ?? 0),0)}</strong></article><article><span>Assistências</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.assists ?? 0),0)}</strong></article><article><span>Golos sofridos</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.goals_conceded ?? 0),0)}</strong></article><article><span>Rating médio</span><strong>{(() => { const rated=playerMatchStats.filter(row => Number(row.minutes_played ?? 0)>0 && row.rating!==null); return rated.length ? (rated.reduce((sum,row)=>sum+Number(row.rating),0)/rated.length).toFixed(2) : "—"; })()}</strong></article></div><div className="player-personal-stat-grid">{Object.entries(playerMatchStats.reduce<Record<string,number>>((totals,row)=>{for(const [key,value] of Object.entries(row.stats??{}))totals[key]=(totals[key]??0)+Number(value??0);return totals;},{})).filter(([,value])=>value!==0).map(([key,value])=><article key={key}><span>{key.replaceAll("_"," ")}</span><strong>{value}</strong></article>)}</div><div className="roster-evaluation-table-wrap"><table className="roster-evaluation-table"><thead><tr><th>Época</th><th>Data</th><th>Minutos</th><th>Golos</th><th>Assistências</th><th>Rating</th></tr></thead><tbody>{playerMatchStats.map(row=><tr key={row.match_id}><td>{row.season_label}</td><td>{row.match_date?formatDatePt(row.match_date):"—"}</td><td>{Math.round(Number(row.minutes_played??0))}</td><td>{row.goals??0}</td><td>{row.assists??0}</td><td>{row.rating===null?"—":Number(row.rating).toFixed(2)}</td></tr>)}</tbody></table></div></>}
       </section>}
       {activeDetailTab==="evolucao" && <PlayerEvolutionReport playerId={selected.id} playerName={selected.name} matchStats={playerMatchStats} trainingStats={playerTrainingStats} matchStatsLoading={matchStatsLoading} trainingStatsLoading={trainingStatsLoading} matchStatsError={matchStatsError} trainingStatsError={trainingStatsError}/>}
