@@ -104,7 +104,16 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
   const playerRatings: StoredPlayerRating[] = [...minutesByPlayer.entries()].map(([playerId, minutes]) => {
     const playerEvents = ownEvents.filter(event => event.player_id === playerId);
     const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR";
-    const stats = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
+    const playerPositionRows = positions.filter(row => row.player_id === playerId);
+    const playerLineups = lineups.filter(row => row.player_id === playerId && row.is_starting);
+    const stats: Record<string, number> = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
+    stats.five_appearances = new Set(playerPositionRows.map(row => row.period)).size;
+    stats.starting_five_appearances = playerLineups.length;
+    for (const row of playerPositionRows) {
+      const key = (row.position_slot ?? row.position).replace(/[^a-zA-Z0-9]+/g, "_").toLowerCase();
+      const metric = "position_appearances_" + key;
+      stats[metric] = (stats[metric] ?? 0) + 1;
+    }
     return {
       player_id: playerId,
       rating: hasMinimumMinutesForRating(minutes) ? calculatePlayerRating({ playerId, minutes, events: ownEvents, isGoalkeeper }) : null,
