@@ -73,19 +73,19 @@ export function CookieConsent() {
         aria-label="Abrir definições de cookies"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0 3 3 3 3 0 0 0 3 3 3 3 0 0 0 3 3 9 9 0 1 1-9-9Z" /><path d="M8 12h.01M12 16h.01M7 17h.01" /></svg>
-        <span>Cookies</span>
+        <span>Privacidade</span>
       </button>
 
       {visible && (
         <div className="cookie-consent-layer" role="presentation">
           <section className="cookie-consent-panel" role="region" aria-label="Preferências de cookies" aria-labelledby="cookie-consent-title">
             <div className="cookie-consent-heading">
-              <span className="cookie-consent-kicker">NÚCLEO SPORTING CP CB</span>
+              <div className="cookie-consent-brand"><span className="cookie-consent-symbol" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4c1.7 5.3 6.1 8.4 12.4 8.4C35.2 20.1 39 25.1 39 31a15 15 0 1 1-30 0c0-7.5 5.4-12.4 9.2-17.1C20.8 11.6 22.8 8.4 24 4Z"/><path d="M18 29h.1M29 25h.1M25 35h.1"/></svg></span><span className="cookie-consent-kicker">NÚCLEO SPORTING CP CB <small>PRIVACIDADE E DADOS</small></span></div>
               <button type="button" className="cookie-consent-close" onClick={() => {
                 if (preferences) { setVisible(false); setCustomizing(false); }
               }} aria-label="Fechar definições" disabled={!preferences}>×</button>
             </div>
-            <h2 id="cookie-consent-title">{customizing ? "Definições de cookies" : "A tua privacidade importa"}</h2>
+            <h2 id="cookie-consent-title">{customizing ? "Escolhe as tuas preferências" : "A tua privacidade. As tuas escolhas."}</h2>
             <p className="cookie-consent-copy">
               Utilizamos cookies e armazenamento local para manter a sessão segura e garantir o funcionamento da plataforma.
               Podes escolher se autorizas categorias opcionais. Neste momento não temos ferramentas de análise ou publicidade ativas. Os conteúdos externos só são carregados quando os abres ou pedes expressamente.
@@ -94,18 +94,18 @@ export function CookieConsent() {
             {customizing ? (
               <div className="cookie-preference-list">
                 <div className="cookie-preference-row">
-                  <div><strong>Estritamente necessários</strong><small>Autenticação, segurança e funcionamento básico. Sempre ativos.</small></div>
+                  <div className="cookie-preference-description"><span className="cookie-category-icon" aria-hidden="true">✓</span><div><strong>Essenciais</strong><small>Autenticação, segurança e funcionamento da plataforma. Não podem ser desligados.</small></div></div>
                   <span className="cookie-always-on">Sempre ativos</span>
                 </div>
                 <label className="cookie-preference-row" htmlFor="cookie-analytics">
-                  <div><strong>Estatística e desempenho</strong><small>Não existe atualmente qualquer ferramenta de estatística ligada a esta categoria.</small></div>
+                  <div className="cookie-preference-description"><span className="cookie-category-icon" aria-hidden="true">⌁</span><div><strong>Estatística e desempenho</strong><small>Permitem medir a utilização e melhorar a plataforma. Atualmente, não existem ferramentas desta categoria ligadas.</small></div></div>
                   <input id="cookie-analytics" type="checkbox" checked={analytics} onChange={(event) => setAnalytics(event.target.checked)} />
                 </label>
                 <label className="cookie-preference-row" htmlFor="cookie-marketing">
-                  <div><strong>Marketing</strong><small>Não existe atualmente qualquer ferramenta de publicidade ou marketing ligada a esta categoria.</small></div>
+                  <div className="cookie-preference-description"><span className="cookie-category-icon" aria-hidden="true">◇</span><div><strong>Marketing</strong><small>Usados para conteúdos e campanhas relevantes. Atualmente, não existem ferramentas desta categoria ligadas.</small></div></div>
                   <input id="cookie-marketing" type="checkbox" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} />
                 </label>
-                <button type="button" className="cookie-primary-action" onClick={() => persist(analytics, marketing)}>Guardar preferências</button>
+                <div className="cookie-preference-actions"><button type="button" className="cookie-secondary-action" onClick={() => persist(false, false)}>Só essenciais</button><button type="button" className="cookie-primary-action" onClick={() => persist(analytics, marketing)}>Guardar escolhas</button></div>
               </div>
             ) : (
               <div className="cookie-consent-actions">
@@ -115,7 +115,7 @@ export function CookieConsent() {
               </div>
             )}
             <p className="cookie-consent-footnote">
-              A tua escolha fica guardada neste navegador durante 180 dias. Podes alterá-la a qualquer momento em «Cookies».
+              A escolha fica guardada neste dispositivo durante 180 dias. Podes alterá-la quando quiseres em «Privacidade».
               {" "}<a href={`${import.meta.env.BASE_URL}privacidade.html`}>Consultar Política de Privacidade e Cookies</a>
             </p>
           </section>
