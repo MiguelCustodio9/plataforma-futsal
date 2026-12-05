@@ -189,6 +189,22 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setPendingOperations(queue);return true;
   },[match.id]);
   useEffect(()=>{const on=()=>setIsOnline(true),off=()=>setIsOnline(false);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);};},[]);
+  useEffect(()=>{
+    // Bloqueia o documento por trás do centro de jogo enquanto o ecrã fixo está aberto.
+    const scrollY=window.scrollY;
+    const body=document.body;
+    const html=document.documentElement;
+    const previous={position:body.style.position,top:body.style.top,left:body.style.left,right:body.style.right,width:body.style.width,overflow:body.style.overflow,htmlOverflow:html.style.overflow};
+    body.style.position="fixed";
+    body.style.top="-"+scrollY+"px";
+    body.style.left="0";body.style.right="0";body.style.width="100%";body.style.overflow="hidden";
+    html.style.overflow="hidden";
+    return()=>{
+      body.style.position=previous.position;body.style.top=previous.top;body.style.left=previous.left;body.style.right=previous.right;body.style.width=previous.width;body.style.overflow=previous.overflow;html.style.overflow=previous.htmlOverflow;
+      window.scrollTo(0,scrollY);
+    };
+  },[]);
+
   useEffect(()=>{if(isOnline&&pendingOperations.length)void syncPendingOperations();},[isOnline,pendingOperations.length,syncPendingOperations]);
   useEffect(()=>{elapsedRef.current=elapsed;},[elapsed]);
   useEffect(()=>{
@@ -445,7 +461,7 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
   const mins=fmt(elapsed);
   const periodLabel=(value:number)=>value<=numberOfPeriods?(value===1?"1.ª parte":value===2?"2.ª parte":value+".ª parte"):(value===numberOfPeriods+1?"Prolongamento 1":"Prolongamento 2");
   const recent=[...events].reverse().slice(0,8);
-  return <main className="match-live-screen match-live-pro" onMouseDownCapture={event=>{const target=event.target as HTMLElement|null;if(target?.closest("button,[role='button']"))event.preventDefault();}}>
+  return <main className="match-live-screen match-live-pro">
     <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={onBack}>← Ficha do jogo</button><div className="match-live-topbar-right"><span className="match-live-status"><i/> {!isOnline?"SEM LIGAÇÃO":clock.is_running?"CRONÓMETRO ATIVO":"CENTRO DE JOGO"}</span>{phaseStatus==="live"&&<button type="button" className="match-live-history-toggle" onClick={()=>setShowHistory(v=>!v)}>{showHistory?"Ocultar registo":"Registo de eventos"} · {events.length}</button>}</div></header>
     <section className="match-live-scoreboard match-live-scoreboard-pro">
       <div className="match-live-team"><span className="match-live-team-label">{match.home_is_own_team?"NOSSA EQUIPA":"ADVERSÁRIO"}</span><strong>{homeName}</strong></div>
