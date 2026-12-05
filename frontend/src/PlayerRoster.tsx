@@ -454,7 +454,6 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
     const height = form.height_cm ? Number(form.height_cm.replace(",", ".")) : null;
     if (number !== null && (!Number.isInteger(number) || number < 1 || number > 99)) { setFormError("O número preferido deve estar entre 1 e 99."); return; }
     if (years !== null && (!Number.isInteger(years) || years < 0 || years > 80)) { setFormError("Confirma os anos de prática."); return; }
-    if (perimeter !== null && (!Number.isFinite(perimeter) || perimeter <= 0 || perimeter > 300)) { setFormError("Confirma o perímetro abdominal em centímetros."); return; }
     if (weight !== null && (!Number.isFinite(weight) || weight < 1 || weight > 300)) { setFormError("Confirma o peso em quilogramas (1–300)."); return; }
     if (height !== null && (!Number.isFinite(height) || height < 50 || height > 250)) { setFormError("Confirma a altura em centímetros (50–250)."); return; }
     if ((weight === null) !== (height === null)) { setFormError("Para calcular o IMC, preenche o peso e a altura."); return; }
