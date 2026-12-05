@@ -10640,3 +10640,20 @@ body{
 @media(max-width:600px){.pwa-install-root{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}.pwa-install-button{min-height:42px;padding:0 13px;font-size:11px}.pwa-install-dialog{padding:24px 20px}}
 @media(prefers-reduced-motion:reduce){.pwa-install-button{transition:none}}
 body:has(.match-live-pro) .pwa-install-root{display:none}
+
+
+/* Desempenho em ecrãs móveis: reduzir camadas de composição durante o scroll. */
+@media screen and (max-width: 760px) {
+  .topbar,
+  .modal-backdrop,
+  .match-live-modal-backdrop,
+  .training-modal-backdrop,
+  .player-game-modal-backdrop,
+  .trainer-crop-backdrop,
+  .physical-modal-backdrop,
+  .evaluation-modal-backdrop,
+  .pwa-install-backdrop {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
