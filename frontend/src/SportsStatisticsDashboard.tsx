@@ -7,7 +7,7 @@ type MatchRow = { id: string; match_date: string | null; home_score: number | nu
 type EventRow = { match_id: string; team_side: string; player_id: string | null; event_type: string; period: number; minute: number; second: number };
 type RatingRow = { match_id: string; player_id: string; season_label: string; rating: number; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number> | null; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> | null };
 type TeamRating = { match_id: string; rating: number; components: Record<string, number> | null };
-type PlayerRow = { id: string; name: string };
+type PlayerRow = { id: string; name: string; positions: string[] | null };
 type TrainingAttendanceRow = { player_id: string; session_id: string; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
 type TrainingSessionRow = { id: string; session_date: string; session_number: number | null };
 type PossessionRow = { match_id: string; team_side: string; start_minute: number; start_second: number; end_minute: number | null; end_second: number | null };
@@ -25,7 +25,7 @@ const actionGroups = [
   { label: "Passes", types: ["pass_success", "pass_failed"] },
   { label: "Passes chave", types: ["key_pass"] },
   { label: "Dribles", types: ["dribble_success", "dribble_failed"] },
-  { label: "Remates", types: ["shot_on_target", "shot_off_target", "shot_post"] },
+  { label: "Remates", types: ["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"] },
   { label: "Grandes oportunidades", types: ["big_chance_converted", "big_chance_missed"] },
   { label: "Recuperações", types: ["recovery"] },
   { label: "Interceções", types: ["interception"] },
@@ -80,7 +80,7 @@ export function SportsStatisticsDashboard() {
         await recalculateCompletedMatchRatings();
         const [matchResult, playerResult, trainingAttendanceResult] = await Promise.all([
           supabase.from("competition_matches").select("id,match_date,home_score,away_score,home_is_own_team,away_is_own_team,match_type,status").or("home_is_own_team.eq.true,away_is_own_team.eq.true").eq("status", "completed").order("match_date", { ascending: true }),
-          supabase.from("players").select("id,name").neq("status", "arquivada").order("name"),
+          supabase.from("players").select("id,name,positions").neq("status", "arquivada").order("name"),
           supabase.from("training_attendance").select("player_id,session_id,status,rpe")
         ]);
         if (matchResult.error) throw matchResult.error;
@@ -167,7 +167,7 @@ export function SportsStatisticsDashboard() {
     totals.goalsFor += own; totals.goalsAgainst += opponent;
     return totals;
   }, { wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 });
-  const shots = count(filteredEvents, ["shot_on_target", "shot_off_target", "shot_post"]);
+  const shots = count(filteredEvents, ["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"]);
   const shotsOn = count(filteredEvents, ["shot_on_target"]);
   const passAttempts = count(filteredEvents, ["pass_success", "pass_failed"]);
   const passSuccess = count(filteredEvents, ["pass_success"]);
@@ -218,7 +218,7 @@ export function SportsStatisticsDashboard() {
     totals[key] = (totals[key] ?? 0) + minutes;
     return totals;
   }, {} as Record<string, number>);
-  const goalkeeperPlayers = players.filter(player => filteredRatings.some(row => row.player_id === player.id && Object.keys(row.stats ?? {}).some(key => key.startsWith("keeper_"))) || filteredEvents.some(event => event.player_id === player.id && event.event_type.startsWith("keeper_")) || filteredPositions.some(row => row.player_id === player.id && row.position === "GR"));
+  const goalkeeperPlayers = players.filter(player => player.positions?.[0] === "GR");
   const keeperLeaders = goalkeeperPlayers.map(player => {
     const ownRatings = filteredRatings.filter(row => row.player_id === player.id);
     const ownEvents = filteredEvents.filter(event => event.player_id === player.id);
@@ -278,7 +278,7 @@ export function SportsStatisticsDashboard() {
       {!selectedTotal ? <p className="advanced-stat-empty">Não existem ações individuais ou classificações automáticas guardadas para a atleta selecionada.</p> : <>
         <div className="advanced-stat-grid"><StatCard label="Jogos com classificação" value={selectedTotal.games || "—"}/><StatCard label="Minutos em campo" value={selectedTotal.minutes ? fmtMinutes(selectedTotal.minutes) : "—"}/><StatCard label="Titularidades" value={selectedTotal.games ? selectedTotal.starts : "—"}/><StatCard label="Entradas como suplente" value={selectedTotal.games ? selectedTotal.substituteEntries : "—"}/><StatCard label="Golos" value={selectedTotal.goals}/><StatCard label="Assistências" value={selectedTotal.assists}/><StatCard label="Classificação média" value={selectedTotal.ratedGames ? (selectedTotal.ratingTotal / selectedTotal.ratedGames).toFixed(2) + "/10" : "—"}/></div>
         <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Atleta</th><th>Presenças</th><th>Faltas</th><th>Lesionada</th><th>RPE médio</th></tr></thead><tbody>{players.map(player => { const item = trainingMetricsByPlayer.get(player.id); return <tr key={player.id}><td>{player.name}</td><td>{item?.present ?? 0}</td><td>{(item?.absent ?? 0) + (item?.excused ?? 0)}</td><td>{item?.injured ?? 0}</td><td>{item?.rpeCount ? (item.rpeTotal / item.rpeCount).toFixed(2) + "/5" : "—"}</td></tr>; })}</tbody></table></div>
-        <div className="analysis-detail-grid"><BarChart title="Ações registadas" items={selectedActions}/><section className="advanced-chart-card"><h3>Eficácia técnica</h3><p>Passes: {pct(count(selectedEvents, ["pass_success"]), count(selectedEvents, ["pass_success", "pass_failed"])) === null ? "—" : pct(count(selectedEvents, ["pass_success"]), count(selectedEvents, ["pass_success", "pass_failed"])) + "%"}</p><p>Dribles: {pct(count(selectedEvents, ["dribble_success"]), count(selectedEvents, ["dribble_success", "dribble_failed"])) === null ? "—" : pct(count(selectedEvents, ["dribble_success"]), count(selectedEvents, ["dribble_success", "dribble_failed"])) + "%"}</p><p>Remates enquadrados: {pct(count(selectedEvents, ["shot_on_target"]), count(selectedEvents, ["shot_on_target", "shot_off_target", "shot_post"])) === null ? "—" : pct(count(selectedEvents, ["shot_on_target"]), count(selectedEvents, ["shot_on_target", "shot_off_target", "shot_post"])) + "%"}</p></section></div>
+        <div className="analysis-detail-grid"><BarChart title="Ações registadas" items={selectedActions}/><section className="advanced-chart-card"><h3>Eficácia técnica</h3><p>Passes: {pct(count(selectedEvents, ["pass_success"]), count(selectedEvents, ["pass_success", "pass_failed"])) === null ? "—" : pct(count(selectedEvents, ["pass_success"]), count(selectedEvents, ["pass_success", "pass_failed"])) + "%"}</p><p>Dribles: {pct(count(selectedEvents, ["dribble_success"]), count(selectedEvents, ["dribble_success", "dribble_failed"])) === null ? "—" : pct(count(selectedEvents, ["dribble_success"]), count(selectedEvents, ["dribble_success", "dribble_failed"])) + "%"}</p><p>Remates enquadrados: {pct(count(selectedEvents, ["shot_on_target"]), count(selectedEvents, ["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"])) === null ? "—" : pct(count(selectedEvents, ["shot_on_target"]), count(selectedEvents, ["shot_on_target", "shot_off_target", "shot_post"])) + "%"}</p></section></div>
         <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Jogo</th><th>Data</th><th>Minutos</th><th>Golos</th><th>Assist.</th><th>Classificação</th></tr></thead><tbody>{selectedRatings.map(row => { const match = filteredMatches.find(item => item.id === row.match_id); return <tr key={row.match_id}><td>{match ? (match.home_is_own_team ? match.home_score + " – " + match.away_score : match.away_score + " – " + match.home_score) : "Jogo"}</td><td>{match?.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT") : "—"}</td><td>{fmtMinutes(Number(row.minutes_played) || 0)}</td><td>{row.goals}</td><td>{row.assists}</td><td>{Number(row.rating).toFixed(2)}</td></tr>; })}</tbody></table></div>
       </>}
     </section>}
