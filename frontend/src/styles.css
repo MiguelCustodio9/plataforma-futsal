@@ -11188,22 +11188,3 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-pro .match-live-penalty-history article>small{color:#b8d5c0}
 .match-live-pro .match-live-penalty-history article>button{border:0;background:transparent;color:#ffc1b8;font-weight:800;cursor:pointer}
 @media(max-width:620px){.match-live-pro .match-live-penalty-panel{padding:14px}.match-live-pro .match-live-penalty-entry{grid-template-columns:1fr}}
-
-
-/* Registo compacto: ações agrupadas numa única linha por categoria */
-.match-live-pro .match-live-action-group{padding:5px 7px!important;gap:4px!important}
-.match-live-pro .match-live-action-group-title{font-size:9px!important;line-height:1.15;white-space:nowrap}
-.match-live-pro .match-live-action-group-buttons{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:5px!important;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:1px 0 3px;scrollbar-width:thin}
-.match-live-pro .match-live-action-group-buttons>.match-live-action-choice{flex:0 0 48px!important;width:48px!important;min-width:48px!important}
-.match-live-pro .match-live-action-group-buttons .match-live-action-ball{width:42px!important;min-width:42px!important;height:38px!important;min-height:38px!important}
-.match-live-pro .match-live-action-group-buttons .match-live-action-choice>small{display:block;max-width:48px!important;font-size:7px!important;line-height:1.05!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.match-live-pro .match-live-action-player{padding:6px 8px!important}
-.match-live-pro .match-live-action-player-head{margin-bottom:4px!important}
-.match-live-pro .match-live-action-balls{gap:5px!important}
-.match-live-pro .match-live-player-action-list{gap:6px!important}
-.match-live-pro .match-live-record-layout{align-items:start}
-@media(max-width:760px){
- .match-live-pro .match-live-action-group-buttons{flex-wrap:nowrap!important;overflow-x:auto!important;scroll-snap-type:x proximity}
- .match-live-pro .match-live-action-group-buttons>.match-live-action-choice{scroll-snap-align:start}
- .match-live-pro .match-live-action-group .match-live-action-ball{width:42px!important;min-width:42px!important;height:38px!important;min-height:38px!important}
-}
