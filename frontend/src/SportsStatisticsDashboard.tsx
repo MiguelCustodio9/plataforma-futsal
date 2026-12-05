@@ -5,6 +5,7 @@ import { recalculateCompletedMatchRatings } from "./recalculateMatchRatings";
 
 type MatchRow = { id: string; match_date: string | null; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; match_type: "official" | "friendly"; status: string };
 type EventRow = { match_id: string; team_side: string; player_id: string | null; event_type: string; period: number; minute: number; second: number };
+type SubstitutionRow={match_id:string;player_out_id:string;player_in_id:string;position_slot:string|null;period:number;minute:number;second:number};
 type RatingRow = { match_id: string; player_id: string; season_label: string; rating: number | null; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number> | null; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> | null };
 type TeamRating = { match_id: string; rating: number; components: Record<string, number> | null };
 type PlayerRow = { id: string; name: string; positions: string[] | null };
@@ -55,6 +56,7 @@ const csvCell = (value: string | number) => '"' + String(value).replaceAll('"', 
 export function SportsStatisticsDashboard() {
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [substitutions,setSubstitutions]=useState<SubstitutionRow[]>([]);
   const [ratings, setRatings] = useState<RatingRow[]>([]);
   const [teamRatings, setTeamRatings] = useState<TeamRating[]>([]);
   const [players, setPlayers] = useState<PlayerRow[]>([]);
@@ -94,25 +96,27 @@ export function SportsStatisticsDashboard() {
         }
         const matchRows = (matchResult.data ?? []) as MatchRow[];
         const ids = matchRows.map(match => match.id);
-        let eventRows: EventRow[] = [], ratingRows: RatingRow[] = [], teamRows: TeamRating[] = [], possessionRows: PossessionRow[] = [], positionRows: PositionRow[] = [];
+        let eventRows: EventRow[] = [], ratingRows: RatingRow[] = [], teamRows: TeamRating[] = [], possessionRows: PossessionRow[] = [], positionRows: PositionRow[] = [], substitutionRows:SubstitutionRow[]=[];
         if (ids.length) {
-          const [eventResult, ratingResult, teamResult, possessionResult, positionResult] = await Promise.all([
+          const [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult] = await Promise.all([
             supabase.from("match_events").select("match_id,team_side,player_id,event_type,period,minute,second").in("match_id", ids).eq("team_side", "own"),
             supabase.from("match_player_ratings").select("match_id,player_id,season_label,rating,minutes_played,goals,assists,goals_conceded,stats,is_starting,substitute_appearances,position_minutes").in("match_id", ids),
             supabase.from("match_team_ratings").select("match_id,rating,components").in("match_id", ids),
             supabase.from("match_possession_segments").select("match_id,team_side,start_minute,start_second,end_minute,end_second").in("match_id", ids),
-            supabase.from("match_player_position_periods").select("match_id,player_id,position,position_slot,start_minute,start_second,end_minute,end_second").in("match_id", ids)
+            supabase.from("match_player_position_periods").select("match_id,player_id,position,position_slot,start_minute,start_second,end_minute,end_second").in("match_id", ids),
+            supabase.from("match_substitutions").select("match_id,player_out_id,player_in_id,position_slot,period,minute,second").in("match_id",ids).order("period").order("minute").order("second")
           ]);
-          for (const result of [eventResult, ratingResult, teamResult, possessionResult, positionResult]) if (result.error && result.error.code !== "42P01") throw result.error;
+          for (const result of [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult]) if (result.error && result.error.code !== "42P01") throw result.error;
           eventRows = (eventResult.data ?? []) as EventRow[];
           ratingRows = (ratingResult.data ?? []) as RatingRow[];
           teamRows = (teamResult.data ?? []) as TeamRating[];
           possessionRows = (possessionResult.data ?? []) as PossessionRow[];
           positionRows = (positionResult.data ?? []) as PositionRow[];
+          substitutionRows = (substitutionResult.data ?? []) as SubstitutionRow[];
         }
         if (active) {
           setMatches(matchRows); setPlayers((playerResult.data ?? []) as PlayerRow[]); setEvents(eventRows);
-          setRatings(ratingRows); setTeamRatings(teamRows); setPossession(possessionRows); setPositionPeriods(positionRows);
+          setRatings(ratingRows); setTeamRatings(teamRows); setPossession(possessionRows); setPositionPeriods(positionRows);setSubstitutions(substitutionRows);
           setTrainingAttendance(trainingRows); setTrainingSessions(trainingSessionRows);
           setSelectedPlayer((playerResult.data?.[0] as PlayerRow | undefined)?.id ?? "");
         }
@@ -133,6 +137,7 @@ export function SportsStatisticsDashboard() {
   const filteredTeamRatings = useMemo(() => teamRatings.filter(rating => matchIds.has(rating.match_id)), [teamRatings, matchIds]);
   const filteredPossession = useMemo(() => possession.filter(row => matchIds.has(row.match_id)), [possession, matchIds]);
   const filteredPositions = useMemo(() => positionPeriods.filter(row => matchIds.has(row.match_id)), [positionPeriods, matchIds]);
+  const filteredSubstitutions=useMemo(()=>substitutions.filter(row=>matchIds.has(row.match_id)),[substitutions,matchIds]);
   const trainingSessionMap = useMemo(() => new Map(trainingSessions.map(row => [row.id, row])), [trainingSessions]);
   const filteredTrainingAttendance = useMemo(() => trainingAttendance.filter(row => {
     const session = trainingSessionMap.get(row.session_id);
@@ -207,6 +212,7 @@ export function SportsStatisticsDashboard() {
   }, [filteredRatings, filteredEvents, playerMap]);
   const leaders = [...playerTotals].sort((a, b) => b.goals - a.goals || b.assists - a.assists);
   const selectedEvents = filteredEvents.filter(event => event.player_id === selectedPlayer);
+  const selectedSubstitutions=filteredSubstitutions.filter(row=>row.player_in_id===selectedPlayer||row.player_out_id===selectedPlayer);
   const selectedRatings = filteredRatings.filter(row => row.player_id === selectedPlayer);
   const selectedTotal = playerTotals.find(row => row.id === selectedPlayer);
   const selectedPlayerIsGoalkeeper = players.find(player => player.id === selectedPlayer)?.positions?.[0] === "GR";
@@ -261,7 +267,7 @@ export function SportsStatisticsDashboard() {
         <StatCard label="Passes chave" value={hasEventData ? count(filteredEvents, ["key_pass"]) : "—"}/>
         <StatCard label="Dribles eficazes" value={hasEventData && dribbleAttempts ? pct(dribbleSuccess, dribbleAttempts) + "%" : "—"} detail={hasEventData ? dribbleSuccess + " eficazes / " + dribbleAttempts + " tentados" : "Sem eventos detalhados"}/>
         <StatCard label="Recuperações" value={hasEventData ? count(filteredEvents, ["recovery"]) : "—"}/><StatCard label="Antecipações, desarmes e interceções" value={hasEventData ? count(filteredEvents, ["anticipation", "interception", "tackle"]) : "—"}/>
-        <StatCard label="Perdas de bola" value={hasEventData ? count(filteredEvents, ["turnover"]) : "—"}/>
+        <StatCard label="Perdas de bola" value={hasEventData ? count(filteredEvents, ["turnover"]) : "—"}/><StatCard label="Erros que originaram golos" value={hasEventData ? count(filteredEvents, ["error_causing_goal"]) : "—"}/><StatCard label="Substituições" value={filteredSubstitutions.length}/>
         <StatCard label="Defesas das GR" value={hasEventData ? keeperSaves : "—"}/><StatCard label="Golos sofridos pelas GR" value={filteredRatings.length ? goalsConcededByKeepers : "—"}/>
         <StatCard label="Faltas cometidas" value={hasEventData ? count(filteredEvents, ["foul_committed"]) : "—"}/><StatCard label="Cartões" value={hasEventData ? yellowCards + redCards : "—"} detail={hasEventData ? yellowCards + " amarelos · " + redCards + " vermelhos" : "Sem eventos detalhados"}/>
       </div></section>
@@ -276,7 +282,7 @@ export function SportsStatisticsDashboard() {
     {tab === "players" && <section className="advanced-stat-section">
       <div className="advanced-stat-section-heading"><div><span className="eyebrow">ANÁLISE INDIVIDUAL</span><h3>Produção por atleta</h3></div><label className="analysis-player-select">Atleta<select value={selectedPlayer} onChange={event => setSelectedPlayer(event.target.value)}>{players.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label></div>
       {!selectedTotal ? <p className="advanced-stat-empty">Não existem ações individuais ou classificações automáticas guardadas para a atleta selecionada.</p> : <>
-        <div className="advanced-stat-grid"><StatCard label="Jogos" value={selectedTotal.games || "—"}/><StatCard label="Minutos em campo" value={fmtMinutes(selectedTotal.minutes)}/><StatCard label="Titularidades" value={selectedTotal.games ? selectedTotal.starts : "—"}/><StatCard label="Entradas como suplente" value={selectedTotal.games ? selectedTotal.substituteEntries : "—"}/><StatCard label="Golos" value={selectedTotal.goals}/><StatCard label="Assistências" value={selectedTotal.assists}/><StatCard label="Classificação média" value={selectedTotal.ratedGames ? (selectedTotal.ratingTotal / selectedTotal.ratedGames).toFixed(2) + "/10" : "—"}/></div>
+        <div className="advanced-stat-grid"><StatCard label="Jogos" value={selectedTotal.games || "—"}/><StatCard label="Minutos em campo" value={fmtMinutes(selectedTotal.minutes)}/><StatCard label="Titularidades" value={selectedTotal.games ? selectedTotal.starts : "—"}/><StatCard label="Entradas como suplente" value={selectedTotal.games ? selectedTotal.substituteEntries : "—"}/><StatCard label="Substituições em que entrou" value={selectedSubstitutions.filter(row=>row.player_in_id===selectedPlayer).length}/><StatCard label="Substituições em que saiu" value={selectedSubstitutions.filter(row=>row.player_out_id===selectedPlayer).length}/><StatCard label="Erros que originaram golos" value={count(selectedEvents,["error_causing_goal"])}/><StatCard label="Golos" value={selectedTotal.goals}/><StatCard label="Assistências" value={selectedTotal.assists}/><StatCard label="Classificação média" value={selectedTotal.ratedGames ? (selectedTotal.ratingTotal / selectedTotal.ratedGames).toFixed(2) + "/10" : "—"}/></div>
         <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Atleta</th><th>Presenças</th><th>Faltas</th><th>Lesionada</th><th>RPE médio</th></tr></thead><tbody>{players.map(player => { const item = trainingMetricsByPlayer.get(player.id); return <tr key={player.id}><td>{player.name}</td><td>{item?.present ?? 0}</td><td>{(item?.absent ?? 0) + (item?.excused ?? 0)}</td><td>{item?.injured ?? 0}</td><td>{item?.rpeCount ? (item.rpeTotal / item.rpeCount).toFixed(2) + "/5" : "—"}</td></tr>; })}</tbody></table></div>
         <div className="analysis-detail-grid"><BarChart title="Ações registadas" items={selectedActions}/><section className="advanced-chart-card"><h3>Eficácia técnica</h3><p>Passes: {pct(count(selectedEvents, ["pass_success"]), count(selectedEvents, ["pass_success", "pass_failed"])) === null ? "—" : pct(count(selectedEvents, ["pass_success"]), count(selectedEvents, ["pass_success", "pass_failed"])) + "%"}</p><p>Dribles: {pct(count(selectedEvents, ["dribble_success"]), count(selectedEvents, ["dribble_success", "dribble_failed"])) === null ? "—" : pct(count(selectedEvents, ["dribble_success"]), count(selectedEvents, ["dribble_success", "dribble_failed"])) + "%"}</p><p>Remates enquadrados: {pct(count(selectedEvents, ["shot_on_target"]), count(selectedEvents, ["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"])) === null ? "—" : pct(count(selectedEvents, ["shot_on_target"]), count(selectedEvents, ["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"])) + "%"}</p></section></div>
         <div className="advanced-stat-table-wrap"><table className="advanced-stat-table"><thead><tr><th>Jogo</th><th>Data</th><th>Minutos</th><th>Golos</th><th>Assist.</th><th>Classificação</th></tr></thead><tbody>{selectedRatings.map(row => { const match = filteredMatches.find(item => item.id === row.match_id); return <tr key={row.match_id}><td>{match ? (match.home_is_own_team ? match.home_score + " – " + match.away_score : match.away_score + " – " + match.home_score) : "Jogo"}</td><td>{match?.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT") : "—"}</td><td>{fmtMinutes(Number(row.minutes_played) || 0)}</td><td>{row.goals}</td><td>{row.assists}</td><td>{row.rating === null ? "Sem nota" : Number(row.rating).toFixed(2)}</td></tr>; })}</tbody></table></div>
