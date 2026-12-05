@@ -500,7 +500,6 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
   };
   const fmt=(n:number)=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
   const ownEvents=events.filter(e=>e.team_side==="own");
-  const opponentEvents=events.filter(e=>e.team_side==="opponent");
   const count=(rows:EventRow[],types:string[])=>rows.filter(e=>types.includes(e.event_type)).length;
   const statsGroups=[
     {label:"Passes (certos + errados)",types:["pass_success","pass_failed"]},
