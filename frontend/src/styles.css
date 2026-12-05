@@ -10663,7 +10663,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 .cookie-settings-trigger{
   position:fixed;left:18px;bottom:18px;z-index:1250;display:inline-flex;align-items:center;gap:8px;
   min-height:40px;padding:0 13px;border:1px solid rgba(133,205,155,.28);border-radius:999px;
-  background:rgba(7,31,20,.96);color:#e8f5ec;font:600 12px inherit;box-shadow:0 8px 24px rgba(0,0,0,.24);
+  background:rgba(7,31,20,.96);color:#e8f5ec;font-family:inherit;font-size:12px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.24);
   cursor:pointer;transition:background .16s ease,border-color .16s ease;
 }
 .cookie-settings-trigger:hover{background:#10452c;border-color:rgba(133,205,155,.55)}
