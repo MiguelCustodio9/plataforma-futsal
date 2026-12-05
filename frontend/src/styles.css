@@ -10860,3 +10860,95 @@ body:has(.match-live-pro) .pwa-install-root{display:none}
 .player-evolution-history .roster-evaluation-table-wrap{margin-top:4px}
 @media(max-width:900px){.player-evolution-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.player-evolution-lower-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.player-evolution-header{flex-direction:column;padding:17px}.player-evolution-export{width:100%}.player-evolution-kpis>article{padding:13px}.player-evolution-kpis>article>strong{font-size:25px}.player-evolution-chart-card,.player-evolution-insights,.player-evolution-training,.player-evolution-history{padding:13px}.player-evolution-insight-columns{grid-template-columns:1fr}.player-evolution-chart-wrap svg{min-width:540px}.player-evolution-chart-wrap{overflow-x:auto}}
+
+/* Acabamentos da ficha da atleta — medicação, treinos, IMC e avaliações sem azul. */
+.medical-record-form input[type="date"]::-webkit-calendar-picker-indicator{-webkit-appearance:none;appearance:none;filter:brightness(0) invert(1)!important;opacity:1!important;cursor:pointer}
+.medical-record-form>label.medical-current-toggle{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:42px;width:fit-content;padding:9px 13px;border:1px solid rgba(112,190,139,.24);border-radius:10px;background:linear-gradient(110deg,rgba(18,76,45,.36),rgba(7,31,19,.52));color:#eaf8ee;font-size:11px;font-weight:650;cursor:pointer}
+.medical-record-form>label.medical-current-toggle>input[type=checkbox]{display:block;flex:0 0 17px;width:17px;height:17px;margin:0;accent-color:#159765}
+.medical-record-form>label.medical-current-toggle>span{color:#eaf8ee;font-size:11px}
+.medical-record-form>label.medical-current-toggle:focus-within{border-color:#65bd7e;box-shadow:0 0 0 3px rgba(75,170,103,.13)}
+.physical-measurements-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.physical-measurement-bmi{position:relative;align-content:center;gap:7px;min-height:76px;padding:12px 14px;overflow:hidden;border:1px solid rgba(112,190,139,.34);border-radius:12px;background:radial-gradient(circle at 100% 0,rgba(58,157,91,.2),transparent 54%),linear-gradient(145deg,rgba(16,65,39,.78),rgba(5,27,16,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 7px 18px rgba(0,0,0,.1)}
+.physical-bmi-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.physical-bmi-heading>span:first-child{color:#a9cbb3;font-size:8px;font-weight:850;letter-spacing:.1em}
+.physical-bmi-mark{display:grid;place-items:center;min-width:28px;height:22px;padding:0 6px;border:1px solid rgba(121,205,147,.28);border-radius:6px;background:rgba(21,151,101,.18);color:#c8f0d2;font-size:9px;font-weight:850}
+.physical-measurement-bmi strong{color:#f3fff6;font:800 25px "Space Grotesk",sans-serif;line-height:1;font-variant-numeric:tabular-nums}
+.physical-measurement-bmi small{display:inline-flex;width:fit-content;max-width:100%;padding:4px 7px;border:1px solid rgba(121,205,147,.18);border-radius:6px;background:rgba(21,151,101,.12);color:#c2e8cc;font-size:9px;line-height:1.35}
+.physical-history-measurements>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+.physical-history-measurements>div>span:last-child{padding:9px 10px;border:1px solid rgba(112,190,139,.24);border-radius:9px;background:rgba(21,151,101,.09)}
+.physical-history-measurements>div>span:last-child strong{color:#f3fff6;font-size:15px}
+.physical-history-measurements>div>span:last-child em{display:inline-flex;width:fit-content;padding:3px 6px;border-radius:5px;background:rgba(21,151,101,.16);color:#bfe8ca;font-size:9px;font-style:normal;line-height:1.35}
+.player-training-history-wrap{border:1px solid rgba(112,190,139,.2);border-radius:12px;background:linear-gradient(145deg,rgba(5,28,17,.62),rgba(7,21,14,.82))}
+.player-training-history-table{width:100%;border-collapse:separate;border-spacing:0}
+.player-training-history-table thead th{padding:12px 14px;border-bottom:1px solid rgba(112,190,139,.22);background:rgba(15,62,37,.62);color:#b8d9c1;font-size:9px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
+.player-training-history-table tbody td{padding:12px 14px;border-bottom:1px solid rgba(112,190,139,.1);color:#e6f3e9;font-size:11px;vertical-align:middle}
+.player-training-history-table tbody tr:last-child td{border-bottom:0}
+.player-training-history-table tbody tr:hover{background:rgba(21,91,51,.13)}
+.player-training-history-table tbody td:first-child{color:#c7e8d0;font-weight:800;font-variant-numeric:tabular-nums}
+.player-training-history-table .player-training-status{min-height:32px;padding:6px 9px;border-color:rgba(112,190,139,.25);background:rgba(16,68,40,.44);color:#e4f6e9;white-space:normal}
+.player-training-history-table .player-training-status>i{background:#1b7542;color:#fff}
+.player-training-history-table .player-training-status-absent,.player-training-history-table .player-training-status-excused,.player-training-history-table .player-training-status-injured{border-color:rgba(139,190,151,.22);background:rgba(28,55,37,.65);color:#d7e9dc}
+.player-training-history-table .player-training-status-absent>i,.player-training-history-table .player-training-status-excused>i,.player-training-history-table .player-training-status-injured>i{background:#315c3d;color:#f0fff3}
+.player-training-history-table .player-training-rpe-card{min-width:145px;width:fit-content;padding:8px 10px;border:1px solid rgba(112,190,139,.22);border-radius:10px;background:linear-gradient(135deg,rgba(15,62,37,.7),rgba(5,27,16,.9))}
+.player-training-history-table .player-training-rpe-top>strong{color:#f0fff4;font-size:14px}
+.player-training-history-table .player-training-rpe-top>strong small{color:#a9cbb3}
+.player-training-history-table .player-training-rpe-scale i{width:15px;height:6px;background:rgba(153,185,160,.18)}
+.player-training-history-table .player-training-rpe-scale i.filled{background:#55bd79;box-shadow:0 0 7px rgba(85,189,121,.2)}
+.player-training-history-table .player-training-rpe-description{color:#b8d9c1;font-size:9px}
+.player-training-history-table .player-training-rpe-empty{border:1px dashed rgba(139,177,148,.22);background:rgba(11,31,18,.62);color:#a7c2ae}
+.roster-training-history>h4{margin-bottom:13px;color:#effff2;font-size:14px;font-weight:800}
+@media(max-width:700px){.physical-measurements-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.physical-measurement-bmi{grid-column:1/-1}.physical-history-measurements>div{grid-template-columns:repeat(2,minmax(0,1fr))}.physical-history-measurements>div>span:last-child{grid-column:1/-1}.player-training-history-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.player-training-history-table{min-width:620px}}
+@media(max-width:520px){.medical-record-form>label.medical-current-toggle{width:100%;min-height:44px}.physical-measurements-grid{grid-template-columns:1fr}.physical-measurement-bmi{grid-column:auto}.physical-history-measurements>div{grid-template-columns:1fr}.physical-history-measurements>div>span:last-child{grid-column:auto}.player-training-history-table{min-width:590px}}
+/* Avaliações técnicas e táticas: substitui os tons azuis por verde, preto e branco. */
+.evaluation-section-title>span{border-color:rgba(112,190,139,.3);background:rgba(21,151,101,.16);color:#bde8c9}
+.evaluation-hero{border-color:rgba(112,190,139,.3);background:linear-gradient(115deg,rgba(9,65,38,.9),rgba(5,29,18,.97))}
+.evaluation-kicker{color:#a9d8b5}
+.evaluation-hero-main h3{color:#f1fff5}
+.evaluation-hero-main p{color:#b7d1bf}
+.evaluation-hero-stats>div{border-color:rgba(155,211,169,.17);background:rgba(0,20,12,.3)}
+.evaluation-hero-stats strong{color:#f0fff6}
+.evaluation-hero-stats span{color:#b5d8c3}
+.evaluation-progress-copy>strong{color:#eafff1}
+.evaluation-progress-track>span{background:linear-gradient(90deg,#087447,#64c58d)}
+.evaluation-scale-guide{border-color:rgba(112,190,139,.22);background:rgba(21,151,101,.07)}
+.evaluation-scale-guide strong{color:#c4e9cf}
+.evaluation-scale-dot{background:#65bd7e;box-shadow:0 0 0 3px rgba(101,189,126,.13)}
+.evaluation-domain-card{border-color:rgba(112,190,139,.2);background:linear-gradient(160deg,rgba(13,54,32,.48),rgba(4,23,14,.6))}
+.evaluation-domain-heading{border-bottom-color:rgba(127,190,145,.16)!important}
+.evaluation-domain-number{border-color:rgba(112,190,139,.24)!important;background:rgba(21,151,101,.14)!important;color:#bde8c9!important}
+.evaluation-domain-heading h4{color:#effff2!important}
+.evaluation-domain-status{border-color:rgba(112,190,139,.2);color:#b8d9c1}
+.evaluation-domain-status.is-complete{border-color:rgba(112,190,139,.3);background:rgba(21,151,101,.14);color:#c7efd1}
+.evaluation-subdomain-heading>span,.evaluation-subdomain-heading h5{color:#a9d8b5!important}
+.evaluation-item-row{border-top-color:rgba(127,190,145,.12)!important}
+.evaluation-item-number{color:#8eae98!important}
+.evaluation-item-label{color:#e0eee4!important}
+.evaluation-score-control{border-color:rgba(112,190,139,.22);background:rgba(3,22,13,.5)}
+.evaluation-score-control button{color:#a9c7b2}
+.evaluation-score-control button:hover:not(:disabled){border-color:rgba(112,190,139,.3);background:rgba(21,151,101,.16);color:#f0fff4}
+.evaluation-score-control button.is-selected{border-color:rgba(117,207,146,.55);background:#167747;color:#fff}
+.evaluation-score-control button:focus-visible{outline-color:#8ed6a3}
+.evaluation-save-bar{border-color:rgba(112,190,139,.24);background:linear-gradient(100deg,rgba(10,72,41,.34),rgba(255,255,255,.025))}
+.evaluation-save-bar strong{color:#eafff1}
+.evaluation-save-bar .primary-button{background:#087447;border-color:#087447}
+.evaluation-save-bar .primary-button:hover:not(:disabled){background:#159765}
+.evaluation-history-panel{border-color:rgba(112,190,139,.2);background:rgba(4,22,13,.55)}
+.evaluation-history-heading{border-bottom-color:rgba(127,190,145,.14)}
+.evaluation-history-heading h4{color:#effff2}
+.evaluation-history-heading .physical-history-open{border-color:rgba(112,190,139,.25);color:#bde8c9}
+.evaluation-history-heading .physical-history-open span{background:rgba(21,151,101,.16);color:#d8f3df}
+.evaluation-history-row{border-bottom-color:rgba(127,190,145,.12)}
+.evaluation-history-row strong,.evaluation-empty-state strong{color:#e8f5ec}
+.evaluation-history-complete{border-color:rgba(112,190,139,.25);color:#c4e9cf!important}
+.evaluation-empty-state>span{color:#a9d8b5}
+.tactical-parameter-card{border-color:rgba(112,190,139,.2);background:linear-gradient(150deg,rgba(13,54,32,.48),rgba(4,23,14,.6))}
+.tactical-parameter-card.has-score{border-color:rgba(112,190,139,.34);background:linear-gradient(150deg,rgba(21,151,101,.14),rgba(4,23,14,.65))}
+.tactical-parameter-index{border-color:rgba(112,190,139,.24);background:rgba(21,151,101,.14);color:#bde8c9}
+.tactical-parameter-top>b,.tactical-parameter-top>em{border-color:rgba(112,190,139,.2);color:#b8d9c1}
+.tactical-parameter-card h4{color:#e8f5ec}
+.tactical-parameter-score{border-top-color:rgba(127,190,145,.14)}
+.tactical-parameter-score>span{color:#b8d9c1}
+.tactical-parameter-score>span small{color:#8eae98}
+.evaluation-history-item .evaluation-score-control{border-color:rgba(112,190,139,.22)}
+.evaluation-session-card{border-color:rgba(112,190,139,.2)}
+.evaluation-history-modal>header{border-bottom-color:rgba(127,190,145,.16)}
