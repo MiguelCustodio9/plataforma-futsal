@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { calculatePlayerRating, calculateTeamRating, seasonLabelFromDate } from "./matchRatings";
+import { calculatePlayerRating, calculateTeamRating, hasMinimumMinutesForRating, seasonLabelFromDate } from "./matchRatings";
 describe("match ratings", () => {
+ it("requires at least three minutes before assigning an individual rating",()=>{
+  expect(hasMinimumMinutesForRating(2.99)).toBe(false);expect(hasMinimumMinutesForRating(3)).toBe(true);expect(hasMinimumMinutesForRating(3.01)).toBe(true);
+ });
  it("calculates a bounded individual rating and rewards positive actions", () => {
   const baseline=calculatePlayerRating({playerId:"p1",minutes:20,events:[]});
   const improved=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"goal"}]});
