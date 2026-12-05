@@ -36,7 +36,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions.some(position=>position==="GR"||position==="Guarda-Redes"||position==="Guarda-redes")).map(([id])=>id));
  own.filter(event=>event.player_id!==null&&keeperEventTypes.includes(event.event_type)).forEach(event=>primaryGoalkeeperIds.add(event.player_id!));
  const keeperTotal=(types:string[])=>own.filter(event=>event.player_id!==null&&primaryGoalkeeperIds.has(event.player_id)&&types.includes(event.event_type)).length;
- const playerEvents=own.filter(e=>e.player_id===selected),playerRating=ratings.find(r=>r.player_id===selected),isKeeper=playerPositions.get(selected)?.[0]==="GR";
+ const playerEvents=own.filter(e=>e.player_id===selected),playerRating=ratings.find(r=>r.player_id===selected),isKeeper=primaryGoalkeeperIds.has(selected);
  const name=new Map(players.map(p=>[p.id,p.name]));
  const groupRows=useMemo(()=>[
   {label:"Passes",value:total(own,["pass_success","pass_failed"])},
@@ -61,7 +61,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
   {label:"Saídas de pés da GR",value:keeperTotal(["keeper_foot_play_success","keeper_foot_play_failed"])},
  ],[own,shotAttempts,chanceAttempts,primaryGoalkeeperIds]);
  const individualGroups=isKeeper?[
-  ["Passes",["pass_success","pass_failed"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Defesas",["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]],["Reposições",["keeper_distribution_success","keeper_distribution_failed"]],["Saídas",["keeper_exit_success","keeper_exit_failed"]],["Saídas de pés",["keeper_foot_play_success","keeper_foot_play_failed"]],["Golos sofridos",["keeper_goal_conceded"]]
+  ["Passes",["pass_success","pass_failed"]],["Recuperações",["recovery"]],["Antecipações",["anticipation"]],["Interceções",["interception"]],["Desarmes",["tackle"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Disciplina",["yellow_card","red_card"]],["Defesas incompletas",["keeper_save_incomplete"]],["Defesas completas",["keeper_save_complete"]],["Defesas difíceis",["keeper_difficult_save"]],["Grandes oportunidades defendidas",["keeper_big_chance_saved"]],["Reposições da GR",["keeper_distribution_success","keeper_distribution_failed"]],["Saídas da GR",["keeper_exit_success","keeper_exit_failed"]],["Jogo de pés",["keeper_foot_play_success","keeper_foot_play_failed"]],["Golos sofridos",["keeper_goal_conceded"]]
  ] as [string,string[]][]:[
   ["Passes",["pass_success","pass_failed"]],["Dribles",["dribble_success","dribble_failed"]],["Remates",["shot_on_target","shot_off_target","shot_post","shot_blocked"]],["Grandes oportunidades",["big_chance_converted","big_chance_missed"]],["Recuperações",["recovery"]],["Antecipações",["anticipation"]],["Interceções",["interception"]],["Desarmes",["tackle"]],["Perdas de bola",["turnover"]],["Golos e assistências",["goal","own_goal","assist"]],["Faltas",["foul_committed","foul_suffered"]],["Disciplina",["yellow_card","red_card"]]
  ] as [string,string[]][];

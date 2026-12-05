@@ -11252,3 +11252,21 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 
 /* Plantel mobile: redistribuir a coluna de ações para dentro do cartão. */
 @media(max-width:760px){.roster-directory-list{width:100%;min-width:0!important}.roster-directory-list>.staff-directory-head{display:none!important}.roster-directory-list>.staff-row{width:100%;min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px 12px!important;padding:14px 12px!important;border-bottom:1px solid rgba(135,190,151,.16)}.roster-directory-list>.staff-row>.staff-person{grid-column:1/-1}.roster-directory-list>.staff-row>.staff-actions{grid-column:1/-1;justify-content:flex-start!important;flex-wrap:wrap}.roster-directory-list>.staff-row>.staff-roles{align-self:center}.roster-directory-list>.staff-row>div:nth-child(3),.roster-directory-list>.staff-row>div:nth-child(4){min-width:0}.roster-directory-list .staff-actions button{max-width:100%;white-space:nowrap}}
+
+
+/* Tabelas de análise: primeira coluna fixa durante o scroll horizontal. */
+.analysis-average-table th:first-child,.analysis-average-table td:first-child{position:sticky;left:0;background:var(--surface,#142219);z-index:2;box-shadow:5px 0 9px rgba(0,0,0,.12)}
+.analysis-average-table thead th:first-child{z-index:4;background:var(--surface,#142219)}
+.analysis-average-table tbody td:first-child{font-weight:850}
+.analysis-count-cell{min-width:76px;text-align:center!important;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Barras: coluna do valor com largura estável, independentemente das percentagens. */
+.advanced-bar-row{grid-template-columns:minmax(112px,1fr) minmax(70px,2fr) minmax(138px,138px)}
+.advanced-bar-row>b{text-align:right;justify-self:stretch;min-width:0;font-variant-numeric:tabular-nums}
+
+/* Logótipo do adversário com moldura própria e alinhamento consistente. */
+.analysis-match-opponent{min-width:210px;gap:12px;padding:5px 8px 5px 5px;border:1px solid rgba(133,181,146,.16);border-radius:13px;background:rgba(255,255,255,.025)}
+.analysis-match-opponent img,.analysis-opponent-placeholder{flex:0 0 48px;width:48px;height:48px;border-radius:11px;padding:5px;object-fit:contain;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(133,181,146,.12)}
+.analysis-match-opponent strong{display:block;min-width:0;max-width:180px;overflow-wrap:anywhere;font-size:12px;line-height:1.35}
+@media(max-width:760px){.advanced-bar-row{grid-template-columns:minmax(92px,1fr) minmax(55px,1.5fr) minmax(116px,116px);gap:8px}.analysis-match-opponent{min-width:190px}.analysis-match-opponent img,.analysis-opponent-placeholder{flex-basis:42px;width:42px;height:42px}}
+@media(max-width:420px){.advanced-bar-row{grid-template-columns:minmax(82px,1fr) minmax(48px,1.2fr) minmax(108px,108px);font-size:.68rem}}
