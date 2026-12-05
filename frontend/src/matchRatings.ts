@@ -26,8 +26,7 @@ export type TeamRatingInput = { ownScore: number | null; opponentScore: number |
 export function calculateTeamRating(input: TeamRatingInput): { rating: number; components: Record<string, number> } {
   const own = input.events.filter(event => event.player_id !== null || event.event_type === "own_goal" || event.event_type === "keeper_goal_conceded");
   const count = (types: string[]) => own.filter(event => types.includes(event.event_type)).length;
-  const goals = count(["goal", "own_goal"]), shotsOn = count(["shot_on_target"]);
-  const shots = count(["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"]);
+  const goals = count(["goal", "own_goal"]);
   const chancesWon = count(["big_chance_converted"]), chancesMissed = count(["big_chance_missed"]);
   const passesWon = count(["pass_success"]), passesLost = count(["pass_failed"]);
   const dribblesWon = count(["dribble_success"]), dribblesLost = count(["dribble_failed"]);
@@ -35,10 +34,9 @@ export function calculateTeamRating(input: TeamRatingInput): { rating: number; c
   const keeperSaves = count(["keeper_save_incomplete", "keeper_save_complete", "keeper_difficult_save", "keeper_big_chance_saved"]);
   const fouls = count(["foul_committed"]), yellows = count(["yellow_card"]), reds = count(["red_card"]);
   const result = input.ownScore === null || input.opponentScore === null ? 6 : input.ownScore > input.opponentScore ? 9 : input.ownScore === input.opponentScore ? 6 : 3;
-  const shotAccuracy = shots ? shotsOn / shots : null, chanceAttempts = chancesWon + chancesMissed;
+  const chanceAttempts = chancesWon + chancesMissed;
   const chanceEfficiency = chanceAttempts ? chancesWon / chanceAttempts : null;
-  const attackSignals = [shotAccuracy, chanceEfficiency].filter((value): value is number => value !== null);
-  const attack = clamp(4.5 + goals * 0.65 + (attackSignals.length ? attackSignals.reduce((sum, value) => sum + value * 2, 0) / attackSignals.length : 0) - chancesMissed * 0.12);
+  const attack = clamp(4.5 + goals * 0.65 + (chanceEfficiency !== null ? chanceEfficiency * 2 : 0) - chancesMissed * 0.12);
   const defence = clamp(6 + Math.min(1.5, defensiveActions * 0.07) + Math.min(1.2, keeperSaves * 0.12) - (input.opponentScore ?? 0) * 0.5 - turnovers * 0.08);
   const passAttempts = passesWon + passesLost, dribbleAttempts = dribblesWon + dribblesLost;
   const executionRates = [...(passAttempts ? [passesWon / passAttempts] : []), ...(dribbleAttempts ? [dribblesWon / dribbleAttempts] : [])];
