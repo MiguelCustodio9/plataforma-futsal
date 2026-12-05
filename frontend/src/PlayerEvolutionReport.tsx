@@ -139,7 +139,7 @@ export function PlayerEvolutionReport({playerId,playerName,matchStats,trainingSt
         <article><span>Rating competitivo</span><strong>{ratingAverage===null?"—":scoreText(ratingAverage)}<small>{ratingAverage===null?"":"/10"}</small></strong><em>{matchStatsLoading?"A carregar jogos":played.length+" jogos com minutos"}</em><small>{Math.round(totalMinutes)} minutos</small></article>
       </div>
       <section className="player-evolution-chart-card">
-        <div className="player-evolution-section-heading"><div><h4>Progressão das avaliações</h4><p>Média de cada avaliação, numa escala de 1 a 5</p></div><span>{chartDates.length} datas</span></div>
+        <div className="player-evolution-section-heading"><div><h4>Progressão das avaliações</h4><p>Média de cada avaliação, numa escala de 1 a 5</p></div><span>{chartDates.length} {chartDates.length===1?"data":"datas"}</span></div>
         {chartDates.length===0?<div className="roster-empty-history">Ainda não existem avaliações físicas, técnicas ou táticas para construir uma linha de evolução.</div>:<>
           <div className="player-evolution-chart-wrap"><svg viewBox={"0 0 "+chartWidth+" "+chartHeight} role="img" aria-label="Gráfico de evolução das avaliações físicas, técnicas e táticas">
             {[1,2,3,4,5].map(score=><g key={score}><line x1={left} x2={chartWidth-right} y1={yFor(score)} y2={yFor(score)} className="player-evolution-gridline"/><text x={left-12} y={yFor(score)+4} textAnchor="end" className="player-evolution-axis-label">{score}</text></g>)}
@@ -169,7 +169,7 @@ export function PlayerEvolutionReport({playerId,playerName,matchStats,trainingSt
         </section>
       </div>
       <section className="player-evolution-history">
-        <div className="player-evolution-section-heading"><div><h4>Histórico de avaliações</h4><p>Registos por dimensão e data</p></div><span>{historyRows.length} avaliações</span></div>
+        <div className="player-evolution-section-heading"><div><h4>Histórico de avaliações</h4><p>Registos por dimensão e data</p></div><span>{historyRows.length} {historyRows.length===1?"avaliação":"avaliações"}</span></div>
         {historyRows.length?<div className="roster-evaluation-table-wrap"><table className="roster-evaluation-table"><thead><tr><th>Data</th><th>Dimensão</th><th>Média</th><th>Itens avaliados</th></tr></thead><tbody>{historyRows.map((row,index)=><tr key={row.dimension+"-"+row.date+"-"+index}><td>{formatDatePt(row.date)}</td><td>{row.dimension}</td><td>{scoreText(row.average)}/5</td><td>{row.count}</td></tr>)}</tbody></table></div>:<div className="roster-empty-history">Sem histórico disponível.</div>}
       </section>
     </>}
