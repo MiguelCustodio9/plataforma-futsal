@@ -15,10 +15,13 @@ describe("match ratings", () => {
   const creative=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"key_pass"},{player_id:"p1",event_type:"assist",details:{goal_event_id:"own-goal-1"}},{player_id:"p1",event_type:"big_chance_converted"}]});
   expect(creative).toBeGreaterThan(base);
  });
- it("rewards recoveries and penalises turnovers and missed big chances",()=>{
-  const positive=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"recovery"},{player_id:"p1",event_type:"interception"},{player_id:"p1",event_type:"tackle"}]});
+ it("rewards recoveries and distinct defensive actions, and penalises turnovers and missed big chances",()=>{
+  const positive=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"recovery"},{player_id:"p1",event_type:"anticipation"},{player_id:"p1",event_type:"interception"},{player_id:"p1",event_type:"tackle"}]});
   const negative=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"turnover"},{player_id:"p1",event_type:"big_chance_missed"}]});
   expect(positive).toBeGreaterThan(6);expect(negative).toBeLessThan(6);
+  const recoveryOnly=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"recovery"}]});
+  const anticipationOnly=calculatePlayerRating({playerId:"p1",minutes:20,events:[{player_id:"p1",event_type:"anticipation"}]});
+  expect(anticipationOnly).toBeGreaterThan(recoveryOnly);
  });
  it("uses goalkeeper actions only when evaluating a goalkeeper",()=>{
   const events=[{player_id:"p1",event_type:"keeper_difficult_save"}];

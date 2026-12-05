@@ -25,6 +25,7 @@ const actionGroups = [
   { label: "Remates", types: ["shot_on_target", "shot_off_target", "shot_post", "shot_blocked"] },
   { label: "Grandes oportunidades", types: ["big_chance_converted", "big_chance_missed"] },
   { label: "Recuperações", types: ["recovery"] },
+  { label: "Antecipações", types: ["anticipation"] },
   { label: "Interceções", types: ["interception"] },
   { label: "Desarmes", types: ["tackle"] },
   { label: "Perdas de bola", types: ["turnover"] },
@@ -226,7 +227,7 @@ export function SportsStatisticsDashboard() {
   });
   const trend = played.slice(-8).map(match => ({ label: match.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" }) : "—", value: match.home_is_own_team ? match.home_score! : match.away_score!, detail: String(match.home_is_own_team ? match.away_score! : match.home_score!) }));
   const teamTrend = filteredTeamRatings.slice().sort((a, b) => String(filteredMatches.find(match => match.id === a.match_id)?.match_date ?? "").localeCompare(String(filteredMatches.find(match => match.id === b.match_id)?.match_date ?? ""))).slice(-8).map(row => ({ label: filteredMatches.find(match => match.id === row.match_id)?.match_date ? new Date(filteredMatches.find(match => match.id === row.match_id)!.match_date! + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" }) : "—", value: Number(row.rating) || 0 }));
-  const actionBars = [{ label: "Recuperações", value: count(filteredEvents, ["recovery"]) }, { label: "Interceções", value: count(filteredEvents, ["interception"]) }, { label: "Desarmes", value: count(filteredEvents, ["tackle"]) }, { label: "Perdas de bola", value: count(filteredEvents, ["turnover"]) }, { label: "Passes chave", value: count(filteredEvents, ["key_pass"]) }, { label: "Grandes oportunidades", value: chanceAttempts, detail: chanceAttempts ? pct(chancesWon, chanceAttempts) + "% aproveitadas" : "" }];
+  const actionBars = [{ label: "Recuperações", value: count(filteredEvents, ["recovery"]) }, { label: "Antecipações", value: count(filteredEvents, ["anticipation"]) }, { label: "Interceções", value: count(filteredEvents, ["interception"]) }, { label: "Desarmes", value: count(filteredEvents, ["tackle"]) }, { label: "Perdas de bola", value: count(filteredEvents, ["turnover"]) }, { label: "Passes chave", value: count(filteredEvents, ["key_pass"]) }, { label: "Grandes oportunidades", value: chanceAttempts, detail: chanceAttempts ? pct(chancesWon, chanceAttempts) + "% aproveitadas" : "" }];
   const exportCsv = () => {
     const rows = [["Atleta", "Jogos avaliados", "Minutos", "Titularidades", "Entradas como suplente", "Golos", "Assistências", "Média classificação"], ...leaders.map(row => [row.name, row.games, Math.round(row.minutes), row.starts, row.substituteEntries, row.goals, row.assists, row.ratedGames ? (row.ratingTotal / row.ratedGames).toFixed(2) : ""])];
     const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(";")).join("\r\n");
@@ -259,7 +260,7 @@ export function SportsStatisticsDashboard() {
         <StatCard label="Posse de bola" value={possessionPct === null ? "—" : possessionPct + "%"} detail={possessionPct === null ? "Sem segmentos de posse guardados" : "Tempo de posse registado"}/>
         <StatCard label="Passes chave" value={hasEventData ? count(filteredEvents, ["key_pass"]) : "—"}/>
         <StatCard label="Dribles eficazes" value={hasEventData && dribbleAttempts ? pct(dribbleSuccess, dribbleAttempts) + "%" : "—"} detail={hasEventData ? dribbleSuccess + " eficazes / " + dribbleAttempts + " tentados" : "Sem eventos detalhados"}/>
-        <StatCard label="Ações defensivas" value={hasEventData ? count(filteredEvents, ["recovery", "interception", "tackle"]) : "—"} detail="Recuperações + interceções + desarmes"/>
+        <StatCard label="Recuperações" value={hasEventData ? count(filteredEvents, ["recovery"]) : "—"}/><StatCard label="Antecipações, desarmes e interceções" value={hasEventData ? count(filteredEvents, ["anticipation", "interception", "tackle"]) : "—"}/>
         <StatCard label="Perdas de bola" value={hasEventData ? count(filteredEvents, ["turnover"]) : "—"}/>
         <StatCard label="Defesas das GR" value={hasEventData ? keeperSaves : "—"}/><StatCard label="Golos sofridos pelas GR" value={filteredRatings.length ? goalsConcededByKeepers : "—"}/>
         <StatCard label="Faltas cometidas" value={hasEventData ? count(filteredEvents, ["foul_committed"]) : "—"}/><StatCard label="Cartões" value={hasEventData ? yellowCards + redCards : "—"} detail={hasEventData ? yellowCards + " amarelos · " + redCards + " vermelhos" : "Sem eventos detalhados"}/>
