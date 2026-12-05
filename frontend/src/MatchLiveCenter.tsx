@@ -445,7 +445,7 @@ const {error:closePositionError}=await supabase.from("match_player_position_peri
   const mins=fmt(elapsed);
   const periodLabel=(value:number)=>value<=numberOfPeriods?(value===1?"1.ª parte":value===2?"2.ª parte":value+".ª parte"):(value===numberOfPeriods+1?"Prolongamento 1":"Prolongamento 2");
   const recent=[...events].reverse().slice(0,8);
-  return <main className="match-live-screen match-live-pro">
+  return <main className="match-live-screen match-live-pro" onMouseDownCapture={event=>{const target=event.target as HTMLElement|null;if(target?.closest("button,[role='button']"))event.preventDefault();}}>
     <header className="match-live-topbar"><button type="button" className="match-live-back" onClick={onBack}>← Ficha do jogo</button><div className="match-live-topbar-right"><span className="match-live-status"><i/> {!isOnline?"SEM LIGAÇÃO":clock.is_running?"CRONÓMETRO ATIVO":"CENTRO DE JOGO"}</span>{phaseStatus==="live"&&<button type="button" className="match-live-history-toggle" onClick={()=>setShowHistory(v=>!v)}>{showHistory?"Ocultar registo":"Registo de eventos"} · {events.length}</button>}</div></header>
     <section className="match-live-scoreboard match-live-scoreboard-pro">
       <div className="match-live-team"><span className="match-live-team-label">{match.home_is_own_team?"NOSSA EQUIPA":"ADVERSÁRIO"}</span><strong>{homeName}</strong></div>
