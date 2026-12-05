@@ -58,8 +58,16 @@ Deno.serve(async (request) => {
   if (profileError || !profile || !["treinador_principal", "staff", "jogadora"].includes(profile.role)) {
     return respond(404, { error: "Não existe uma conta pendente associada a este email." });
   }
+  // Um pedido repetido depois de uma ativação concluída deve ser tratado
+  // como sucesso informativo, sem voltar a alterar a palavra-passe.
+  if (profile.status === "ativo") {
+    return respond(200, {
+      message: "Esta conta já foi ativada. Inicia sessão com a palavra-passe que definiste. Se não te recordas, utiliza «Esqueceste-te?» para recuperar o acesso.",
+      alreadyActive: true,
+    });
+  }
   if (targetUser.app_metadata?.first_access_required !== true) {
-    return respond(409, { error: "Esta conta não está marcada para primeiro acesso." });
+    return respond(409, { error: "Esta conta não está marcada para primeiro acesso. Utiliza o início de sessão ou a recuperação de palavra-passe." });
   }
   if (profile.status !== "convite_pendente" && profile.status !== "suspenso") {
     return respond(409, { error: "Esta conta já foi ativada ou não está disponível para primeiro acesso." });
