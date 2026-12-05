@@ -70,6 +70,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const [pendingOperations,setPendingOperations]=useState<OfflineOperation[]>(()=>readOfflineQueue(match.id));
   const [cacheHydrated,setCacheHydrated]=useState(false);
   const syncLock=useRef(false);
+  const elapsedRef=useRef(0);
   const [clock,setClock]=useState<ClockRow>({period:1,elapsed_seconds:0,half_duration_seconds:1200,regular_period_duration_seconds:1200,is_running:false,started_at:null,number_of_periods:2,overtime_allowed:false,phase_status:"setup"});
   const [elapsed,setElapsed]=useState(0);
   const [period,setPeriod]=useState(1);
@@ -197,9 +198,10 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   },[match.id]);
   useEffect(()=>{const on=()=>setIsOnline(true),off=()=>setIsOnline(false);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);};},[]);
   useEffect(()=>{if(isOnline&&pendingOperations.length)void syncPendingOperations();},[isOnline,pendingOperations.length,syncPendingOperations]);
+  useEffect(()=>{elapsedRef.current=elapsed;},[elapsed]);
   useEffect(()=>{
     if(!cacheHydrated)return;
-    const timer=window.setTimeout(()=>writeOfflineSnapshot(match.id,{events,clock,period,elapsed,duration,numberOfPeriods,overtimeAllowed,phaseStatus,lineupSlots,possessionSegments,possession}),700);
+    const timer=window.setTimeout(()=>writeOfflineSnapshot(match.id,{events,clock,period,elapsed:elapsedRef.current,duration,numberOfPeriods,overtimeAllowed,phaseStatus,lineupSlots,possessionSegments,possession}),700);
     return()=>window.clearTimeout(timer);
   },[match.id,cacheHydrated,events,clock,period,duration,numberOfPeriods,overtimeAllowed,phaseStatus,lineupSlots,possessionSegments,possession]);
   useEffect(()=>{void load();},[load]);
