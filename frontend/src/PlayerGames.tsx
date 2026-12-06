@@ -14,7 +14,7 @@ type Game = { match: Match; opponent: string; competition: string; shirtNumber: 
 const STATUS_LABELS: Record<string,string> = { completed: "Concluído", scheduled: "Agendado", postponed: "Adiado", cancelled: "Cancelado", in_progress: "Em curso" };
 const STAT_LABELS: Record<string,string> = { goal:"Golos", own_goal:"Autogolos", assist:"Assistências", shot_on_target:"Remates à baliza", shot_off_target:"Remates para fora", shot_post:"Remates ao poste", shot_blocked:"Remates bloqueados", pass_success:"Passes certos", pass_failed:"Passes falhados",  dribble_success:"Dribles certos", dribble_failed:"Dribles falhados", recovery:"Recuperações", anticipation:"Antecipações", interception:"Interceções", tackle:"Desarmes",  turnover:"Perdas de bola", foul_committed:"Faltas cometidas", foul_suffered:"Faltas sofridas", big_chance_converted:"Grandes oportunidades aproveitadas", big_chance_missed:"Grandes oportunidades falhadas", error_causing_goal:"Erros que originaram golos", keeper_save_incomplete:"Defesas incompletas da GR", keeper_save_complete:"Defesas completas da GR", keeper_difficult_save:"Defesas difíceis da GR", keeper_big_chance_saved:"Grandes oportunidades defendidas", keeper_goal_conceded:"Golos sofridos pela GR", keeper_distribution_success:"Reposições certas da GR", keeper_distribution_failed:"Reposições falhadas da GR", keeper_exit_success:"Saídas certas da GR", keeper_exit_failed:"Saídas falhadas da GR", keeper_foot_play_success:"Saídas de pés certas da GR", keeper_foot_play_failed:"Saídas de pés falhadas da GR", five_appearances:"Partes com presença no cinco",second_five_appearances:"Presenças no 2.º cinco", starting_five_appearances:"Titularidades", position_appearances_gr:"Presenças na baliza", position_appearances_fixo:"Presenças a fixo", position_appearances_ala_e:"Presenças a ala esquerda", position_appearances_ala_d:"Presenças a ala direita", position_appearances_pivot:"Presenças a pivot", yellow_card:"Cartões amarelos", red_card:"Cartões vermelhos" };
 
-export function PlayerGames({ profileId }: { profileId: string }) {
+export function PlayerGames({ profileId, initialMatchId }: { profileId: string; initialMatchId?: string }) {
  const [games,setGames]=useState<Game[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -43,7 +43,7 @@ export function PlayerGames({ profileId }: { profileId: string }) {
   const competitions=new Map(((cor.data??[]) as Competition[]).map(x=>[x.id,x]));
   const sb=new Map(squad.map(x=>[x.match_id,x]));
   const rb=new Map(ratings.map(x=>[x.match_id,x]));
-  const completedMatches=((mr.data??[]) as Match[]).filter(match=>match.status==="completed");
+  const completedMatches=((mr.data??[]) as Match[]);
   const result=completedMatches.map(match=>{
     const participantId=match.home_is_own_team?match.away_participant_id:match.home_participant_id;
     const clubId=match.opponent_club_id??(participantId?participants.get(participantId)?.club_id:null);
@@ -53,6 +53,11 @@ export function PlayerGames({ profileId }: { profileId: string }) {
   });
   if(active)setGames(result);
  }catch(e){console.error("Erro ao carregar jogos da atleta:",e);if(active)setError("Não foi possível carregar o teu histórico de jogos.");}finally{if(active)setLoading(false);}};void load();return()=>{active=false;};},[profileId]);
+ useEffect(()=>{
+  if(!initialMatchId)return;
+  const target=games.find(game=>game.match.id===initialMatchId);
+  if(target)setSelected(target);
+ },[initialMatchId,games]);
  const totals=useMemo(()=>({played:games.filter(g=>g.played).length,notPlayed:games.filter(g=>!g.played).length,participationRate:games.length?Math.round(games.filter(g=>g.played).length/games.length*100):0,goals:games.reduce((n,g)=>n+g.goals,0),assists:games.reduce((n,g)=>n+g.assists,0)}),[games]);
  const resultLabel=(g:Game)=>{const own=g.match.home_is_own_team?g.match.home_score:g.match.away_score;const opp=g.match.home_is_own_team?g.match.away_score:g.match.home_score;return own===null||opp===null?"Por disputar":own>opp?"Vitória":own<opp?"Derrota":"Empate";};
  const resultClass=(g:Game)=>{const value=resultLabel(g);return value==="Vitória"?"win":value==="Derrota"?"loss":value==="Empate"?"draw":"pending";};

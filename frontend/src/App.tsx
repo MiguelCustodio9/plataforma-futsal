@@ -1033,7 +1033,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Competições" ? (
           <CompetitionManagement canManage={profile.role === "treinador_principal"} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
         ) : profile.role === "jogadora" && activeArea === "Os meus jogos" ? (
-          <PlayerGames profileId={profile.id ?? ""} />
+          <PlayerGames profileId={profile.id ?? ""} initialMatchId={pendingMatchId ?? undefined} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Jogos" ? (
           <MatchManagement canManage={profile.role === "treinador_principal"} initialMatchId={pendingMatchId ?? undefined} />
          ) : profile.role === "jogadora" && activeArea === "Calendário" ? (
