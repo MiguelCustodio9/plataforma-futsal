@@ -181,21 +181,18 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
         pavilion_id: draft.pavilion_id || null,
       };
       if (editingSession) {
-        const { error: updateError } = await supabase.from("training_sessions").update({
-          content: sessionValues.content,
-          session_date: sessionValues.session_date,
-          start_time: sessionValues.start_time,
-          end_time: sessionValues.end_time,
-          duration_minutes: sessionValues.duration_minutes,
-          location: sessionValues.location,
-          pavilion_id: sessionValues.pavilion_id,
-        }).eq("id", editingSession.id);
-        if (updateError) throw updateError;
-        const { error: numberingError } = await supabase.rpc("move_training_session_and_renumber", {
+        const { error: updateError } = await supabase.rpc("update_training_session_and_renumber", {
           p_session_id: editingSession.id,
           p_new_number: Number(draft.session_number),
+          p_content: sessionValues.content,
+          p_session_date: sessionValues.session_date,
+          p_start_time: sessionValues.start_time,
+          p_end_time: sessionValues.end_time,
+          p_duration_minutes: sessionValues.duration_minutes,
+          p_location: sessionValues.location,
+          p_pavilion_id: sessionValues.pavilion_id,
         });
-        if (numberingError) throw numberingError;
+        if (updateError) throw updateError;
         createdId = editingSession.id;
       } else {
         const { data, error: insertError } = await supabase.from("training_sessions").insert(sessionValues).select("id").single();
@@ -223,7 +220,10 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
       console.error("Erro ao criar sessão:", saveError);
       if (uploadedPath) await supabase.storage.from("training-plans").remove([uploadedPath]);
       if (createdId && !editingSession) await supabase.from("training_sessions").delete().eq("id", createdId);
-      setError(saveError instanceof Error ? saveError.message : "Não foi possível guardar o treino.");
+      const errorMessage = saveError && typeof saveError === "object" && "message" in saveError
+        ? String((saveError as { message?: unknown }).message ?? "")
+        : "";
+      setError(errorMessage || "Não foi possível guardar o treino.");
     } finally {
       setCreating(false);
     }
