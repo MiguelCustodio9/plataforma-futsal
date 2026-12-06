@@ -18,6 +18,7 @@ const TrainerProfile = lazy(() => import("./TrainerProfile").then((module) => ({
 import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 import { CookieConsent } from "./CookieConsent";
 import { PushNotifications } from "./PushNotifications";
+import { NotificationCenter } from "./NotificationCenter";
 
 function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
   const [logoUrl, setLogoUrl] = useState("");
@@ -898,7 +899,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       <section className="main-area" id="inicio">
         <header className="topbar">
           <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Jogos" ? "Jogos" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : activeArea === "Análise" ? "Análise desportiva" : activeArea === "Biblioteca de vídeos" ? "Biblioteca de vídeos" : "Centro de controlo"}</h1></div>
-          <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><PushNotifications profileId={profile.id ?? ""} /><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
+          <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><NotificationCenter profileId={profile.id ?? ""} /><PushNotifications profileId={profile.id ?? ""} /><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
         {activeArea === "Painel inicial" && profile.role === "administrador_principal" ? (

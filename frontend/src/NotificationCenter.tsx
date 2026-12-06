@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "./lib/supabase";
+import "./NotificationCenter.css";
+
+type NotificationRow = {
+  id: string;
+  title: string;
+  body: string;
+  url: string | null;
+  event_type: string;
+  created_at: string;
+  read_at: string | null;
+};
+
+const dateLabel = (value: string) => new Intl.DateTimeFormat("pt-PT", {
+  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+}).format(new Date(value));
+
+export function NotificationCenter({ profileId }: { profileId: string }) {
+  const [items, setItems] = useState<NotificationRow[]>([]);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const unread = items.filter(item => !item.read_at).length;
+
+  const load = useCallback(async () => {
+    if (!profileId) return;
+    setLoading(true);
+    const { data, error: loadError } = await supabase
+      .from("push_notifications")
+      .select("id,title,body,url,event_type,created_at,read_at")
+      .eq("profile_id", profileId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (loadError) setError("Não foi possível carregar as notificações.");
+    else { setItems((data ?? []) as NotificationRow[]); setError(""); }
+    setLoading(false);
+  }, [profileId]);
+
+  useEffect(() => {
+    void load();
+    const interval = window.setInterval(() => { void load(); }, 30000);
+    return () => window.clearInterval(interval);
+  }, [load]);
+
+  const markRead = async (id: string) => {
+    const now = new Date().toISOString();
+    setItems(current => current.map(item => item.id === id ? { ...item, read_at: now } : item));
+    const { error: updateError } = await supabase.from("push_notifications")
+      .update({ read_at: now }).eq("id", id).eq("profile_id", profileId);
+    if (updateError) { setError("Não foi possível atualizar o estado da notificação."); void load(); }
+  };
+
+  const markAllRead = async () => {
+    if (!profileId || unread === 0) return;
+    const now = new Date().toISOString();
+    setItems(current => current.map(item => item.read_at ? item : { ...item, read_at: now }));
+    const { error: updateError } = await supabase.from("push_notifications")
+      .update({ read_at: now }).eq("profile_id", profileId).is("read_at", null);
+    if (updateError) { setError("Não foi possível marcar todas como lidas."); void load(); }
+  };
+
+  if (!profileId) return null;
+  return <div className="notification-center">
+    <button type="button" className={"notification-center-trigger" + (open ? " is-open" : "")}
+      aria-label="Abrir notificações" aria-expanded={open} onClick={() => { setOpen(value => !value); if (!open) void load(); }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+      <span>Notificações</span>
+      {unread > 0 && <span className="notification-center-count">{unread > 99 ? "99+" : unread}</span>}
+    </button>
+    {open && <section className="notification-center-panel" aria-label="Histórico de notificações">
+      <header className="notification-center-heading">
+        <div><strong>Notificações</strong><span>{unread ? unread + " por ler" : "Tudo em dia"}</span></div>
+        <button type="button" onClick={() => void markAllRead()} disabled={unread === 0}>Marcar todas como lidas</button>
+      </header>
+      {error && <p className="notification-center-error" role="alert">{error}</p>}
+      {loading && items.length === 0 ? <p className="notification-center-empty">A carregar notificações…</p>
+        : items.length === 0 ? <p className="notification-center-empty">Ainda não tens notificações.</p>
+        : <div className="notification-center-list">{items.map(item =>
+          <a key={item.id} className={"notification-center-item" + (!item.read_at ? " is-unread" : "")}
+            href={item.url || "/"} onClick={() => { void markRead(item.id); setOpen(false); }}>
+            <span className="notification-center-dot" aria-hidden="true" />
+            <span className="notification-center-copy"><strong>{item.title}</strong><span>{item.body}</span><time>{dateLabel(item.created_at)}</time></span>
+          </a>
+        )}</div>}
+      <footer className="notification-center-footer">São apresentadas as 30 notificações mais recentes.</footer>
+    </section>}
+  </div>;
+}
