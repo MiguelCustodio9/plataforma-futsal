@@ -158,7 +158,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
   </div>;
 }
 
-export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolean; playerProfileId?: string }) {
+export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, initialDetailTab }: { canManage: boolean; playerProfileId?: string; initialPlayerId?: string; initialDetailTab?: string }) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [teamLeadership, setTeamLeadership] = useState({ captain_player_id: "", vice_captain_player_id: "", third_captain_player_id: "" });
   const [leadershipLoading, setLeadershipLoading] = useState(true);
@@ -237,7 +237,9 @@ export function PlayerRoster({ canManage, playerProfileId }: { canManage: boolea
         return url ? [[player.id, url]] : [];
       })));
       setPlayers(rows);
-      if (playerProfileId) setSelected(rows[0] ?? null);
+      if (playerProfileId) setSelected(rows.find(player => player.id === initialPlayerId) ?? rows[0] ?? null);
+      else if (initialPlayerId) setSelected(rows.find(player => player.id === initialPlayerId) ?? null);
+      if (initialDetailTab && ["dados","fisica","tecnica","tatica","medicos","estatisticas","evolucao","treinos"].includes(initialDetailTab)) setActiveDetailTab(initialDetailTab);
       setLeadershipLoading(!playerProfileId);
       const leadershipResult = playerProfileId ? null : await supabase.from("team_season_leadership")
         .select("captain_player_id,vice_captain_player_id,third_captain_player_id")

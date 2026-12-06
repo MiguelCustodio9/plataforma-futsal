@@ -49,7 +49,7 @@ const durationBetween = (start: string, end: string) => {
   return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
 };
 
-export function TrainingManagement({ canManage, playerId }: { canManage: boolean; playerId?: string }) {
+export function TrainingManagement({ canManage, playerId, initialSessionId }: { canManage: boolean; playerId?: string; initialSessionId?: string }) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [pavilions, setPavilions] = useState<Pavilion[]>([]);
@@ -111,6 +111,12 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
   }, [playerId]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (initialSessionId && sessions.some(session => session.id === initialSessionId)) {
+      setSelectedId(initialSessionId);
+      setShowAllSessions(true);
+    }
+  }, [initialSessionId, sessions]);
 
   const selected = useMemo(() => sessions.find(item => item.id === selectedId) ?? null, [sessions, selectedId]);
   const calculatedDuration = durationBetween(draft.start_time, draft.end_time);

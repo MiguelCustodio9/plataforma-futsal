@@ -54,7 +54,7 @@ function MatchSummaryEditableField({label,value,displayValue,canEdit,type="text"
   </div>:<div className="match-summary-field-value">{type==="url"&&value.trim()?<a className="match-summary-url-link" href={value} target="_blank" rel="noreferrer">{displayValue??"Abrir link associado"} ↗</a>:<strong>{displayValue??(value||"Por definir")}</strong>}{canEdit&&<button type="button" className="roster-field-pencil match-summary-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={()=>{setDraft(value);setEditing(true);}}>✎</button>}</div>}</article>;
 }
 
-export function MatchManagement({ canManage }: { canManage: boolean }) {
+export function MatchManagement({ canManage, initialMatchId }: { canManage: boolean; initialMatchId?: string }) {
   const [matches,setMatches] = useState<Match[]>([]);
   const [clubs,setClubs] = useState<Club[]>([]);
   const [clubLogoUrls,setClubLogoUrls] = useState<Record<string,string>>({});
@@ -151,6 +151,11 @@ export function MatchManagement({ canManage }: { canManage: boolean }) {
     } finally { setLoading(false); }
   },[]);
   useEffect(() => { void load(); },[load]);
+  useEffect(() => {
+    if (!initialMatchId) return;
+    const target = matches.find(item => item.id === initialMatchId);
+    if (target) { setSelectedMatch(target); setDetailTab("summary"); }
+  }, [initialMatchId, matches]);
   useEffect(() => {
     if (!selectedMatch || detailTab !== "squad") return;
     const previousTitle = document.title;
