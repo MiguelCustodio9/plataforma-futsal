@@ -39,7 +39,8 @@ self.addEventListener("push", (event) => {
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || self.registration.scope, self.registration.scope).href;
+  const requestedUrl = event.notification.data?.url;
+  const target = !requestedUrl || requestedUrl === "/" ? self.registration.scope : new URL(requestedUrl, self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
     for (const client of clients) {
       if ("focus" in client) { void client.navigate(target); return client.focus(); }

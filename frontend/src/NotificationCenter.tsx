@@ -78,7 +78,7 @@ export function NotificationCenter({ profileId }: { profileId: string }) {
         : items.length === 0 ? <p className="notification-center-empty">Ainda não tens notificações.</p>
         : <div className="notification-center-list">{items.map(item =>
           <a key={item.id} className={"notification-center-item" + (!item.read_at ? " is-unread" : "")}
-            href={item.url || "/"} onClick={() => { void markRead(item.id); setOpen(false); }}>
+            href={item.url && item.url !== "/" ? item.url : import.meta.env.BASE_URL} onClick={() => { void markRead(item.id); setOpen(false); }}>
             <span className="notification-center-dot" aria-hidden="true" />
             <span className="notification-center-copy"><strong>{item.title}</strong><span>{item.body}</span><time>{dateLabel(item.created_at)}</time></span>
           </a>
