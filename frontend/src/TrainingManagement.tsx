@@ -181,8 +181,14 @@ export function TrainingManagement({ canManage, playerId }: { canManage: boolean
         pavilion_id: draft.pavilion_id || null,
       };
       if (editingSession) {
-        const { error: updateError } = await supabase.from("training_sessions").update(sessionValues).eq("id", editingSession.id);
+        const { session_number: _requestedNumber, ...detailsToUpdate } = sessionValues;
+        const { error: updateError } = await supabase.from("training_sessions").update(detailsToUpdate).eq("id", editingSession.id);
         if (updateError) throw updateError;
+        const { error: numberingError } = await supabase.rpc("move_training_session_and_renumber", {
+          p_session_id: editingSession.id,
+          p_new_number: Number(draft.session_number),
+        });
+        if (numberingError) throw numberingError;
         createdId = editingSession.id;
       } else {
         const { data, error: insertError } = await supabase.from("training_sessions").insert(sessionValues).select("id").single();
