@@ -19,7 +19,8 @@ begin
  if (to_jsonb(old)-'updated_at'-'updated_by'-'created_at'-'status') is distinct from
     (to_jsonb(new)-'updated_at'-'updated_by'-'created_at'-'status') then
   perform public.enqueue_player_push_notification(new.id,'player_profile',new.id,'A tua ficha foi atualizada',
-   'Foram atualizadas informações da tua ficha de atleta.','player-profile:'||new.id::text||':'||coalesce(new.updated_at::text,now()::text));
+   'Foram atualizadas informações da tua ficha de atleta.',
+   'player-profile:'||new.id::text||':'||coalesce(new.updated_at::text,now()::text));
  end if;
  return new;
 end $$;

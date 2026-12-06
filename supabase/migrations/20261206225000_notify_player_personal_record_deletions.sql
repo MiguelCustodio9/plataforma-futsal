@@ -1,4 +1,4 @@
--- Notify the athlete when individual records are deleted.
+-- Extend athlete-specific change notifications to deletes, not just inserts/updates.
 drop trigger if exists player_guardian_contacts_personal_push on public.player_guardian_contacts;
 create trigger player_guardian_contacts_personal_push after insert or update or delete on public.player_guardian_contacts
 for each row execute function public.notify_player_personal_change('Contactos familiares atualizados');
