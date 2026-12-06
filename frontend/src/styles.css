@@ -11270,3 +11270,8 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .analysis-match-opponent strong{display:block;min-width:0;max-width:180px;overflow-wrap:anywhere;font-size:12px;line-height:1.35}
 @media(max-width:760px){.advanced-bar-row{grid-template-columns:minmax(92px,1fr) minmax(55px,1.5fr) minmax(116px,116px);gap:8px}.analysis-match-opponent{min-width:190px}.analysis-match-opponent img,.analysis-opponent-placeholder{flex-basis:42px;width:42px;height:42px}}
 @media(max-width:420px){.advanced-bar-row{grid-template-columns:minmax(82px,1fr) minmax(48px,1.2fr) minmax(108px,108px);font-size:.68rem}}
+
+
+/* Calendário: eventos personalizados destacados numa cor comum, distinta de jogos, treinos e feriados. */
+.calendar-event-chip.calendar-meeting,.calendar-event-chip.calendar-dinner,.calendar-event-chip.calendar-social,.calendar-event-chip.calendar-other,.calendar-event-type.calendar-meeting,.calendar-event-type.calendar-dinner,.calendar-event-type.calendar-social,.calendar-event-type.calendar-other{background:#59402b!important;color:#ffe4b8!important;border:1px solid rgba(238,184,105,.34)}
+.calendar-event-chip.calendar-holiday,.calendar-event-type.calendar-holiday{background:#6a5420!important;color:#fff0b5!important;border:1px solid rgba(241,204,104,.42)}
