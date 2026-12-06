@@ -149,11 +149,11 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
         {nextMatch ? <>
           <span className="team-home-match-date">{dateLabel(nextMatch.match_date)} · {timeLabel(nextMatch.kickoff_time)}</span>
           <div className="team-home-versus team-home-versus-named">
-            <div className="team-home-team-identity"><span className="team-home-crest">{nextMatch.home_is_own_team
+            <div className="team-home-team-identity"><span className={"team-home-crest" + (!nextMatch.home_is_own_team && opponentName(nextMatch).toLocaleLowerCase("pt-PT").includes("avisenses") ? " team-home-crest-avisenses" : "")}>{nextMatch.home_is_own_team
               ? <span className="team-home-own-crest">{ownClubLogoUrl ? <img src={ownClubLogoUrl} alt="Emblema do Núcleo" /> : "NS"}</span>
               : clubLogoUrls[opponentClubId(nextMatch) || ""] ? <img src={clubLogoUrls[opponentClubId(nextMatch) || ""]} alt={opponentName(nextMatch)} /> : <span>{opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}</span><strong>{nextMatch.home_is_own_team ? ownClub?.short_name || "Núcleo SCP CB" : opponentName(nextMatch)}</strong></div>
             <b>VS</b>
-            <div className="team-home-team-identity"><span className="team-home-crest">{nextMatch.away_is_own_team
+            <div className="team-home-team-identity"><span className={"team-home-crest" + (!nextMatch.away_is_own_team && opponentName(nextMatch).toLocaleLowerCase("pt-PT").includes("avisenses") ? " team-home-crest-avisenses" : "")}>{nextMatch.away_is_own_team
               ? <span className="team-home-own-crest">{ownClubLogoUrl ? <img src={ownClubLogoUrl} alt="Emblema do Núcleo" /> : "NS"}</span>
               : clubLogoUrls[opponentClubId(nextMatch) || ""] ? <img src={clubLogoUrls[opponentClubId(nextMatch) || ""]} alt={opponentName(nextMatch)} /> : <span>{opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}</span><strong>{nextMatch.away_is_own_team ? ownClub?.short_name || "Núcleo SCP CB" : opponentName(nextMatch)}</strong></div>
           </div>
