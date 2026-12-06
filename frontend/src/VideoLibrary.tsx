@@ -64,7 +64,7 @@ const youtubeThumbnail = (rawUrl: string | null) => {
   } catch { return null; }
 };
 
-export function VideoLibrary({ canManage }: { canManage: boolean }) {
+export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean; initialVideoId?: string }) {
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -139,6 +139,10 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!initialVideoId || !videos.some(video => video.id === initialVideoId)) return;
+    document.getElementById("notification-video-" + initialVideoId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [initialVideoId, videos]);
 
   const resetForm = () => {
     setTitle("");
@@ -250,7 +254,7 @@ export function VideoLibrary({ canManage }: { canManage: boolean }) {
           {VIDEO_CATEGORIES.map(item => { const count = videos.filter(video => video.category === item.value).length; return count > 0 ? <button type="button" key={item.value} className={activeCategory === item.value ? "is-active" : ""} onClick={() => setActiveCategory(item.value)}>{item.label} <span>{count}</span></button> : null; })}
         </nav>
         {filteredVideos.length === 0 ? <div className="empty-state"><strong>Não existem vídeos deste tipo.</strong></div> : <section className="video-library-grid" aria-label="Vídeos disponíveis">
-        {filteredVideos.map(video => <article className="video-library-card" key={video.id}>
+        {filteredVideos.map(video => <article id={"notification-video-" + video.id} className="video-library-card" key={video.id}>
           <div className="video-library-media">
             {video.source_type === "upload" && video.playbackUrl
               ? <video src={video.playbackUrl} controls preload="metadata" />

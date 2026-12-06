@@ -384,6 +384,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [pendingMatchId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("notificationMatchId"));
   const [pendingPlayerId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("notificationPlayerId"));
   const [pendingPlayerTab] = useState<string | null>(() => new URLSearchParams(window.location.search).get("notificationTab"));
+  const [pendingCalendarId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("notificationCalendarId"));
+  const [pendingVideoId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("notificationVideoId"));
   useEffect(() => {
     try { sessionStorage.setItem("futsal-active-area", activeArea); } catch { /* O armazenamento da sessão pode estar indisponível. */ }
   }, [activeArea]);
@@ -1035,15 +1037,15 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Jogos" ? (
           <MatchManagement canManage={profile.role === "treinador_principal"} initialMatchId={pendingMatchId ?? undefined} />
          ) : profile.role === "jogadora" && activeArea === "Calendário" ? (
-          <CalendarManagement canManage={false} />
+          <CalendarManagement canManage={false} initialEventId={pendingCalendarId ?? undefined} />
          ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Calendário" ? (
-          <CalendarManagement canManage={profile.role === "treinador_principal"} />
+          <CalendarManagement canManage={profile.role === "treinador_principal"} initialEventId={pendingCalendarId ?? undefined} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
           <PlayerRoster canManage={profile.role === "treinador_principal"} initialPlayerId={pendingPlayerId ?? undefined} initialDetailTab={pendingPlayerTab ?? undefined} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
           <TeamHomeDashboard onNavigate={setActiveArea} onOpenCompetition={(competitionId) => { setPendingCompetitionId(competitionId); setActiveArea("Competições"); }} />
         ) : activeArea === "Biblioteca de vídeos" ? (
-          <VideoLibrary canManage={profile.role === "treinador_principal"} />
+          <VideoLibrary canManage={profile.role === "treinador_principal"} initialVideoId={pendingVideoId ?? undefined} />
         ) : profile.role === "jogadora" && activeArea === "Os meus treinos" ? (
           <TrainingManagement canManage={false} playerId={profile.id ?? ""} initialSessionId={pendingTrainingId ?? undefined} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Treinos" ? (

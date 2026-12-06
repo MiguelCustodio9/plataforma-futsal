@@ -272,7 +272,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       console.error("Erro ao carregar Plantel:", loadError);
       setError("Não foi possível carregar o Plantel. Confirma se a migration do módulo foi aplicada e se tens permissões.");
     } finally { setLoading(false); }
-  }, [playerProfileId]);
+  }, [playerProfileId, initialPlayerId, initialDetailTab]);
 
   useEffect(() => { void loadPlayers(); }, [loadPlayers]);
 
