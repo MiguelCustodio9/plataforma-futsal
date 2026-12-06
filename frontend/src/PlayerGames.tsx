@@ -58,7 +58,11 @@ export function PlayerGames({ profileId, initialMatchId }: { profileId: string; 
   const target=games.find(game=>game.match.id===initialMatchId);
   if(target)setSelected(target);
  },[initialMatchId,games]);
- const totals=useMemo(()=>({played:games.filter(g=>g.played).length,notPlayed:games.filter(g=>!g.played).length,participationRate:games.length?Math.round(games.filter(g=>g.played).length/games.length*100):0,goals:games.reduce((n,g)=>n+g.goals,0),assists:games.reduce((n,g)=>n+g.assists,0)}),[games]);
+ const totals=useMemo(()=>{
+  const completed=games.filter(g=>g.match.status==="completed");
+  const played=completed.filter(g=>g.played).length;
+  return {played,notPlayed:completed.length-played,participationRate:completed.length?Math.round(played/completed.length*100):0,goals:games.reduce((n,g)=>n+g.goals,0),assists:games.reduce((n,g)=>n+g.assists,0)};
+ },[games]);
  const resultLabel=(g:Game)=>{const own=g.match.home_is_own_team?g.match.home_score:g.match.away_score;const opp=g.match.home_is_own_team?g.match.away_score:g.match.home_score;return own===null||opp===null?"Por disputar":own>opp?"Vitória":own<opp?"Derrota":"Empate";};
  const resultClass=(g:Game)=>{const value=resultLabel(g);return value==="Vitória"?"win":value==="Derrota"?"loss":value==="Empate"?"draw":"pending";};
  return <div className="content player-games-content">
