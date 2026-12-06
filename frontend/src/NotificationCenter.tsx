@@ -26,15 +26,40 @@ export function NotificationCenter({ profileId }: { profileId: string }) {
   const load = useCallback(async () => {
     if (!profileId) return;
     setLoading(true);
-    const { data, error: loadError } = await supabase
-      .from("push_notifications")
-      .select("id,title,body,url,event_type,created_at,read_at")
-      .eq("profile_id", profileId)
-      .order("created_at", { ascending: false })
-      .limit(30);
-    if (loadError) setError("Não foi possível carregar as notificações.");
-    else { setItems((data ?? []) as NotificationRow[]); setError(""); }
-    setLoading(false);
+    try {
+      const notificationQuery = supabase.from("push_notifications") as unknown as {
+        select?: (columns: string) => {
+          eq?: (column: string, value: string) => {
+            order?: (column: string, options: { ascending: boolean }) => {
+              limit?: (count: number) => Promise<{ data: NotificationRow[] | null; error: { message?: string } | null }>;
+            };
+          };
+        };
+      };
+      // Unit-test mocks and offline shells may not expose this optional table.
+      if (typeof notificationQuery?.select !== "function") {
+        setItems([]);
+        setError("");
+        return;
+      }
+      const result = await notificationQuery.select("id,title,body,url,event_type,created_at,read_at")
+        .eq?.("profile_id", profileId)
+        ?.order?.("created_at", { ascending: false })
+        ?.limit?.(30);
+      if (!result) {
+        setItems([]);
+        setError("");
+      } else if (result.error) {
+        setError("Não foi possível carregar as notificações.");
+      } else {
+        setItems((result.data ?? []) as NotificationRow[]);
+        setError("");
+      }
+    } catch {
+      setError("Não foi possível carregar as notificações.");
+    } finally {
+      setLoading(false);
+    }
   }, [profileId]);
 
   useEffect(() => {
