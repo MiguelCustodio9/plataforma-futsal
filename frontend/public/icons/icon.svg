@@ -1,9 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="104" fill="#071f14"/>
-<path d="M256 28 430 92 414 300 350 408 256 480 162 408 98 300 82 92Z" fill="#007549" stroke="#e2f6e9" stroke-width="12" stroke-linejoin="round"/>
-<path d="M256 58 400 116 386 292 328 385 256 445 184 385 126 292 112 116Z" fill="#082a1b" stroke="#73be8b" stroke-width="7" stroke-linejoin="round"/>
-<circle cx="256" cy="235" r="104" fill="#f5f9f6" stroke="#0c3a25" stroke-width="10"/>
-<path d="m256 193 40 29-15 47h-50l-15-47Z" fill="#007549"/>
-<g fill="none" stroke="#005231" stroke-width="7" stroke-linecap="round"><path d="m256 193 0-58M296 222l52-17M281 269l32 48M231 269l-32 48M216 222l-52-17"/></g>
-<text x="256" y="397" text-anchor="middle" fill="#f2faf4" font-family="Arial,sans-serif" font-size="34" font-weight="700">1982</text>
+  <defs>
+    <clipPath id="shieldClip"><path d="M256 91 405 139 391 286 345 370 256 425 167 370 121 286 107 139Z"/></clipPath>
+    <path id="topArc" d="M86 254 A170 170 0 0 1 426 254"/>
+    <path id="bottomArc" d="M86 260 A170 170 0 0 0 426 260"/>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#052c1d"/>
+  <circle cx="256" cy="256" r="225" fill="#087747" stroke="#f7fff9" stroke-width="12"/>
+  <circle cx="256" cy="256" r="207" fill="none" stroke="#b8e3c9" stroke-width="4"/>
+  <text fill="#fff" font-family="Arial,sans-serif" font-size="31" font-weight="800" letter-spacing="3"><textPath href="#topArc" startOffset="50%" text-anchor="middle">NÚCLEO SPORTING</textPath></text>
+  <text fill="#fff" font-family="Arial,sans-serif" font-size="25" font-weight="800" letter-spacing="2.5"><textPath href="#bottomArc" startOffset="50%" text-anchor="middle">CASTELO BRANCO</textPath></text>
+  <path d="M256 106 390 149 378 281 336 354 256 405 176 354 134 281 122 149Z" fill="#087747" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+  <g clip-path="url(#shieldClip)" fill="#f7fff9"><path d="M105 183h302v18H105zM105 229h302v18H105zM105 275h302v18H105zM105 321h302v18H105z"/></g>
+  <path d="M256 145c-16 0-27 12-25 26 2 10 11 15 21 15l-7 19c-10 5-18 15-17 28l-22 20 9 15 27-16 12-23 13 14-8 31-31 16 8 18 42-11 20-30 3-28 23 14 17 30 18-8-12-43-34-28-10-25 19 3 19-14-10-12-34-2-17-20-7-27c-7-14-22-20-37-15z" fill="#f4c542" stroke="#6b4a09" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M275 159c15-13 34-10 39 2-9 7-20 8-29 5M235 190l-23-14-13 10 21 21M277 224l28-11 14 12-29 16M242 273l-24 23 9 15 30-22M293 281l22 24-7 17-28-25" fill="none" stroke="#f4c542" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
