@@ -1030,6 +1030,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <TrainerProfile profileId={profile.id ?? ""} displayName={profile.displayName} onProfileUpdated={onProfileUpdated} />
         ) : profile.role === "jogadora" && activeArea === "Competições" ? (
           <CompetitionManagement canManage={false} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
+        ) : profile.role === "jogadora" && activeArea === "Competições" ? (
+          <CompetitionManagement canManage={false} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Competições" ? (
           <CompetitionManagement canManage={profile.role === "treinador_principal"} initialCompetitionId={pendingCompetitionId} onInitialCompetitionOpened={() => setPendingCompetitionId(null)} />
         ) : profile.role === "jogadora" && activeArea === "Os meus jogos" ? (
