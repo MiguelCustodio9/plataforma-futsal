@@ -1663,6 +1663,9 @@ function InstallAppButton() {
   const [showHelp, setShowHelp] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [isAppleMobile, setIsAppleMobile] = useState(false);
+  const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const reloadAfterUpdate = useRef(false);
 
   useEffect(() => {
     const standalone = (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) ||
@@ -1688,6 +1691,56 @@ function InstallAppButton() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!installed || !("serviceWorker" in navigator)) return;
+    let active = true;
+    let registration: ServiceWorkerRegistration | null = null;
+    let refreshTimer: number | undefined;
+
+    const syncWaitingWorker = () => {
+      if (active) setWaitingWorker(registration?.waiting ?? null);
+    };
+    const watchInstallingWorker = () => {
+      const installing = registration?.installing;
+      if (!installing) return;
+      installing.addEventListener("statechange", syncWaitingWorker);
+    };
+    const checkForUpdate = () => {
+      if (document.visibilityState === "visible" && registration) {
+        void registration.update().catch((error: unknown) => {
+          console.warn("Não foi possível verificar atualizações da aplicação:", error);
+        });
+      }
+    };
+    const onControllerChange = () => {
+      if (reloadAfterUpdate.current) window.location.reload();
+    };
+
+    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+    void navigator.serviceWorker.ready.then((readyRegistration) => {
+      if (!active) return;
+      registration = readyRegistration;
+      syncWaitingWorker();
+      registration.addEventListener("updatefound", watchInstallingWorker);
+      watchInstallingWorker();
+      checkForUpdate();
+      window.addEventListener("focus", checkForUpdate);
+      document.addEventListener("visibilitychange", checkForUpdate);
+      refreshTimer = window.setInterval(checkForUpdate, 60 * 60 * 1000);
+    }).catch((error: unknown) => {
+      console.warn("Não foi possível verificar atualizações da aplicação:", error);
+    });
+
+    return () => {
+      active = false;
+      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+      window.removeEventListener("focus", checkForUpdate);
+      document.removeEventListener("visibilitychange", checkForUpdate);
+      if (refreshTimer !== undefined) window.clearInterval(refreshTimer);
+      registration?.removeEventListener("updatefound", watchInstallingWorker);
+    };
+  }, [installed]);
+
   const install = async () => {
     if (!installPrompt) {
       setShowHelp(true);
@@ -1700,7 +1753,24 @@ function InstallAppButton() {
     else setShowHelp(true);
   };
 
-  if (installed) return null;
+  const updateApplication = () => {
+    if (!waitingWorker || updating) return;
+    setUpdating(true);
+    reloadAfterUpdate.current = true;
+    waitingWorker.postMessage({ type: "SKIP_WAITING" });
+  };
+
+  if (installed) {
+    if (!waitingWorker) return null;
+    return (
+      <div className="pwa-install-root">
+        <button className="pwa-install-button" type="button" onClick={updateApplication} disabled={updating} aria-live="polite">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2" /></svg>
+          <span>{updating ? "A atualizar…" : "Atualizar aplicação"}</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="pwa-install-root">

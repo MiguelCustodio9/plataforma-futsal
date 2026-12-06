@@ -1,4 +1,4 @@
-const CACHE_NAME = "nucleo-futsal-shell-v3";
+const CACHE_NAME = "nucleo-futsal-shell-v4";
 const APP_ROOT = self.registration.scope;
 
 async function cacheAppShell() {
@@ -31,7 +31,13 @@ async function cacheAppShell() {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(cacheAppShell().then(() => self.skipWaiting()));
+  event.waitUntil(cacheAppShell());
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    event.waitUntil(self.skipWaiting());
+  }
 });
 
 self.addEventListener("activate", (event) => {
