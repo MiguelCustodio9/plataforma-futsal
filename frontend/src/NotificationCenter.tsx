@@ -34,6 +34,21 @@ export function NotificationCenter({ profileId }: { profileId: string }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
+  const groupedItems = useMemo(() => {
+    const groups = new Map<string, NotificationRow[]>();
+    for (const item of items) {
+      const label = notificationGroupLabel(item.event_type || "");
+      const current = groups.get(label) ?? [];
+      current.push(item);
+      groups.set(label, current);
+    }
+    return Array.from(groups.entries()).map(([label, notifications]) => ({
+      label,
+      notifications,
+      unread: notifications.filter(item => !item.read_at).length,
+    }));
+  }, [items]);
   const unread = items.filter(item => !item.read_at).length;
 
   const load = useCallback(async () => {
