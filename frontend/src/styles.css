@@ -11309,3 +11309,9 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 /* Emblemas no cartão do próximo jogo: usar a área útil sem encolher o símbolo do Núcleo. */
 .team-home-next-match-card .team-home-versus .team-home-crest .team-home-own-crest img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
 .team-home-next-match-card .team-home-versus .team-home-crest-avisenses>img{width:82%;height:82%;object-fit:contain;object-position:center}
+
+
+/* Histórico de substituições limitado a uma área com scroll interno. */
+.advanced-stat-section .advanced-stat-table-wrap:has(.advanced-stat-table tbody tr td:nth-child(4)){max-height:260px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.advanced-stat-section .advanced-stat-table-wrap:has(.advanced-stat-table tbody tr td:nth-child(4)) thead{position:sticky;top:0;z-index:2}
+.advanced-player-position-section .advanced-stat-table-wrap{max-height:220px;overflow:auto}
