@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import "./NotificationCenter.css";
 
@@ -12,7 +12,19 @@ type NotificationRow = {
   read_at: string | null;
 };
 
-const dateLabel = (value: string) => new Intl.DateTimeFormat("pt-PT", {
+
+const notificationGroupLabel = (eventType: string) => {
+  const type = eventType.toLocaleLowerCase("pt-PT");
+  if (type.includes("training") || type.includes("treino")) return "Treinos";
+  if (type.includes("match") || type.includes("game") || type.includes("jogo")) return "Jogos";
+  if (type.includes("video")) return "Biblioteca de vídeos";
+  if (type.includes("injury") || type.includes("medical") || type.includes("les") || type.includes("health")) return "Informação das atletas";
+  if (type.includes("evaluation") || type.includes("avali")) return "Avaliações";
+  if (type.includes("result") || type.includes("competition") || type.includes("compet")) return "Competições e resultados";
+  if (type.includes("player") || type.includes("athlete") || type.includes("atleta") || type.includes("profile")) return "Plantel";
+  return "Outras notificações";
+};
+\nconst dateLabel = (value: string) => new Intl.DateTimeFormat("pt-PT", {
   day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
 }).format(new Date(value));
 
@@ -101,13 +113,34 @@ export function NotificationCenter({ profileId }: { profileId: string }) {
       {error && <p className="notification-center-error" role="alert">{error}</p>}
       {loading && items.length === 0 ? <p className="notification-center-empty">A carregar notificações…</p>
         : items.length === 0 ? <p className="notification-center-empty">Ainda não tens notificações.</p>
-        : <div className="notification-center-list">{items.map(item =>
-          <a key={item.id} className={"notification-center-item" + (!item.read_at ? " is-unread" : "")}
-            href={item.url && item.url !== "/" ? item.url : import.meta.env.BASE_URL} onClick={() => { void markRead(item.id); setOpen(false); }}>
-            <span className="notification-center-dot" aria-hidden="true" />
-            <span className="notification-center-copy"><strong>{item.title}</strong><span>{item.body}</span><time>{dateLabel(item.created_at)}</time></span>
-          </a>
-        )}</div>}
+        : <div className="notification-center-list">{groupedItems.map(group => {
+          const groupKey = group.label;
+          const expanded = expandedGroups.includes(groupKey);
+          if (group.notifications.length === 1) {
+            const item = group.notifications[0];
+            return <a key={item.id} className={"notification-center-item" + (!item.read_at ? " is-unread" : "")}
+              href={item.url && item.url !== "/" ? item.url : import.meta.env.BASE_URL} onClick={() => { void markRead(item.id); setOpen(false); }}>
+              <span className="notification-center-dot" aria-hidden="true" />
+              <span className="notification-center-copy"><strong>{item.title}</strong><span>{item.body}</span><time>{dateLabel(item.created_at)}</time></span>
+            </a>;
+          }
+          return <div className="notification-center-group" key={groupKey}>
+            <button type="button" className="notification-center-group-toggle" aria-expanded={expanded}
+              onClick={() => setExpandedGroups(current => expanded ? current.filter(value => value !== groupKey) : [...current, groupKey])}>
+              <span className="notification-center-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16" /></svg></span>
+              <span className="notification-center-group-copy"><strong>{group.label}</strong><span>{group.notifications.length} notificações · {group.unread ? group.unread + " por ler" : "todas lidas"}</span></span>
+              <span className="notification-center-group-count">{group.notifications.length}</span>
+              <svg className={"notification-center-group-chevron" + (expanded ? " is-expanded" : "")} viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            {expanded && <div className="notification-center-group-items">{group.notifications.map(item =>
+              <a key={item.id} className={"notification-center-item" + (!item.read_at ? " is-unread" : "")}
+                href={item.url && item.url !== "/" ? item.url : import.meta.env.BASE_URL} onClick={() => { void markRead(item.id); setOpen(false); }}>
+                <span className="notification-center-dot" aria-hidden="true" />
+                <span className="notification-center-copy"><strong>{item.title}</strong><span>{item.body}</span><time>{dateLabel(item.created_at)}</time></span>
+              </a>
+            )}</div>}
+          </div>;
+        })}</div>}
       <footer className="notification-center-footer">São apresentadas as 30 notificações mais recentes.</footer>
     </section>}
   </div>;

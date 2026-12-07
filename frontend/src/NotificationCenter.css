@@ -15,3 +15,18 @@
 .notification-center-empty,.notification-center-error{padding:24px 18px;margin:0;text-align:center;font-size:12px;color:#718071}.notification-center-error{color:#a43d35}
 .notification-center-footer{padding:10px 15px;border-top:1px solid #edf1ed;background:#fafbf9;text-align:center;font-size:10px;color:#879087}
 @media(max-width:720px){.notification-center-trigger{width:38px;justify-content:center;padding:8px}.notification-center-trigger>span:not(.notification-center-count){display:none}.notification-center-panel{position:fixed;top:76px;right:12px;width:min(390px,calc(100vw - 24px));max-height:calc(100dvh - 92px)}}
+
+/* Agrupamento de notificações semelhantes */
+.notification-center-group{border-bottom:1px solid #e8eee8}
+.notification-center-group-toggle{width:100%;display:flex;align-items:center;gap:11px;padding:14px 15px;border:0;background:#fff;color:#172019;text-align:left;cursor:pointer;transition:background .15s}
+.notification-center-group-toggle:hover{background:#f5f8f3}
+.notification-center-group-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#edf4e7;color:#416b25}
+.notification-center-group-icon svg,.notification-center-group-chevron{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notification-center-group-copy{min-width:0;display:flex;flex:1;flex-direction:column;gap:3px}
+.notification-center-group-copy strong{font-size:12px;font-weight:800}
+.notification-center-group-copy span{font-size:10px;color:#718071}
+.notification-center-group-count{min-width:23px;height:23px;display:grid;place-items:center;padding:0 6px;border-radius:20px;background:#edf2e9;color:#416b25;font-size:10px;font-weight:800}
+.notification-center-group-chevron{flex:0 0 16px;color:#718071;transition:transform .18s}
+.notification-center-group-chevron.is-expanded{transform:rotate(180deg)}
+.notification-center-group-items{padding-left:12px;background:#fbfcfa}
+.notification-center-group-items .notification-center-item{padding-left:14px;border-bottom-color:#edf1ed}
