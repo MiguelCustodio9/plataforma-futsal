@@ -24,7 +24,8 @@ const notificationGroupLabel = (eventType: string) => {
   if (type.includes("player") || type.includes("athlete") || type.includes("atleta") || type.includes("profile")) return "Plantel";
   return "Outras notificações";
 };
-\nconst dateLabel = (value: string) => new Intl.DateTimeFormat("pt-PT", {
+
+const dateLabel = (value: string) => new Intl.DateTimeFormat("pt-PT", {
   day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
 }).format(new Date(value));
 
