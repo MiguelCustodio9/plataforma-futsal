@@ -69,7 +69,7 @@ export function CalendarManagement({ canManage, initialEventId }: { canManage: b
     try{
       const [eventRes,matchRes,trainingRes,participantRes,clubRes,pavilionRes,birthdayRes]=await Promise.all([
         supabase.from("calendar_events").select("id,title,description,event_type,event_date,start_time,end_time,location").order("event_date"),
-        supabase.from("competition_matches").select("id,match_date,kickoff_time,pavilion_id,status,match_type,home_score,away_score,home_is_own_team,away_is_own_team,home_participant_id,away_participant_id,opponent_club_id").not("match_date","is",null),
+        supabase.from("competition_matches").select("id,match_date,kickoff_time,pavilion_id,status,match_type,home_score,away_score,home_is_own_team,away_is_own_team,home_participant_id,away_participant_id,opponent_club_id").or("home_is_own_team.eq.true,away_is_own_team.eq.true").not("match_date","is",null),
         supabase.from("training_sessions").select("id,session_date,session_number,start_time,end_time,content,location,pavilion_id").order("session_date"),
         supabase.from("competition_participants").select("id,club_id"),
         supabase.from("clubs").select("id,name,short_name"),
@@ -104,7 +104,10 @@ export function CalendarManagement({ canManage, initialEventId }: { canManage: b
       ...[-1,0,1].flatMap(offset=>portugueseHolidays(cursor.getFullYear()+offset))
      ].filter(item=>item.date).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
   },[events,matches,trainings,clubs,participants,pavilions,birthdays,cursor]);
-  const filtered=useMemo(()=>items.filter(item=>typeFilter==="all"||item.type===typeFilter),[items,typeFilter]);
+  const filtered=useMemo(()=>{
+    if(typeFilter==="all") return [...items];
+    return items.filter(item=>item.type===typeFilter);
+  },[items,typeFilter]);
   const monthStart=new Date(cursor.getFullYear(),cursor.getMonth(),1);
   const gridStart=new Date(monthStart);gridStart.setDate(1-((monthStart.getDay()+6)%7));
   const days=Array.from({length:42},(_,index)=>{const date=new Date(gridStart);date.setDate(gridStart.getDate()+index);return date;});
