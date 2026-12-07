@@ -110,8 +110,14 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR" || hasGoalkeeperPosition || hasGoalkeeperActions;
     const playerLineups = lineups.filter(row => row.player_id === playerId && row.is_starting);
     const stats: Record<string, number> = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
-    stats.five_appearances = new Set(playerPositionRows.map(row => row.period)).size;
-    stats.second_five_appearances = new Set(playerPositionRows.filter(row => row.period === 2).map(row => row.player_id)).size;
+    // Conta os períodos em que a atleta integrou o cinco, usando os alinhamentos
+    // como fonte principal e os intervalos de posição como complemento.
+    const fivePeriods = new Set([
+      ...lineups.filter(row => row.player_id === playerId && row.is_starting).map(row => row.period),
+      ...playerPositionRows.map(row => row.period)
+    ]);
+    stats.five_appearances = fivePeriods.size;
+    stats.second_five_appearances = fivePeriods.has(2) ? 1 : 0;
     stats.starting_five_appearances = playerLineups.length;
     for (const row of playerPositionRows) {
       const key = (row.position_slot ?? row.position).replace(/[^a-zA-Z0-9]+/g, "_").toLowerCase();
