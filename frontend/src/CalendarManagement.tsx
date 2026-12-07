@@ -74,7 +74,7 @@ export function CalendarManagement({ canManage, initialEventId }: { canManage: b
         supabase.from("competition_participants").select("id,club_id"),
         supabase.from("clubs").select("id,name,short_name"),
         supabase.from("pavilions").select("id,name,city"),
-        supabase.rpc("get_calendar_birthdays")
+        supabase.from("calendar_birthdays").select("person_id,person_type,display_name,birth_date")
       ]);
       if(eventRes.error) throw eventRes.error;if(matchRes.error) throw matchRes.error;if(trainingRes.error) throw trainingRes.error;if(participantRes.error) throw participantRes.error;if(clubRes.error) throw clubRes.error;if(pavilionRes.error) throw pavilionRes.error;if(birthdayRes.error) throw birthdayRes.error;
       setEvents((eventRes.data??[]) as CalendarEvent[]);setMatches((matchRes.data??[]) as MatchRow[]);setTrainings((trainingRes.data??[]) as TrainingRow[]);setParticipants((participantRes.data??[]) as ParticipantRow[]);setClubs((clubRes.data??[]) as ClubRow[]);setPavilions((pavilionRes.data??[]) as PavilionRow[]);setBirthdays((birthdayRes.data??[]) as BirthdayRow[]);
