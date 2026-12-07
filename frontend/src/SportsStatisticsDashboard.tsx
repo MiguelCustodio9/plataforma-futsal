@@ -257,12 +257,12 @@ export function SportsStatisticsDashboard() {
     const gameIds=new Set([...ownRatings.map(row=>row.match_id),...ownEvents.map(row=>row.match_id)]);
     const games=gameIds.size;
     const eventTotal=(types:string[])=>count(ownEvents,types);
-    const eventGames=(_types:string[])=>new Set([...ownEvents.map(event=>event.match_id),...ownRatings.filter(row=>Number(row.minutes_played)>0).map(row=>row.match_id)]).size;
+    const eventGames=()=>new Set([...ownEvents.map(event=>event.match_id),...ownRatings.filter(row=>Number(row.minutes_played)>0).map(row=>row.match_id)]).size;
     const ratingTotal=(key:"goals"|"assists")=>ownRatings.reduce((sum,row)=>sum+Number(row[key]||0),0);
     const goals=ratingTotal("goals")||eventTotal(["goal"]);
     const assists=ratingTotal("assists")||eventTotal(["assist"]);
-    const goalGames=eventGames(["goal"]);
-    const assistGames=eventGames(["assist"]);
+    const goalGames=eventGames();
+    const assistGames=eventGames();
     const metric=(types:string[])=>eventTotal(types);
     const ratingCount=ownRatings.filter(row=>row.rating!==null);
     const ownIntervals=filteredPositions.filter(row=>row.player_id===player.id&&row.end_minute!==null&&row.end_second!==null);
@@ -274,13 +274,13 @@ export function SportsStatisticsDashboard() {
     const dribbleSuccess=metric(["dribble_success"]),dribbleFailed=metric(["dribble_failed"]);
     const shots=metric(["shot_on_target","shot_off_target","shot_post","shot_blocked"]);
     const chances=metric(["big_chance_converted","big_chance_missed"]);
-    return {id:player.id,name:player.name,games,minutes,goals,assists,ratingTotal:ratingCount.reduce((sum,row)=>sum+Number(row.rating||0),0),ratedGames:ratingCount.length,
+    return {id:player.id,name:player.name,games,minutes,minutesGames,goals,goalGames,assists,assistGames,ratingTotal:ratingCount.reduce((sum,row)=>sum+Number(row.rating||0),0),ratedGames:ratingCount.length,
       fivePeriods:ownRatings.reduce((sum,row)=>sum+Number(row.stats?.five_appearances??0),0),usageGames:ownRatings.length,
       starts:ownRatings.reduce((sum,row)=>sum+Number(row.stats?.starting_five_appearances??(row.is_starting?1:0)),0),
       substitutionsIn:ownRatings.reduce((sum,row)=>sum+Number(row.substitute_appearances??0),0),substitutionsOut:filteredSubstitutions.filter(row=>row.player_out_id===player.id).length,
-      passes:passSuccess+passFailed,passGames:eventGames(["pass_success","pass_failed"]),passSuccess,dribbles:dribbleSuccess+dribbleFailed,dribbleGames:eventGames(["dribble_success","dribble_failed"]),dribbleSuccess,shots,shotGames:eventGames(["shot_on_target","shot_off_target","shot_post","shot_blocked"]),shotsOn:metric(["shot_on_target"]),chances,chanceGames:eventGames(["big_chance_converted","big_chance_missed"]),chancesWon:metric(["big_chance_converted"]),
-      recoveries:metric(["recovery"]),recoveryGames:eventGames(["recovery"]),anticipations:metric(["anticipation"]),anticipationGames:eventGames(["anticipation"]),interceptions:metric(["interception"]),interceptionGames:eventGames(["interception"]),tackles:metric(["tackle"]),tackleGames:eventGames(["tackle"]),turnovers:metric(["turnover"]),turnoverGames:eventGames(["turnover"]),
-      fouls:metric(["foul_committed"]),foulGames:eventGames(["foul_committed"]),foulsSuffered:metric(["foul_suffered"]),foulsSufferedGames:eventGames(["foul_suffered"]),errors:metric(["error_causing_goal"]),errorGames:eventGames(["error_causing_goal"]),yellow:metric(["yellow_card"]),yellowGames:eventGames(["yellow_card"]),red:metric(["red_card"]),redGames:eventGames(["red_card"])};
+      passes:passSuccess+passFailed,passGames:eventGames(),passSuccess,dribbles:dribbleSuccess+dribbleFailed,dribbleGames:eventGames(),dribbleSuccess,shots,shotGames:eventGames(),shotsOn:metric(["shot_on_target"]),chances,chanceGames:eventGames(),chancesWon:metric(["big_chance_converted"]),
+      recoveries:metric(["recovery"]),recoveryGames:eventGames(),anticipations:metric(["anticipation"]),anticipationGames:eventGames(),interceptions:metric(["interception"]),interceptionGames:eventGames(),tackles:metric(["tackle"]),tackleGames:eventGames(),turnovers:metric(["turnover"]),turnoverGames:eventGames(),
+      fouls:metric(["foul_committed"]),foulGames:eventGames(),foulsSuffered:metric(["foul_suffered"]),foulsSufferedGames:eventGames(),errors:metric(["error_causing_goal"]),errorGames:eventGames(),yellow:metric(["yellow_card"]),yellowGames:eventGames(),red:metric(["red_card"]),redGames:eventGames()};
   }).filter(row=>row.games>0);
   const positionPerformance=players.map(player=>{
     const ownRatings=filteredRatings.filter(row=>row.player_id===player.id);
