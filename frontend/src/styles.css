@@ -11323,3 +11323,35 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-player-position-breakdown>strong{width:100%;font-size:.82rem;}
 .match-live-player-position-breakdown>span{padding:7px 10px;border:1px solid var(--border-color,#dce3de);border-radius:9px;background:var(--surface-subtle,#f7f9f7);font-size:.76rem;font-weight:700;}
 .match-live-player-position-breakdown>small{color:var(--text-muted,#68746c);font-size:.76rem;}
+
+
+/* Aniversários — destaque exclusivo no calendário */
+.calendar-event-chip.calendar-birthday{
+  border-color:rgba(255,205,92,.58);
+  border-left:3px solid #f4bd45;
+  background:linear-gradient(100deg,rgba(130,87,12,.48),rgba(92,61,10,.34));
+  color:#ffe8a8;
+  font-weight:800;
+}
+.calendar-event-type.calendar-birthday{
+  border:1px solid rgba(255,205,92,.45);
+  background:rgba(130,87,12,.24);
+  color:#ffdc83;
+}
+.calendar-event-row:has(.calendar-event-type.calendar-birthday){
+  border-color:rgba(244,189,69,.38);
+  background:linear-gradient(110deg,rgba(79,54,13,.42),#0b251a 72%);
+}
+.calendar-event-row:has(.calendar-event-type.calendar-birthday)>time{
+  border-right-color:rgba(244,189,69,.3);
+}
+.calendar-event-row:has(.calendar-event-type.calendar-birthday)>time strong{
+  color:#ffdc83;
+}
+.calendar-day.has-birthday{
+  background:linear-gradient(145deg,rgba(100,70,15,.22),rgba(8,35,23,.9));
+}
+.calendar-day.has-birthday>strong{
+  box-shadow:inset 0 0 0 1px rgba(244,189,69,.58);
+  color:#ffdc83;
+}
