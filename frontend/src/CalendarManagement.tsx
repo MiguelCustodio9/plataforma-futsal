@@ -145,15 +145,15 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       }catch(error){console.warn("Não foi possível carregar o emblema para a exportação.",error);}
       const width=2200,margin=36,gridTop=350,gridWidth=width-margin*2,colWidth=gridWidth/7;
       const daysInMonth=new Date(year,month+1,0).getDate(),offset=new Date(year,month,1).getDay();
-      const palette:Record<string,{fill:string;stroke:string;text:string;label:string}>={
-        match:{fill:"#d8efdf",stroke:"#23834b",text:"#123d25",label:"JOGO"},
-        training:{fill:"#e5f0ff",stroke:"#3976c8",text:"#183d72",label:"TREINO"},
-        holiday:{fill:"#fbe5e2",stroke:"#c94d45",text:"#8e2824",label:"FERIADO"},
-        birthday:{fill:"#fbf0d2",stroke:"#c49328",text:"#72500d",label:"ANIVERSÁRIO"},
-        meeting:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
-        dinner:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
-        social:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
-        other:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"}
+      const palette:Record<string,{fill:string;stroke:string;text:string;label:string;icon:string}>={
+        match:{fill:"#e1f4d9",stroke:"#169b45",text:"#102b18",label:"JOGO",icon:"⚽"},
+        training:{fill:"#dceeff",stroke:"#1765d1",text:"#102c55",label:"TREINO",icon:"☞"},
+        holiday:{fill:"#ffe2df",stroke:"#e12620",text:"#9b1713",label:"FERIADO",icon:"▣"},
+        birthday:{fill:"#fff0cf",stroke:"#c18a19",text:"#75500c",label:"ANIVERSÁRIO",icon:"★"},
+        meeting:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"●"},
+        dinner:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"●"},
+        social:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"●"},
+        other:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"●"}
       };
       const monthItems=items.filter(item=>{const d=new Date(item.date+"T12:00:00");const includeInExport=item.source!=="birthday"||item.id.startsWith("birthday-nucleo-");return includeInExport&&d.getFullYear()===year&&d.getMonth()===month;});
       const grouped=new Map<number,CalendarItem[]>();
@@ -172,10 +172,10 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         const dayItems=inMonth?(grouped.get(day)??[]):[];
         const cards=dayItems.map(item=>{
           const style=palette[item.type]??palette.other;
-          const titleLines=wrap(item.title,31);
-          const metadata=[item.time?(item.endTime?item.time+"–"+item.endTime:item.time):"",item.location,item.detail].filter(Boolean).join(" · ");
-          const metaLines=metadata?wrap(metadata,35):[];
-          const cardHeight=15+titleLines.length*20+(metaLines.length?7+metaLines.length*16:0)+10;
+          const titleLines=wrap(item.title,26);
+          const metadata=[item.time?(item.endTime?item.time+" – "+item.endTime:item.time):"",item.location,item.detail].filter(Boolean).join(" · ");
+          const metaLines=metadata?wrap(metadata,29):[];
+          const cardHeight=17+titleLines.length*22+(metaLines.length?5+metaLines.length*20:0)+12;
           return {item,style,titleLines,metaLines,cardHeight};
         });
         const contentHeight=cards.reduce((sum,card)=>sum+card.cardHeight+7,0);
@@ -185,25 +185,27 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const weekTops:number[]=[];let totalGridHeight=0;
       weekHeights.forEach(height=>{weekTops.push(gridTop+totalGridHeight);totalGridHeight+=height;});
       const weekdays=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
-      const header=weekdays.map((day,index)=>{const x=margin+index*colWidth;return `<rect x="${x}" y="306" width="${colWidth}" height="44" fill="#dfe8e1"/><text x="${x+colWidth/2}" y="336" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="800" fill="#183c28">${day}</text>`;}).join("");
+      const header=weekdays.map((day,index)=>{const x=margin+index*colWidth;return `<rect x="${x}" y="306" width="${colWidth}" height="54" fill="#e7e7e9" stroke="#d1d1d4" stroke-width="1"/><text x="${x+colWidth/2}" y="342" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="900" fill="#4a4a4d">${day}</text>`;}).join("");
       const cells=dayLayouts.map(layout=>{
         const {day,row,x,inMonth,cards}=layout;
         const y=weekTops[row],height=weekHeights[row];
         const actualDate=new Date(year,month,day);
-        const dateColor=actualDate.getDay()===0?"#a72f2b":"#17251c";
+        const dateColor=actualDate.getDay()===0||cards.some(card=>card.item.source==="holiday")?"#d51f1b":"#111111";
         let cardY=y+39;
-        const eventsSvg=cards.map(({style,titleLines,metaLines,cardHeight})=>{
+        const eventsSvg=cards.map(({item,style,titleLines,metaLines,cardHeight})=>{
           const cardX=x+9,cardWidth=colWidth-18;
-          const titleSvg=titleLines.map((line,i)=>`<text x="${cardX+13}" y="${cardY+25+i*20}" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="${style.text}">${escapeText(line)}</text>`).join("");
-          const metaStart=cardY+25+titleLines.length*20+3;
-          const metaSvg=metaLines.map((line,i)=>`<text x="${cardX+13}" y="${metaStart+i*16}" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="${style.text}">${escapeText(line)}</text>`).join("");
-          const result=`<rect x="${cardX}" y="${cardY}" width="${cardWidth}" height="${cardHeight}" rx="9" fill="${style.fill}" stroke="${style.stroke}" stroke-width="1.5"/><rect x="${cardX}" y="${cardY}" width="7" height="${cardHeight}" rx="3" fill="${style.stroke}"/><rect x="${cardX+13}" y="${cardY+8}" width="4" height="4" rx="2" fill="${style.stroke}"/>${titleSvg}${metaSvg}`;
-          cardY+=cardHeight+7;
+          const titleSvg=titleLines.map((line,i)=>`<text x="${cardX+61}" y="${cardY+25+i*22}" font-family="Arial,sans-serif" font-size="19" font-weight="800" fill="${style.text}">${escapeText(line)}</text>`).join("");
+          const metaStart=cardY+25+titleLines.length*22+3;
+          const metaSvg=metaLines.map((line,i)=>`<text x="${cardX+61}" y="${metaStart+i*20}" font-family="Arial,sans-serif" font-size="17" font-weight="600" fill="${style.text}">${escapeText(line)}</text>`).join("");
+          const category=`<text x="${cardX+61}" y="${cardY+cardHeight-9}" font-family="Arial,sans-serif" font-size="11" font-weight="900" letter-spacing="1" fill="${style.stroke}">${style.label}</text>`;
+          const icon=`<text x="${cardX+30}" y="${cardY+cardHeight/2+9}" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="900" fill="${style.stroke}">${style.icon}</text>`;
+          const result=`<rect x="${cardX}" y="${cardY}" width="${cardWidth}" height="${cardHeight}" rx="17" fill="${style.fill}" stroke="none"/>${icon}${titleSvg}${metaSvg}${category}`;
+          cardY+=cardHeight+8;
           return result;
         }).join("");
         return `<rect x="${x}" y="${y}" width="${colWidth}" height="${height}" fill="${inMonth?"#ffffff":"#f5f7f5"}" stroke="#d4ddd6" stroke-width="1.2"/>${inMonth?`<text x="${x+13}" y="${y+29}" font-family="Arial,sans-serif" font-size="25" font-weight="900" fill="${dateColor}">${day}</text>`:""}${eventsSvg}`;
       }).join("");
-      const legend=[["TREINO","#e5f0ff","#3976c8"],["JOGO","#d8efdf","#23834b"],["EVENTO","#eee7d8","#9a7840"],["FERIADO","#fbe5e2","#c94d45"],["ANIVERSÁRIO","#fbf0d2","#c49328"]];
+      const legend=[["TREINO","#dceeff","#1765d1"],["JOGO","#e1f4d9","#169b45"],["EVENTO","#f0ddff","#8219dc"],["FERIADO","#ffe2df","#e12620"]];
       const legendSvg=legend.map(([label,fill,stroke],index)=>{const x=820+index*260;return `<rect x="${x}" y="245" width="22" height="22" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="2"/><text x="${x+33}" y="264" font-family="Arial,sans-serif" font-size="21" font-weight="800" fill="#263c2e">${label}</text>`;}).join("");
       const logo=emblemData?`<image href="${emblemData}" x="48" y="35" width="170" height="170" preserveAspectRatio="xMidYMid meet"/>`:`<circle cx="133" cy="120" r="78" fill="none" stroke="#d8eee0" stroke-width="3"/><text x="133" y="137" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="900" fill="#ffffff">SCP</text>`;
       const height=gridTop+totalGridHeight+100;
