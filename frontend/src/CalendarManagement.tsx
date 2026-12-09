@@ -192,7 +192,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         const actualDate=new Date(year,month,day);
         const dateColor=actualDate.getDay()===0||cards.some(card=>card.item.source==="holiday")?"#d51f1b":"#111111";
         let cardY=y+39;
-        const eventsSvg=cards.map(({item,style,titleLines,metaLines,cardHeight})=>{
+        const eventsSvg=cards.map(({style,titleLines,metaLines,cardHeight})=>{
           const cardX=x+9,cardWidth=colWidth-18;
           const titleSvg=titleLines.map((line,i)=>`<text x="${cardX+61}" y="${cardY+25+i*22}" font-family="Arial,sans-serif" font-size="19" font-weight="800" fill="${style.text}">${escapeText(line)}</text>`).join("");
           const metaStart=cardY+25+titleLines.length*22+3;
