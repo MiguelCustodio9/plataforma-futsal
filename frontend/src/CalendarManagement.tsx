@@ -175,7 +175,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
           const titleLines=wrap(item.title,26);
           const metadata=[item.time?(item.endTime?item.time+" – "+item.endTime:item.time):"",item.location,item.detail].filter(Boolean).join(" · ");
           const metaLines=metadata?wrap(metadata,29):[];
-          const cardHeight=17+titleLines.length*22+(metaLines.length?5+metaLines.length*20:0)+12;
+          const cardHeight=39+titleLines.length*22+(metaLines.length?5+metaLines.length*20:0)+12;
           return {item,style,titleLines,metaLines,cardHeight};
         });
         const contentHeight=cards.reduce((sum,card)=>sum+card.cardHeight+7,0);
