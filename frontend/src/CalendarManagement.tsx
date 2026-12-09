@@ -173,16 +173,16 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         const dayItems=inMonth?(grouped.get(day)??[]):[];
         const cards=dayItems.map(item=>{
           const style=palette[item.type]??palette.other;
-          const titleLines=wrap(item.title,29);
+          const titleLines=wrap(item.title,25);
           const metadata=[item.time?(item.endTime?item.time+" – "+item.endTime:item.time):"",...(item.source==="event"?[item.location,item.detail]:[])].filter(Boolean).join(" · ");
-          const metaLines=metadata?wrap(metadata,32):[];
-          const cardHeight=34+titleLines.length*19+(metaLines.length?4+metaLines.length*17:0)+10;
+          const metaLines=metadata?wrap(metadata,25):[];
+          const cardHeight=52+titleLines.length*20+(metaLines.length?6+metaLines.length*17:0);
           return {item,style,titleLines,metaLines,cardHeight};
         });
-        const contentHeight=cards.reduce((sum,card)=>sum+card.cardHeight+7,0);
+        const contentHeight=cards.reduce((sum,card)=>sum+card.cardHeight+8,0);
         return {day,row,col,x,inMonth,cards,contentHeight};
       });
-      const weekHeights=Array.from({length:6},(_,row)=>Math.max(132,...dayLayouts.filter(day=>day.row===row).map(day=>day.contentHeight+40)));
+      const weekHeights=Array.from({length:6},(_,row)=>Math.max(140,...dayLayouts.filter(day=>day.row===row).map(day=>day.contentHeight+46)));
       const weekTops:number[]=[];let totalGridHeight=0;
       weekHeights.forEach(height=>{weekTops.push(gridTop+totalGridHeight);totalGridHeight+=height;});
       const weekdays=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
@@ -192,16 +192,16 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         const y=weekTops[row],height=weekHeights[row];
         const actualDate=new Date(year,month,day);
         const dateColor=actualDate.getDay()===0||cards.some(card=>card.item.source==="holiday")?"#d51f1b":"#111111";
-        let cardY=y+35;
+        let cardY=y+39;
         const eventsSvg=cards.map(({style,titleLines,metaLines,cardHeight})=>{
           const cardX=x+9,cardWidth=colWidth-18;
-          const titleSvg=titleLines.map((line,i)=>`<text x="${cardX+61}" y="${cardY+23+i*19}" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="${style.text}">${escapeText(line)}</text>`).join("");
-          const metaStart=cardY+23+titleLines.length*19+2;
-          const metaSvg=metaLines.map((line,i)=>`<text x="${cardX+61}" y="${metaStart+i*17}" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="${style.text}">${escapeText(line)}</text>`).join("");
-          const category=`<text x="${cardX+61}" y="${cardY+16}" font-family="Arial,sans-serif" font-size="10" font-weight="900" letter-spacing="1" fill="${style.stroke}">${style.label}</text>`;
-          const icon=`<text x="${cardX+30}" y="${cardY+cardHeight/2+7}" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="900" fill="${style.stroke}">${style.icon}</text>`;
-          const result=`<rect x="${cardX}" y="${cardY}" width="${cardWidth}" height="${cardHeight}" rx="12" fill="${style.fill}" stroke="${style.stroke}" stroke-opacity=".16" stroke-width="1"/>${icon}${titleSvg}${metaSvg}${category}`;
-          cardY+=cardHeight+5;
+          const titleSvg=titleLines.map((line,i)=>`<text x="${cardX+59}" y="${cardY+39+i*20}" font-family="Arial,sans-serif" font-size="16" font-weight="800" fill="${style.text}">${escapeText(line)}</text>`).join("");
+          const metaStart=cardY+43+titleLines.length*20+2;
+          const metaSvg=metaLines.map((line,i)=>`<text x="${cardX+59}" y="${metaStart+i*17}" font-family="Arial,sans-serif" font-size="13" font-weight="600" fill="${style.text}">${escapeText(line)}</text>`).join("");
+          const category=`<text x="${cardX+59}" y="${cardY+20}" font-family="Arial,sans-serif" font-size="10" font-weight="900" letter-spacing="1.2" fill="${style.stroke}">${style.label}</text>`;
+          const icon=`<rect x="${cardX+10}" y="${cardY+13}" width="38" height="38" rx="12" fill="${style.stroke}" fill-opacity=".12"/><text x="${cardX+29}" y="${cardY+39}" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="900" fill="${style.stroke}">${style.icon}</text>`;
+          const result=`<rect x="${cardX}" y="${cardY}" width="${cardWidth}" height="${cardHeight}" rx="14" fill="${style.fill}" stroke="${style.stroke}" stroke-opacity=".2" stroke-width="1.2"/><rect x="${cardX}" y="${cardY+10}" width="4" height="${cardHeight-20}" rx="2" fill="${style.stroke}"/>${icon}${category}${titleSvg}${metaSvg}`;
+          cardY+=cardHeight+8;
           return result;
         }).join("");
         return `<rect x="${x}" y="${y}" width="${colWidth}" height="${height}" fill="${inMonth?"#ffffff":"#f5f7f5"}" stroke="#d4ddd6" stroke-width="1.2"/>${inMonth?`<text x="${x+13}" y="${y+29}" font-family="Arial,sans-serif" font-size="22" font-weight="900" fill="${dateColor}">${day}</text>`:""}${eventsSvg}`;
