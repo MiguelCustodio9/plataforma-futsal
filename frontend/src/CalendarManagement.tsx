@@ -132,8 +132,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
     setExporting(true);
     try{
       const year=cursor.getFullYear(),month=cursor.getMonth(),monthName=monthLabel(cursor);
-      const {data:settings}=await supabase.from("platform_settings").select("club_name,team_name,locality").eq("singleton",true).maybeSingle();
-      const clubName=settings?.club_name||"Núcleo do Sporting Clube de Portugal de Castelo Branco";
+      const {data:settings}=await supabase.from("platform_settings").select("team_name").eq("singleton",true).maybeSingle();
       const teamName=settings?.team_name||"Calendário desportivo";
       let emblemData="";
       try{
@@ -141,16 +140,16 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         if(path){
           const {data:url}=supabase.storage.from("platform-branding").getPublicUrl(path);
           const response=await fetch(url.publicUrl);
-          if(response.ok) emblemData=await blobDataUrl(await response.blob());
+          if(response.ok)emblemData=await blobDataUrl(await response.blob());
         }
       }catch(error){console.warn("Não foi possível carregar o emblema para a exportação.",error);}
-      const width=1600,height=1160,margin=28,gridTop=330,gridHeight=720,gridWidth=width-margin*2,colWidth=gridWidth/7,rowHeight=gridHeight/6;
-      const firstDay=new Date(year,month,1),offset=firstDay.getDay(),daysInMonth=new Date(year,month+1,0).getDate();
+      const width=2200,margin=36,gridTop=350,gridWidth=width-margin*2,colWidth=gridWidth/7;
+      const daysInMonth=new Date(year,month+1,0).getDate(),offset=new Date(year,month,1).getDay();
       const palette:Record<string,{fill:string;stroke:string;text:string;label:string}>={
-        match:{fill:"#d8efdf",stroke:"#2b8a50",text:"#123d25",label:"JOGO"},
-        training:{fill:"#edf5ee",stroke:"#639c72",text:"#244b30",label:"TREINO"},
-        holiday:{fill:"#f8e3e1",stroke:"#c94d45",text:"#8e2824",label:"FERIADO"},
-        birthday:{fill:"#f8edcf",stroke:"#c49328",text:"#72500d",label:"ANIVERSÁRIO"},
+        match:{fill:"#d8efdf",stroke:"#23834b",text:"#123d25",label:"JOGO"},
+        training:{fill:"#e5f0ff",stroke:"#3976c8",text:"#183d72",label:"TREINO"},
+        holiday:{fill:"#fbe5e2",stroke:"#c94d45",text:"#8e2824",label:"FERIADO"},
+        birthday:{fill:"#fbf0d2",stroke:"#c49328",text:"#72500d",label:"ANIVERSÁRIO"},
         meeting:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
         dinner:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
         social:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
@@ -159,67 +158,90 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const monthItems=items.filter(item=>{const d=new Date(item.date+"T12:00:00");return d.getFullYear()===year&&d.getMonth()===month;});
       const grouped=new Map<number,CalendarItem[]>();
       monthItems.forEach(item=>{const day=Number(item.date.slice(8,10));grouped.set(day,[...(grouped.get(day)??[]),item]);});
-      const weekdayNames=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
-      const header=weekdayNames.map((day,index)=>{const x=margin+index*colWidth;return `<rect x="${x}" y="286" width="${colWidth}" height="44" fill="#dfe8e1"/><text x="${x+colWidth/2}" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="800" fill="#183c28">${day}</text>`;}).join("");
-      const cells=Array.from({length:42},(_,index)=>{
-        const day=index-offset+1,row=Math.floor(index/7),col=index%7,x=margin+col*colWidth,y=gridTop+row*rowHeight;
+      const wrap=(value:string,max:number)=>{
+        const words=value.replace(/\\s+/g," ").trim().split(" ");
+        const lines:string[]=[];let line="";
+        for(const word of words){const next=line?line+" "+word:word;if(next.length>max&&line){lines.push(line);line=word;}else line=next;}
+        if(line)lines.push(line);
+        return lines.length?lines:[""];
+      };
+      const escapeText=(value:string)=>svgEscape(value);
+      const dayLayouts=Array.from({length:42},(_,index)=>{
+        const day=index-offset+1,row=Math.floor(index/7),col=index%7,x=margin+col*colWidth;
         const inMonth=day>=1&&day<=daysInMonth;
-        const actualDate=inMonth?new Date(year,month,day):new Date(year,month,day);
         const dayItems=inMonth?(grouped.get(day)??[]):[];
-        const dateColor=actualDate.getDay()===0?"#a72f2b":"#17251c";
-        const eventsSvg=dayItems.slice(0,4).map((item,eventIndex)=>{
+        const cards=dayItems.map(item=>{
           const style=palette[item.type]??palette.other;
-          const ey=y+36+eventIndex*19;
-          const time=item.time?item.time+" · ":"";
-          const title=(time+item.title).replace(/\s+/g," ").trim();
-          const label=title.length>31?title.slice(0,29)+"…":title;
-          return `<rect x="${x+7}" y="${ey}" width="${colWidth-14}" height="16" rx="5" fill="${style.fill}" stroke="${style.stroke}" stroke-width="0.8"/><rect x="${x+7}" y="${ey}" width="4" height="16" rx="2" fill="${style.stroke}"/><text x="${x+17}" y="${ey+11.5}" font-family="Arial,sans-serif" font-size="10.5" font-weight="700" fill="${style.text}">${svgEscape(label)}</text>`;
+          const titleLines=wrap(item.title,31);
+          const metadata=[item.time?(item.endTime?item.time+"–"+item.endTime:item.time):"",item.location,item.detail].filter(Boolean).join(" · ");
+          const metaLines=metadata?wrap(metadata,35):[];
+          const cardHeight=15+titleLines.length*20+(metaLines.length?7+metaLines.length*16:0)+10;
+          return {item,style,titleLines,metaLines,cardHeight};
+        });
+        const contentHeight=cards.reduce((sum,card)=>sum+card.cardHeight+7,0);
+        return {day,row,col,x,inMonth,cards,contentHeight};
+      });
+      const weekHeights=Array.from({length:6},(_,row)=>Math.max(150,...dayLayouts.filter(day=>day.row===row).map(day=>day.contentHeight+44)));
+      const weekTops:number[]=[];let totalGridHeight=0;
+      weekHeights.forEach(height=>{weekTops.push(gridTop+totalGridHeight);totalGridHeight+=height;});
+      const weekdays=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
+      const header=weekdays.map((day,index)=>{const x=margin+index*colWidth;return `<rect x="${x}" y="306" width="${colWidth}" height="44" fill="#dfe8e1"/><text x="${x+colWidth/2}" y="336" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="800" fill="#183c28">${day}</text>`;}).join("");
+      const cells=dayLayouts.map(layout=>{
+        const {day,row,col,x,inMonth,cards}=layout;
+        const y=weekTops[row],height=weekHeights[row];
+        const actualDate=new Date(year,month,day);
+        const dateColor=actualDate.getDay()===0?"#a72f2b":"#17251c";
+        let cardY=y+39;
+        const eventsSvg=cards.map(({style,titleLines,metaLines,cardHeight})=>{
+          const cardX=x+9,cardWidth=colWidth-18;
+          const titleSvg=titleLines.map((line,i)=>`<text x="${cardX+13}" y="${cardY+25+i*20}" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="${style.text}">${escapeText(line)}</text>`).join("");
+          const metaStart=cardY+25+titleLines.length*20+3;
+          const metaSvg=metaLines.map((line,i)=>`<text x="${cardX+13}" y="${metaStart+i*16}" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="${style.text}">${escapeText(line)}</text>`).join("");
+          const result=`<rect x="${cardX}" y="${cardY}" width="${cardWidth}" height="${cardHeight}" rx="9" fill="${style.fill}" stroke="${style.stroke}" stroke-width="1.5"/><rect x="${cardX}" y="${cardY}" width="7" height="${cardHeight}" rx="3" fill="${style.stroke}"/><rect x="${cardX+13}" y="${cardY+8}" width="4" height="4" rx="2" fill="${style.stroke}"/>${titleSvg}${metaSvg}`;
+          cardY+=cardHeight+7;
+          return result;
         }).join("");
-        const more=dayItems.length>4?`<text x="${x+10}" y="${y+116}" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#52665a">+${dayItems.length-4} mais</text>`:"";
-        return `<rect x="${x}" y="${y}" width="${colWidth}" height="${rowHeight}" fill="${inMonth?"#ffffff":"#f5f7f5"}" stroke="#d4ddd6" stroke-width="1"/>${inMonth?`<text x="${x+12}" y="${y+25}" font-family="Arial,sans-serif" font-size="20" font-weight="800" fill="${dateColor}">${day}</text>`:""}${eventsSvg}${more}`;
+        return `<rect x="${x}" y="${y}" width="${colWidth}" height="${height}" fill="${inMonth?"#ffffff":"#f5f7f5"}" stroke="#d4ddd6" stroke-width="1.2"/>${inMonth?`<text x="${x+13}" y="${y+29}" font-family="Arial,sans-serif" font-size="25" font-weight="900" fill="${dateColor}">${day}</text>`:""}${eventsSvg}`;
       }).join("");
-      const legend=[["TREINO","#edf5ee","#639c72"],["JOGO","#d8efdf","#2b8a50"],["EVENTO","#eee7d8","#9a7840"],["FERIADO","#f8e3e1","#c94d45"],["ANIVERSÁRIO","#f8edcf","#c49328"]];
-      const legendSvg=legend.map(([label,fill,stroke],index)=>{const x=520+index*205;return `<rect x="${x}" y="230" width="17" height="17" rx="5" fill="${fill}" stroke="${stroke}"/><text x="${x+26}" y="244" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#263c2e">${label}</text>`;}).join("");
-      const logo=emblemData?`<image href="${emblemData}" x="48" y="34" width="142" height="142" preserveAspectRatio="xMidYMid meet"/>`:`<circle cx="118" cy="104" r="67" fill="none" stroke="#d8eee0" stroke-width="3"/><text x="118" y="119" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="900" fill="#ffffff">SCP</text>`;
+      const legend=[["TREINO","#e5f0ff","#3976c8"],["JOGO","#d8efdf","#23834b"],["EVENTO","#eee7d8","#9a7840"],["FERIADO","#fbe5e2","#c94d45"],["ANIVERSÁRIO","#fbf0d2","#c49328"]];
+      const legendSvg=legend.map(([label,fill,stroke],index)=>{const x=820+index*260;return `<rect x="${x}" y="245" width="22" height="22" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="2"/><text x="${x+33}" y="264" font-family="Arial,sans-serif" font-size="21" font-weight="800" fill="#263c2e">${label}</text>`;}).join("");
+      const logo=emblemData?`<image href="${emblemData}" x="48" y="35" width="170" height="170" preserveAspectRatio="xMidYMid meet"/>`:`<circle cx="133" cy="120" r="78" fill="none" stroke="#d8eee0" stroke-width="3"/><text x="133" y="137" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="900" fill="#ffffff">SCP</text>`;
+      const height=gridTop+totalGridHeight+100;
       const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-        <rect width="1600" height="1160" fill="#fdfefd"/>
-        <rect width="1600" height="195" fill="#073b25"/>
-        <path d="M0 166 Q430 80 810 180 T1600 150 V195 H0Z" fill="#0b5835" opacity=".8"/>
+        <rect width="${width}" height="${height}" fill="#fdfefd"/>
+        <rect width="${width}" height="220" fill="#073b25"/>
+        <path d="M0 184 Q520 90 1040 190 T2200 165 V220 H0Z" fill="#0b5835" opacity=".8"/>
         ${logo}
-        <path d="M218 34 V160" stroke="#b8d7c2" stroke-width="2"/>
-        <text x="258" y="83" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#ffffff">${svgEscape(clubName.length>38?clubName.slice(0,36)+"…":clubName)}</text>
-        <text x="258" y="125" font-family="Arial,sans-serif" font-size="21" fill="#d6eadc">${svgEscape(teamName)}</text>
-        <text x="258" y="157" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#b9d8c4">SOMOS NÚCLEO · CASTELO BRANCO</text>
-        <rect x="1080" y="40" width="470" height="52" rx="26" fill="none" stroke="#c2e0cc" stroke-width="2"/>
-        <text x="1315" y="74" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" fill="#ffffff">${svgEscape(teamName)}</text>
-        <rect x="1080" y="108" width="470" height="58" rx="29" fill="#ffffff"/>
-        <text x="1315" y="147" text-anchor="middle" font-family="Arial,sans-serif" font-size="31" font-weight="900" fill="#0b4a2d">${svgEscape(monthName.charAt(0).toLocaleUpperCase("pt-PT")+monthName.slice(1))}</text>
-        <text x="28" y="250" font-family="Arial,sans-serif" font-size="34" font-weight="900" fill="#101b14">Calendário Mensal</text>
-        <path d="M470 218 V258" stroke="#879b8c" stroke-width="2"/>
+        <path d="M250 36 V184" stroke="#b8d7c2" stroke-width="2"/>
+        <text x="295" y="112" font-family="Arial,sans-serif" font-size="58" font-weight="900" fill="#ffffff">Núcleo SCP CB</text>
+        <text x="295" y="160" font-family="Arial,sans-serif" font-size="25" fill="#d6eadc">SOMOS NÚCLEO · CASTELO BRANCO</text>
+        <rect x="1600" y="48" width="550" height="58" rx="29" fill="none" stroke="#c2e0cc" stroke-width="2"/>
+        <text x="1875" y="85" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" fill="#ffffff">${svgEscape(teamName)}</text>
+        <rect x="1600" y="125" width="550" height="65" rx="32" fill="#ffffff"/>
+        <text x="1875" y="168" text-anchor="middle" font-family="Arial,sans-serif" font-size="35" font-weight="900" fill="#0b4a2d">${svgEscape(monthName.charAt(0).toLocaleUpperCase("pt-PT")+monthName.slice(1))}</text>
+        <text x="36" y="278" font-family="Arial,sans-serif" font-size="40" font-weight="900" fill="#101b14">Calendário Mensal</text>
+        <path d="M710 238 V284" stroke="#879b8c" stroke-width="2"/>
         ${legendSvg}
         ${header}${cells}
-        <path d="M28 1080 H580 M1020 1080 H1572" stroke="#17643e" stroke-width="2"/>
-        <text x="800" y="1088" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#233d2d">NÚCLEO SPORTING CP CASTELO BRANCO</text>
-        <text x="800" y="1125" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#718278">Calendário exportado da plataforma · ${new Date().toLocaleDateString("pt-PT")}</text>
+        <path d="M36 ${height-66} H790 M1410 ${height-66} H2164" stroke="#17643e" stroke-width="2"/>
+        <text x="1100" y="${height-57}" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="800" fill="#233d2d">NÚCLEO SCP CB</text>
+        <text x="1100" y="${height-25}" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" fill="#718278">Calendário exportado da plataforma · ${new Date().toLocaleDateString("pt-PT")}</text>
       </svg>`;
-      const svgBlob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});
-      const svgUrl=URL.createObjectURL(svgBlob);
+      const svgBlob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"}),svgUrl=URL.createObjectURL(svgBlob);
       try{
         const image=new Image();
         await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error("Não foi possível preparar a imagem."));image.src=svgUrl;});
-        const canvas=document.createElement("canvas");canvas.width=width*2;canvas.height=height*2;
+        const canvas=document.createElement("canvas");canvas.width=width*1.5;canvas.height=height*1.5;
         const context=canvas.getContext("2d");if(!context)throw new Error("O navegador não permite criar a imagem.");
-        context.scale(2,2);context.drawImage(image,0,0,width,height);
+        context.scale(1.5,1.5);context.drawImage(image,0,0,width,height);
         const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Não foi possível gerar o PNG.")),"image/png"));
-        const pngUrl=URL.createObjectURL(png);const link=document.createElement("a");link.href=pngUrl;link.download=`calendario-${year}-${String(month+1).padStart(2,"0")}.png`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(pngUrl);
+        const pngUrl=URL.createObjectURL(png),link=document.createElement("a");link.href=pngUrl;link.download=`calendario-${year}-${String(month+1).padStart(2,"0")}.png`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(pngUrl);
       }catch(renderError){
         const link=document.createElement("a");link.href=svgUrl;link.download=`calendario-${year}-${String(month+1).padStart(2,"0")}.svg`;document.body.appendChild(link);link.click();link.remove();
         console.warn("Exportação PNG indisponível; foi descarregada a versão SVG.",renderError);
       }finally{URL.revokeObjectURL(svgUrl);}
-    }catch(error){
-      console.error("Erro ao exportar calendário:",error);
-      window.alert("Não foi possível exportar o calendário. Tenta novamente.");
-    }finally{setExporting(false);}
+    }catch(error){console.error("Erro ao exportar calendário:",error);window.alert("Não foi possível exportar o calendário. Tenta novamente.");}
+    finally{setExporting(false);}
   };
   const openEdit=(event:CalendarEvent)=>{setEditing(event.id);setDraft({title:event.title,description:event.description??"",event_type:event.event_type,event_date:event.event_date,start_time:event.start_time?.slice(0,5)??"",end_time:event.end_time?.slice(0,5)??"",location:event.location??""});setFormOpen(true);};
 
