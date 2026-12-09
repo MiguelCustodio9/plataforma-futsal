@@ -147,14 +147,24 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const width=2200,margin=36,gridTop=350,gridWidth=width-margin*2,colWidth=gridWidth/7;
       const daysInMonth=new Date(year,month+1,0).getDate(),offset=new Date(year,month,1).getDay();
       const palette:Record<string,{fill:string;stroke:string;text:string;label:string;icon:string}>={
-        match:{fill:"#e1f4d9",stroke:"#169b45",text:"#102b18",label:"JOGO",icon:"⚽"},
-        training:{fill:"#dceeff",stroke:"#1765d1",text:"#102c55",label:"TREINO",icon:"☞"},
-        holiday:{fill:"#ffe2df",stroke:"#e12620",text:"#9b1713",label:"FERIADO",icon:"▣"},
-        birthday:{fill:"#fff0cf",stroke:"#c18a19",text:"#75500c",label:"ANIVERSÁRIO",icon:"★"},
-        meeting:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"●"},
-        dinner:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"●"},
-        social:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"●"},
-        other:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"●"}
+        match:{fill:"#e1f4d9",stroke:"#169b45",text:"#102b18",label:"JOGO",icon:"ball"},
+        training:{fill:"#dceeff",stroke:"#1765d1",text:"#102c55",label:"TREINO",icon:"whistle"},
+        holiday:{fill:"#ffe2df",stroke:"#e12620",text:"#9b1713",label:"FERIADO",icon:"calendar"},
+        birthday:{fill:"#fff0cf",stroke:"#c18a19",text:"#75500c",label:"ANIVERSÁRIO",icon:"cake"},
+        meeting:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"REUNIÃO",icon:"users"},
+        dinner:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"JANTAR",icon:"utensils"},
+        social:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"CONVÍVIO",icon:"party"},
+        other:{fill:"#f0ddff",stroke:"#8219dc",text:"#481078",label:"EVENTO",icon:"calendar-star"}
+      };
+      const iconArtwork:Record<string,string>={
+        ball:'<circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="m24 13 7 5-3 8h-8l-3-8 7-5Zm-7 5-7-2m18 2 7-2m-14 8-5 8m9-8 5 8m-9-18 2-6m7 11 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+        whistle:'<path d="M9 19h15a8 8 0 1 1-8 8v-3H9a4 4 0 0 1 0-8Zm15 0v-5h7l4 5-4 5h-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="27" r="3" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+        calendar:'<rect x="8" y="10" width="32" height="29" rx="4" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M15 7v7m18-7v7M8 18h32m-24 8h5m5 0h5m-15 7h5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
+        cake:'<path d="M10 24h28v15H10zM7 39h34M14 24v-5a4 4 0 0 1 8 0v5m6 0v-5a4 4 0 0 1 8 0v5M18 7v5m14-5v5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 12c-3-3 3-4 0-7m14 7c-3-3 3-4 0-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+        users:'<circle cx="18" cy="17" r="6" fill="none" stroke="currentColor" stroke-width="2.8"/><circle cx="33" cy="19" r="5" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M6 38v-3a12 12 0 0 1 24 0v3H6Zm25-12a9 9 0 0 1 9 9v3h-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
+        utensils:'<path d="M13 7v13m-5-13v8a5 5 0 0 0 10 0V7m-5 13v19M31 7v32m0-32c8 5 8 16 0 19" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        party:'<path d="m10 36 8-24 8 24H10Zm16-1 7-19 7 19H26Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M7 8v4m-2-2h4m27-4v5m-2-2h4M24 7v3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
+        "calendar-star":'<rect x="7" y="10" width="34" height="29" rx="4" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M15 7v7m18-7v7M7 18h34" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="m24 23 2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7L24 23Z" fill="currentColor"/>'
       };
       const monthItems=items.filter(item=>{const d=new Date(item.date+"T12:00:00");return d.getFullYear()===year&&d.getMonth()===month;});
       const grouped=new Map<number,CalendarItem[]>();
@@ -199,7 +209,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
           const metaStart=cardY+43+titleLines.length*20+2;
           const metaSvg=metaLines.map((line,i)=>`<text x="${cardX+59}" y="${metaStart+i*17}" font-family="Arial,sans-serif" font-size="13" font-weight="600" fill="${style.text}">${escapeText(line)}</text>`).join("");
           const category=`<text x="${cardX+59}" y="${cardY+20}" font-family="Arial,sans-serif" font-size="10" font-weight="900" letter-spacing="1.2" fill="${style.stroke}">${style.label}</text>`;
-          const icon=`<rect x="${cardX+10}" y="${cardY+13}" width="38" height="38" rx="12" fill="${style.stroke}" fill-opacity=".12"/><text x="${cardX+29}" y="${cardY+39}" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="900" fill="${style.stroke}">${style.icon}</text>`;
+          const icon=`<rect x="${cardX+10}" y="${cardY+13}" width="38" height="38" rx="12" fill="${style.stroke}" fill-opacity=".12"/><svg x="${cardX+13}" y="${cardY+16}" width="32" height="32" viewBox="0 0 48 48" style="color:${style.stroke}">${iconArtwork[style.icon]??iconArtwork["calendar-star"]}</svg>`;
           const result=`<rect x="${cardX}" y="${cardY}" width="${cardWidth}" height="${cardHeight}" rx="14" fill="${style.fill}" stroke="${style.stroke}" stroke-opacity=".2" stroke-width="1.2"/><rect x="${cardX}" y="${cardY+10}" width="4" height="${cardHeight-20}" rx="2" fill="${style.stroke}"/>${icon}${category}${titleSvg}${metaSvg}`;
           cardY+=cardHeight+8;
           return result;
