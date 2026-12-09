@@ -187,7 +187,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const weekdays=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
       const header=weekdays.map((day,index)=>{const x=margin+index*colWidth;return `<rect x="${x}" y="306" width="${colWidth}" height="44" fill="#dfe8e1"/><text x="${x+colWidth/2}" y="336" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="800" fill="#183c28">${day}</text>`;}).join("");
       const cells=dayLayouts.map(layout=>{
-        const {day,row,col,x,inMonth,cards}=layout;
+        const {day,row,x,inMonth,cards}=layout;
         const y=weekTops[row],height=weekHeights[row];
         const actualDate=new Date(year,month,day);
         const dateColor=actualDate.getDay()===0?"#a72f2b":"#17251c";
