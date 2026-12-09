@@ -4,7 +4,7 @@ import { supabase } from "./lib/supabase";
 type CalendarEvent = { id: string; title: string; description: string | null; event_type: string; event_date: string; start_time: string | null; end_time: string | null; location: string | null };
 type MatchRow = { id: string; match_date: string | null; kickoff_time: string | null; pavilion_id: string | null; status: string; match_type: string; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; home_participant_id: string | null; away_participant_id: string | null; opponent_club_id: string | null };
 type ParticipantRow = { id: string; club_id: string };
-type ClubRow = { id: string; name: string; short_name: string | null; city: string | null };
+type ClubRow = { id: string; name: string; short_name: string | null };
 type TrainingRow = { id: string; session_date: string; session_number: number | null; start_time: string | null; end_time: string | null; content: string | null; location: string | null; pavilion_id: string | null };
 type PavilionRow = { id: string; name: string; city: string | null };
 type CalendarItem = { id: string; title: string; type: string; date: string; time: string; endTime: string; location: string; detail: string; source: "event" | "match" | "training" | "holiday" | "birthday" };
@@ -75,7 +75,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         supabase.from("competition_matches").select("id,match_date,kickoff_time,pavilion_id,status,match_type,home_score,away_score,home_is_own_team,away_is_own_team,home_participant_id,away_participant_id,opponent_club_id").or("home_is_own_team.eq.true,away_is_own_team.eq.true").not("match_date","is",null),
         supabase.from("training_sessions").select("id,session_date,session_number,start_time,end_time,content,location,pavilion_id").order("session_date"),
         supabase.from("competition_participants").select("id,club_id"),
-        supabase.from("clubs").select("id,name,short_name,city"),
+        supabase.from("clubs").select("id,name,short_name"),
         supabase.from("pavilions").select("id,name,city"),
         supabase.from("calendar_birthdays").select("person_id,person_type,display_name,birth_date")
       ]);
@@ -97,12 +97,12 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
 
   const items=useMemo<CalendarItem[]>(()=>{
     const clubMap=new Map(clubs.map(club=>[club.id,club.short_name||club.name]));
-    const clubLocalityMap=new Map(clubs.map(club=>[club.id,club.city??""]));
+    const pavilionLocalityMap=new Map(pavilions.map(pavilion=>[pavilion.id,pavilion.city??""]));
     const participantMap=new Map(participants.map(participant=>[participant.id,participant.club_id]));
 
     return [
       ...events.map(event=>({id:event.id,title:event.title,type:event.event_type,date:event.event_date,time:event.start_time?.slice(0,5)??"",endTime:event.end_time?.slice(0,5)??"",location:event.location??"",detail:event.description??"",source:"event" as const})),
-      ...matches.map(match=>{const opponentId=match.home_is_own_team?(match.match_type==="friendly"?match.opponent_club_id:participantMap.get(match.away_participant_id??"")):(match.match_type==="friendly"?match.opponent_club_id:participantMap.get(match.home_participant_id??""));const opponent=clubMap.get(opponentId??"")??"Adversário";const locality=clubLocalityMap.get(opponentId??"");return {id:match.id,title:"vs "+opponent+(locality?" ("+locality+")":""),type:"match",date:match.match_date??"",time:match.kickoff_time?.slice(0,5)??"",endTime:"",location:"",detail:"",source:"match" as const};}),
+      ...matches.map(match=>{const opponentId=match.home_is_own_team?(match.match_type==="friendly"?match.opponent_club_id:participantMap.get(match.away_participant_id??"")):(match.match_type==="friendly"?match.opponent_club_id:participantMap.get(match.home_participant_id??""));const opponent=clubMap.get(opponentId??"")??"Adversário";const locality=pavilionLocalityMap.get(match.pavilion_id??"");return {id:match.id,title:"vs "+opponent+(locality?" ("+locality+")":""),type:"match",date:match.match_date??"",time:match.kickoff_time?.slice(0,5)??"",endTime:"",location:"",detail:"",source:"match" as const};}),
       ...trainings.map(session=>({id:session.id,title:"Treino #"+(session.session_number??"—"),type:"training",date:session.session_date,time:session.start_time?.slice(0,5)??"",endTime:session.end_time?.slice(0,5)??"",location:"",detail:"",source:"training" as const})),
       ...[-1,0,1].flatMap(offset=>{const year=cursor.getFullYear()+offset;const leap=year%4===0&&(year%100!==0||year%400===0);const people:CalendarItem[]=birthdays.filter(person=>person.birth_date&&year>=Number(person.birth_date.slice(0,4))).map(person=>{const birth=new Date(person.birth_date+"T12:00:00");const month=birth.getMonth()+1;const originalDay=birth.getDate();const day=month===2&&originalDay===29&&!leap?28:originalDay;const age=year-birth.getFullYear();const date=year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");return {id:"birthday-"+person.person_type+"-"+person.person_id+"-"+year,title:"Aniversário · "+person.display_name+" · "+age+" anos",type:"birthday",date,time:"",endTime:"",location:"",detail:person.person_type==="staff"?"Aniversário de elemento do Staff":"Aniversário de atleta",source:"birthday" as const};});const nucleoAge=year-1992;if(year>=1992)people.push({id:"birthday-nucleo-"+year,title:"Aniversário do Núcleo · "+nucleoAge+" anos",type:"birthday",date:year+"-11-07",time:"",endTime:"",location:"",detail:"Fundação do Núcleo Sporting CP Castelo Branco · 07/11/1992",source:"birthday"});return people;}),
       ...[-1,0,1].flatMap(offset=>portugueseHolidays(cursor.getFullYear()+offset))
