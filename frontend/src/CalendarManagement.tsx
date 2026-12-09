@@ -155,7 +155,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         social:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
         other:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"}
       };
-      const monthItems=items.filter(item=>{const d=new Date(item.date+"T12:00:00");return d.getFullYear()===year&&d.getMonth()===month;});
+      const monthItems=items.filter(item=>{const d=new Date(item.date+"T12:00:00");const includeInExport=item.source!=="birthday"||item.id.startsWith("birthday-nucleo-");return includeInExport&&d.getFullYear()===year&&d.getMonth()===month;});
       const grouped=new Map<number,CalendarItem[]>();
       monthItems.forEach(item=>{const day=Number(item.date.slice(8,10));grouped.set(day,[...(grouped.get(day)??[]),item]);});
       const wrap=(value:string,max:number)=>{
