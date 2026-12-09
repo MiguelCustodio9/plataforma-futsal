@@ -12,6 +12,8 @@ type BirthdayRow = { person_id: string; display_name: string; birth_date: string
 
 const EVENT_TYPES = [["meeting","Reunião"],["dinner","Jantar"],["social","Convívio"],["other","Outro"]] as const;
 const today = () => new Date().toLocaleDateString("sv-SE");
+const svgEscape = (value: string) => value.replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[char] ?? char));
+const blobDataUrl = (blob: Blob) => new Promise<string>((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(String(reader.result)); reader.onerror=()=>reject(reader.error); reader.readAsDataURL(blob); });
 const emptyDraft = () => ({ title: "", description: "", event_type: "meeting", event_date: today(), start_time: "", end_time: "", location: "" });
 const dateLabel = (value: string) => new Date(value + "T12:00:00").toLocaleDateString("pt-PT",{day:"2-digit",month:"long",year:"numeric"});
 const monthLabel = (value: Date) => value.toLocaleDateString("pt-PT",{month:"long",year:"numeric"});
@@ -53,7 +55,7 @@ export function CalendarManagement({ canManage, initialEventId }: { canManage: b
   const [clubs,setClubs] = useState<ClubRow[]>([]);
   const [pavilions,setPavilions] = useState<PavilionRow[]>([]);
   const [birthdays,setBirthdays] = useState<BirthdayRow[]>([]);
-  const [loading,setLoading] = useState(true);
+  const [loading,setLoading] = useState(true);\n  const [exporting,setExporting] = useState(false);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
   const [formOpen,setFormOpen] = useState(false);
@@ -124,10 +126,104 @@ export function CalendarManagement({ canManage, initialEventId }: { canManage: b
     finally{setSaving(false);}
   };
   const removeEvent=async(id:string)=>{if(!canManage||!window.confirm("Eliminar este evento do calendário?"))return;const {error:deleteError}=await supabase.from("calendar_events").delete().eq("id",id);if(deleteError){setError(deleteError.message);return;}await load();};
+  const exportMonthlyCalendar=async()=>{
+    setExporting(true);
+    try{
+      const year=cursor.getFullYear(),month=cursor.getMonth(),monthName=monthLabel(cursor);
+      const {data:settings}=await supabase.from("platform_settings").select("club_name,team_name,locality").eq("singleton",true).maybeSingle();
+      const clubName=settings?.club_name||"Núcleo do Sporting Clube de Portugal de Castelo Branco";
+      const teamName=settings?.team_name||"Calendário desportivo";
+      let emblemData="";
+      try{
+        const {data:path}=await supabase.rpc("get_platform_club_emblem_path");
+        if(path){
+          const {data:url}=supabase.storage.from("platform-branding").getPublicUrl(path);
+          const response=await fetch(url.publicUrl);
+          if(response.ok) emblemData=await blobDataUrl(await response.blob());
+        }
+      }catch(error){console.warn("Não foi possível carregar o emblema para a exportação.",error);}
+      const width=1600,height=1160,margin=28,gridTop=330,gridHeight=720,gridWidth=width-margin*2,colWidth=gridWidth/7,rowHeight=gridHeight/6;
+      const firstDay=new Date(year,month,1),offset=firstDay.getDay(),daysInMonth=new Date(year,month+1,0).getDate();
+      const palette:Record<string,{fill:string;stroke:string;text:string;label:string}>={
+        match:{fill:"#d8efdf",stroke:"#2b8a50",text:"#123d25",label:"JOGO"},
+        training:{fill:"#edf5ee",stroke:"#639c72",text:"#244b30",label:"TREINO"},
+        holiday:{fill:"#f8e3e1",stroke:"#c94d45",text:"#8e2824",label:"FERIADO"},
+        birthday:{fill:"#f8edcf",stroke:"#c49328",text:"#72500d",label:"ANIVERSÁRIO"},
+        meeting:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
+        dinner:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
+        social:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"},
+        other:{fill:"#eee7d8",stroke:"#9a7840",text:"#5b4727",label:"EVENTO"}
+      };
+      const monthItems=items.filter(item=>{const d=new Date(item.date+"T12:00:00");return d.getFullYear()===year&&d.getMonth()===month;});
+      const grouped=new Map<number,CalendarItem[]>();
+      monthItems.forEach(item=>{const day=Number(item.date.slice(8,10));grouped.set(day,[...(grouped.get(day)??[]),item]);});
+      const weekdayNames=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
+      const header=weekdayNames.map((day,index)=>{const x=margin+index*colWidth;return `<rect x="${x}" y="286" width="${colWidth}" height="44" fill="#dfe8e1"/><text x="${x+colWidth/2}" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="800" fill="#183c28">${day}</text>`;}).join("");
+      const cells=Array.from({length:42},(_,index)=>{
+        const day=index-offset+1,row=Math.floor(index/7),col=index%7,x=margin+col*colWidth,y=gridTop+row*rowHeight;
+        const inMonth=day>=1&&day<=daysInMonth;
+        const actualDate=inMonth?new Date(year,month,day):new Date(year,month,day);
+        const dateKey=[actualDate.getFullYear(),String(actualDate.getMonth()+1).padStart(2,"0"),String(actualDate.getDate()).padStart(2,"0")].join("-");
+        const dayItems=inMonth?(grouped.get(day)??[]):[];
+        const dateColor=actualDate.getDay()===0?"#a72f2b":"#17251c";
+        const eventsSvg=dayItems.slice(0,4).map((item,eventIndex)=>{
+          const style=palette[item.type]??palette.other;
+          const ey=y+36+eventIndex*19;
+          const time=item.time?item.time+" · ":"";
+          const title=(time+item.title).replace(/\s+/g," ").trim();
+          const label=title.length>31?title.slice(0,29)+"…":title;
+          return `<rect x="${x+7}" y="${ey}" width="${colWidth-14}" height="16" rx="5" fill="${style.fill}" stroke="${style.stroke}" stroke-width="0.8"/><rect x="${x+7}" y="${ey}" width="4" height="16" rx="2" fill="${style.stroke}"/><text x="${x+17}" y="${ey+11.5}" font-family="Arial,sans-serif" font-size="10.5" font-weight="700" fill="${style.text}">${svgEscape(label)}</text>`;
+        }).join("");
+        const more=dayItems.length>4?`<text x="${x+10}" y="${y+116}" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#52665a">+${dayItems.length-4} mais</text>`:"";
+        return `<rect x="${x}" y="${y}" width="${colWidth}" height="${rowHeight}" fill="${inMonth?"#ffffff":"#f5f7f5"}" stroke="#d4ddd6" stroke-width="1"/>${inMonth?`<text x="${x+12}" y="${y+25}" font-family="Arial,sans-serif" font-size="20" font-weight="800" fill="${dateColor}">${day}</text>`:""}${eventsSvg}${more}`;
+      }).join("");
+      const legend=[["TREINO","#edf5ee","#639c72"],["JOGO","#d8efdf","#2b8a50"],["EVENTO","#eee7d8","#9a7840"],["FERIADO","#f8e3e1","#c94d45"],["ANIVERSÁRIO","#f8edcf","#c49328"]];
+      const legendSvg=legend.map(([label,fill,stroke],index)=>{const x=520+index*205;return `<rect x="${x}" y="230" width="17" height="17" rx="5" fill="${fill}" stroke="${stroke}"/><text x="${x+26}" y="244" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#263c2e">${label}</text>`;}).join("");
+      const logo=emblemData?`<image href="${emblemData}" x="48" y="34" width="142" height="142" preserveAspectRatio="xMidYMid meet"/>`:`<circle cx="118" cy="104" r="67" fill="none" stroke="#d8eee0" stroke-width="3"/><text x="118" y="119" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="900" fill="#ffffff">SCP</text>`;
+      const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+        <rect width="1600" height="1160" fill="#fdfefd"/>
+        <rect width="1600" height="195" fill="#073b25"/>
+        <path d="M0 166 Q430 80 810 180 T1600 150 V195 H0Z" fill="#0b5835" opacity=".8"/>
+        ${logo}
+        <path d="M218 34 V160" stroke="#b8d7c2" stroke-width="2"/>
+        <text x="258" y="83" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#ffffff">${svgEscape(clubName.length>38?clubName.slice(0,36)+"…":clubName)}</text>
+        <text x="258" y="125" font-family="Arial,sans-serif" font-size="21" fill="#d6eadc">${svgEscape(teamName)}</text>
+        <text x="258" y="157" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#b9d8c4">SOMOS NÚCLEO · CASTELO BRANCO</text>
+        <rect x="1080" y="40" width="470" height="52" rx="26" fill="none" stroke="#c2e0cc" stroke-width="2"/>
+        <text x="1315" y="74" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" fill="#ffffff">${svgEscape(teamName)}</text>
+        <rect x="1080" y="108" width="470" height="58" rx="29" fill="#ffffff"/>
+        <text x="1315" y="147" text-anchor="middle" font-family="Arial,sans-serif" font-size="31" font-weight="900" fill="#0b4a2d">${svgEscape(monthName.charAt(0).toLocaleUpperCase("pt-PT")+monthName.slice(1))}</text>
+        <text x="28" y="250" font-family="Arial,sans-serif" font-size="34" font-weight="900" fill="#101b14">Calendário Mensal</text>
+        <path d="M470 218 V258" stroke="#879b8c" stroke-width="2"/>
+        ${legendSvg}
+        ${header}${cells}
+        <path d="M28 1080 H580 M1020 1080 H1572" stroke="#17643e" stroke-width="2"/>
+        <text x="800" y="1088" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#233d2d">NÚCLEO SPORTING CP CASTELO BRANCO</text>
+        <text x="800" y="1125" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#718278">Calendário exportado da plataforma · ${new Date().toLocaleDateString("pt-PT")}</text>
+      </svg>`;
+      const svgBlob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});
+      const svgUrl=URL.createObjectURL(svgBlob);
+      try{
+        const image=new Image();
+        await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error("Não foi possível preparar a imagem."));image.src=svgUrl;});
+        const canvas=document.createElement("canvas");canvas.width=width*2;canvas.height=height*2;
+        const context=canvas.getContext("2d");if(!context)throw new Error("O navegador não permite criar a imagem.");
+        context.scale(2,2);context.drawImage(image,0,0,width,height);
+        const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Não foi possível gerar o PNG.")),"image/png"));
+        const pngUrl=URL.createObjectURL(png);const link=document.createElement("a");link.href=pngUrl;link.download=`calendario-${year}-${String(month+1).padStart(2,"0")}.png`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(pngUrl);
+      }catch(renderError){
+        const link=document.createElement("a");link.href=svgUrl;link.download=`calendario-${year}-${String(month+1).padStart(2,"0")}.svg`;document.body.appendChild(link);link.click();link.remove();
+        console.warn("Exportação PNG indisponível; foi descarregada a versão SVG.",renderError);
+      }finally{URL.revokeObjectURL(svgUrl);}
+    }catch(error){
+      console.error("Erro ao exportar calendário:",error);
+      window.alert("Não foi possível exportar o calendário. Tenta novamente.");
+    }finally{setExporting(false);}
+  };
   const openEdit=(event:CalendarEvent)=>{setEditing(event.id);setDraft({title:event.title,description:event.description??"",event_type:event.event_type,event_date:event.event_date,start_time:event.start_time?.slice(0,5)??"",end_time:event.end_time?.slice(0,5)??"",location:event.location??""});setFormOpen(true);};
 
   return <div className="content calendar-management">
-    <header className="calendar-heading"><div className="calendar-heading-copy"><span className="eyebrow">AGENDA · NÚCLEO</span><h2>Calendário geral</h2><p>Jogos, treinos, aniversários, reuniões, jantares, convívios e todos os eventos da equipa.</p></div><div className="calendar-actions">{canManage&&<button className="primary-button" type="button" onClick={()=>{setEditing(null);setDraft(emptyDraft());setFormOpen(true);}}><span aria-hidden="true">＋</span> Novo evento</button>}</div></header>
+    <header className="calendar-heading"><div className="calendar-heading-copy"><span className="eyebrow">AGENDA · NÚCLEO</span><h2>Calendário geral</h2><p>Jogos, treinos, aniversários, reuniões, jantares, convívios e todos os eventos da equipa.</p></div><div className="calendar-actions"><button className="secondary-button" type="button" onClick={()=>void exportMonthlyCalendar()} disabled={exporting||loading}><span aria-hidden="true">↓</span> {exporting?"A preparar imagem…":"Exportar imagem"}</button>{canManage&&<button className="primary-button" type="button" onClick={()=>{setEditing(null);setDraft(emptyDraft());setFormOpen(true);}}><span aria-hidden="true">＋</span> Novo evento</button>}</div></header>
     <div className="calendar-toolbar"><div className="calendar-month-switch"><button className="calendar-nav-arrow" aria-label="Mês anterior" type="button" onClick={()=>setCursor(new Date(cursor.getFullYear(),cursor.getMonth()-1,1))}>‹</button><strong>{monthLabel(cursor)}</strong><button className="calendar-nav-arrow" aria-label="Mês seguinte" type="button" onClick={()=>setCursor(new Date(cursor.getFullYear(),cursor.getMonth()+1,1))}>›</button><button className="calendar-today-button" type="button" onClick={()=>setCursor(new Date())}>Hoje</button></div><div className="calendar-filters"><select value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">Todos os eventos</option><option value="match">Jogos</option><option value="training">Treinos</option><option value="holiday">Feriados</option><option value="birthday">Aniversários</option><option value="meeting">Reuniões</option><option value="dinner">Jantares</option><option value="social">Convívios</option><option value="other">Outros</option></select><div className="calendar-view-switch"><button type="button" className={view==="month"?"active":""} onClick={()=>setView("month")}>Mês</button><button type="button" className={view==="list"?"active":""} onClick={()=>setView("list")}>Lista</button></div></div></div>
     {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-success" role="status">{notice}</p>}
     {loading?<div className="empty-state">A carregar calendário…</div>:view==="month"?<div className="calendar-month-grid"><div className="calendar-weekdays">{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>{days.map(day=>{const key=day.toLocaleDateString("sv-SE");const dayItems=filtered.filter(item=>item.date===key);return <article key={key} className={["calendar-day",day.getMonth()!==cursor.getMonth()?"is-outside":"",key===today()?"is-today":"",dayItems.some(item=>item.source==="holiday")?"has-holiday":"",dayItems.some(item=>item.source==="birthday")?"has-birthday":""].filter(Boolean).join(" ")}><strong>{day.getDate()}</strong><div>{dayItems.map(item=><span key={item.source+item.id} className={"calendar-event-chip calendar-"+item.type} title={item.title}>{item.time?item.time+" · ":""}{item.title}</span>)}</div></article>})}</div>:<div className="calendar-event-list">{filtered.map(item=><article id={item.source==="event"?"notification-calendar-"+item.id:undefined} key={item.source+item.id} className="calendar-event-row"><time><strong>{new Date(item.date+"T12:00:00").getDate()}</strong><span>{new Date(item.date+"T12:00:00").toLocaleDateString("pt-PT",{month:"short"})}</span><small>{dateLabel(item.date)}</small></time><div><span className={"calendar-event-type calendar-"+item.type}>{item.source==="match"?"JOGO":item.source==="training"?"TREINO":item.source==="holiday"?(item.detail.includes("municipal")?"FERIADO MUNICIPAL":"FERIADO NACIONAL"):item.source==="birthday"?"ANIVERSÁRIO":EVENT_TYPES.find(type=>type[0]===item.type)?.[1].toUpperCase()??"EVENTO"}</span><h3>{item.title}</h3>{item.time&&<span>{item.time}{item.endTime?" – "+item.endTime:""}</span>}{item.location&&<span> · {item.location}</span>}{item.detail&&<p>{item.detail}</p>}</div>{item.source==="event"&&canManage&&<div className="calendar-row-actions"><button type="button" onClick={()=>{const event=events.find(value=>value.id===item.id);if(event)openEdit(event);}}>Editar</button><button type="button" onClick={()=>void removeEvent(item.id)}>Eliminar</button></div>}</article>)}</div>}
