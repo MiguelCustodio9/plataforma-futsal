@@ -244,9 +244,9 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       try{
         const image=new Image();
         await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error("Não foi possível preparar a imagem."));image.src=svgUrl;});
-        const canvas=document.createElement("canvas");canvas.width=width*1.5;canvas.height=height*1.5;
+        const exportScale=3;const canvas=document.createElement("canvas");canvas.width=Math.round(width*exportScale);canvas.height=Math.round(height*exportScale);
         const context=canvas.getContext("2d");if(!context)throw new Error("O navegador não permite criar a imagem.");
-        context.scale(1.5,1.5);context.drawImage(image,0,0,width,height);
+        context.scale(exportScale,exportScale);context.drawImage(image,0,0,width,height);
         const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Não foi possível gerar o PNG.")),"image/png"));
         const pngUrl=URL.createObjectURL(png),link=document.createElement("a");link.href=pngUrl;link.download=`calendario-${year}-${String(month+1).padStart(2,"0")}.png`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(pngUrl);
       }catch(renderError){
