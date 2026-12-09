@@ -71,6 +71,7 @@ export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [editingVideo, setEditingVideo] = useState<VideoItem | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<VideoCategory>("outro");
@@ -145,6 +146,7 @@ export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean
   }, [initialVideoId, videos]);
 
   const resetForm = () => {
+    setEditingVideo(null);
     setTitle("");
     setDescription("");
     setCategory("outro");
@@ -163,13 +165,13 @@ export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean
       let parsed: URL;
       try { parsed = new URL(videoUrl.trim()); } catch { setError("Introduz um link válido para o vídeo."); return; }
       if (parsed.protocol !== "https:" && parsed.protocol !== "http:") { setError("O link tem de começar por http:// ou https://."); return; }
-    } else if (!file) {
+    } else if (!file && !editingVideo) {
       setError("Seleciona um ficheiro de vídeo.");
       return;
-    } else if (!file.type.startsWith("video/")) {
+    } else if (file && !file.type.startsWith("video/")) {
       setError("O ficheiro selecionado não é um vídeo.");
       return;
-    } else if (file.size > 100 * 1024 * 1024) {
+    } else if (file && file.size > 100 * 1024 * 1024) {
       setError("O vídeo não pode ultrapassar 100 MB.");
       return;
     }
@@ -187,16 +189,23 @@ export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean
         });
         if (uploadError) throw uploadError;
       }
-      const { error: insertError } = await supabase.from("video_library").insert({
+      const payload = {
         title: cleanTitle,
         description: description.trim() || null,
         category,
         source_type: sourceType,
         video_url: sourceType === "link" ? new URL(videoUrl.trim()).toString() : null,
-        storage_path: uploadedPath
-      });
-      if (insertError) throw insertError;
-      setNotice("Vídeo adicionado à biblioteca.");
+        storage_path: sourceType === "upload" ? (uploadedPath ?? editingVideo?.storage_path ?? null) : null
+      };
+      const saveResult = editingVideo
+        ? await supabase.from("video_library").update(payload).eq("id", editingVideo.id)
+        : await supabase.from("video_library").insert(payload);
+      if (saveResult.error) throw saveResult.error;
+      if (editingVideo?.storage_path && editingVideo.storage_path !== payload.storage_path) {
+        const { error: oldFileError } = await supabase.storage.from("match-videos").remove([editingVideo.storage_path]);
+        if (oldFileError) console.warn("O vídeo foi atualizado, mas o ficheiro antigo não foi removido:", oldFileError.message);
+      }
+      setNotice(editingVideo ? "Vídeo atualizado com sucesso." : "Vídeo adicionado à biblioteca.");
       resetForm();
       await load();
     } catch (saveError) {
@@ -279,23 +288,23 @@ export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean
             <h3>{video.title}</h3>
             {video.description && <p>{video.description}</p>}
             {video.playbackUrl && <a className="video-library-open" href={video.playbackUrl} target="_blank" rel="noreferrer">{video.source_type === "link" ? "Abrir vídeo ↗" : "Abrir ficheiro ↗"}</a>}
-            {canManage && !video.isMatch && <button type="button" className="video-library-delete" onClick={() => setDeleteTarget(video)} aria-label={`Eliminar vídeo ${video.title}`}>Eliminar</button>}
+            {canManage && !video.isMatch && <div className="video-library-card-actions"><button type="button" className="video-library-edit" onClick={() => { setEditingVideo(video); setTitle(video.title); setDescription(video.description ?? ""); setCategory(video.category); setSourceType(video.source_type); setVideoUrl(video.video_url ?? ""); setFile(null); setError(""); setFormOpen(true); }}>✎ Editar</button><button type="button" className="video-library-delete" onClick={() => setDeleteTarget(video)} aria-label={`Eliminar vídeo ${video.title}`}><span aria-hidden="true">⌫</span> Eliminar</button></div>}
           </div>
         </article>)}
       </section>}
       </>}
     {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) resetForm(); }}>
       <section className="staff-modal video-library-modal" role="dialog" aria-modal="true" aria-labelledby="video-library-form-title">
-        <div className="modal-heading"><div><span className="eyebrow">BIBLIOTECA DE VÍDEOS</span><h2 id="video-library-form-title">Adicionar vídeo</h2><p>Partilha um link ou carrega um ficheiro para a biblioteca.</p></div><button type="button" className="icon-button" onClick={resetForm} disabled={saving} aria-label="Fechar">×</button></div>
+        <div className="modal-heading"><div><span className="eyebrow">BIBLIOTECA DE VÍDEOS</span><h2 id="video-library-form-title">{editingVideo ? "Editar vídeo" : "Adicionar vídeo"}</h2><p>{editingVideo ? "Atualiza os dados ou substitui o vídeo da biblioteca." : "Partilha um link ou carrega um ficheiro para a biblioteca."}</p></div><button type="button" className="icon-button" onClick={resetForm} disabled={saving} aria-label="Fechar">×</button></div>
         <form onSubmit={event => void saveVideo(event)}>
           <label className="video-library-field"><span>Título</span><input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} required placeholder="Ex.: Análise do jogo frente ao…" /></label>
           <label className="video-library-field"><span>Tipo de vídeo</span><select value={category} onChange={event => setCategory(event.target.value as VideoCategory)}>{VIDEO_CATEGORIES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
           <label className="video-library-field"><span>Descrição <small>Opcional</small></span><textarea rows={3} value={description} onChange={event => setDescription(event.target.value)} maxLength={1000} placeholder="Contexto, equipa, exercício ou aspetos a analisar…" /></label>
           <div className="video-library-source-toggle"><button type="button" className={sourceType === "link" ? "is-active" : ""} onClick={() => { setSourceType("link"); setFile(null); }}>Adicionar link</button><button type="button" className={sourceType === "upload" ? "is-active" : ""} onClick={() => { setSourceType("upload"); setVideoUrl(""); }}>Carregar ficheiro</button></div>
           {sourceType === "link" ? <label className="video-library-field"><span>Link do vídeo</span><input type="url" value={videoUrl} onChange={event => setVideoUrl(event.target.value)} required placeholder="YouTube ou Instagram · https://…" /><small>Suporta vídeos do YouTube e publicações/reels públicos do Instagram.</small></label>
-            : <label className="video-library-field"><span>Ficheiro de vídeo</span><input type="file" accept="video/*" onChange={event => setFile(event.currentTarget.files?.[0] ?? null)} required/><small>MP4, MOV, WEBM ou outro formato de vídeo · máximo 100 MB</small>{file && <small className="video-library-file-name">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>}</label>}
+            : <label className="video-library-field"><span>Ficheiro de vídeo</span><input type="file" accept="video/*" onChange={event => setFile(event.currentTarget.files?.[0] ?? null)} required={!editingVideo}/><small>{editingVideo ? "Seleciona um ficheiro apenas se quiseres substituir o vídeo atual. " : ""}MP4, MOV, WEBM ou outro formato de vídeo · máximo 100 MB</small>{editingVideo?.storage_path && !file && <small className="video-library-file-name">Vídeo atual mantido se não selecionares outro ficheiro.</small>}{file && <small className="video-library-file-name">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>}</label>}
           {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="modal-actions"><button type="button" className="secondary-button" onClick={resetForm} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : "Adicionar à biblioteca"}</button></div>
+          <div className="modal-actions"><button type="button" className="secondary-button" onClick={resetForm} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editingVideo ? "Guardar alterações" : "Adicionar à biblioteca"}</button></div>
         </form>
       </section>
     </div>}
