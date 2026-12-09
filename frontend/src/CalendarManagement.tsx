@@ -12,7 +12,7 @@ type BirthdayRow = { person_id: string; display_name: string; birth_date: string
 
 const EVENT_TYPES = [["meeting","Reunião"],["dinner","Jantar"],["social","Convívio"],["other","Outro"]] as const;
 const today = () => new Date().toLocaleDateString("sv-SE");
-const svgEscape = (value: string) => value.replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[char] ?? char));
+const svgEscape = (value: string) => value.replace(/[&<>"']/g, char => char === "&" ? "&amp;" : char === "<" ? "&lt;" : char === ">" ? "&gt;" : char === "\"" ? "&quot;" : "&apos;");
 const blobDataUrl = (blob: Blob) => new Promise<string>((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(String(reader.result)); reader.onerror=()=>reject(reader.error); reader.readAsDataURL(blob); });
 const emptyDraft = () => ({ title: "", description: "", event_type: "meeting", event_date: today(), start_time: "", end_time: "", location: "" });
 const dateLabel = (value: string) => new Date(value + "T12:00:00").toLocaleDateString("pt-PT",{day:"2-digit",month:"long",year:"numeric"});
