@@ -1041,7 +1041,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
          ) : profile.role === "jogadora" && activeArea === "Calendário" ? (
           <CalendarManagement canManage={false} initialEventId={pendingCalendarId ?? undefined} />
          ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Calendário" ? (
-          <CalendarManagement canManage={profile.role === "treinador_principal"} initialEventId={pendingCalendarId ?? undefined} />
+          <CalendarManagement canManage={profile.role === "treinador_principal"} canExport={profile.role === "treinador_principal" || profile.role === "staff"} initialEventId={pendingCalendarId ?? undefined} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Plantel" ? (
           <PlayerRoster canManage={profile.role === "treinador_principal"} initialPlayerId={pendingPlayerId ?? undefined} initialDetailTab={pendingPlayerTab ?? undefined} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Painel inicial" ? (
