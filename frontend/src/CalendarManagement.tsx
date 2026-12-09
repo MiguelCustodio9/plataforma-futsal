@@ -4,7 +4,7 @@ import { supabase } from "./lib/supabase";
 type CalendarEvent = { id: string; title: string; description: string | null; event_type: string; event_date: string; start_time: string | null; end_time: string | null; location: string | null };
 type MatchRow = { id: string; match_date: string | null; kickoff_time: string | null; pavilion_id: string | null; status: string; match_type: string; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; home_participant_id: string | null; away_participant_id: string | null; opponent_club_id: string | null };
 type ParticipantRow = { id: string; club_id: string };
-type ClubRow = { id: string; name: string; short_name: string | null; locality: string | null };
+type ClubRow = { id: string; name: string; short_name: string | null; city: string | null };
 type TrainingRow = { id: string; session_date: string; session_number: number | null; start_time: string | null; end_time: string | null; content: string | null; location: string | null; pavilion_id: string | null };
 type PavilionRow = { id: string; name: string; city: string | null };
 type CalendarItem = { id: string; title: string; type: string; date: string; time: string; endTime: string; location: string; detail: string; source: "event" | "match" | "training" | "holiday" | "birthday" };
@@ -75,7 +75,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         supabase.from("competition_matches").select("id,match_date,kickoff_time,pavilion_id,status,match_type,home_score,away_score,home_is_own_team,away_is_own_team,home_participant_id,away_participant_id,opponent_club_id").or("home_is_own_team.eq.true,away_is_own_team.eq.true").not("match_date","is",null),
         supabase.from("training_sessions").select("id,session_date,session_number,start_time,end_time,content,location,pavilion_id").order("session_date"),
         supabase.from("competition_participants").select("id,club_id"),
-        supabase.from("clubs").select("id,name,short_name,locality"),
+        supabase.from("clubs").select("id,name,short_name,city"),
         supabase.from("pavilions").select("id,name,city"),
         supabase.from("calendar_birthdays").select("person_id,person_type,display_name,birth_date")
       ]);
@@ -97,7 +97,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
 
   const items=useMemo<CalendarItem[]>(()=>{
     const clubMap=new Map(clubs.map(club=>[club.id,club.short_name||club.name]));
-    const clubLocalityMap=new Map(clubs.map(club=>[club.id,club.locality??""]));
+    const clubLocalityMap=new Map(clubs.map(club=>[club.id,club.city??""]));
     const participantMap=new Map(participants.map(participant=>[participant.id,participant.club_id]));
 
     return [
