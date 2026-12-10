@@ -35,7 +35,8 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  const keeperTotal=(types:string[])=>own.filter(event=>event.player_id!==null&&primaryGoalkeeperIds.has(event.player_id)&&types.includes(event.event_type)).length;
  const name=new Map(players.map(p=>[p.id,p.name]));
  const isKeeperPosition=(position:string|null|undefined)=>["GR","Guarda-Redes","Guarda-redes"].includes(position??"");
- const matchPlayerRows=players.flatMap(player=>{
+ const calledUpPlayerIds=new Set(squadStatuses.filter(row=>row.status==="called_up").map(row=>row.player_id));
+ const matchPlayerRows=players.filter(player=>calledUpPlayerIds.has(player.id)).flatMap(player=>{
   const rating=ratings.find(row=>row.player_id===player.id);
   const playerPositionRows=positionRows.filter(row=>row.player_id===player.id);
   const playerEvents=own.filter(row=>row.player_id===player.id);
