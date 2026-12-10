@@ -131,12 +131,10 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
     });
     const rated = players.map(player => attendance[player.id]).filter(item => item?.status === "present" && item.rpe !== null);
     const average = rated.length ? (rated.reduce((sum, item) => sum + Number(item.rpe), 0) / rated.length).toFixed(2) : "—";
-    const effortRows = players.filter(player => attendance[player.id]?.status === "present").map(player => [player.name, attendance[player.id]?.rpe === null ? "Não registado" : attendance[player.id]?.rpe + "/5"]);
     void downloadClubPdf("Folha de treino", "Treino #" + (selected.session_number ?? "—"), [
       { title: "Informação da sessão", rows: [["Número", String(selected.session_number ?? "—")], ["Data", new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT")], ["Horário", (selected.start_time?.slice(0,5) ?? "—") + " – " + (selected.end_time?.slice(0,5) ?? "—")], ["Duração", selected.duration_minutes ? selected.duration_minutes + " minutos" : "—"], ["Pavilhão", pavilion?.name ?? selected.location ?? "Por definir"], ["Localidade", pavilion?.city ?? "—"]] },
       { title: "Resumo de presenças e esforço", rows: [["Presentes", String(counts.present)], ["Faltas", String(counts.absent)], ["Lesionadas", String(counts.injured)], ["Faltas justificadas", String(players.filter(player => attendance[player.id]?.status === "excused").length)], ["RPE médio", average + (average === "—" ? "" : "/5")]] },
-      { title: "Folha de presenças", table: { headers: ["Atleta", "Estado", "Motivo", "Esforço (RPE)"], rows: attendanceRows } },
-      { title: "Registo individual de esforço", table: { headers: ["Atleta", "RPE"], rows: effortRows } }
+      { title: "Folha de presenças", table: { headers: ["Atleta", "Estado", "Motivo", "Esforço (RPE)"], rows: attendanceRows } }
     ], "treino-" + (selected.session_number ?? "sessao") + "-" + selected.session_date);
   };
   const calculatedDuration = durationBetween(draft.start_time, draft.end_time);
