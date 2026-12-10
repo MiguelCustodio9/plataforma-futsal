@@ -11991,7 +11991,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .advanced-line-chart-scroll{border-radius:9px}
 .advanced-line-chart{min-width:440px;width:100%;height:auto}
 .advanced-line-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 5;opacity:.8}
-.advanced-line-area{fill:url(#line-area-fill)}
+.advanced-line-area{fill-opacity:.9}
 .advanced-line-series{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px color-mix(in srgb,var(--accent) 22%,transparent))}
 .advanced-line-point{fill:var(--surface);stroke:var(--accent);stroke-width:2.6}
 .advanced-line-axis-label{fill:var(--muted);font-size:10px;font-weight:650}
