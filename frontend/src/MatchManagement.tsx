@@ -4,7 +4,7 @@ import { recordAccessActivity } from "./lib/accessActivity";
 import { MatchLiveCenter } from "./MatchLiveCenter";
 import { MatchStatisticsPanel } from "./MatchStatisticsPanel";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
-import { downloadClubPdf, openClubPdf } from "./lib/pdfExport";
+import { downloadClubPdf, downloadConvocationPdf, openClubPdf } from "./lib/pdfExport";
 
 type Club = { id: string; name: string; short_name: string | null; city: string | null; logo_path: string | null };
 type Participant = { id: string; club_id: string; age_group: string | null };
@@ -323,35 +323,40 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
 
 
   const exportSelectedSquad = (match: Match) => {
-    const called=players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").sort((a,b)=>{
+    const roster=players.filter(player=>player.status!=="arquivada").sort((a,b)=>{
       const na=Number(squadNumbers[a.id]||999),nb=Number(squadNumbers[b.id]||999);
       return na-nb||a.name.localeCompare(b.name,"pt-PT");
     });
-    const notCalled=players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="not_called").sort((a,b)=>a.name.localeCompare(b.name,"pt-PT"));
-    const injured=players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="injured").sort((a,b)=>a.name.localeCompare(b.name,"pt-PT"));
-    const leadership=(id:string)=>squadLeadership[id]==="captain"?"Capitã":squadLeadership[id]==="vice_captain"?"Vice-capitã":"";
-    const calledPeople=called.map(player=>({name:player.name,subtitle:[squadNumbers[player.id]?"N.º "+squadNumbers[player.id]:"Sem número",leadership(player.id)].filter(Boolean).join(" · "),photoUrl:playerPhotoUrls[player.id]}));
-    const staffPeople=staffMembers.filter(member=>squadStaffIds.includes(member.id)).map(member=>({name:member.name,subtitle:(member.staff_member_roles??[]).map(role=>role.role_name).join(" · ")||"Elemento do Staff"}));
-    const lineupRows=([1,2] as const).flatMap(period=>startingByPeriod[period].map(id=>{
-      const player=players.find(item=>item.id===id);
-      return player?[period===1?"1.ª parte":"2.ª parte",player.name,positionsByPeriod[period+":"+id]||"Por definir"]:null;
-    }).filter((row):row is [string,string,string]=>row!==null));
     const pavilion=pavilions.find(item=>item.id===match.pavilion_id);
     const competition=match.competition_id?competitionById.get(match.competition_id):null;
-    const sections: import("./lib/pdfExport").PdfSection[]=[
-      {title:"Dados do encontro",rows:[["Jogo",sideLabel(match,"home")+" – "+sideLabel(match,"away")],["Data",formatDate(match.match_date)],["Hora",match.kickoff_time?.slice(0,5)||"Por definir"],["Pavilhão",[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir"],...(competition?[["Competição",competition.name],["Época",competition.season_label]] as [string,string][]:[]),["Estado",STATUS_LABELS[match.status]??match.status]]},
-      {title:"Jogadoras convocadas ("+called.length+")",people:calledPeople},
-      ...(notCalled.length?[{title:"Não convocadas ("+notCalled.length+")",table:{headers:["Atleta"],rows:notCalled.map(player=>[player.name])}}]:[]),
-      ...(injured.length?[{title:"Lesionadas ("+injured.length+")",table:{headers:["Atleta"],rows:injured.map(player=>[player.name])}}]:[]),
-      ...(lineupRows.length?[{title:"Cinco inicial",table:{headers:["Parte","Atleta","Posição"],rows:lineupRows}}]:[]),
-      {title:"Funções específicas",rows:[["Capitã",called.find(player=>squadLeadership[player.id]==="captain")?.name||"Por definir"],["Vice-capitã",called.find(player=>squadLeadership[player.id]==="vice_captain")?.name||"Por definir"],["Substituta da GR",players.find(player=>player.id===keeperReplacementId)?.name||"Por definir"],["GR avançada",players.find(player=>player.id===advancedGoalkeeperId)?.name||"Por definir"]]},
-      ...(staffPeople.length?[{title:"Staff convocado",people:staffPeople}]:[])
-    ];
     const homeClubId=sideClubId(match,"home");
     const awayClubId=sideClubId(match,"away");
-    const homeLogoUrl=clubLogoUrls[homeClubId]??"";
-    const awayLogoUrl=clubLogoUrls[awayClubId]??"";
-    void downloadClubPdf("Convocatória",formatDate(match.match_date)+" · "+sideLabel(match,"home")+" – "+sideLabel(match,"away"),sections,"convocatoria-"+(match.match_date||"jogo"),{includeLogo:false,headerLogos:{homeUrl:homeLogoUrl,awayUrl:awayLogoUrl}});
+    const staff=staffMembers.filter(member=>squadStaffIds.includes(member.id)).map(member=>({
+      name:member.name,
+      role:(member.staff_member_roles??[]).map(role=>role.role_name).join(" · ")||"Elemento do Staff"
+    }));
+    const date=match.match_date?new Date(match.match_date+"T12:00:00").toLocaleDateString("pt-PT"):"—";
+    void downloadConvocationPdf({
+      season:competition?.season_label??"2026/2027",
+      competition:competition?.name??"Convocatória oficial",
+      homeName:sideLabel(match,"home"),
+      awayName:sideLabel(match,"away"),
+      matchDate:date,
+      matchTime:match.kickoff_time?.slice(0,5)??"—",
+      matchVenue:[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir",
+      meetingVenue:"Por definir",
+      meetingTime:"—",
+      vanVenue:clubById.get(ownClubId)?.city??"Por definir",
+      vanTime:"—",
+      homeLogoUrl:clubLogoUrls[homeClubId]??"",
+      awayLogoUrl:clubLogoUrls[awayClubId]??"",
+      players:roster.map(player=>({
+        number:squadNumbers[player.id]||"—",
+        name:player.name,
+        status:squadStatuses[player.id]??"not_called"
+      })),
+      staff
+    },"convocatoria-"+(match.match_date||"jogo"));
   };
 
   const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
