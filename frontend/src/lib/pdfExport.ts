@@ -86,7 +86,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     commands.push(color(fill) + " rg " + (stroke ? color(stroke) + " RG 0.7 w " : "") + x + " " + bottom + " " + width + " " + height + " re " + (stroke ? "B" : "f"));
   };
   const wrapText = (value: string, maxChars: number) => {
-    const words = value.replace(/\\s+/g, " ").trim().split(" ");
+    const words = value.replace(/\s+/g, " ").trim().split(" ");
     const lines: string[] = [];
     let line = "";
     for (const word of words) {
@@ -238,35 +238,35 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const fontBoldId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   let logoObjectId = 0;
   if (logoBytes) {
-    const prefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + logoBytes.length + " >>\\nstream\\n");
-    logoObjectId = addObject(concat([prefix, logoBytes, ascii("\\nendstream")]));
+    const prefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + logoBytes.length + " >>\nstream\n");
+    logoObjectId = addObject(concat([prefix, logoBytes, ascii("\nendstream")]));
   }
   const pageIds: number[] = [];
   pages.forEach(pageCommands => {
-    const stream = ascii(pageCommands.join("\\n"));
-    const contentId = addObject(concat([ascii("<< /Length " + stream.length + " >>\\nstream\\n"), stream, ascii("\\nendstream")]));
+    const stream = ascii(pageCommands.join("\n"));
+    const contentId = addObject(concat([ascii("<< /Length " + stream.length + " >>\nstream\n"), stream, ascii("\nendstream")]));
     const imageResource = logoObjectId ? " /XObject << /Logo " + logoObjectId + " 0 R >>" : "";
     pageIds.push(addObject("<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + pageWidth + " " + pageHeight + "] /Resources << /Font << /F1 " + fontRegularId + " 0 R /F2 " + fontBoldId + " 0 R >>" + imageResource + " >> /Contents " + contentId + " 0 R >>"));
   });
   objects[pagesId - 1] = ascii("<< /Type /Pages /Kids [" + pageIds.map(id => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>");
-  const parts: Uint8Array[] = [ascii("%PDF-1.4\\n%âãÏÓ\\n")];
+  const parts: Uint8Array[] = [ascii("%PDF-1.4\n%âãÏÓ\n")];
   const offsets = [0];
   let byteLength = parts[0].length;
   objects.forEach((object, index) => {
     offsets.push(byteLength);
-    const part = concat([ascii((index + 1) + " 0 obj\\n"), object, ascii("\\nendobj\\n")]);
+    const part = concat([ascii((index + 1) + " 0 obj\n"), object, ascii("\nendobj\n")]);
     parts.push(part); byteLength += part.length;
   });
   const xrefOffset = byteLength;
-  let xref = "xref\\n0 " + (objects.length + 1) + "\\n0000000000 65535 f \\n";
-  offsets.slice(1).forEach(offset => { xref += String(offset).padStart(10, "0") + " 00000 n \\n"; });
-  xref += "trailer\\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R >>\\nstartxref\\n" + xrefOffset + "\\n%%EOF";
+  let xref = "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+  offsets.slice(1).forEach(offset => { xref += String(offset).padStart(10, "0") + " 00000 n \n"; });
+  xref += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF";
   parts.push(ascii(xref));
   const blob = new Blob([concat(parts)], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = (fileName.replace(/\\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "relatorio") + ".pdf";
+  link.download = (fileName.replace(/\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "relatorio") + ".pdf";
   document.body.appendChild(link);
   link.click();
   link.remove();
