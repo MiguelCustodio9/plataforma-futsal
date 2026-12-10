@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
-import { openClubPdf } from "./lib/pdfExport";
 
 type CalendarEvent = { id: string; title: string; description: string | null; event_type: string; event_date: string; start_time: string | null; end_time: string | null; location: string | null };
 type MatchRow = { id: string; match_date: string | null; kickoff_time: string | null; pavilion_id: string | null; status: string; match_type: string; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; home_participant_id: string | null; away_participant_id: string | null; opponent_club_id: string | null };
@@ -295,7 +294,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       });
       lines.push(text("TOTAL DE REGISTOS: "+totalCount,margin,summaryY+154,19,"#42564a",700));
       let y=summaryY+210;
-      visibleMonths.forEach((section,sectionIndex)=>{
+      visibleMonths.forEach(section=>{
         lines.push('<rect x="'+margin+'" y="'+y+'" width="'+(width-margin*2)+'" height="48" rx="10" fill="#0b5633"/>');
         lines.push(text(section.title.toLocaleUpperCase("pt-PT"),margin+20,y+32,22,"#ffffff",800));
         y+=rowHeight;
