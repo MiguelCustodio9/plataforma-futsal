@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { supabase } from "./lib/supabase";
 import { recordAccessActivity } from "./lib/accessActivity";
 import { summarizeTrainingAttendance } from "./trainingUtils";
+import { openClubPdf } from "./lib/pdfExport";
 
 type Session = {
   id: string;
@@ -121,6 +122,23 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
 
   const selected = useMemo(() => sessions.find(item => item.id === selectedId) ?? null, [sessions, selectedId]);
   useEffect(() => { if (selected) void recordAccessActivity("training", selected.id, `Treino #${selected.session_number ?? "—"}`); }, [selected?.id]);
+  const exportSelectedTraining = async () => {
+    if (!selected || !canManage) return;
+    const pavilion = pavilions.find(item => item.id === selected.pavilion_id);
+    const attendanceRows = players.map(player => {
+      const item = attendance[player.id];
+      return [player.name, item?.status ? STATUS_LABELS[item.status] : "Por registar", item?.absence_reason || "—", item?.status === "present" && item.rpe !== null ? item.rpe + "/5" : "—"];
+    });
+    const rated = players.map(player => attendance[player.id]).filter(item => item?.status === "present" && item.rpe !== null);
+    const average = rated.length ? (rated.reduce((sum, item) => sum + Number(item.rpe), 0) / rated.length).toFixed(2) : "—";
+    const effortRows = players.filter(player => attendance[player.id]?.status === "present").map(player => [player.name, attendance[player.id]?.rpe === null ? "Não registado" : attendance[player.id]?.rpe + "/5"]);
+    openClubPdf("Folha de treino", "Treino #" + (selected.session_number ?? "—"), [
+      { title: "Informação da sessão", rows: [["Número", String(selected.session_number ?? "—")], ["Data", new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT")], ["Horário", (selected.start_time?.slice(0,5) ?? "—") + " – " + (selected.end_time?.slice(0,5) ?? "—")], ["Duração", selected.duration_minutes ? selected.duration_minutes + " minutos" : "—"], ["Pavilhão", pavilion?.name ?? selected.location ?? "Por definir"], ["Localidade", pavilion?.city ?? "—"]] },
+      { title: "Resumo de presenças e esforço", rows: [["Presentes", String(counts.present)], ["Faltas", String(counts.absent)], ["Lesionadas", String(counts.injured)], ["Faltas justificadas", String(players.filter(player => attendance[player.id]?.status === "excused").length)], ["RPE médio", average + (average === "—" ? "" : "/5")]] },
+      { title: "Folha de presenças", table: { headers: ["Atleta", "Estado", "Motivo", "Esforço (RPE)"], rows: attendanceRows } },
+      { title: "Registo individual de esforço", table: { headers: ["Atleta", "RPE"], rows: effortRows } }
+    ], "treino-" + (selected.session_number ?? "sessao") + "-" + selected.session_date);
+  };
   const calculatedDuration = durationBetween(draft.start_time, draft.end_time);
   const nextSessionNumber = Math.max(0, ...sessions.map(item => item.session_number ?? 0)) + 1;
 
@@ -392,7 +410,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
       {selected && <section className="training-detail-panel">
           <div className="training-detail-heading">
             <div><span className="eyebrow">TREINO #{selected.session_number ?? "—"}</span><h3>{new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3><p>{selected.start_time ? selected.start_time.slice(0, 5) : "—"} – {selected.end_time ? selected.end_time.slice(0, 5) : "—"} · {selected.duration_minutes ? selected.duration_minutes + " min" : "Duração não disponível"}{selected.location ? " · " + selected.location : ""}</p></div>
-            <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir plano de treino ↗</button>}{canManage && <><button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button><button className="training-delete-button" type="button" aria-label="Eliminar treino" title="Eliminar treino" onClick={() => setShowDeleteConfirm(true)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></>}</div>
+            <div className="training-detail-actions">{selected.plan_document_path && <button className="secondary-button" type="button" onClick={() => void openPlan(selected)}>Abrir plano de treino ↗</button>}{canManage && <><button type="button" className="secondary-button" onClick={() => exportSelectedTraining()}>↓ Exportar treino</button><button className="training-edit-button" type="button" aria-label="Editar informações do treino" title="Editar treino" onClick={() => openEditSession(selected)}>✎</button><button className="training-delete-button" type="button" aria-label="Eliminar treino" title="Eliminar treino" onClick={() => setShowDeleteConfirm(true)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></>}</div>
           </div>
           {selected.content && <p className="training-session-notes">{selected.content}</p>}
           <div className="training-attendance-kpis">
