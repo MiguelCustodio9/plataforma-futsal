@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { recordAccessActivity } from "./lib/accessActivity";
 import { MatchLiveCenter } from "./MatchLiveCenter";
 import { MatchStatisticsPanel } from "./MatchStatisticsPanel";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
@@ -151,6 +152,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     } finally { setLoading(false); }
   },[]);
   useEffect(() => { void load(); },[load]);
+  useEffect(() => { if (selectedMatch) void recordAccessActivity("match", selectedMatch.id, `${sideLabel(selectedMatch,"home")} – ${sideLabel(selectedMatch,"away")}`); }, [selectedMatch?.id]);
   useEffect(() => {
     if (!initialMatchId) return;
     const target = matches.find(item => item.id === initialMatchId);
