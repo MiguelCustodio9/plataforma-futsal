@@ -117,7 +117,8 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     ]);
     stats.five_appearances = fivePeriods.size;
     stats.second_five_appearances = fivePeriods.has(2) ? 1 : 0;
-    stats.starting_five_appearances = playerLineups.length;
+    // Uma titularidade por jogo: apenas o cinco inicial da 1.ª parte.
+    stats.starting_five_appearances = startingIds.has(playerId) ? 1 : 0;
     for (const row of playerPositionRows) {
       const key = (row.position_slot ?? row.position).replace(/[^a-zA-Z0-9]+/g, "_").toLowerCase();
       const metric = "position_appearances_" + key;
