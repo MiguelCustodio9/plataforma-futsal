@@ -90,8 +90,6 @@ export function PlayerEvolutionReport({playerId,playerName,matchStats,trainingSt
 
   const exportReport=async()=>{
     setExporting(true);setExportError("");
-    const popup=window.open("","_blank","width=1100,height=800");
-    if(!popup){setExportError("Permite janelas de pop-up para exportar o relatório.");setExporting(false);return;}
     const summaryRows:[string,string][]=[
       ["Atleta",playerName],["Última avaliação",historyRows[0]?formatDatePt(historyRows[0].date):"Sem avaliações"],
       ["Média física",physicalSessions[0]?scoreText(physicalSessions[0].average)+"/5":"—"],
@@ -112,8 +110,8 @@ export function PlayerEvolutionReport({playerId,playerName,matchStats,trainingSt
         {title:"Indicadores da avaliação mais recente",table:{headers:["Leitura","Dimensão","Indicador","Classificação"],rows:indicatorRows}},
         {title:"Desempenho competitivo",rows:[["Jogos",String(played.length)],["Minutos",String(Math.round(totalMinutes))],["Golos",String(totalGoals)],["Assistências",String(totalAssists)],["Rating médio",ratingAverage===null?"—":scoreText(ratingAverage)]]},
         {title:"Participação nos treinos",rows:[["Presenças",String(present)],["Sessões registadas",String(trainingStats.length)],["Assiduidade",attendance===null?"—":Math.round(attendance)+"%"],["RPE médio",averageRpe===null?"—":scoreText(averageRpe)+"/5"]]}
-      ],"relatorio-evolucao-"+playerName.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"),popup);
-    }catch(e){popup.close();setExportError(e instanceof Error?e.message:"Não foi possível exportar o relatório.");}
+      ],"relatorio-evolucao-"+playerName.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
+    }catch(e){setExportError(e instanceof Error?e.message:"Não foi possível exportar o relatório.");}
     finally{setExporting(false);}
   };
 
@@ -131,7 +129,7 @@ export function PlayerEvolutionReport({playerId,playerName,matchStats,trainingSt
   return <section className="player-evolution-report">
     <header className="player-evolution-header">
       <div><span className="eyebrow">ANÁLISE INDIVIDUAL · EVOLUÇÃO</span><h3>Relatório de evolução</h3><p>Comparação das avaliações físicas, técnicas e táticas com o desempenho competitivo e a participação nos treinos.</p></div>
-      <button type="button" className="player-evolution-export" onClick={()=>void exportReport()} disabled={loading||exporting}>{exporting?"A preparar…":"Exportar relatório PDF"}</button>
+      <button type="button" className="player-evolution-export" onClick={()=>void exportReport()} disabled={loading||exporting}>{exporting?"A preparar…":"Descarregar relatório"}</button>
     </header>
     {loading?<div className="roster-empty-history">A reunir o histórico de avaliações…</div>:error?<p className="form-error" role="alert">{error}</p>:<>
       <div className="player-evolution-kpis">
