@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { removeWhiteBackgroundFromImageUrl } from "./imageProcessing";
 
 export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][] }; people?: PdfPerson[] };
@@ -132,18 +133,14 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   };
 
   try {
-    const { data: platformSettings, error } = await supabase
-      .from("platform_settings")
-      .select("club_emblem_path")
-      .eq("singleton", true)
-      .maybeSingle();
-    const emblemPath = !error ? platformSettings?.club_emblem_path : null;
-    if (!error && emblemPath) {
+    // Reutiliza exatamente a origem e o tratamento do emblema da barra lateral.
+    const { data: emblemPath, error } = await supabase.rpc("get_platform_club_emblem_path");
+    if (error) throw error;
+    if (emblemPath) {
       const { data: emblemUrl } = supabase.storage.from("platform-branding").getPublicUrl(emblemPath);
-      const response = await fetch(emblemUrl.publicUrl);
-      if (response.ok) {
-        const image = new Image();
-        image.src = URL.createObjectURL(await response.blob());
+      const processedLogo = await removeWhiteBackgroundFromImageUrl(emblemUrl.publicUrl);
+      const image = new Image();
+      image.src = processedLogo;
         await new Promise<void>((resolve, reject) => {
           if (image.complete && image.naturalWidth) resolve();
           else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
@@ -200,7 +197,6 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           logoAlphaBytes = alpha;
           logoWidth = 240; logoHeight = 240;
         }
-        URL.revokeObjectURL(image.src);
       }
     }
   } catch (error) {
