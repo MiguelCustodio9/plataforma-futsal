@@ -11283,10 +11283,20 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 @media(max-width:760px){.roster-directory-list{width:100%;min-width:0!important}.roster-directory-list>.staff-directory-head{display:none!important}.roster-directory-list>.staff-row{width:100%;min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px 12px!important;padding:14px 12px!important;border-bottom:1px solid rgba(135,190,151,.16)}.roster-directory-list>.staff-row>.staff-person{grid-column:1/-1}.roster-directory-list>.staff-row>.staff-actions{grid-column:1/-1;justify-content:flex-start!important;flex-wrap:wrap}.roster-directory-list>.staff-row>.staff-roles{align-self:center}.roster-directory-list>.staff-row>div:nth-child(3),.roster-directory-list>.staff-row>div:nth-child(4){min-width:0}.roster-directory-list .staff-actions button{max-width:100%;white-space:nowrap}}
 
 
-/* Tabelas de análise: primeira coluna fixa durante o scroll horizontal. */
-.analysis-average-table thead th{position:sticky;top:0;z-index:3}
-.analysis-average-table th:first-child,.analysis-average-table td:first-child{position:sticky;left:0;background:var(--surface,#142219);z-index:2;box-shadow:5px 0 9px rgba(0,0,0,.12)}
-.analysis-average-table thead th:first-child{top:0;z-index:5;background:#0b3b27!important;background-color:#0b3b27!important}
+/* Tabelas de análise: cabeçalho e coluna Jogadora fixos nos dois eixos. */
+.analysis-average-table{border-collapse:separate!important;border-spacing:0}
+.analysis-average-table thead th{position:sticky;top:0;z-index:4}
+.analysis-average-table tbody td:first-child{position:sticky;left:0;z-index:2;background:#092d1d!important;background-color:#092d1d!important;box-shadow:5px 0 9px rgba(0,0,0,.18)}
+.analysis-average-table thead th:first-child{
+  position:sticky!important;left:0!important;top:0!important;z-index:10!important;
+  min-width:188px;width:188px;
+  padding:12px 14px!important;
+  background:#0b3b27!important;background-color:#0b3b27!important;
+  color:#f4fff6!important;
+  text-align:left!important;
+  opacity:1!important;visibility:visible!important;
+}
+.analysis-average-table thead th:first-child *{color:#f4fff6!important;visibility:visible!important}
 .analysis-average-table tbody td:first-child{font-weight:850}
 .analysis-count-cell{min-width:76px;text-align:center!important;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
 
