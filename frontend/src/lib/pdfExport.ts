@@ -183,7 +183,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     console.warn("Não foi possível incluir o logótipo no PDF.", error);
   }
 
-  if (options.headerLogos) {
+  const headerLogos = options.headerLogos;
+  if (headerLogos) {
     const loadHeaderLogo = async (url?: string): Promise<Uint8Array | null> => {
       if (!url) return null;
       try {
@@ -212,7 +213,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       }
     };
     [headerLogoBytes.home, headerLogoBytes.away] = await Promise.all([
-      loadHeaderLogo(options.headerLogos.homeUrl), loadHeaderLogo(options.headerLogos.awayUrl)
+      loadHeaderLogo(headerLogos.homeUrl), loadHeaderLogo(headerLogos.awayUrl)
     ]);
   }
 
