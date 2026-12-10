@@ -60,7 +60,8 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
     });
    });
    const stat=(types:string[])=>total(roleEvents,types);
-   const roleMinutes=playerPositionRows.length
+   const recordedRoleMinutes=Object.entries(rating?.position_minutes??{}).filter(([position])=>isKeeperPosition(position.replace(/_/g," "))===(role==="keeper")).reduce((sum,[,minutes])=>sum+minutes,0);
+   const roleMinutes=recordedRoleMinutes>0?recordedRoleMinutes:playerPositionRows.length
     ?roleSegments.reduce((sum,row)=>{
       if(row.end_minute===null)return sum;
       return sum+Math.max(0,(row.end_minute*60+(row.end_second??0))-(row.start_minute*60+row.start_second))/60;
