@@ -10,14 +10,12 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
 export async function openClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string) {
   let brandMark = '<span class="crest">N</span>';
   try {
-    const { data: identity, error } = await supabase
-      .from("platform_identity_versions")
-      .select("emblem_path")
-      .eq("entity_type", "clube")
-      .order("effective_at", { ascending: false })
-      .limit(1)
+    const { data: platformSettings, error } = await supabase
+      .from("platform_settings")
+      .select("club_emblem_path")
+      .eq("singleton", true)
       .maybeSingle();
-    const emblemPath = !error ? identity?.emblem_path : null;
+    const emblemPath = !error ? platformSettings?.club_emblem_path : null;
     if (!error && emblemPath) {
       const { data: emblemUrl } = supabase.storage.from("platform-branding").getPublicUrl(emblemPath);
       if (emblemUrl.publicUrl) brandMark = `<img class="crest-image" src="${escapeHtml(emblemUrl.publicUrl)}" alt="Emblema do Núcleo">`;
@@ -118,7 +116,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     drawRect(0, 0, 8, 124, "#78bd8b");
     drawRect(0, 124, pageWidth, 4, "#78bd8b");
     if (logoRgbBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
-    else drawText("SCP", 61, 50, 18, "#ffffff", true);
+    else drawText("NÚCLEO", 53, 50, 15, "#ffffff", true);
     drawText("NÚCLEO SPORTING CP CASTELO BRANCO", 134, 31, 11, "#ffffff", true);
     drawText("SOMOS NÚCLEO · DESDE 1992", 134, 52, 8, "#bfe0ca", true);
     drawText("RELATÓRIO DESPORTIVO · PLATAFORMA OFICIAL", 134, 72, 7, "#e0eee4");
@@ -134,14 +132,12 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   };
 
   try {
-    const { data: identity, error } = await supabase
-      .from("platform_identity_versions")
-      .select("emblem_path")
-      .eq("entity_type", "clube")
-      .order("effective_at", { ascending: false })
-      .limit(1)
+    const { data: platformSettings, error } = await supabase
+      .from("platform_settings")
+      .select("club_emblem_path")
+      .eq("singleton", true)
       .maybeSingle();
-    const emblemPath = !error ? identity?.emblem_path : null;
+    const emblemPath = !error ? platformSettings?.club_emblem_path : null;
     if (!error && emblemPath) {
       const { data: emblemUrl } = supabase.storage.from("platform-branding").getPublicUrl(emblemPath);
       const response = await fetch(emblemUrl.publicUrl);
