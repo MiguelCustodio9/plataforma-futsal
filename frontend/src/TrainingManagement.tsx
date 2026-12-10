@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { supabase } from "./lib/supabase";
 import { recordAccessActivity } from "./lib/accessActivity";
 import { summarizeTrainingAttendance } from "./trainingUtils";
-import { openClubPdf } from "./lib/pdfExport";
+import { downloadClubPdf } from "./lib/pdfExport";
 
 type Session = {
   id: string;
@@ -132,7 +132,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
     const rated = players.map(player => attendance[player.id]).filter(item => item?.status === "present" && item.rpe !== null);
     const average = rated.length ? (rated.reduce((sum, item) => sum + Number(item.rpe), 0) / rated.length).toFixed(2) : "—";
     const effortRows = players.filter(player => attendance[player.id]?.status === "present").map(player => [player.name, attendance[player.id]?.rpe === null ? "Não registado" : attendance[player.id]?.rpe + "/5"]);
-    openClubPdf("Folha de treino", "Treino #" + (selected.session_number ?? "—"), [
+    void downloadClubPdf("Folha de treino", "Treino #" + (selected.session_number ?? "—"), [
       { title: "Informação da sessão", rows: [["Número", String(selected.session_number ?? "—")], ["Data", new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT")], ["Horário", (selected.start_time?.slice(0,5) ?? "—") + " – " + (selected.end_time?.slice(0,5) ?? "—")], ["Duração", selected.duration_minutes ? selected.duration_minutes + " minutos" : "—"], ["Pavilhão", pavilion?.name ?? selected.location ?? "Por definir"], ["Localidade", pavilion?.city ?? "—"]] },
       { title: "Resumo de presenças e esforço", rows: [["Presentes", String(counts.present)], ["Faltas", String(counts.absent)], ["Lesionadas", String(counts.injured)], ["Faltas justificadas", String(players.filter(player => attendance[player.id]?.status === "excused").length)], ["RPE médio", average + (average === "—" ? "" : "/5")]] },
       { title: "Folha de presenças", table: { headers: ["Atleta", "Estado", "Motivo", "Esforço (RPE)"], rows: attendanceRows } },
