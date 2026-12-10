@@ -64,7 +64,7 @@ export async function openClubPdf(title: string, subtitle: string, sections: Pdf
 
 
 // Gera um PDF verdadeiro no browser, sem abrir pré-visualização nem criar ficheiros HTML.
-export async function downloadClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string) {
+export async function downloadClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string, options: { includeLogo?: boolean } = {}) {
   const pageWidth = 595.28;
   const pageHeight = 841.89;
   const margin = 42;
@@ -122,10 +122,10 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     drawRect(0, 0, 8, 124, "#78bd8b");
     drawRect(0, 124, pageWidth, 4, "#78bd8b");
     if (logoBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
-    else drawText("NÚCLEO", 53, 50, 15, "#ffffff", true);
-    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", 134, 31, 11, "#ffffff", true);
-    drawText("SOMOS NÚCLEO · DESDE 1992", 134, 52, 8, "#bfe0ca", true);
-    drawText("RELATÓRIO DESPORTIVO · PLATAFORMA OFICIAL", 134, 72, 7, "#e0eee4");
+    const headerX = options.includeLogo === false ? margin : 134;
+    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 31, 11, "#ffffff", true);
+    drawText("SOMOS NÚCLEO · DESDE 1992", headerX, 52, 8, "#bfe0ca", true);
+    drawText("RELATÓRIO DESPORTIVO · PLATAFORMA OFICIAL", headerX, 72, 7, "#e0eee4");
     drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin, 146, 16, "#0b5633", true);
     drawText(subtitle, margin, 171, 9, "#607568");
     y = 201;
@@ -138,6 +138,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   };
 
   try {
+    if (options.includeLogo === false) throw new Error("Emblema desativado para este relatório.");
     // Replica o tratamento usado no calendário anual: descarrega o emblema
     // público, compõe-o sobre o verde institucional e incorpora-o no PDF.
     const { data: emblemPath, error } = await supabase.rpc("get_platform_club_emblem_path");
