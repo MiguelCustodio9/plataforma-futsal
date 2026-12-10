@@ -684,6 +684,21 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     setArchiveBusy(false);
   };
 
+  const exportRosterPdf = () => {
+    const currentPlayers = players.filter(player => player.status !== "arquivada");
+    const orderedPositions = ["GR","Fixo","Ala","Pivot","Universal"];
+    const sections = orderedPositions.map(position => ({
+      title: positionLabels[position],
+      people: currentPlayers.filter(player => player.positions?.includes(position)).sort((a,b)=>(a.preferred_number??99)-(b.preferred_number??99)||a.name.localeCompare(b.name,"pt-PT")).map(player => ({
+        name: player.name,
+        subtitle: "N.º " + (player.preferred_number ?? "—") + " · " + positionLabels[position],
+        age: ageFromDate(player.birth_date) + " anos",
+        photoUrl: photoUrls[player.id]
+      }))
+    })).filter(section => section.people.length);
+    openClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista organizada por posição", sections, "plantel-" + CURRENT_SEASON_LABEL.replace("/","-"));
+  };
+
   const exportPlayerPdf = async () => {
     if (!selected) return;
     const pdfWindow=window.open("", "_blank", "width=1100,height=800");
@@ -776,6 +791,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       </div>}
       {!canManage && <p className="roster-leadership-readonly">Consulta das designações da época atual.</p>}
     </section>}
+    <div className="roster-export-actions"><button type="button" className="secondary-button pdf-export-button" onClick={exportRosterPdf}>↓ Exportar plantel</button></div>
     <section className="staff-stats roster-stats" aria-label="Resumo do Plantel">
       <article><span>Total de fichas</span><strong>{players.length}</strong></article>
       <article><span>Ativas</span><strong>{players.filter(p => p.status === "ativa").length}</strong></article>
