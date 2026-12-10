@@ -11401,3 +11401,95 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .trainer-access-type-app{background:#fff1d9;color:#8b6118}
 .trainer-access-panel .field-note{margin:12px 0 0;font-size:.75rem;line-height:1.5;color:#748078}
 @media(max-width:760px){.trainer-access-panel{padding:15px;margin:14px 0 20px;border-radius:16px}.trainer-access-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.trainer-access-stats article{padding:12px}.trainer-access-toolbar{align-items:stretch;flex-direction:column}.trainer-access-toolbar input{width:100%;box-sizing:border-box}.trainer-access-heading{align-items:center}}
+
+
+/* Refinamento do painel privado de controlo do treinador */
+.trainer-access-panel{
+  color:#edf8f1;
+  background:linear-gradient(145deg,#0d3021 0%,#092519 58%,#0b2b1d 100%);
+  border:1px solid rgba(126,190,148,.22);
+  box-shadow:0 16px 38px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);
+}
+.trainer-access-heading h3{color:#f2fff7}
+.trainer-access-heading p{color:#a9c7b6}
+.trainer-access-heading .eyebrow{color:#80c49a}
+.trainer-access-panel .secondary-button{
+  color:#e7f7ed;
+  border-color:rgba(169,215,184,.22);
+  background:rgba(255,255,255,.045);
+}
+.trainer-access-panel .secondary-button:hover:not(:disabled){
+  border-color:rgba(104,190,137,.55);
+  background:rgba(22,112,65,.2);
+}
+.trainer-access-stats article{
+  background:linear-gradient(145deg,rgba(20,66,43,.9),rgba(12,48,31,.92));
+  border-color:rgba(169,215,184,.14);
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+}
+.trainer-access-stats article span{color:#a9c7b6}
+.trainer-access-stats article strong{color:#8ce0aa}
+.trainer-access-filters button{
+  color:#c6ddce;
+  background:#103523;
+  border-color:rgba(169,215,184,.17);
+}
+.trainer-access-filters button:hover{border-color:rgba(104,190,137,.5);color:#fff}
+.trainer-access-filters button.is-active{
+  color:#fff;
+  background:#087344;
+  border-color:#15965f;
+  box-shadow:0 4px 12px rgba(0,117,73,.2);
+}
+.trainer-access-toolbar input{
+  color:#f2fff8;
+  background:#071f15;
+  border-color:rgba(169,215,184,.2);
+}
+.trainer-access-toolbar input::placeholder{color:#789987}
+.trainer-access-toolbar input:focus{
+  outline:none;
+  border-color:#159765;
+  box-shadow:0 0 0 3px rgba(0,117,73,.18);
+}
+.trainer-access-table-wrap{
+  max-height:430px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#397b57 #0a2418;
+  border-color:rgba(169,215,184,.15);
+  background:#092419;
+}
+.trainer-access-table{background:#092419}
+.trainer-access-table th{
+  position:sticky;
+  top:0;
+  z-index:2;
+  color:#b5d1bf;
+  background:#123b28;
+  box-shadow:0 1px rgba(169,215,184,.12);
+}
+.trainer-access-table td{
+  color:#e0eee5;
+  border-top-color:rgba(169,215,184,.1);
+}
+.trainer-access-table tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
+.trainer-access-table tbody tr:hover{background:rgba(24,125,72,.13)}
+.trainer-access-table td:last-child{color:#a9c7b6}
+.trainer-access-type{background:#193c2a;color:#c9e8d4}
+.trainer-access-type-training,.trainer-access-type-match{background:rgba(17,126,69,.2);color:#a9edbd}
+.trainer-access-type-video{background:rgba(72,119,87,.22);color:#c3e6ce}
+.trainer-access-type-app{background:rgba(129,153,137,.16);color:#d0dfd5}
+.trainer-access-panel .field-note{color:#91ad9b}
+.trainer-access-panel .empty-state{color:#e2f2e8}
+.trainer-access-panel .empty-state span{color:#9dbba8}
+.trainer-access-panel .form-error{color:#ffaaa0}
+.trainer-access-table-wrap::-webkit-scrollbar{width:9px;height:9px}
+.trainer-access-table-wrap::-webkit-scrollbar-track{background:#0a2418;border-radius:10px}
+.trainer-access-table-wrap::-webkit-scrollbar-thumb{background:#397b57;border:2px solid #0a2418;border-radius:10px}
+.trainer-access-table-wrap::-webkit-scrollbar-thumb:hover{background:#55a675}
+@media(max-width:760px){
+  .trainer-access-table-wrap{max-height:360px}
+  .trainer-access-table{min-width:620px}
+}
