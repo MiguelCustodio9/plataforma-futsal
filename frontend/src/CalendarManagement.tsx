@@ -257,28 +257,89 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
     finally{setExporting(false);}
   };
   const exportSeasonCalendar = async () => {
-    if (!canExport || loading) return;
-    const startYear = cursor.getMonth() >= 6 ? cursor.getFullYear() : cursor.getFullYear() - 1;
-    const endYear = startYear + 1;
-    const startDate = startYear + "-08-01";
-    const endDate = endYear + "-07-31";
-    const seasonItems = items.filter(item => item.date >= startDate && item.date <= endDate);
-    const typeLabel = (item: CalendarItem) => item.source === "match" ? "Jogo" : item.source === "training" ? "Treino" : item.source === "holiday" ? "Feriado" : item.source === "birthday" ? "Aniversário" : EVENT_TYPES.find(type=>type[0]===item.type)?.[1] ?? "Evento";
-    const monthSections = Array.from({length:12},(_,index)=>{
-      const monthDate = new Date(startYear,index+7,1);
-      const monthItems = seasonItems.filter(item=>{const d=new Date(item.date+"T12:00:00");return d.getFullYear()===monthDate.getFullYear()&&d.getMonth()===monthDate.getMonth();});
-      return {title:monthDate.toLocaleDateString("pt-PT",{month:"long",year:"numeric"}),table:{headers:["Data","Hora","Tipo","Descrição / local"],rows:monthItems.map(item=>[new Date(item.date+"T12:00:00").toLocaleDateString("pt-PT"),item.time||"—",typeLabel(item),[item.title,item.location,item.detail].filter(Boolean).join(" · ")])}};
-    }).filter(section=>section.table.rows.length);
-    const totals = [["Jogos",seasonItems.filter(item=>item.source==="match").length],["Treinos",seasonItems.filter(item=>item.source==="training").length],["Eventos",seasonItems.filter(item=>item.source==="event").length],["Feriados",seasonItems.filter(item=>item.source==="holiday").length],["Aniversários",seasonItems.filter(item=>item.source==="birthday").length]];
-    openClubPdf("Calendário anual da época",startYear+"/"+endYear,[
-      {title:"Resumo da época",rows:[["Período", "1 de agosto de "+startYear+" a 31 de julho de "+endYear],["Total de registos",String(seasonItems.length)],...totals.map(([label,value]): [string,string]=>[String(label),String(value)])]},
-      ...monthSections
-    ],"calendario-epoca-"+startYear+"-"+endYear);
+    if (!canExport || loading || exporting) return;
+    setExporting(true);
+    try {
+      const startYear = cursor.getMonth() >= 6 ? cursor.getFullYear() : cursor.getFullYear() - 1;
+      const endYear = startYear + 1;
+      const startDate = startYear + "-08-01";
+      const endDate = endYear + "-07-31";
+      const seasonItems = items.filter(item => item.date >= startDate && item.date <= endDate);
+      const typeLabel = (item: CalendarItem) => item.source === "match" ? "JOGO" : item.source === "training" ? "TREINO" : item.source === "holiday" ? "FERIADO" : item.source === "birthday" ? "ANIVERSÁRIO" : (EVENT_TYPES.find(type=>type[0]===item.type)?.[1] ?? "EVENTO").toUpperCase();
+      const monthSections = Array.from({length:12},(_,index)=>{
+        const monthDate = new Date(startYear,index+7,1);
+        const monthItems = seasonItems.filter(item=>{const d=new Date(item.date+"T12:00:00");return d.getFullYear()===monthDate.getFullYear()&&d.getMonth()===monthDate.getMonth();});
+        return {title:monthDate.toLocaleDateString("pt-PT",{month:"long",year:"numeric"}),items:monthItems};
+      });
+      const totals = [["JOGOS",seasonItems.filter(item=>item.source==="match").length],["TREINOS",seasonItems.filter(item=>item.source==="training").length],["EVENTOS",seasonItems.filter(item=>item.source==="event").length],["FERIADOS",seasonItems.filter(item=>item.source==="holiday").length],["ANIVERSÁRIOS",seasonItems.filter(item=>item.source==="birthday").length]];
+      const width=2200,margin=72,rowHeight=58,sectionGap=42;
+      const visibleMonths=monthSections.filter(section=>section.items.length);
+      const totalRows=visibleMonths.reduce((sum,section)=>sum+1+section.items.length,0);
+      const height=390+totalRows*rowHeight+visibleMonths.length*sectionGap+150;
+      const text=(value:string,x:number,y:number,size:number,color:string,weight=400)=>'<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'">'+svgEscape(value)+'</text>';
+      const lines:string[]=[];
+      lines.push('<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">');
+      lines.push('<rect width="100%" height="100%" fill="#f5f8f6"/>');
+      lines.push('<rect x="0" y="0" width="'+width+'" height="310" fill="#0b3b26"/>');
+      lines.push(text("NÚCLEO SPORTING CP CASTELO BRANCO",margin,78,30,"#d4eadb",700));
+      lines.push(text("CALENDÁRIO ANUAL DA ÉPOCA",margin,166,58,"#ffffff",800));
+      lines.push(text(startYear+"/"+endYear+"  ·  1 AGOSTO "+startYear+" — 31 JULHO "+endYear,margin,225,27,"#c5e0ce",600));
+      const totalCount=seasonItems.length;
+      const summaryY=350;
+      const summaryWidth=(width-margin*2)/totals.length;
+      totals.forEach(([label,value],index)=>{
+        const x=margin+index*summaryWidth;
+        lines.push('<rect x="'+x+'" y="'+summaryY+'" width="'+(summaryWidth-14)+'" height="112" rx="18" fill="#ffffff" stroke="#dce8df"/>');
+        lines.push(text(String(value),x+24,summaryY+54,38,"#0b5633",800));
+        lines.push(text(String(label),x+24,summaryY+86,17,"#718278",700));
+      });
+      lines.push(text("TOTAL DE REGISTOS: "+totalCount,margin,summaryY+154,19,"#42564a",700));
+      let y=summaryY+210;
+      visibleMonths.forEach((section,sectionIndex)=>{
+        lines.push('<rect x="'+margin+'" y="'+y+'" width="'+(width-margin*2)+'" height="48" rx="10" fill="#0b5633"/>');
+        lines.push(text(section.title.toLocaleUpperCase("pt-PT"),margin+20,y+32,22,"#ffffff",800));
+        y+=rowHeight;
+        section.items.forEach((item,index)=>{
+          if(index%2===0) lines.push('<rect x="'+margin+'" y="'+(y-38)+'" width="'+(width-margin*2)+'" height="'+rowHeight+'" fill="#ffffff"/>');
+          const date=new Date(item.date+"T12:00:00").toLocaleDateString("pt-PT");
+          const description=[item.title,item.location,item.detail].filter(Boolean).join(" · ");
+          lines.push(text(date,margin+18,y,17,"#173c29",700));
+          lines.push(text(item.time||"—",margin+260,y,17,"#42564a",400));
+          lines.push(text(typeLabel(item),margin+410,y,16,"#14804d",700));
+          lines.push(text(description.length>105?description.slice(0,102)+"…":description,margin+650,y,17,"#173c29",400));
+          y+=rowHeight;
+        });
+        y+=sectionGap;
+      });
+      lines.push('<path d="M'+margin+' '+(height-70)+' H'+(width-margin)+'" stroke="#17643e" stroke-width="2"/>');
+      lines.push(text("Núcleo Sporting CP Castelo Branco · Documento gerado pela plataforma",margin,height-34,16,"#718278",600));
+      lines.push('</svg>');
+      const svgBlob=new Blob([lines.join("")],{type:"image/svg+xml;charset=utf-8"}),svgUrl=URL.createObjectURL(svgBlob);
+      try {
+        const image=new Image();
+        await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error("Não foi possível preparar a imagem."));image.src=svgUrl;});
+        const scale=2,canvas=document.createElement("canvas");
+        canvas.width=width*scale;canvas.height=height*scale;
+        const context=canvas.getContext("2d");if(!context)throw new Error("O navegador não permite criar a imagem.");
+        context.scale(scale,scale);context.drawImage(image,0,0,width,height);
+        const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Não foi possível gerar o PNG.")),"image/png"));
+        const pngUrl=URL.createObjectURL(png),link=document.createElement("a");
+        link.href=pngUrl;link.download="calendario-epoca-"+startYear+"-"+endYear+".png";
+        document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(pngUrl);
+      } catch(renderError) {
+        const link=document.createElement("a");link.href=svgUrl;link.download="calendario-epoca-"+startYear+"-"+endYear+".svg";
+        document.body.appendChild(link);link.click();link.remove();
+        console.warn("Exportação PNG indisponível; foi descarregada a versão SVG.",renderError);
+      } finally { URL.revokeObjectURL(svgUrl); }
+    } catch(error) {
+      console.error("Erro ao exportar calendário anual:",error);
+      window.alert("Não foi possível exportar o calendário anual. Tenta novamente.");
+    } finally { setExporting(false); }
   };
   const openEdit=(event:CalendarEvent)=>{setEditing(event.id);setDraft({title:event.title,description:event.description??"",event_type:event.event_type,event_date:event.event_date,start_time:event.start_time?.slice(0,5)??"",end_time:event.end_time?.slice(0,5)??"",location:event.location??""});setFormOpen(true);};
 
   return <div className="content calendar-management">
-    <header className="calendar-heading"><div className="calendar-heading-copy"><span className="eyebrow">AGENDA · NÚCLEO</span><h2>Calendário geral</h2><p>Jogos, treinos, aniversários, reuniões, jantares, convívios e todos os eventos da equipa.</p></div><div className="calendar-actions">{canExport&&<><button className="secondary-button" type="button" onClick={exportSeasonCalendar} disabled={loading}>↓ Exportar época completa</button><button className="secondary-button" type="button" onClick={()=>void exportMonthlyCalendar()} disabled={exporting||loading}><span aria-hidden="true">↓</span> {exporting?"A preparar imagem…":"Exportar imagem"}</button></>}{canManage&&<button className="primary-button" type="button" onClick={()=>{setEditing(null);setDraft(emptyDraft());setFormOpen(true);}}><span aria-hidden="true">＋</span> Novo evento</button>}</div></header>
+    <header className="calendar-heading"><div className="calendar-heading-copy"><span className="eyebrow">AGENDA · NÚCLEO</span><h2>Calendário geral</h2><p>Jogos, treinos, aniversários, reuniões, jantares, convívios e todos os eventos da equipa.</p></div><div className="calendar-actions">{canExport&&<><button className="secondary-button" type="button" onClick={()=>void exportSeasonCalendar()} disabled={loading||exporting}>{exporting?"A preparar calendário…":"↓ Exportar época completa"</button><button className="secondary-button" type="button" onClick={()=>void exportMonthlyCalendar()} disabled={exporting||loading}><span aria-hidden="true">↓</span> {exporting?"A preparar imagem…":"Exportar imagem"}</button></>}{canManage&&<button className="primary-button" type="button" onClick={()=>{setEditing(null);setDraft(emptyDraft());setFormOpen(true);}}><span aria-hidden="true">＋</span> Novo evento</button>}</div></header>
     <div className="calendar-toolbar"><div className="calendar-month-switch"><button className="calendar-nav-arrow" aria-label="Mês anterior" type="button" onClick={()=>setCursor(new Date(cursor.getFullYear(),cursor.getMonth()-1,1))}>‹</button><strong>{monthLabel(cursor)}</strong><button className="calendar-nav-arrow" aria-label="Mês seguinte" type="button" onClick={()=>setCursor(new Date(cursor.getFullYear(),cursor.getMonth()+1,1))}>›</button><button className="calendar-today-button" type="button" onClick={()=>setCursor(new Date())}>Hoje</button></div><div className="calendar-filters"><select value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">Todos os eventos</option><option value="match">Jogos</option><option value="training">Treinos</option><option value="holiday">Feriados</option><option value="birthday">Aniversários</option><option value="meeting">Reuniões</option><option value="dinner">Jantares</option><option value="social">Convívios</option><option value="other">Outros</option></select><div className="calendar-view-switch"><button type="button" className={view==="month"?"active":""} onClick={()=>setView("month")}>Mês</button><button type="button" className={view==="list"?"active":""} onClick={()=>setView("list")}>Lista</button></div></div></div>
     {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-success" role="status">{notice}</p>}
     {loading?<div className="empty-state">A carregar calendário…</div>:view==="month"?<div className="calendar-month-grid"><div className="calendar-weekdays">{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(day=><span key={day}>{day}</span>)}</div>{days.map(day=>{const key=day.toLocaleDateString("sv-SE");const dayItems=filtered.filter(item=>item.date===key);return <article key={key} className={["calendar-day",day.getMonth()!==cursor.getMonth()?"is-outside":"",key===today()?"is-today":"",dayItems.some(item=>item.source==="holiday")?"has-holiday":"",dayItems.some(item=>item.source==="birthday")?"has-birthday":""].filter(Boolean).join(" ")}><strong>{day.getDate()}</strong><div>{dayItems.map(item=><span key={item.source+item.id} className={"calendar-event-chip calendar-"+item.type} title={item.title}>{item.time?item.time+" · ":""}{item.title}</span>)}</div></article>})}</div>:<div className="calendar-event-list">{filtered.map(item=><article id={item.source==="event"?"notification-calendar-"+item.id:undefined} key={item.source+item.id} className="calendar-event-row"><time><strong>{new Date(item.date+"T12:00:00").getDate()}</strong><span>{new Date(item.date+"T12:00:00").toLocaleDateString("pt-PT",{month:"short"})}</span><small>{dateLabel(item.date)}</small></time><div><span className={"calendar-event-type calendar-"+item.type}>{item.source==="match"?"JOGO":item.source==="training"?"TREINO":item.source==="holiday"?(item.detail.includes("municipal")?"FERIADO MUNICIPAL":"FERIADO NACIONAL"):item.source==="birthday"?"ANIVERSÁRIO":EVENT_TYPES.find(type=>type[0]===item.type)?.[1].toUpperCase()??"EVENTO"}</span><h3>{item.title}</h3>{item.time&&<span>{item.time}{item.endTime?" – "+item.endTime:""}</span>}{item.location&&<span> · {item.location}</span>}{item.detail&&<p>{item.detail}</p>}</div>{item.source==="event"&&canManage&&<div className="calendar-row-actions"><button type="button" onClick={()=>{const event=events.find(value=>value.id===item.id);if(event)openEdit(event);}}>Editar</button><button type="button" onClick={()=>void removeEvent(item.id)}>Eliminar</button></div>}</article>)}</div>}
