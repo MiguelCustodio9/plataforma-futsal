@@ -11501,14 +11501,12 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
   width:min(100%,1160px);
   box-sizing:border-box;
   margin:8px auto 28px;
-  padding:clamp(18px,2.2vw,28px);
-  border:1px solid rgba(126,190,148,.24);
-  border-radius:22px;
-  background:
-    radial-gradient(ellipse at 92% 0%,rgba(35,119,70,.22),transparent 38%),
-    linear-gradient(145deg,#0b2b1d 0%,#071d14 58%,#0b2a1c 100%);
+  padding:8px 0 28px;
+  border:0;
+  border-radius:0;
+  background:transparent;
   color:#e8f5ec;
-  box-shadow:0 18px 48px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);
+  box-shadow:none;
 }
 .trainer-access-heading{align-items:center;margin-bottom:22px}
 .trainer-access-heading h3{font-size:clamp(1.25rem,2vw,1.55rem);letter-spacing:-.025em;color:#f2fff7}
