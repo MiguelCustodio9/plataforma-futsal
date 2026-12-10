@@ -12,7 +12,6 @@ import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { openClubPdf } from "./lib/pdfExport";
-import { TrainerAccessInsights } from "./TrainerAccessInsights";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type PlayerTrainingStat = { session_id: string; session_date: string; session_number: number | null; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
@@ -730,8 +729,6 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       <div><span className="eyebrow">{playerProfileId ? "ÁREA PESSOAL · FICHA DESPORTIVA" : "GESTÃO DESPORTIVA · JOGADORAS"}</span><h2>{playerProfileId ? "O meu perfil" : "Plantel"}</h2><p>{playerProfileId ? "Consulta todos os dados e registos da tua ficha individual." : "Fichas desportivas permanentes, com consulta pela equipa técnica e gestão exclusiva do Treinador Principal."}</p></div>
       {!playerProfileId && <div className="staff-heading-actions"><button className="secondary-button" onClick={() => void loadPlayers()} disabled={loading}>↻ Atualizar</button>{canManage && <button className="primary-button" onClick={openNew}>+ Adicionar jogadora</button>}</div>}
     </div>
-
-    {!selected && !playerProfileId && canManage && <TrainerAccessInsights />}
 
     {!selected && !playerProfileId && <section className="roster-leadership-panel" aria-label="Capitanias da época atual">
       <div className="roster-leadership-heading">
