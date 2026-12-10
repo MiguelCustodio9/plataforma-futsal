@@ -63,6 +63,123 @@ export async function openClubPdf(title: string, subtitle: string, sections: Pdf
 }
 
 
+
+export type ConvocationPdfInput = {
+  title?: string;
+  season: string;
+  competition: string;
+  homeName: string;
+  awayName: string;
+  matchDate: string;
+  matchTime: string;
+  matchVenue: string;
+  meetingVenue: string;
+  meetingTime: string;
+  vanVenue: string;
+  vanTime: string;
+  homeLogoUrl?: string;
+  awayLogoUrl?: string;
+  players: { number: string; name: string; status: "called_up" | "not_called" | "injured" | "suspended" }[];
+  staff: { name: string; role: string }[];
+};
+
+export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName: string) {
+  const width=1240,height=1754;
+  const canvas=document.createElement("canvas");
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d");
+  if(!ctx) throw new Error("Não foi possível preparar o PDF da convocatória.");
+  const green="#087443",dark="#062f20",pale="#f2f7f3",line="#9aa69e",ink="#183327";
+  const text=(value:string,x:number,y:number,size=18,bold=false,color=ink,align:CanvasTextAlign="left")=>{
+    ctx.font=(bold?"700 ":"400 ")+size+"px Arial,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(value,x,y);
+  };
+  const rect=(x:number,y:number,w:number,h:number,fill:string,stroke?:string,r=0)=>{
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+  };
+  const lineAt=(x1:number,y1:number,x2:number,y2:number,color=line,thickness=1)=>{
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=thickness;ctx.stroke();
+  };
+  const loadImage=async(url?:string):Promise<HTMLImageElement|null>=>{
+    if(!url)return null;
+    try{const response=await fetch(url);if(!response.ok)return null;const image=new Image();image.src=await blobDataUrl(await response.blob());await new Promise<void>((resolve,reject)=>{if(image.complete&&image.naturalWidth)resolve();else{image.onload=()=>resolve();image.onerror=()=>reject(new Error("Logo indisponível"));}});return image;}catch{return null;}
+  };
+  const [homeLogo,awayLogo]=await Promise.all([loadImage(data.homeLogoUrl),loadImage(data.awayLogoUrl)]);
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);
+  if(homeLogo){const scale=Math.min(170/homeLogo.naturalWidth,170/homeLogo.naturalHeight);ctx.drawImage(homeLogo,45+(170-homeLogo.naturalWidth*scale)/2,26+(170-homeLogo.naturalHeight*scale)/2,homeLogo.naturalWidth*scale,homeLogo.naturalHeight*scale);}
+  if(awayLogo){const scale=Math.min(170/awayLogo.naturalWidth,170/awayLogo.naturalHeight);ctx.drawImage(awayLogo,width-215+(170-awayLogo.naturalWidth*scale)/2,26+(170-awayLogo.naturalHeight*scale)/2,awayLogo.naturalWidth*scale,awayLogo.naturalHeight*scale);}
+  text(data.title??"CONVOCATÓRIA",width/2,58,38,true,dark,"center");
+  text("ÉPOCA "+data.season,width/2,103,23,true,green,"center");
+  text(data.competition,width/2,145,17,true,ink,"center");
+  rect(24,215,width-48,78,"#f4faf6","#248653",12);
+  text(data.homeName,55,254,26,true,dark,"left");text("VS",width/2,254,22,true,"#ffffff","center");
+  rect(width/2-36,232,72,44,green,undefined,10);
+  text(data.awayName,width-55,254,26,true,dark,"right");
+  const gap=18,cardY=315,cardH=112,cardW=(width-48-gap*2)/3;
+  const cards=[
+    {title:"JOGO",venue:data.matchVenue,date:data.matchDate,time:data.matchTime},
+    {title:"CONCENTRAÇÃO",venue:data.meetingVenue,date:data.matchDate,time:data.meetingTime},
+    {title:"CARRINHA",venue:data.vanVenue,date:data.matchDate,time:data.vanTime}
+  ];
+  cards.forEach((card,index)=>{const x=24+index*(cardW+gap);rect(x,cardY,cardW,cardH,"#ffffff",green,12);rect(x+5,cardY+5,cardW-10,32,green,undefined,7);text(card.title,x+cardW/2,cardY+21,17,true,"#ffffff","center");text("LOCAL: "+(card.venue||"—"),x+17,cardY+62,14,true,ink);text("DATA: "+(card.date||"—"),x+17,cardY+91,13,false,ink);text("HORA: "+(card.time||"—"),x+cardW-17,cardY+91,13,true,ink,"right");});
+  const tableX=24,tableW=width-48;
+  rect(tableX,455,tableW,42,dark,undefined,7);text("CONVOCATÓRIA",width/2,476,21,true,"#ffffff","center");
+  const headY=505,headH=68;
+  rect(tableX,headY,tableW,headH,dark);
+  const col=[70,470,140,105,105,105,105,140];
+  const xs:number[]=[];let running=tableX;col.forEach(w=>{xs.push(running);running+=w;});
+  const heads=["N.º","NOME","SITUAÇÃO","ASSINATURA","OBS."];
+  text(heads[0],xs[0]+12,headY+25,15,true,"#ffffff");
+  text(heads[1],xs[1]+12,headY+25,15,true,"#ffffff");
+  text("SITUAÇÃO",xs[2]+(col[2]+col[3]+col[4]+col[5])/2,headY+17,15,true,"#ffffff","center");
+  ["CONV","NC","LES","CAST"].forEach((label,i)=>text(label,xs[2+i]+col[2+i]/2,headY+48,14,true,"#ffffff","center"));
+  text("ASSINATURA",xs[6]+col[6]/2,headY+25,13,true,"#ffffff","center");
+  text("OBS.",xs[7]+col[7]/2,headY+25,13,true,"#ffffff","center");
+  const rowH=34;
+  data.players.forEach((player,index)=>{
+    const y=headY+headH+index*rowH;
+    if(index%2===0)rect(tableX,y,tableW,rowH,"#f3f6f4");
+    lineAt(tableX,y+rowH,tableX+tableW,y+rowH,"#aab4ad",1);
+    text(player.number, xs[0]+12,y+rowH/2,14,false,ink);
+    text(player.name.toLocaleUpperCase("pt-PT"),xs[1]+12,y+rowH/2,14,false,ink);
+    const statusIndex=player.status==="called_up"?0:player.status==="not_called"?1:player.status==="injured"?2:3;
+    text("X",xs[2+statusIndex]+col[2+statusIndex]/2,y+rowH/2,17,true,green,"center");
+  });
+  const afterPlayers=headY+headH+data.players.length*rowH+18;
+  text("Legenda:  CONV = Convocada     |     NC = Não Convocada     |     LES = Lesionada     |     CAST = Castigada",tableX,afterPlayers+3,14,true,ink);
+  const staffY=afterPlayers+38;
+  rect(tableX,staffY,tableW,40,dark,undefined,7);text("EQUIPA TÉCNICA",width/2,staffY+20,20,true,"#ffffff","center");
+  const staffHeadY=staffY+48;
+  rect(tableX,staffHeadY,tableW,42,dark);
+  const staffNameW=315,staffRoleW=465;
+  text("NOME",tableX+14,staffHeadY+21,15,true,"#ffffff");
+  text("FUNÇÃO",tableX+staffNameW+14,staffHeadY+21,15,true,"#ffffff");
+  text("ASSINATURA",tableX+staffNameW+staffRoleW+14,staffHeadY+21,15,true,"#ffffff");
+  text("OBSERVAÇÕES",tableX+tableW-14,staffHeadY+21,14,true,"#ffffff","right");
+  data.staff.forEach((member,index)=>{const y=staffHeadY+42+index*36;if(index%2===0)rect(tableX,y,tableW,36,"#f7f9f8");lineAt(tableX,y+36,tableX+tableW,y+36,"#aab4ad",1);text(member.name.toLocaleUpperCase("pt-PT"),tableX+14,y+18,14,false,ink);text(member.role.toLocaleUpperCase("pt-PT"),tableX+staffNameW+14,y+18,14,false,ink);});
+  text("Documento interno de jogo — manter preenchido e assinado pela equipa técnica.",width/2,height-95,14,false,"#6f7772","center");
+  lineAt(24,height-58,width-24,height-58,"#d4ddd7",2);
+  text("Núcleo do Sporting Clube de Portugal de Castelo Branco",24,height-34,13,true,ink);
+  text("Convocatória Oficial",width/2,height-34,13,false,"#52635a","center");
+  text("Página 1 de 1",width-24,height-34,13,false,"#52635a","right");
+  const jpeg=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Não foi possível compor a convocatória.")),"image/jpeg",0.96));
+  const imageBytes=new Uint8Array(await jpeg.arrayBuffer());
+  const encoder=new TextEncoder();const ascii=(value:string)=>encoder.encode(value);
+  const concat=(parts:Uint8Array[])=>{const total=parts.reduce((sum,part)=>sum+part.length,0);const result=new Uint8Array(total);let offset=0;parts.forEach(part=>{result.set(part,offset);offset+=part.length;});return result;};
+  const objects:Uint8Array[]=[];
+  const add=(value:Uint8Array|string)=>{objects.push(typeof value==="string"?ascii(value):value);return objects.length;};
+  add("<< /Type /Catalog /Pages 2 0 R >>");add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>");
+  const stream=ascii("q 595.28 0 0 841.89 0 0 cm /Im0 Do Q");
+  add(concat([ascii("<< /Length "+stream.length+" >>\\nstream\\n"),stream,ascii("\\nendstream")]));
+  add(concat([ascii("<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+imageBytes.length+" >>\\nstream\\n"),imageBytes,ascii("\\nendstream")]));
+  const parts:Uint8Array[]=[ascii("%PDF-1.4\\n%âãÏÓ\\n")];const offsets=[0];let cursor=parts[0].length;
+  objects.forEach((object,index)=>{offsets.push(cursor);const part=concat([ascii((index+1)+" 0 obj\\n"),object,ascii("\\nendobj\\n")]);parts.push(part);cursor+=part.length;});
+  const xref=cursor;let table="xref\\n0 "+(objects.length+1)+"\\n0000000000 65535 f \\n";
+  offsets.slice(1).forEach(offset=>{table+=String(offset).padStart(10,"0")+" 00000 n \\n";});
+  parts.push(ascii(table+"trailer\\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\\nstartxref\\n"+xref+"\\n%%EOF"));
+  const blob=new Blob(parts,{type:"application/pdf"});const url=URL.createObjectURL(blob);const anchor=document.createElement("a");anchor.href=url;anchor.download=(fileName.replace(/\\.pdf$/i,"")||"convocatoria")+".pdf";document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
 // Gera um PDF verdadeiro no browser, sem abrir pré-visualização nem criar ficheiros HTML.
 export async function downloadClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string, options: { includeLogo?: boolean; headerLogos?: { homeUrl?: string; awayUrl?: string } } = {}) {
   const pageWidth = 595.28;
