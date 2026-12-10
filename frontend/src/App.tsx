@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { supabase, testSupabaseConnection } from "./lib/supabase";
 import { recordAccessActivity } from "./lib/accessActivity";
 import { formatDatePt, formatDateTimePt } from "./lib/dateFormat";
+import { openClubPdf } from "./lib/pdfExport";
 const PlatformSettings = lazy(() => import("./PlatformSettings").then((module) => ({ default: module.PlatformSettings })));
 const SecurityActivity = lazy(() => import("./SecurityActivity").then((module) => ({ default: module.SecurityActivity })));
 const UsageLimits = lazy(() => import("./UsageLimits").then((module) => ({ default: module.UsageLimits })));
@@ -586,6 +587,22 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     return () => { active = false; };
   }, [viewingStaff]);
 
+  const exportStaffDirectory = () => {
+    const people = staff.filter(member => member.status !== "Arquivado").sort((a,b)=>a.name.localeCompare(b.name,"pt-PT")).map(member => ({
+      name: member.name,
+      subtitle: member.roles.join(" · ") || "Sem função atribuída",
+      age: calculateAge(member.birthDate) === null ? "Idade não indicada" : calculateAge(member.birthDate) + " anos",
+      photoUrl: member.photoUrl
+    }));
+    openClubPdf("Equipa técnica", "Diretório do Staff", [{title:"Elementos do Staff",people}], "staff-nucleo-scp-cb");
+  };
+  const exportStaffProfile = (member: StaffMember) => {
+    openClubPdf("Ficha individual do Staff", member.fullName || member.name, [
+      {title:"Identificação",rows:[["Nome",member.name],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"]]},
+      {title:"Registo de acompanhamento",table:{headers:["Data","Tipo","Resultado"],rows:staffGameHistory.map(row=>{const match=row.competition_matches?.[0]??null;return [match?.match_date?formatDatePt(match.match_date):"Por definir",match?.match_type==="friendly"?"Amigável":"Jogo oficial",!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score];})}}
+    ],"ficha-staff-"+member.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
+  };
+
   const filteredStaff = useMemo(() => staff.filter((member) => {
     const matchesQuery = [member.name, member.fullName, member.email, ...member.roles]
       .join(" ").toLocaleLowerCase("pt-PT").includes(query.toLocaleLowerCase("pt-PT"));
@@ -988,7 +1005,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <div className="content staff-content">
             <div className="staff-heading">
               <div><h2>Staff</h2><p>{canManageStaff ? "Gere os elementos da equipa técnica, as suas funções e o estado dos acessos." : "Consulta os elementos da equipa técnica, as suas funções e o estado dos acessos."}</p></div>
-              {canManageStaff && <button className="primary-button" onClick={openNewForm}>＋ Adicionar elemento</button>}
+              <div className="staff-heading-actions"><button type="button" className="secondary-button" onClick={exportStaffDirectory}>↓ Exportar Staff</button>{canManageStaff && <button className="primary-button" onClick={openNewForm}>＋ Adicionar elemento</button>}</div>
             </div>
 
             <section className="staff-stats" aria-label="Resumo do Staff">
@@ -1161,7 +1178,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <div><span>Estado da conta</span><strong>{viewingStaff.profileId ? viewingStaff.status : "Sem conta associada"}</strong></div>
             <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div><div className="staff-profile-full staff-game-history"><span>Resumo do registo de jogos</span><strong>{staffGamesLoading?"A carregar…":staffGameHistory.length+" jogo(s) acompanhado(s)"}</strong>{!staffGamesLoading&&<div className="staff-game-history-list">{staffGameHistory.slice(0,8).map(row=>{const match=row.competition_matches?.[0]??null;return <div key={row.match_id}><span>{match?.match_date?formatDatePt(match.match_date):"Data por definir"}</span><strong>{match?.match_type==="friendly"?"Amigável":"Jogo oficial"}</strong><small>{!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score}</small></div>;})}{staffGameHistory.length===0&&<small>Não existem jogos associados a este elemento do Staff.</small>}</div>}</div>
           </div>
-          <div className="modal-actions"><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
+          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => exportStaffProfile(viewingStaff)}>↓ Exportar ficha PDF</button><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
         </section>
       </div>}
       {accountActionMember && accountAction && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !accountActionBusy) { setAccountActionMember(null); setAccountAction(null); } }}>
