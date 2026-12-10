@@ -303,7 +303,7 @@ export function SportsStatisticsDashboard() {
     const ratingMinutes=ownRatings.reduce((sum,row)=>sum+Number(row.minutes_played||0),0);
     const intervalMinutes=ownIntervals.reduce((sum,row)=>sum+Math.max(0,(Number(row.end_minute)*60+Number(row.end_second)-row.start_minute*60-row.start_second)/60),0);
     const minutes=ratingMinutes>0?ratingMinutes:intervalMinutes;
-    const starts=ownRatings.reduce((sum,row)=>sum+Number(row.stats?.starting_five_appearances??(row.is_starting?1:0)),0);
+    const starts=new Set(ownRatings.filter(row=>Number(row.stats?.starting_five_appearances??(row.is_starting?1:0))>0).map(row=>row.match_id)).size;
     const secondFive=ownRatings.reduce((sum,row)=>sum+Number(row.stats?.second_five_appearances??0),0);
     const substitutes=ownRatings.reduce((sum,row)=>sum+Number(row.substitute_appearances||0),0);
     return {id:player.id,name:player.name,games:gameIds.size,minutes,starts,secondFive,substitutes,positions:totals,positionGames};
