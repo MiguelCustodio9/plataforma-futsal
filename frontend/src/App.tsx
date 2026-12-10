@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { supabase, testSupabaseConnection } from "./lib/supabase";
+import { recordAccessActivity } from "./lib/accessActivity";
 import { formatDatePt, formatDateTimePt } from "./lib/dateFormat";
 const PlatformSettings = lazy(() => import("./PlatformSettings").then((module) => ({ default: module.PlatformSettings })));
 const SecurityActivity = lazy(() => import("./SecurityActivity").then((module) => ({ default: module.SecurityActivity })));
