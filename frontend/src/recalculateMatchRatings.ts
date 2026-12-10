@@ -99,14 +99,14 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     const hasGoalkeeperPosition = playerPositionRows.some(row => row.position_slot === "GR" || row.position === "GR" || row.position === "Guarda-Redes" || row.position === "Guarda-redes");
     const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR" || hasGoalkeeperPosition || hasGoalkeeperActions;
     const stats: Record<string, number> = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
-    // Conta os períodos em que a atleta integrou o cinco, usando os alinhamentos
-    // como fonte principal e os intervalos de posição como complemento.
-    const fivePeriods = new Set([
-      ...lineups.filter(row => row.player_id === playerId && row.is_starting).map(row => row.period),
-      ...playerPositionRows.map(row => row.period)
-    ]);
+    // Presenças no cinco inicial de cada parte: contam apenas os alinhamentos
+    // marcados como iniciais. Entradas/saídas e intervalos de posição não contam.
+    const fivePeriods = new Set(lineups
+      .filter(row => row.player_id === playerId && row.is_starting)
+      .map(row => row.period));
     stats.five_appearances = fivePeriods.size;
-    stats.second_five_appearances = fivePeriods.has(2) ? 1 : 0;
+    stats.second_five_appearances = lineups.some(row =>
+      row.player_id === playerId && row.period === 2 && row.is_starting) ? 1 : 0;
     // Uma titularidade por jogo: apenas o cinco inicial da 1.ª parte.
     stats.starting_five_appearances = startingIds.has(playerId) ? 1 : 0;
     for (const row of playerPositionRows) {
