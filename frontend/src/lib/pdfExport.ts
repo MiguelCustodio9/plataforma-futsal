@@ -106,20 +106,18 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const beginPage = (continuation = false) => {
     commands = [];
     drawRect(0, 0, pageWidth, pageHeight, "#f5f8f6");
-    drawRect(0, 0, pageWidth, 118, "#073b25");
-    drawRect(0, 118, pageWidth, 4, "#78bd8b");
-    drawRect(36, 20, 72, 72, "#0b4a30", "#4c8b67");
-    if (logoBytes) commands.push("q 60 0 0 60 42 " + (pageHeight - 82) + " cm /Logo Do Q");
-    else {
-      drawRect(43, 27, 58, 58, "#ffffff");
-      drawText("SCP", 57, 48, 16, "#0b5633", true);
-    }
-    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", 122, 34, 11, "#ffffff", true);
-    drawText("CASTELO BRANCO · FUTSAL", 122, 54, 8, "#cce5d4", true);
-    drawText("DOCUMENTO OFICIAL · PLATAFORMA DESPORTIVA", 122, 70, 7, "#cce5d4");
-    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin, 139, 16, "#0b5633", true);
-    drawText(subtitle, margin, 164, 9, "#607568");
-    y = 194;
+    drawRect(0, 0, pageWidth, 124, "#062f20");
+    drawRect(0, 0, 8, 124, "#78bd8b");
+    drawRect(0, 124, pageWidth, 4, "#78bd8b");
+    drawRect(34, 17, 84, 84, "#ffffff", "#b8d9c2");
+    if (logoBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
+    else drawText("SCP", 61, 50, 18, "#0b5633", true);
+    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", 134, 31, 11, "#ffffff", true);
+    drawText("SOMOS NÚCLEO · DESDE 1992", 134, 52, 8, "#bfe0ca", true);
+    drawText("RELATÓRIO DESPORTIVO · PLATAFORMA OFICIAL", 134, 72, 7, "#e0eee4");
+    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin, 146, 16, "#0b5633", true);
+    drawText(subtitle, margin, 171, 9, "#607568");
+    y = 201;
   };
   const ensureSpace = (height: number) => {
     if (y + height > pageHeight - 58) {
@@ -144,7 +142,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         canvas.width = 240; canvas.height = 240;
         const context = canvas.getContext("2d");
         if (context) {
-          context.fillStyle = "#073b25";
+          context.fillStyle = "#ffffff";
           context.fillRect(0, 0, 240, 240);
           const scale = Math.min(216 / image.naturalWidth, 216 / image.naturalHeight);
           const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
