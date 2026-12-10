@@ -198,7 +198,6 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           logoWidth = 240; logoHeight = 240;
         }
       }
-    }
   } catch (error) {
     console.warn("Não foi possível carregar o logótipo para o PDF.", error);
   }
