@@ -323,8 +323,6 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
 
 
   const exportSelectedSquad = (match: Match) => {
-    const target=window.open("","_blank","width=1100,height=800");
-    if(!target){window.alert("Permite janelas de pop-up para exportar a convocatória.");return;}
     const called=players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").sort((a,b)=>{
       const na=Number(squadNumbers[a.id]||999),nb=Number(squadNumbers[b.id]||999);
       return na-nb||a.name.localeCompare(b.name,"pt-PT");
@@ -349,7 +347,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       {title:"Funções específicas",rows:[["Capitã",called.find(player=>squadLeadership[player.id]==="captain")?.name||"Por definir"],["Vice-capitã",called.find(player=>squadLeadership[player.id]==="vice_captain")?.name||"Por definir"],["Substituta da GR",players.find(player=>player.id===keeperReplacementId)?.name||"Por definir"],["GR avançada",players.find(player=>player.id===advancedGoalkeeperId)?.name||"Por definir"]]},
       ...(staffPeople.length?[{title:"Staff convocado",people:staffPeople}]:[])
     ];
-    void openClubPdf("Convocatória",formatDate(match.match_date)+" · "+sideLabel(match,"home")+" – "+sideLabel(match,"away"),sections,"convocatoria-"+(match.match_date||"jogo"),target);
+    void openClubPdf("Convocatória",formatDate(match.match_date)+" · "+sideLabel(match,"home")+" – "+sideLabel(match,"away"),sections,"convocatoria-"+(match.match_date||"jogo"));
   };
 
   const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
@@ -386,8 +384,6 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     }
   };
   const exportSelectedMatch = async (match: Match) => {
-    const target = window.open("", "_blank", "width=1100,height=800");
-    if (!target) { window.alert("Permite janelas de pop-up para exportar o jogo."); return; }
     try {
       await recalculateMatchRatings(match.id);
       const [eventResult, playerRatingResult, teamRatingResult, squadResult, substitutionResult] = await Promise.all([
@@ -423,9 +419,9 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         {title:"Desempenho individual",table:{headers:["Atleta","Minutos","Titular","Entradas","Golos","Assistências","Golos sofridos","Classificação"],rows:ratings.map(row=>[playerById.get(row.player_id)??"Atleta",Math.round(row.minutes_played),row.is_starting?"Sim":"Não",row.substitute_appearances,row.goals,row.assists,row.goals_conceded,row.rating===null?"—":Number(row.rating).toFixed(2)+"/10"])}},
         {title:"Convocatória",table:{headers:["Atleta","Estado"],rows:squad.map(row=>[playerById.get(row.player_id)??"Atleta",row.status==="called_up"?"Convocada":row.status==="injured"?"Lesionada":"Não convocada"])}},
         {title:"Substituições",table:{headers:["Minuto","Período","Sai","Entra"],rows:((substitutionResult.data??[]) as {player_out_id:string;player_in_id:string;period:number;minute:number;second:number}[]).map(row=>[String(row.minute).padStart(2,"0")+":"+String(row.second).padStart(2,"0"),row.period,playerById.get(row.player_out_id)??"—",playerById.get(row.player_in_id)??"—"])}}
-      ],"jogo-"+date.replace(/\//g,"-")+"-"+sideLabel(match,"away").toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"),target);
+      ],"jogo-"+date.replace(/\//g,"-")+"-"+sideLabel(match,"away").toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
     } catch (error) {
-      console.error("Erro ao exportar jogo:",error); target.close(); window.alert("Não foi possível gerar o relatório do jogo. Tenta novamente.");
+      console.error("Erro ao exportar jogo:",error); window.alert("Não foi possível gerar o relatório do jogo. Tenta novamente.");
     }
   };
 
