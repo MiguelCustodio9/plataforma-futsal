@@ -269,16 +269,24 @@ export function SportsStatisticsDashboard() {
     const intervalMinutes=ownIntervals.reduce((sum,row)=>sum+Math.max(0,(Number(row.end_minute)*60+Number(row.end_second)-row.start_minute*60-row.start_second)/60),0);
     const ratedMinutes=ownRatings.reduce((sum,row)=>sum+Number(row.minutes_played||0),0);
     const minutes=ratedMinutes>0?ratedMinutes:intervalMinutes;
-    const minutesGames=new Set([...ownRatings.filter(row=>Number(row.minutes_played)>0).map(row=>row.match_id),...ownIntervals.map(row=>row.match_id)]).size;
+    const playedMatchIds=new Set([
+      ...ownRatings.filter(row=>Number(row.minutes_played)>0).map(row=>row.match_id),
+      ...ownIntervals.map(row=>row.match_id),
+      ...ownEvents.map(event=>event.match_id),
+      ...filteredSubstitutions.filter(row=>row.player_in_id===player.id).map(row=>row.match_id)
+    ]);
+    const minutesGames=playedMatchIds.size;
+    const firstHalfStarts=new Set(ownRatings.filter(row=>Number(row.stats?.starting_five_appearances??(row.is_starting?1:0))>0).map(row=>row.match_id));
+    const substituteMatchIds=new Set([...playedMatchIds].filter(matchId=>!firstHalfStarts.has(matchId)));
     const passSuccess=metric(["pass_success"]),passFailed=metric(["pass_failed"]);
     const dribbleSuccess=metric(["dribble_success"]),dribbleFailed=metric(["dribble_failed"]);
     const shots=metric(["shot_on_target","shot_off_target","shot_post","shot_blocked"]);
     const chances=metric(["big_chance_converted","big_chance_missed"]);
     return {id:player.id,name:player.name,games,minutes,minutesGames,goals,goalGames,assists,assistGames,ratingTotal:ratingCount.reduce((sum,row)=>sum+Number(row.rating||0),0),ratedGames:ratingCount.length,
-      usageGames:ownRatings.length,
-      starts:ownRatings.reduce((sum,row)=>sum+(row.is_starting?1:0),0),
+      usageGames:playedMatchIds.size,
+      starts:firstHalfStarts.size,
       secondFive:ownRatings.reduce((sum,row)=>sum+Number(row.stats?.second_five_appearances??0),0),
-      substitutionsIn:ownRatings.reduce((sum,row)=>sum+Number(row.substitute_appearances??0),0),substitutionsOut:filteredSubstitutions.filter(row=>row.player_out_id===player.id).length,
+      substitutionsIn:substituteMatchIds.size,substitutionsOut:filteredSubstitutions.filter(row=>row.player_out_id===player.id).length,
       passes:passSuccess+passFailed,passGames:eventGames(),passSuccess,dribbles:dribbleSuccess+dribbleFailed,dribbleGames:eventGames(),dribbleSuccess,shots,shotGames:eventGames(),shotsOn:metric(["shot_on_target"]),chances,chanceGames:eventGames(),chancesWon:metric(["big_chance_converted"]),
       recoveries:metric(["recovery"]),recoveryGames:eventGames(),anticipations:metric(["anticipation"]),anticipationGames:eventGames(),interceptions:metric(["interception"]),interceptionGames:eventGames(),tackles:metric(["tackle"]),tackleGames:eventGames(),turnovers:metric(["turnover"]),turnoverGames:eventGames(),
       fouls:metric(["foul_committed"]),foulGames:eventGames(),foulsSuffered:metric(["foul_suffered"]),foulsSufferedGames:eventGames(),errors:metric(["error_causing_goal"]),errorGames:eventGames(),yellow:metric(["yellow_card"]),yellowGames:eventGames(),red:metric(["red_card"]),redGames:eventGames()};
