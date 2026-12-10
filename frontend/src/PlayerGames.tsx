@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
+import { recordAccessActivity } from "./lib/accessActivity";
 
 type Squad = { match_id: string; status: string; shirt_number: number | null };
 type Lineup = { match_id: string; period: number; position: string; is_starting: boolean };
@@ -19,6 +20,7 @@ export function PlayerGames({ profileId, initialMatchId }: { profileId: string; 
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [selected,setSelected]=useState<Game|null>(null);
+ useEffect(()=>{if(selected)void recordAccessActivity("match",selected.match.id,selected.opponent);},[selected?.match.id]);
  useEffect(()=>{let active=true; const load=async()=>{setLoading(true);setError("");try{
   const {data:player,error:pe}=await supabase.from("players").select("id").eq("profile_id",profileId).maybeSingle(); if(pe)throw pe;
   if(!player){if(active)setGames([]);return;}
