@@ -43,7 +43,7 @@ export async function openClubPdf(title: string, subtitle: string, sections: Pdf
   const reportUrl = URL.createObjectURL(reportBlob);
   const downloadLink = document.createElement("a");
   downloadLink.href = reportUrl;
-  downloadLink.download = (fileName.replace(/\\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "relatorio") + ".html";
+  downloadLink.download = (fileName.replace(/\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "relatorio") + ".html";
   document.body.appendChild(downloadLink);
   downloadLink.click();
   downloadLink.remove();
