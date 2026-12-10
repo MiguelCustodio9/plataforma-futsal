@@ -89,7 +89,7 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d");
   if(!ctx) throw new Error("Não foi possível preparar o PDF da convocatória.");
-  const green="#087443",dark="#062f20",pale="#f2f7f3",line="#9aa69e",ink="#183327";
+  const green="#087443",dark="#062f20",line="#9aa69e",ink="#183327";
   const text=(value:string,x:number,y:number,size=18,bold=false,color=ink,align:CanvasTextAlign="left")=>{
     ctx.font=(bold?"700 ":"400 ")+size+"px Arial,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(value,x,y);
   };
