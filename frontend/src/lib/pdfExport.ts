@@ -72,8 +72,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const pages: string[][] = [];
   let commands: string[] = [];
   let y = pageHeight - 142;
-  let logoRgbBytes: Uint8Array | null = null;
-  let logoAlphaBytes: Uint8Array | null = null;
+  let logoBytes: Uint8Array | null = null;
   let logoWidth = 0;
   let logoHeight = 0;
 
@@ -122,7 +121,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     drawRect(0, 0, pageWidth, 124, "#062f20");
     drawRect(0, 0, 8, 124, "#78bd8b");
     drawRect(0, 124, pageWidth, 4, "#78bd8b");
-    if (logoRgbBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
+    if (logoBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
     else drawText("NÚCLEO", 53, 50, 15, "#ffffff", true);
     drawText("NÚCLEO SPORTING CP CASTELO BRANCO", 134, 31, 11, "#ffffff", true);
     drawText("SOMOS NÚCLEO · DESDE 1992", 134, 52, 8, "#bfe0ca", true);
@@ -166,18 +165,11 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         const drawWidth = image.naturalWidth * scale;
         const drawHeight = image.naturalHeight * scale;
         context.drawImage(image, (logoCanvasSize - drawWidth) / 2, (logoCanvasSize - drawHeight) / 2, drawWidth, drawHeight);
-        const pixels = context.getImageData(0, 0, logoCanvasSize, logoCanvasSize).data;
-        const rgb = new Uint8Array(logoCanvasSize * logoCanvasSize * 3);
-        const alpha = new Uint8Array(logoCanvasSize * logoCanvasSize);
-        for (let pixel = 0, target = 0; pixel < logoCanvasSize * logoCanvasSize; pixel++) {
-          const source = pixel * 4;
-          rgb[target++] = pixels[source];
-          rgb[target++] = pixels[source + 1];
-          rgb[target++] = pixels[source + 2];
-          alpha[pixel] = 255;
-        }
-        logoRgbBytes = rgb;
-        logoAlphaBytes = alpha;
+        // Usar o mesmo JPEG incorporado diretamente no PDF que já funciona no calendário anual.
+        const jpeg = await new Promise<Blob>((resolve, reject) =>
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar o emblema.")), "image/jpeg", 0.94)
+        );
+        logoBytes = new Uint8Array(await jpeg.arrayBuffer());
         logoWidth = logoCanvasSize;
         logoHeight = logoCanvasSize;
       }
@@ -276,11 +268,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const fontRegularId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   const fontBoldId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   let logoObjectId = 0;
-  if (logoRgbBytes && logoAlphaBytes) {
-    const alphaPrefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceGray /BitsPerComponent 8 /Length " + logoAlphaBytes.length + " >>\\nstream\\n");
-    const alphaObjectId = addObject(concat([alphaPrefix, logoAlphaBytes, ascii("\\nendstream")]));
-    const rgbPrefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask " + alphaObjectId + " 0 R /Length " + logoRgbBytes.length + " >>\\nstream\\n");
-    logoObjectId = addObject(concat([rgbPrefix, logoRgbBytes, ascii("\\nendstream")]));
+  if (logoBytes) {
+    const logoPrefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + logoBytes.length + " >>\\nstream\\n");
+    logoObjectId = addObject(concat([logoPrefix, logoBytes, ascii("\\nendstream")]));
   }
   const pageIds: number[] = [];
   pages.forEach(pageCommands => {
