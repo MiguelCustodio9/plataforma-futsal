@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-const recorded = new Set<string>();
+const recorded = new Map<string, number>();
 
 export async function recordAccessActivity(
   eventType: "app" | "training" | "match" | "video",
@@ -12,8 +12,9 @@ export async function recordAccessActivity(
     const user = data.session?.user;
     if (!user) return;
     const key = [user.id, eventType, contentId ?? "overview"].join(":");
-    if (recorded.has(key)) return;
-    recorded.add(key);
+    const now = Date.now();
+    if (now - (recorded.get(key) ?? 0) < 3000) return;
+    recorded.set(key, now);
     const { error } = await supabase.from("access_activity").insert({
       profile_id: user.id,
       event_type: eventType,
