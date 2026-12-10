@@ -317,16 +317,25 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
               if (image.complete && image.naturalWidth) resolve();
               else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
             });
-            logoWidth = image.naturalWidth;
-            logoHeight = image.naturalHeight;
+            // Compor o emblema sobre o mesmo verde do cabeçalho para preservar
+            // transparências sem as converter num retângulo preto no PDF.
+            const logoCanvasSize = 240;
             const canvas = document.createElement("canvas");
-            canvas.width = logoWidth;
-            canvas.height = logoHeight;
+            canvas.width = logoCanvasSize;
+            canvas.height = logoCanvasSize;
             const context = canvas.getContext("2d");
             if (context) {
-              context.drawImage(image, 0, 0);
-              const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar o emblema.")), "image/jpeg", 0.92));
+              context.fillStyle = "#073b25";
+              context.fillRect(0, 0, logoCanvasSize, logoCanvasSize);
+              const padding = 12;
+              const scale = Math.min((logoCanvasSize - padding * 2) / image.naturalWidth, (logoCanvasSize - padding * 2) / image.naturalHeight);
+              const drawWidth = image.naturalWidth * scale;
+              const drawHeight = image.naturalHeight * scale;
+              context.drawImage(image, (logoCanvasSize - drawWidth) / 2, (logoCanvasSize - drawHeight) / 2, drawWidth, drawHeight);
+              const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar o emblema.")), "image/jpeg", 0.94));
               logoBytes = new Uint8Array(await jpeg.arrayBuffer());
+              logoWidth = logoCanvasSize;
+              logoHeight = logoCanvasSize;
             }
           }
         }
