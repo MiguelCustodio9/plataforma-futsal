@@ -4,6 +4,7 @@ import { recordAccessActivity } from "./lib/accessActivity";
 import { MatchLiveCenter } from "./MatchLiveCenter";
 import { MatchStatisticsPanel } from "./MatchStatisticsPanel";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
+import { openClubPdf } from "./lib/pdfExport";
 
 type Club = { id: string; name: string; short_name: string | null; city: string | null; logo_path: string | null };
 type Participant = { id: string; club_id: string; age_group: string | null };
@@ -354,6 +355,50 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       if(playerRatingsDelete.error||teamRatingsDelete.error) setError("O estado do jogo foi atualizado, mas não foi possível limpar as classificações automáticas antigas.");
     }
   };
+  const exportSelectedMatch = async (match: Match) => {
+    const target = window.open("", "_blank", "width=1100,height=800");
+    if (!target) { window.alert("Permite janelas de pop-up para exportar o jogo."); return; }
+    try {
+      await recalculateMatchRatings(match.id);
+      const [eventResult, playerRatingResult, teamRatingResult, squadResult, substitutionResult] = await Promise.all([
+        supabase.from("match_events").select("player_id,event_type,team_side,period,minute,second,details").eq("match_id",match.id).order("period").order("minute").order("second"),
+        supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded,stats,is_starting,substitute_appearances,position_minutes").eq("match_id",match.id),
+        supabase.from("match_team_ratings").select("rating,components").eq("match_id",match.id).maybeSingle(),
+        supabase.from("match_squad").select("player_id,status").eq("match_id",match.id),
+        supabase.from("match_substitutions").select("player_out_id,player_in_id,period,minute,second").eq("match_id",match.id).order("period").order("minute").order("second")
+      ]);
+      for (const result of [eventResult,playerRatingResult,teamRatingResult,squadResult,substitutionResult]) if (result.error && result.error.code !== "42P01") throw result.error;
+      const events = (eventResult.data ?? []) as {player_id:string|null;event_type:string;team_side:string;period:number;minute:number;second:number;details:Record<string,unknown>}[];
+      const own = events.filter(event => event.team_side === "own");
+      const opponent = events.filter(event => event.team_side === "opponent");
+      const count = (rows: typeof events, types: string[]) => rows.filter(row => types.includes(row.event_type)).length;
+      const statLabels: [string,string[]][] = [
+        ["Golos",["goal","own_goal"]],["Autogolos",["own_goal"]],["Assistências",["assist"]],
+        ["Remates à baliza",["shot_on_target"]],["Remates para fora",["shot_off_target"]],["Remates ao poste",["shot_post"]],["Remates bloqueados",["shot_blocked"]],
+        ["Passes certos",["pass_success"]],["Passes falhados",["pass_failed"]],["Dribles certos",["dribble_success"]],["Dribles falhados",["dribble_failed"]],
+        ["Recuperações",["recovery"]],["Antecipações",["anticipation"]],["Interceções",["interception"]],["Desarmes",["tackle"]],["Perdas de bola",["turnover"]],
+        ["Faltas cometidas",["foul_committed"]],["Faltas sofridas",["foul_suffered"]],["Cartões amarelos",["yellow_card"]],["Cartões vermelhos",["red_card"]],
+        ["Erros que originaram golos",["error_causing_goal"]],["Foras a favor",["team_kick_in"]],["Cantos a favor",["team_corner"]],["Livres a favor",["team_free_kick"]],["Remates adversários",["opponent_shot"]]
+      ];
+      const playerById = new Map(players.map(player => [player.id,player.name]));
+      const ratings = (playerRatingResult.data ?? []) as {player_id:string;rating:number|null;minutes_played:number;goals:number;assists:number;goals_conceded:number;stats:Record<string,number>|null;is_starting:boolean;substitute_appearances:number;position_minutes:Record<string,number>|null}[];
+      const squad = (squadResult.data ?? []) as {player_id:string;status:string}[];
+      const pavilion = pavilions.find(item => item.id === match.pavilion_id);
+      const competition = match.competition_id ? competitionById.get(match.competition_id) : null;
+      const date = match.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT") : "—";
+      const resultLabel = match.home_score === null || match.away_score === null ? "Por registar" : match.home_score + " – " + match.away_score;
+      openClubPdf("Relatório completo do jogo", sideLabel(match,"home") + " – " + sideLabel(match,"away"), [
+        {title:"Dados do encontro",rows:[["Tipo",match.match_type==="friendly"?"Amigável":"Oficial"],["Competição",competition?.name??"Jogo amigável / sem competição"],["Época",competition?.season_label??"—"],["Data",date],["Hora",match.kickoff_time?.slice(0,5)??"—"],["Pavilhão",pavilion?.name??"Por definir"],["Localidade",pavilion?.city??"—"],["Resultado",resultLabel],["Estado",STATUS_LABELS[match.status]??match.status],["Registo estatístico",match.statistics_recorded?"Registado":"Sem registo final"]]},
+        {title:"Estatísticas coletivas",table:{headers:["Indicador","Total"],rows:statLabels.map(([label,types])=>[label,count(label==="Remates adversários"?opponent:own,types)])}},
+        {title:"Desempenho individual",table:{headers:["Atleta","Minutos","Titular","Entradas","Golos","Assistências","Golos sofridos","Classificação"],rows:ratings.map(row=>[playerById.get(row.player_id)??"Atleta",Math.round(row.minutes_played),row.is_starting?"Sim":"Não",row.substitute_appearances,row.goals,row.assists,row.goals_conceded,row.rating===null?"—":Number(row.rating).toFixed(2)+"/10"])}},
+        {title:"Convocatória",table:{headers:["Atleta","Estado"],rows:squad.map(row=>[playerById.get(row.player_id)??"Atleta",row.status==="called_up"?"Convocada":row.status==="injured"?"Lesionada":"Não convocada"])}},
+        {title:"Substituições",table:{headers:["Minuto","Período","Sai","Entra"],rows:((substitutionResult.data??[]) as {player_out_id:string;player_in_id:string;period:number;minute:number;second:number}[]).map(row=>[String(row.minute).padStart(2,"0")+":"+String(row.second).padStart(2,"0"),row.period,playerById.get(row.player_out_id)??"—",playerById.get(row.player_in_id)??"—"])}}
+      ],"jogo-"+date.replace(/\//g,"-")+"-"+sideLabel(match,"away").toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"),target);
+    } catch (error) {
+      console.error("Erro ao exportar jogo:",error); target.close(); window.alert("Não foi possível gerar o relatório do jogo. Tenta novamente.");
+    }
+  };
+
   if (selectedMatch && detailTab === "live") {
     return <MatchLiveCenter
       match={selectedMatch}
@@ -375,7 +420,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     const competition = selectedMatch.competition_id ? competitionById.get(selectedMatch.competition_id) : null;
     return <div className="content match-management match-detail-page">
       <button type="button" className="secondary-button match-detail-back" onClick={() => {setSelectedMatch(null);setSquadMatch(null);}}>← Voltar à lista de jogos</button>
-      <header className="match-detail-header"><div><span className="eyebrow">FICHA INDIVIDUAL DO JOGO · {selectedMatch.match_type === "friendly" ? "AMIGÁVEL" : "OFICIAL"}</span><h2>{home} – {away}</h2><p>{formatDate(selectedMatch.match_date)}{selectedMatch.kickoff_time ? " · " + selectedMatch.kickoff_time.slice(0,5) : ""} · {pavilion?.name ?? "Pavilhão por definir"}</p>{competition && <p>{competition.name} · {competition.season_label}</p>}</div><div className="match-detail-score"><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "VS" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong><span>{selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"Concluído · sem estatísticas":STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</span></div></header>
+      <header className="match-detail-header"><div><span className="eyebrow">FICHA INDIVIDUAL DO JOGO · {selectedMatch.match_type === "friendly" ? "AMIGÁVEL" : "OFICIAL"}</span><h2>{home} – {away}</h2><p>{formatDate(selectedMatch.match_date)}{selectedMatch.kickoff_time ? " · " + selectedMatch.kickoff_time.slice(0,5) : ""} · {pavilion?.name ?? "Pavilhão por definir"}</p>{competition && <p>{competition.name} · {competition.season_label}</p>}</div><div className="match-detail-score"><strong>{selectedMatch.home_score === null || selectedMatch.away_score === null ? "VS" : selectedMatch.home_score + " – " + selectedMatch.away_score}</strong><span>{selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"Concluído · sem estatísticas":STATUS_LABELS[selectedMatch.status] ?? selectedMatch.status}</span><button type="button" className="secondary-button" onClick={() => void exportSelectedMatch(selectedMatch)}>↓ Exportar jogo</button></div></header>
       <nav className="match-detail-tabs" aria-label="Secções da ficha do jogo">{([["summary","Resumo"],["squad","Convocatória"],["live","Jogo ao vivo"],["stats","Estatísticas"]] as const).map(([tab,label]) => <button key={tab} type="button" className={detailTab===tab?"is-active":""} onClick={() => void changeDetailTab(tab)}>{label}</button>)}</nav>
       {detailTab === "summary" && <section className="match-detail-panel"><h3>Resumo do encontro</h3><div className="match-detail-facts match-summary-facts"><MatchSummaryEditableField label="Tipo" value={selectedMatch.match_type} displayValue={selectedMatch.match_type==="friendly"?"Amigável":"Oficial"} canEdit={false} onSave={async()=>{}}/><MatchSummaryEditableField label="Data" value={selectedMatch.match_date??""} displayValue={formatDate(selectedMatch.match_date)} canEdit={canManage} type="date" onSave={value=>saveMatchSummaryField("match_date",value)}/><MatchSummaryEditableField label="Hora" value={selectedMatch.kickoff_time?.slice(0,5)??""} displayValue={selectedMatch.kickoff_time?.slice(0,5)??"Por definir"} canEdit={canManage} type="time" onSave={value=>saveMatchSummaryField("kickoff_time",value)}/><MatchSummaryEditableField label="Pavilhão" value={selectedMatch.pavilion_id??""} displayValue={pavilion?.name??"Por definir"} canEdit={canManage} type="select" options={[{value:"",label:"Por definir"},...pavilionsForClubIds([sideClubId(selectedMatch,"home"),sideClubId(selectedMatch,"away")]).map(item=>({value:item.id,label:item.name+(item.city?" · "+item.city:"")}))]} onSave={value=>saveMatchSummaryField("pavilion_id",value)}/><MatchSummaryEditableField label="Estado" value={selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"completed_without_statistics":selectedMatch.status} displayValue={selectedMatch.status==="completed"&&!selectedMatch.statistics_recorded?"Concluído · sem estatísticas":STATUS_LABELS[selectedMatch.status]??selectedMatch.status} canEdit={canManage} type="select" options={[...Object.entries(STATUS_LABELS).filter(([value])=>value!=="completed").map(([value,label])=>({value,label})),{value:"completed_without_statistics",label:"Concluído · sem estatísticas"},...(selectedMatch.statistics_recorded?[{value:"completed",label:"Concluído · registo estatístico finalizado"}]:[])]} onSave={value=>saveMatchSummaryField("status",value)}/><MatchSummaryEditableField label="Resultado" value={`${selectedMatch.home_score??""}:${selectedMatch.away_score??""}`} displayValue={selectedMatch.home_score===null||selectedMatch.away_score===null?"Por registar":selectedMatch.home_score+" – "+selectedMatch.away_score} canEdit={canManage} type="score" onSave={value=>saveMatchSummaryField("score",value)}/><MatchSummaryEditableField label="Vídeo do jogo" value={selectedMatch.video_url??""} displayValue={selectedMatch.video_url?"Abrir vídeo associado":"Sem vídeo associado"} canEdit={canManage} type="url" onSave={value=>saveMatchSummaryField("video_url",value)}/></div>{selectedMatch.match_type !== "friendly" && selectedMatch.notes && <div className="match-detail-notes"><h4>Notas</h4><p>{selectedMatch.notes}</p></div>}<div className="match-detail-shortcuts"><button className="primary-button" onClick={() => void changeDetailTab("squad")}>Preparar convocatória</button><button className="secondary-button" onClick={() => void changeDetailTab("live")}>Abrir jogo ao vivo</button></div></section>}
       {detailTab === "squad" && <section className="match-detail-panel match-squad-workspace">
