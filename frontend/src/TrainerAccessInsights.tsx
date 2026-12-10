@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 
 type Activity = {
   id: string;
+  profile_id: string;
   event_type: "app" | "training" | "match" | "video";
   content_id: string | null;
   content_title: string | null;
@@ -22,6 +23,7 @@ const dateLabel = (value: string) => new Date(value).toLocaleString("pt-PT", {
 
 export function TrainerAccessInsights() {
   const [rows, setRows] = useState<Activity[]>([]);
+  const [currentProfileId, setCurrentProfileId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<"all" | Activity["event_type"]>("all");
@@ -30,9 +32,18 @@ export function TrainerAccessInsights() {
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) {
+      setError("Não foi possível identificar a sessão atual.");
+      setRows([]);
+      setLoading(false);
+      return;
+    }
+    setCurrentProfileId(authData.user.id);
     const { data, error: resultError } = await supabase
       .from("trainer_access_activity")
-      .select("id,event_type,content_id,content_title,created_at,display_name")
+      .select("id,profile_id,event_type,content_id,content_title,created_at,display_name")
+      .neq("profile_id", authData.user.id)
       .order("created_at", { ascending: false })
       .limit(500);
     if (resultError) {
@@ -46,18 +57,20 @@ export function TrainerAccessInsights() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const filtered = useMemo(() => rows.filter(row => {
+  const otherUsersRows = useMemo(() => rows.filter(row => row.profile_id !== currentProfileId), [rows, currentProfileId]);
+
+  const filtered = useMemo(() => otherUsersRows.filter(row => {
     const matchesType = filter === "all" || row.event_type === filter;
     const text = [row.display_name ?? "", row.content_title ?? ""].join(" ").toLocaleLowerCase("pt-PT");
     return matchesType && text.includes(query.toLocaleLowerCase("pt-PT"));
-  }), [rows, filter, query]);
+  }), [otherUsersRows, filter, query]);
 
   const totals = useMemo(() => ({
-    app: rows.filter(row => row.event_type === "app").length,
-    training: rows.filter(row => row.event_type === "training").length,
-    match: rows.filter(row => row.event_type === "match").length,
-    video: rows.filter(row => row.event_type === "video").length,
-  }), [rows]);
+    app: otherUsersRows.filter(row => row.event_type === "app").length,
+    training: otherUsersRows.filter(row => row.event_type === "training").length,
+    match: otherUsersRows.filter(row => row.event_type === "match").length,
+    video: otherUsersRows.filter(row => row.event_type === "video").length,
+  }), [otherUsersRows]);
 
   return <section className="trainer-access-panel">
     <div className="trainer-access-heading">
