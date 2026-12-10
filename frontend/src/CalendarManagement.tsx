@@ -264,8 +264,19 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const startDate = startYear + "-08-01";
       const endDate = endYear + "-07-31";
       const seasonItems = items.filter(item => item.date >= startDate && item.date <= endDate);
-      const monthSections = Array.from({ length: 12 }, (_, index) => {
-        const monthDate = new Date(startYear, index + 7, 1);
+      // Aniversários e feriados não definem os limites do calendário da época.
+      const activityItems = seasonItems.filter(item => item.source !== "birthday" && item.source !== "holiday");
+      if (!activityItems.length) {
+        window.alert("Não existem jogos, treinos ou eventos nesta época para exportar.");
+        return;
+      }
+      const firstActivity = activityItems.reduce((first, item) => item.date < first ? item.date : first, activityItems[0].date);
+      const lastActivity = activityItems.reduce((last, item) => item.date > last ? item.date : last, activityItems[0].date);
+      const firstMonth = new Date(Number(firstActivity.slice(0, 4)), Number(firstActivity.slice(5, 7)) - 1, 1);
+      const lastMonth = new Date(Number(lastActivity.slice(0, 4)), Number(lastActivity.slice(5, 7)) - 1, 1);
+      const monthCount = (lastMonth.getFullYear() - firstMonth.getFullYear()) * 12 + lastMonth.getMonth() - firstMonth.getMonth() + 1;
+      const monthSections = Array.from({ length: monthCount }, (_, index) => {
+        const monthDate = new Date(firstMonth.getFullYear(), firstMonth.getMonth() + index, 1);
         const monthItems = seasonItems.filter(item => {
           const date = new Date(item.date + "T12:00:00");
           return date.getFullYear() === monthDate.getFullYear() && date.getMonth() === monthDate.getMonth();
