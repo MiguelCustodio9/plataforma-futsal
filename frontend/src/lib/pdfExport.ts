@@ -137,10 +137,15 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     const { data: emblemPath, error } = await supabase.rpc("get_platform_club_emblem_path");
     if (error) throw error;
     if (emblemPath) {
-      const { data: emblemUrl } = supabase.storage.from("platform-branding").getPublicUrl(emblemPath);
-      const processedLogo = await removeWhiteBackgroundFromImageUrl(emblemUrl.publicUrl);
-      const image = new Image();
-      image.src = processedLogo;
+      // Descarrega o ficheiro pelo Storage autenticado e processa-o localmente.
+      // Evita canvas contaminado por CORS quando se usa diretamente o URL público.
+      const { data: emblemFile, error: downloadError } = await supabase.storage.from("platform-branding").download(emblemPath);
+      if (downloadError) throw downloadError;
+      if (!emblemFile) throw new Error("Ficheiro do emblema não encontrado");
+      const localImageUrl = URL.createObjectURL(emblemFile);
+      try {
+        const image = new Image();
+        image.src = localImageUrl;
         await new Promise<void>((resolve, reject) => {
           if (image.complete && image.naturalWidth) resolve();
           else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
@@ -197,7 +202,10 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           logoAlphaBytes = alpha;
           logoWidth = 240; logoHeight = 240;
         }
+      } finally {
+        URL.revokeObjectURL(localImageUrl);
       }
+    }
   } catch (error) {
     console.warn("Não foi possível carregar o logótipo para o PDF.", error);
   }
