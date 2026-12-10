@@ -4,6 +4,7 @@ import { ClubManagement } from "./ClubManagement";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CompetitionCalendar } from "./CompetitionCalendar";
 import { CompetitionStandings } from "./CompetitionStandings";
+import { openClubPdf } from "./lib/pdfExport";
 
 type Competition = {
   id: string;
@@ -254,6 +255,33 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
     setError("");
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   };
+  const exportCompetition = async (competition: Competition) => {
+    const target = window.open("", "_blank", "width=1100,height=800");
+    if (!target) { window.alert("Permite janelas de pop-up para exportar a competição."); return; }
+    try {
+      const [matchResult, ownResult] = await Promise.all([
+        supabase.from("competition_matches").select("match_date,kickoff_time,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,phase_id,group_id").eq("competition_id",competition.id).order("match_date").order("kickoff_time"),
+        supabase.from("platform_settings").select("team_name,club_name").eq("singleton",true).maybeSingle()
+      ]);
+      if (matchResult.error) throw matchResult.error;
+      const ownName = String(ownResult.data?.team_name || ownResult.data?.club_name || ownTeamName || "Núcleo SCP CB");
+      const participantRows = participants.filter(row => row.competition_id === competition.id);
+      const teamName = (id: string | null, isOwn: boolean) => isOwn ? ownName : participantClubName(id ? participantRows.find(row => row.id === id)?.club_id ?? "" : "");
+      const matches = (matchResult.data ?? []) as {match_date:string|null;kickoff_time:string|null;home_participant_id:string|null;away_participant_id:string|null;home_is_own_team:boolean;away_is_own_team:boolean;home_score:number|null;away_score:number|null;status:string;phase_id:string;group_id:string|null}[];
+      const formatName = (id:string) => phases.find(phase=>phase.id===id)?.name ?? "Fase";
+      const formatDate = (value:string|null) => value ? new Date(value+"T12:00:00").toLocaleDateString("pt-PT") : "Por definir";
+      const format = ({championship:"Campeonato",cup:"Taça",groups_final:"Grupos + fase final",tournament:"Torneio",custom:"Formato personalizado"} as Record<CompetitionFormat,string>)[competition.competition_format];
+      openClubPdf("Dossier da competição",competition.name,[
+        {title:"Identificação",rows:[["Competição",competition.name],["Época",competition.season_label],["Modalidade",competition.sport],["Género",competition.gender],["Escalão",competition.age_group??"—"],["Formato",format],["Equipas inscritas",String(participantRows.length+1)],["Fases",String(phases.filter(phase=>phase.competition_id===competition.id).length)],["Grupos / séries",String(groups.filter(group=>phases.some(phase=>phase.id===group.phase_id&&phase.competition_id===competition.id)).length)]]},
+        {title:"Equipas participantes",table:{headers:["Clube","Escalão"],rows:[[ownName,competition.age_group??"—"],...participantRows.map(row=>[participantClubName(row.club_id),row.age_group??competition.age_group??"—"])]}},
+        {title:"Fases e grupos",table:{headers:["Fase","Tipo","Grupo / série"],rows:phases.filter(phase=>phase.competition_id===competition.id).flatMap(phase=>{const phaseGroups=groups.filter(group=>group.phase_id===phase.id);return (phaseGroups.length?phaseGroups:[null]).map(group=>[phase.name,phase.phase_type==="league"?"Liga":phase.phase_type==="groups"?"Grupos":"Eliminatória",group?.name??"—"]);})}},
+        {title:"Calendário e resultados",table:{headers:["Data","Hora","Fase","Casa","Resultado","Fora","Estado"],rows:matches.map(match=>[formatDate(match.match_date),match.kickoff_time?.slice(0,5)??"—",formatName(match.phase_id),teamName(match.home_participant_id,match.home_is_own_team),match.home_score===null||match.away_score===null?"—":match.home_score+" – "+match.away_score,teamName(match.away_participant_id,match.away_is_own_team),match.status==="completed"?"Concluído":match.status==="scheduled"?"Por disputar":match.status])}}
+      ],"competicao-"+competition.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-")+"-"+competition.season_label.replace("/","-"),target);
+    } catch (error) {
+      console.error("Erro ao exportar competição:",error); target.close(); window.alert("Não foi possível gerar o dossier da competição.");
+    }
+  };
+
   const closeCompetition = () => {
     setStructureCompetition(null);
     setParticipantCompetition(null);
@@ -286,7 +314,7 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
     {activeTab === "clubs" ? <ClubManagement canManage={canManage} /> : structureCompetition ? <section className="competition-detail-page" aria-labelledby="competition-detail-title">
       <div className="competition-detail-topbar">
         <button type="button" className="secondary-button" onClick={closeCompetition}>← Voltar às competições</button>
-        <div className="competition-detail-topbar-actions">{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(structureCompetition)}>Editar competição</button>}<button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
+        <div className="competition-detail-topbar-actions"><button type="button" className="secondary-button" onClick={() => void exportCompetition(structureCompetition)}>↓ Exportar competição</button>{canManage && <button type="button" className="secondary-button" onClick={() => openEdit(structureCompetition)}>Editar competição</button>}<button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
       </div>
       <header className="competition-detail-hero">
         <div className="competition-detail-mark"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M15 8h18v9c0 8-4 13-9 13s-9-5-9-13V8Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/><path d="M15 12H8v4c0 6 3 9 9 10M33 12h7v4c0 6-3 9-9 10M24 30v7m-8 4h16m-12-4h8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/><path d="m24 13 1.5 3.2 3.5.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.5-.5L24 13Z" fill="currentColor" opacity=".8"/></svg></div>
