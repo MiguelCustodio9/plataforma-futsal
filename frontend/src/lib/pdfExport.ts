@@ -3,6 +3,13 @@ import { supabase } from "./supabase";
 export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][] }; people?: PdfPerson[] };
 
+const blobDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Não foi possível ler a imagem do emblema."));
+  reader.onerror = () => reject(reader.error ?? new Error("Não foi possível ler a imagem do emblema."));
+  reader.readAsDataURL(blob);
+});
+
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character] ?? character);
