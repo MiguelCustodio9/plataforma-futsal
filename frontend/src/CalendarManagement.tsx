@@ -272,7 +272,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
     }).filter(section=>section.table.rows.length);
     const totals = [["Jogos",seasonItems.filter(item=>item.source==="match").length],["Treinos",seasonItems.filter(item=>item.source==="training").length],["Eventos",seasonItems.filter(item=>item.source==="event").length],["Feriados",seasonItems.filter(item=>item.source==="holiday").length],["Aniversários",seasonItems.filter(item=>item.source==="birthday").length]];
     openClubPdf("Calendário anual da época",startYear+"/"+endYear,[
-      {title:"Resumo da época",rows:[["Período", "1 de agosto de "+startYear+" a 31 de julho de "+endYear],["Total de registos",String(seasonItems.length)],...totals.map(([label,value])=>[String(label),String(value)])]},
+      {title:"Resumo da época",rows:[["Período", "1 de agosto de "+startYear+" a 31 de julho de "+endYear],["Total de registos",String(seasonItems.length)],...totals.map(([label,value]): [string,string]=>[String(label),String(value)])]},
       ...monthSections
     ],"calendario-epoca-"+startYear+"-"+endYear);
   };
