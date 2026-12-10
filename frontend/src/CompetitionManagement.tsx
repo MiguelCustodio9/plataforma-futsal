@@ -256,8 +256,6 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   };
   const exportCompetition = async (competition: Competition) => {
-    const target = window.open("", "_blank", "width=1100,height=800");
-    if (!target) { window.alert("Permite janelas de pop-up para exportar a competição."); return; }
     try {
       const [matchResult, ownResult, pavilionResult] = await Promise.all([
         supabase.from("competition_matches").select("match_date,kickoff_time,pavilion_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,phase_id,group_id").eq("competition_id",competition.id).order("match_date").order("kickoff_time"),
@@ -279,9 +277,9 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
         {title:"Equipas participantes",table:{headers:["Clube","Escalão"],rows:[[ownName,competition.age_group??"—"],...participantRows.map(row=>[participantClubName(row.club_id),row.age_group??competition.age_group??"—"])]}},
         {title:"Fases e grupos",table:{headers:["Fase","Tipo","Grupo / série"],rows:phases.filter(phase=>phase.competition_id===competition.id).flatMap(phase=>{const phaseGroups=groups.filter(group=>group.phase_id===phase.id);return (phaseGroups.length?phaseGroups:[null]).map(group=>[phase.name,phase.phase_type==="league"?"Liga":phase.phase_type==="groups"?"Grupos":"Eliminatória",group?.name??"—"]);})}},
         {title:"Calendário, locais e resultados",table:{headers:["Data","Hora","Fase / grupo","Casa","Resultado","Fora","Pavilhão / localidade","Estado"],rows:matches.map(match=>{const pavilion=pavilionMap.get(match.pavilion_id??"");return [formatDate(match.match_date),match.kickoff_time?.slice(0,5)??"—",formatName(match.phase_id)+(match.group_id?" · "+(groupMap.get(match.group_id)??""):""),teamName(match.home_participant_id,match.home_is_own_team),match.home_score===null||match.away_score===null?"—":match.home_score+" – "+match.away_score,teamName(match.away_participant_id,match.away_is_own_team),[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir",match.status==="completed"?"Concluído":match.status==="scheduled"?"Por disputar":match.status];})}}
-      ],"competicao-"+competition.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-")+"-"+competition.season_label.replace("/","-"),target);
+      ],"competicao-"+competition.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-")+"-"+competition.season_label.replace("/","-"));
     } catch (error) {
-      console.error("Erro ao exportar competição:",error); target.close(); window.alert("Não foi possível gerar o dossier da competição.");
+      console.error("Erro ao exportar competição:",error); window.alert("Não foi possível gerar o dossier da competição.");
     }
   };
 
