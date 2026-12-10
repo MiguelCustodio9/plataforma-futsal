@@ -48,17 +48,9 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
   const minutesByPlayer = new Map<string, number>();
   const positionMinutesByPlayer = new Map<string, Record<string, number>>();
   const startingIds = new Set(lineups.filter(row => row.period === 1 && row.is_starting).map(row => row.player_id));
+  // Uma entrada como suplente por jogo: participou, mas não integrou o cinco
+  // inicial da primeira parte. Entradas/saídas adicionais não aumentam a contagem.
   const substituteAppearances = new Map<string, number>();
-
-  for (const sub of substitutions) substituteAppearances.set(sub.player_in_id, (substituteAppearances.get(sub.player_in_id) ?? 0) + 1);
-  for (let period = 2; period <= totalPeriods; period++) {
-    const previousParticipants = new Set(lineups.filter(row => row.period < period && row.is_starting).map(row => row.player_id));
-    for (const row of lineups.filter(row => row.period === period && row.is_starting)) {
-      if (!previousParticipants.has(row.player_id) && !substitutions.some(sub => sub.player_in_id === row.player_id)) {
-        substituteAppearances.set(row.player_id, (substituteAppearances.get(row.player_id) ?? 0) + 1);
-      }
-    }
-  }
 
   for (let period = 1; period <= totalPeriods; period++) {
     const periodPositions = positions.filter(row => row.period === period);
@@ -133,7 +125,7 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
       goals_conceded: playerEvents.filter(event => event.event_type === "keeper_goal_conceded").length,
       stats,
       is_starting: startingIds.has(playerId),
-      substitute_appearances: substituteAppearances.get(playerId) ?? 0,
+      substitute_appearances: startingIds.has(playerId) ? 0 : 1,
       position_minutes: Object.fromEntries(Object.entries(positionMinutesByPlayer.get(playerId) ?? {}).map(([key, value]) => [key, round2(value)]))
     };
   });
