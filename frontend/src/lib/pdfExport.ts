@@ -1,5 +1,4 @@
 import { supabase } from "./supabase";
-import { removeWhiteBackgroundFromImageUrl } from "./imageProcessing";
 
 export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][] }; people?: PdfPerson[] };
