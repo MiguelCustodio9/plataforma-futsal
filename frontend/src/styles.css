@@ -11923,3 +11923,61 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .advanced-line-axis-label{fill:var(--muted);font-size:10px}
 .advanced-line-value{fill:var(--text);font-size:10px;font-weight:700}
 @media(max-width:620px){.advanced-line-chart{min-width:520px}.advanced-line-chart-card{padding:12px}}
+
+
+/* Estatísticas de cada encontro: tabela individual com o mesmo padrão visual da Análise. */
+.match-player-stat-table-wrap{
+  position:relative;
+  display:block;
+  max-width:100%;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  max-height:none!important;
+  isolation:isolate;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  border:1px solid rgba(164,218,178,.16);
+  border-radius:12px;
+}
+.match-player-stat-table{
+  width:max-content!important;
+  min-width:2500px!important;
+  table-layout:auto;
+  border-collapse:separate!important;
+  border-spacing:0!important;
+}
+.match-player-stat-table thead th{
+  position:sticky!important;
+  top:0!important;
+  z-index:3!important;
+  background:#0b3b27!important;
+  color:#f4fff6!important;
+  white-space:nowrap;
+}
+.match-player-stat-table thead th:first-child{
+  position:sticky!important;
+  left:0!important;
+  top:0!important;
+  z-index:8!important;
+  min-width:188px!important;
+  text-align:left!important;
+  background:#0b3b27!important;
+  color:#f4fff6!important;
+  box-shadow:5px 0 10px rgba(0,0,0,.24);
+}
+.match-player-stat-table tbody td:first-child{
+  position:sticky!important;
+  left:0!important;
+  z-index:6!important;
+  min-width:188px!important;
+  background:#092d1d!important;
+  color:#effff2!important;
+  box-shadow:5px 0 10px rgba(0,0,0,.24);
+}
+.match-player-stat-table tbody tr:hover td:first-child{background:#103b28!important}
+.match-player-stat-table tbody td{white-space:nowrap}
+.match-player-role{display:block;margin-top:3px;color:#a8cbb5;font-size:.68rem;font-weight:650}
+@media(max-width:760px){
+  .match-player-stat-table-wrap{max-width:100%;border-radius:10px}
+  .match-player-stat-table{min-width:2500px!important}
+}
