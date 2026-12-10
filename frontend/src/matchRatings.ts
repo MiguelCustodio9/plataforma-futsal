@@ -24,7 +24,7 @@ export function calculatePlayerRating(input: PlayerRatingInput): number {
   const exposure = Math.max(0.5, Math.min(1.35, 20 / Math.max(15, input.minutes)));
   return round(clamp(6 + raw * exposure));
 }
-export type TeamRatingInput = { ownScore: number | null; opponentScore: number | null; events: RatingEvent[] };
+export type TeamRatingInput = { ownScore: number | null; opponentScore: number | null; events: RatingEvent[]; playerRatings?: (number | null)[] };
 export function calculateTeamRating(input: TeamRatingInput): { rating: number; components: Record<string, number> } {
   const own = input.events.filter(event => event.player_id !== null || event.event_type === "own_goal" || event.event_type === "keeper_goal_conceded");
   const count = (types: string[]) => own.filter(event => types.includes(event.event_type)).length;
@@ -44,8 +44,17 @@ export function calculateTeamRating(input: TeamRatingInput): { rating: number; c
   const executionRates = [...(passAttempts ? [passesWon / passAttempts] : []), ...(dribbleAttempts ? [dribblesWon / dribbleAttempts] : [])];
   const technique = executionRates.length ? clamp(4 + executionRates.reduce((sum, rate) => sum + rate * 6, 0) / executionRates.length) : 6;
   const discipline = clamp(8 - fouls * 0.12 - yellows * 0.5 - reds * 1.5);
-  const components = { result:round(result), attack:round(attack), defence:round(defence), technique:round(technique), discipline:round(discipline) };
-  return { rating:round(result*0.3 + attack*0.25 + defence*0.2 + technique*0.2 + discipline*0.05), components };
+  const validPlayerRatings = (input.playerRatings ?? []).filter((value): value is number => value !== null && Number.isFinite(value));
+  const individual = validPlayerRatings.length
+    ? validPlayerRatings.reduce((sum, value) => sum + value, 0) / validPlayerRatings.length
+    : null;
+  const components = { result:round(result), attack:round(attack), defence:round(defence), technique:round(technique), discipline:round(discipline), ...(individual !== null ? { individual:round(individual) } : {}) };
+  // Quando existem avaliações individuais, estas representam 20% da nota coletiva.
+  // Sem avaliações disponíveis, os pesos anteriores são mantidos por normalização.
+  const rating = individual !== null
+    ? result*0.25 + attack*0.2 + defence*0.15 + technique*0.15 + discipline*0.05 + individual*0.2
+    : result*0.3 + attack*0.25 + defence*0.2 + technique*0.2 + discipline*0.05;
+  return { rating:round(rating), components };
 }
 export function seasonLabelFromDate(date: string | null | undefined): string {
   if (!date) return "Sem época";
