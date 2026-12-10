@@ -124,7 +124,7 @@ export function NotificationCenter({ profileId }: { profileId: string }) {
     {open && <section className="notification-center-panel" aria-label="Histórico de notificações">
       <header className="notification-center-heading">
         <div><strong>Notificações</strong><span>{unread ? unread + " por ler" : "Tudo em dia"}</span></div>
-        <button type="button" onClick={() => void markAllRead()} disabled={unread === 0}>Marcar todas como lidas</button>
+        <div className="notification-center-heading-actions"><button type="button" className="notification-center-mark-all" onClick={() => void markAllRead()} disabled={unread === 0}>Marcar todas como lidas</button><button type="button" className="notification-center-close" aria-label="Fechar notificações" onClick={() => setOpen(false)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
       </header>
       {error && <p className="notification-center-error" role="alert">{error}</p>}
       {loading && items.length === 0 ? <p className="notification-center-empty">A carregar notificações…</p>
