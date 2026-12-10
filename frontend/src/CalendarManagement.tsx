@@ -227,7 +227,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         <path d="M0 184 Q520 90 1040 190 T2200 165 V220 H0Z" fill="#0b5835" opacity=".8"/>
         ${logo}
         <path d="M250 36 V184" stroke="#b8d7c2" stroke-width="2"/>
-        <text x="295" y="112" font-family="Arial,sans-serif" font-size="58" font-weight="900" fill="#ffffff">Núcleo SCP Castelo Branco</text>
+        <text x="295" y="112" font-family="Arial,sans-serif" font-size="58" font-weight="900" fill="#ffffff">Núcleo Sporting CP Castelo Branco</text>
         <text x="295" y="160" font-family="Arial,sans-serif" font-size="25" fill="#d6eadc">SOMOS NÚCLEO · CASTELO BRANCO</text>
         <rect x="1600" y="48" width="550" height="58" rx="29" fill="none" stroke="#c2e0cc" stroke-width="2"/>
         <text x="1875" y="85" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" fill="#ffffff">${svgEscape(teamName)}</text>
@@ -238,7 +238,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         ${legendSvg}
         ${header}${cells}
         <path d="M36 ${height-66} H790 M1410 ${height-66} H2164" stroke="#17643e" stroke-width="2"/>
-        <text x="1100" y="${height-57}" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="800" fill="#233d2d">Núcleo SCP Castelo Branco</text>
+        <text x="1100" y="${height-57}" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="800" fill="#233d2d">Núcleo Sporting CP Castelo Branco</text>
         <text x="1100" y="${height-25}" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" fill="#718278">Calendário exportado da plataforma · ${new Date().toLocaleDateString("pt-PT")}</text>
       </svg>`;
       const svgBlob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"}),svgUrl=URL.createObjectURL(svgBlob);
