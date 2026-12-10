@@ -264,72 +264,99 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const startDate = startYear + "-08-01";
       const endDate = endYear + "-07-31";
       const seasonItems = items.filter(item => item.date >= startDate && item.date <= endDate);
-      const typeLabel = (item: CalendarItem) => item.source === "match" ? "JOGO" : item.source === "training" ? "TREINO" : item.source === "holiday" ? "FERIADO" : item.source === "birthday" ? "ANIVERSÁRIO" : (EVENT_TYPES.find(type=>type[0]===item.type)?.[1] ?? "EVENTO").toUpperCase();
       const monthSections = Array.from({length:12},(_,index)=>{
         const monthDate = new Date(startYear,index+7,1);
         const monthItems = seasonItems.filter(item=>{const d=new Date(item.date+"T12:00:00");return d.getFullYear()===monthDate.getFullYear()&&d.getMonth()===monthDate.getMonth();});
         return {title:monthDate.toLocaleDateString("pt-PT",{month:"long",year:"numeric"}),items:monthItems};
       });
-      const totals = [["JOGOS",seasonItems.filter(item=>item.source==="match").length],["TREINOS",seasonItems.filter(item=>item.source==="training").length],["EVENTOS",seasonItems.filter(item=>item.source==="event").length],["FERIADOS",seasonItems.filter(item=>item.source==="holiday").length],["ANIVERSÁRIOS",seasonItems.filter(item=>item.source==="birthday").length]];
-      const width=2200,margin=72,rowHeight=58,sectionGap=42;
-      const visibleMonths=monthSections.filter(section=>section.items.length);
-      const totalRows=visibleMonths.reduce((sum,section)=>sum+1+section.items.length,0);
-      const height=390+totalRows*rowHeight+visibleMonths.length*sectionGap+150;
-      const text=(value:string,x:number,y:number,size:number,color:string,weight=400)=>'<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'">'+svgEscape(value)+'</text>';
-      const lines:string[]=[];
-      lines.push('<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">');
-      lines.push('<rect width="100%" height="100%" fill="#f5f8f6"/>');
-      lines.push('<rect x="0" y="0" width="'+width+'" height="310" fill="#0b3b26"/>');
-      lines.push(text("NÚCLEO SPORTING CP CASTELO BRANCO",margin,78,30,"#d4eadb",700));
-      lines.push(text("CALENDÁRIO ANUAL DA ÉPOCA",margin,166,58,"#ffffff",800));
-      lines.push(text(startYear+"/"+endYear+"  ·  1 AGOSTO "+startYear+" — 31 JULHO "+endYear,margin,225,27,"#c5e0ce",600));
-      const totalCount=seasonItems.length;
-      const summaryY=350;
-      const summaryWidth=(width-margin*2)/totals.length;
-      totals.forEach(([label,value],index)=>{
-        const x=margin+index*summaryWidth;
-        lines.push('<rect x="'+x+'" y="'+summaryY+'" width="'+(summaryWidth-14)+'" height="112" rx="18" fill="#ffffff" stroke="#dce8df"/>');
-        lines.push(text(String(value),x+24,summaryY+54,38,"#0b5633",800));
-        lines.push(text(String(label),x+24,summaryY+86,17,"#718278",700));
+      const typeLabel = (item: CalendarItem) => item.source === "match" ? "JOGO" : item.source === "training" ? "TREINO" : item.source === "holiday" ? "FERIADO" : item.source === "birthday" ? "ANIVERSARIO" : (EVENT_TYPES.find(type=>type[0]===item.type)?.[1] ?? "EVENTO").toUpperCase();
+      const pageWidth=842,pageHeight=595,left=42,right=800;
+      const pages:string[][]=[];
+      let commands:string[]=[];
+      const pdfColor=(hex:string)=>{const value=hex.replace("#","");return [0,2,4].map(index=>parseInt(value.slice(index,index+2),16)/255).map(value=>value.toFixed(3)).join(" ");};
+      const pdfText=(value:string)=>Array.from(value).map(char=>{
+        const code=char.codePointAt(0)??32;
+        const replacements:Record<number,number>={8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159};
+        const byte=replacements[code]??(code<=255?code:63);
+        return byte.toString(16).padStart(2,"0");
+      }).join("").toUpperCase();
+      const text=(value:string,x:number,y:number,size:number,color="#173c29",bold=false)=>commands.push("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+pdfColor(color)+" rg 1 0 0 1 "+x.toFixed(2)+" "+y.toFixed(2)+" Tm <"+pdfText(value)+"> Tj ET");
+      const rect=(x:number,y:number,w:number,h:number,fill:string,stroke?:string)=>commands.push(pdfColor(fill)+" rg "+x+" "+y+" "+w+" "+h+" re f"+(stroke?" "+pdfColor(stroke)+" RG 0.7 w "+x+" "+y+" "+w+" "+h+" re S":""));
+      const beginPage=(monthTitle:string,pageNumber:number)=>{
+        commands=[];
+        rect(0,0,pageWidth,pageHeight,"#f5f8f6");
+        rect(0, pageHeight-112,pageWidth,112,"#0b3b26");
+        text("NUCLEO SPORTING CP CASTELO BRANCO",left,pageHeight-42,18,"#d4eadb",true);
+        text("CALENDARIO DA EPOCA "+startYear+"/"+endYear,left,pageHeight-72,11,"#c5e0ce");
+        text(monthTitle.toLocaleUpperCase("pt-PT"),left, pageHeight-151,23,"#0b5633",true);
+        text("Jogos, treinos, eventos, feriados e aniversarios",left,pageHeight-173,9,"#607568");
+        rect(left,pageHeight-194,right-left,1,"#b8cdbf");
+        text("DATA",left+4,pageHeight-211,8,"#607568",true);
+        text("HORA",left+105,pageHeight-211,8,"#607568",true);
+        text("TIPO",left+165,pageHeight-211,8,"#607568",true);
+        text("DESCRICAO / LOCAL",left+255,pageHeight-211,8,"#607568",true);
+        text("NUCLEO SPORTING CP CASTELO BRANCO",left,24,8,"#607568",true);
+        text("PAGINA "+pageNumber,left+680,24,8,"#607568");
+      };
+      const finishPage=()=>{pages.push(commands);};
+      let pageNumber=0;
+      for(const section of monthSections){
+        pageNumber++;
+        beginPage(section.title,pageNumber);
+        let y=pageHeight-237;
+        if(!section.items.length){
+          text("Sem registos neste mes.",left+4,y,10,"#718278");
+        } else {
+          for(const [index,item] of section.items.entries()){
+            const date=new Date(item.date+"T12:00:00").toLocaleDateString("pt-PT");
+            const time=item.time||"—";
+            const description=[item.title,item.location,item.detail].filter(Boolean).join(" · ");
+            const maxChars=73;
+            const wrapped=description.match(new RegExp(".{1,"+maxChars+"}(?:\\\\s|$)|.{1,"+maxChars+"}","g"))??[description];
+            const rowHeight=Math.max(29,wrapped.length*12+12);
+            if(y-rowHeight<49){
+              finishPage();
+              pageNumber++;
+              beginPage(section.title+" · CONT.",pageNumber);
+              y=pageHeight-237;
+            }
+            if(index%2===0) rect(left,y-rowHeight+5,right-left,rowHeight,"#ffffff");
+            text(date,left+4,y-10,8,"#173c29",true);
+            text(time,left+105,y-10,8,"#42564a");
+            text(typeLabel(item),left+165,y-10,7,"#14804d",true);
+            wrapped.slice(0,3).forEach((line,lineIndex)=>text(line.trim(),left+255,y-10-lineIndex*11,8,"#173c29"));
+            y-=rowHeight;
+          }
+        }
+        finishPage();
+      }
+      const objects:string[]=[];
+      const addObject=(value:string)=>{objects.push(value);return objects.length;};
+      const catalogId=addObject("<< /Type /Catalog /Pages 2 0 R >>");
+      const pagesId=addObject("");
+      const fontRegularId=addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+      const fontBoldId=addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+      const pageIds:number[]=[];
+      pages.forEach(pageCommands=>{
+        const stream=pageCommands.join("\\n");
+        const contentId=addObject("<< /Length "+stream.length+" >>\\nstream\\n"+stream+"\\nendstream");
+        const pageId=addObject("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 "+pageWidth+" "+pageHeight+"] /Resources << /Font << /F1 "+fontRegularId+" 0 R /F2 "+fontBoldId+" 0 R >> >> /Contents "+contentId+" 0 R >>");
+        pageIds.push(pageId);
       });
-      lines.push(text("TOTAL DE REGISTOS: "+totalCount,margin,summaryY+154,19,"#42564a",700));
-      let y=summaryY+210;
-      visibleMonths.forEach(section=>{
-        lines.push('<rect x="'+margin+'" y="'+y+'" width="'+(width-margin*2)+'" height="48" rx="10" fill="#0b5633"/>');
-        lines.push(text(section.title.toLocaleUpperCase("pt-PT"),margin+20,y+32,22,"#ffffff",800));
-        y+=rowHeight;
-        section.items.forEach((item,index)=>{
-          if(index%2===0) lines.push('<rect x="'+margin+'" y="'+(y-38)+'" width="'+(width-margin*2)+'" height="'+rowHeight+'" fill="#ffffff"/>');
-          const date=new Date(item.date+"T12:00:00").toLocaleDateString("pt-PT");
-          const description=[item.title,item.location,item.detail].filter(Boolean).join(" · ");
-          lines.push(text(date,margin+18,y,17,"#173c29",700));
-          lines.push(text(item.time||"—",margin+260,y,17,"#42564a",400));
-          lines.push(text(typeLabel(item),margin+410,y,16,"#14804d",700));
-          lines.push(text(description.length>105?description.slice(0,102)+"…":description,margin+650,y,17,"#173c29",400));
-          y+=rowHeight;
-        });
-        y+=sectionGap;
-      });
-      lines.push('<path d="M'+margin+' '+(height-70)+' H'+(width-margin)+'" stroke="#17643e" stroke-width="2"/>');
-      lines.push(text("Núcleo Sporting CP Castelo Branco · Documento gerado pela plataforma",margin,height-34,16,"#718278",600));
-      lines.push('</svg>');
-      const svgBlob=new Blob([lines.join("")],{type:"image/svg+xml;charset=utf-8"}),svgUrl=URL.createObjectURL(svgBlob);
-      try {
-        const image=new Image();
-        await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error("Não foi possível preparar a imagem."));image.src=svgUrl;});
-        const scale=2,canvas=document.createElement("canvas");
-        canvas.width=width*scale;canvas.height=height*scale;
-        const context=canvas.getContext("2d");if(!context)throw new Error("O navegador não permite criar a imagem.");
-        context.scale(scale,scale);context.drawImage(image,0,0,width,height);
-        const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Não foi possível gerar o PNG.")),"image/png"));
-        const pngUrl=URL.createObjectURL(png),link=document.createElement("a");
-        link.href=pngUrl;link.download="calendario-epoca-"+startYear+"-"+endYear+".png";
-        document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(pngUrl);
-      } catch(renderError) {
-        const link=document.createElement("a");link.href=svgUrl;link.download="calendario-epoca-"+startYear+"-"+endYear+".svg";
-        document.body.appendChild(link);link.click();link.remove();
-        console.warn("Exportação PNG indisponível; foi descarregada a versão SVG.",renderError);
-      } finally { URL.revokeObjectURL(svgUrl); }
+      objects[pagesId-1]="<< /Type /Pages /Kids ["+pageIds.map(id=>id+" 0 R").join(" ")+"] /Count "+pageIds.length+" >>";
+      let pdf="%PDF-1.4\\n%âãÏÓ\\n";
+      const offsets=[0];
+      objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=(index+1)+" 0 obj\\n"+object+"\\nendobj\\n";});
+      const xrefOffset=pdf.length;
+      pdf+="xref\\n0 "+(objects.length+1)+"\\n0000000000 65535 f \\n";
+      offsets.slice(1).forEach(offset=>pdf+=String(offset).padStart(10,"0")+" 00000 n \\n");
+      pdf+="trailer\\n<< /Size "+(objects.length+1)+" /Root "+catalogId+" 0 R >>\\nstartxref\\n"+xrefOffset+"\\n%%EOF";
+      const blob=new Blob([pdf],{type:"application/pdf"});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url;link.download="calendario-epoca-"+startYear+"-"+endYear+".pdf";
+      document.body.appendChild(link);link.click();link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch(error) {
       console.error("Erro ao exportar calendário anual:",error);
       window.alert("Não foi possível exportar o calendário anual. Tenta novamente.");
