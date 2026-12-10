@@ -312,7 +312,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
             const time=item.time||"—";
             const description=[item.title,item.location,item.detail].filter(Boolean).join(" · ");
             const maxChars=73;
-            const words=description.split(/\\s+/);const wrapped:string[]=[];let currentLine="";words.forEach(word=>{const candidate=currentLine?currentLine+" "+word:word;if(candidate.length>maxChars&&currentLine){wrapped.push(currentLine);currentLine=word;}else currentLine=candidate;});if(currentLine)wrapped.push(currentLine);
+            const words=description.split(/\s+/);const wrapped:string[]=[];let currentLine="";words.forEach(word=>{const candidate=currentLine?currentLine+" "+word:word;if(candidate.length>maxChars&&currentLine){wrapped.push(currentLine);currentLine=word;}else currentLine=candidate;});if(currentLine)wrapped.push(currentLine);
             const rowHeight=Math.max(29,wrapped.length*12+12);
             if(y-rowHeight<49){
               finishPage();
@@ -338,19 +338,19 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const fontBoldId=addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
       const pageIds:number[]=[];
       pages.forEach(pageCommands=>{
-        const stream=pageCommands.join("\\n");
-        const contentId=addObject("<< /Length "+stream.length+" >>\\nstream\\n"+stream+"\\nendstream");
+        const stream=pageCommands.join("\n");
+        const contentId=addObject("<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream");
         const pageId=addObject("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 "+pageWidth+" "+pageHeight+"] /Resources << /Font << /F1 "+fontRegularId+" 0 R /F2 "+fontBoldId+" 0 R >> >> /Contents "+contentId+" 0 R >>");
         pageIds.push(pageId);
       });
       objects[pagesId-1]="<< /Type /Pages /Kids ["+pageIds.map(id=>id+" 0 R").join(" ")+"] /Count "+pageIds.length+" >>";
-      let pdf="%PDF-1.4\\n%PDFGEN\\n";
+      let pdf="%PDF-1.4\n%PDFGEN\n";
       const offsets=[0];
-      objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=(index+1)+" 0 obj\\n"+object+"\\nendobj\\n";});
+      objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=(index+1)+" 0 obj\n"+object+"\nendobj\n";});
       const xrefOffset=pdf.length;
-      pdf+="xref\\n0 "+(objects.length+1)+"\\n0000000000 65535 f \\n";
-      offsets.slice(1).forEach(offset=>pdf+=String(offset).padStart(10,"0")+" 00000 n \\n");
-      pdf+="trailer\\n<< /Size "+(objects.length+1)+" /Root "+catalogId+" 0 R >>\\nstartxref\\n"+xrefOffset+"\\n%%EOF";
+      pdf+="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+      offsets.slice(1).forEach(offset=>pdf+=String(offset).padStart(10,"0")+" 00000 n \n");
+      pdf+="trailer\n<< /Size "+(objects.length+1)+" /Root "+catalogId+" 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF";
       const blob=new Blob([pdf],{type:"application/pdf"});
       const url=URL.createObjectURL(blob);
       const link=document.createElement("a");
