@@ -132,81 +132,51 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   };
 
   try {
-    // Reutiliza exatamente a origem e o tratamento do emblema da barra lateral.
+    // Replica o tratamento usado no calendário anual: descarrega o emblema
+    // público, compõe-o sobre o verde institucional e incorpora-o no PDF.
     const { data: emblemPath, error } = await supabase.rpc("get_platform_club_emblem_path");
     if (error) throw error;
     if (emblemPath) {
-      // Descarrega o ficheiro pelo Storage autenticado e processa-o localmente.
-      // Evita canvas contaminado por CORS quando se usa diretamente o URL público.
-      const { data: emblemFile, error: downloadError } = await supabase.storage.from("platform-branding").download(emblemPath);
-      if (downloadError) throw downloadError;
-      if (!emblemFile) throw new Error("Ficheiro do emblema não encontrado");
-      const localImageUrl = URL.createObjectURL(emblemFile);
-      try {
-        const image = new Image();
-        image.src = localImageUrl;
-        await new Promise<void>((resolve, reject) => {
-          if (image.complete && image.naturalWidth) resolve();
-          else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
-        });
-        const canvas = document.createElement("canvas");
-        canvas.width = 240; canvas.height = 240;
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        if (context) {
-          const scale = Math.min(216 / image.naturalWidth, 216 / image.naturalHeight);
-          const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
-          context.drawImage(image, (240 - width) / 2, (240 - height) / 2, width, height);
-          const pixels = context.getImageData(0, 0, 240, 240).data;
-          const rgb = new Uint8Array(240 * 240 * 3);
-          const alpha = new Uint8Array(240 * 240);
-          // Remove apenas o fundo claro ligado às margens; preserva os brancos
-          // que fazem parte do interior do emblema.
-          const background = new Uint8Array(240 * 240);
-          const queue = new Int32Array(240 * 240);
-          let head = 0, tail = 0;
-          const isBackground = (index: number) => {
-            const offset = index * 4;
-            return pixels[offset + 3] > 0 &&
-              pixels[offset] >= 238 && pixels[offset + 1] >= 238 && pixels[offset + 2] >= 238;
-          };
-          const enqueue = (index: number) => {
-            if (background[index] || !isBackground(index)) return;
-            background[index] = 1;
-            queue[tail++] = index;
-          };
-          for (let x = 0; x < 240; x++) {
-            enqueue(x);
-            enqueue(239 * 240 + x);
-          }
-          for (let row = 0; row < 240; row++) {
-            enqueue(row * 240);
-            enqueue(row * 240 + 239);
-          }
-          while (head < tail) {
-            const index = queue[head++];
-            const x = index % 240;
-            if (x > 0) enqueue(index - 1);
-            if (x < 239) enqueue(index + 1);
-            if (index >= 240) enqueue(index - 240);
-            if (index < 240 * 239) enqueue(index + 240);
-          }
-          for (let pixel = 0, target = 0; pixel < 240 * 240; pixel++) {
-            const source = pixel * 4;
-            rgb[target++] = pixels[source];
-            rgb[target++] = pixels[source + 1];
-            rgb[target++] = pixels[source + 2];
-            alpha[pixel] = background[pixel] ? 0 : pixels[source + 3];
-          }
-          logoRgbBytes = rgb;
-          logoAlphaBytes = alpha;
-          logoWidth = 240; logoHeight = 240;
+      const { data: emblemUrl } = supabase.storage.from("platform-branding").getPublicUrl(emblemPath);
+      const response = await fetch(emblemUrl.publicUrl);
+      if (!response.ok) throw new Error("Não foi possível descarregar o emblema.");
+      const image = new Image();
+      image.src = await blobDataUrl(await response.blob());
+      await new Promise<void>((resolve, reject) => {
+        if (image.complete && image.naturalWidth) resolve();
+        else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
+      });
+      const logoCanvasSize = 240;
+      const canvas = document.createElement("canvas");
+      canvas.width = logoCanvasSize;
+      canvas.height = logoCanvasSize;
+      const context = canvas.getContext("2d");
+      if (context) {
+        context.fillStyle = "#073b25";
+        context.fillRect(0, 0, logoCanvasSize, logoCanvasSize);
+        const padding = 12;
+        const scale = Math.min((logoCanvasSize - padding * 2) / image.naturalWidth, (logoCanvasSize - padding * 2) / image.naturalHeight);
+        const drawWidth = image.naturalWidth * scale;
+        const drawHeight = image.naturalHeight * scale;
+        context.drawImage(image, (logoCanvasSize - drawWidth) / 2, (logoCanvasSize - drawHeight) / 2, drawWidth, drawHeight);
+        const pixels = context.getImageData(0, 0, logoCanvasSize, logoCanvasSize).data;
+        const rgb = new Uint8Array(logoCanvasSize * logoCanvasSize * 3);
+        const alpha = new Uint8Array(logoCanvasSize * logoCanvasSize);
+        for (let pixel = 0, target = 0; pixel < logoCanvasSize * logoCanvasSize; pixel++) {
+          const source = pixel * 4;
+          rgb[target++] = pixels[source];
+          rgb[target++] = pixels[source + 1];
+          rgb[target++] = pixels[source + 2];
+          alpha[pixel] = 255;
         }
-      } finally {
-        URL.revokeObjectURL(localImageUrl);
+        logoRgbBytes = rgb;
+        logoAlphaBytes = alpha;
+        logoWidth = logoCanvasSize;
+        logoHeight = logoCanvasSize;
       }
     }
   } catch (error) {
-    console.warn("Não foi possível carregar o logótipo para o PDF.", error);
+    console.warn("Não foi possível incluir o logótipo no PDF.", error);
   }
 
   beginPage();
