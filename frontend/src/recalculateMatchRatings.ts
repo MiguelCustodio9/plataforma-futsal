@@ -132,7 +132,7 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
   const opponentScore = match.home_is_own_team ? match.away_score : match.home_score;
   const hasResult = ownScore !== null && opponentScore !== null;
   const team = hasResult || ownEvents.length > 0
-    ? calculateTeamRating({ ownScore, opponentScore, events: ownEvents })
+    ? calculateTeamRating({ ownScore, opponentScore, events: ownEvents, playerRatings: playerRatings.map(row => row.rating) })
     : null;
   const currentIds = new Set(playerRatings.map(row => row.player_id));
   const staleIds = ((existingResult.data ?? []) as { player_id: string }[]).map(row => row.player_id).filter(id => !currentIds.has(id));
