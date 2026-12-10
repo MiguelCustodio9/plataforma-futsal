@@ -7,7 +7,7 @@ type Activity = {
   content_id: string | null;
   content_title: string | null;
   created_at: string;
-  profiles: { display_name: string | null } | null;
+  display_name: string | null;
 };
 
 const labels: Record<Activity["event_type"], string> = {
@@ -31,18 +31,15 @@ export function TrainerAccessInsights() {
     setLoading(true);
     setError("");
     const { data, error: resultError } = await supabase
-      .from("access_activity")
-      .select("id,event_type,content_id,content_title,created_at,profiles!access_activity_profile_id_fkey(display_name)")
+      .from("trainer_access_activity")
+      .select("id,event_type,content_id,content_title,created_at,display_name")
       .order("created_at", { ascending: false })
       .limit(500);
     if (resultError) {
       setError("Não foi possível carregar os registos de atividade.");
       setRows([]);
     } else {
-      setRows(((data ?? []) as unknown as Activity[]).map(row => ({
-        ...row,
-        profiles: Array.isArray(row.profiles) ? row.profiles[0] ?? null : row.profiles,
-      })));
+      setRows((data ?? []) as Activity[]);
     }
     setLoading(false);
   }, []);
@@ -51,7 +48,7 @@ export function TrainerAccessInsights() {
 
   const filtered = useMemo(() => rows.filter(row => {
     const matchesType = filter === "all" || row.event_type === filter;
-    const text = [row.profiles?.display_name ?? "", row.content_title ?? ""].join(" ").toLocaleLowerCase("pt-PT");
+    const text = [row.display_name ?? "", row.content_title ?? ""].join(" ").toLocaleLowerCase("pt-PT");
     return matchesType && text.includes(query.toLocaleLowerCase("pt-PT"));
   }), [rows, filter, query]);
 
@@ -83,7 +80,7 @@ export function TrainerAccessInsights() {
     {error && <p className="form-error" role="alert">{error}</p>}
     {loading ? <div className="empty-state"><strong>A carregar atividade…</strong></div>
       : filtered.length ? <div className="trainer-access-table-wrap"><table className="trainer-access-table"><thead><tr><th>Pessoa</th><th>Atividade</th><th>Conteúdo</th><th>Data e hora</th></tr></thead><tbody>
-        {filtered.map(row => <tr key={row.id}><td><strong>{row.profiles?.display_name || "Utilizador"}</strong></td><td><span className={"trainer-access-type trainer-access-type-" + row.event_type}>{labels[row.event_type]}</span></td><td>{row.content_title || (row.event_type === "app" ? "Entrada na aplicação" : "Sem título")}</td><td>{dateLabel(row.created_at)}</td></tr>)}
+        {filtered.map(row => <tr key={row.id}><td><strong>{row.display_name || "Utilizador"}</strong></td><td><span className={"trainer-access-type trainer-access-type-" + row.event_type}>{labels[row.event_type]}</span></td><td>{row.content_title || (row.event_type === "app" ? "Entrada na aplicação" : "Sem título")}</td><td>{dateLabel(row.created_at)}</td></tr>)}
       </tbody></table></div> : <div className="empty-state"><strong>Sem registos para apresentar.</strong><span>À medida que a equipa consultar a plataforma, os acessos aparecerão aqui.</span></div>}
     <p className="field-note">Os vídeos externos registam uma abertura do link, não a reprodução completa nem as visualizações internas do YouTube ou Instagram. São apresentados até aos últimos 500 registos.</p>
   </section>;
