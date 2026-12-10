@@ -148,11 +148,43 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           const pixels = context.getImageData(0, 0, 240, 240).data;
           const rgb = new Uint8Array(240 * 240 * 3);
           const alpha = new Uint8Array(240 * 240);
-          for (let source = 0, target = 0, mask = 0; source < pixels.length; source += 4) {
+          // Remove apenas o fundo claro ligado às margens; preserva os brancos
+          // que fazem parte do interior do emblema.
+          const background = new Uint8Array(240 * 240);
+          const queue = new Int32Array(240 * 240);
+          let head = 0, tail = 0;
+          const isBackground = (index: number) => {
+            const offset = index * 4;
+            return pixels[offset + 3] > 0 &&
+              pixels[offset] >= 238 && pixels[offset + 1] >= 238 && pixels[offset + 2] >= 238;
+          };
+          const enqueue = (index: number) => {
+            if (background[index] || !isBackground(index)) return;
+            background[index] = 1;
+            queue[tail++] = index;
+          };
+          for (let x = 0; x < 240; x++) {
+            enqueue(x);
+            enqueue(239 * 240 + x);
+          }
+          for (let row = 0; row < 240; row++) {
+            enqueue(row * 240);
+            enqueue(row * 240 + 239);
+          }
+          while (head < tail) {
+            const index = queue[head++];
+            const x = index % 240;
+            if (x > 0) enqueue(index - 1);
+            if (x < 239) enqueue(index + 1);
+            if (index >= 240) enqueue(index - 240);
+            if (index < 240 * 239) enqueue(index + 240);
+          }
+          for (let pixel = 0, target = 0; pixel < 240 * 240; pixel++) {
+            const source = pixel * 4;
             rgb[target++] = pixels[source];
             rgb[target++] = pixels[source + 1];
             rgb[target++] = pixels[source + 2];
-            alpha[mask++] = pixels[source + 3];
+            alpha[pixel] = background[pixel] ? 0 : pixels[source + 3];
           }
           logoRgbBytes = rgb;
           logoAlphaBytes = alpha;
