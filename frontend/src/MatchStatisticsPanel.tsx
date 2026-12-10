@@ -1,4 +1,4 @@
-import { useEffect,useMemo,useState } from "react";
+import { useEffect,useState } from "react";
 import { supabase } from "./lib/supabase";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
 type Player={id:string;name:string};
@@ -27,18 +27,12 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
   ]);
   for(const x of [e,p,t,l,positions,profiles,subs,squadResult])if(x.error&&x.error.code!=="42P01")throw x.error;
   const roleMap=new Map(((profiles.data??[]) as {id:string;positions:string[]|null}[]).map(row=>[row.id,row.positions??[]]));
-  if(active){setEvents((e.data??[]) as EventRow[]);setSubstitutions((subs.data??[]) as Substitution[]);setSquadStatuses([...new Map(((squadResult.data??[]) as SquadStatus[]).map(row=>[row.player_id,row] as const)).values()]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPlayerPositions(roleMap);setPositionRows((positions.data??[]) as {player_id:string;position:string;position_slot:string|null;period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null}[]);setSelected(p.data?.[0]?.player_id??"");}
+  if(active){setEvents((e.data??[]) as EventRow[]);setSubstitutions((subs.data??[]) as Substitution[]);setSquadStatuses([...new Map(((squadResult.data??[]) as SquadStatus[]).map(row=>[row.player_id,row] as const)).values()]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPlayerPositions(roleMap);setPositionRows((positions.data??[]) as {player_id:string;position:string;position_slot:string|null;period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null}[]);}
  }catch(x){if(active)setError(x instanceof Error?x.message:"Não foi possível carregar as estatísticas do jogo.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[matchId]);
  const squadTotals=squadStatuses.reduce((totals,row)=>{if(row.status==="called_up")totals.calledUp++;else if(row.status==="not_called")totals.notCalled++;else if(row.status==="injured")totals.injured++;return totals;},{calledUp:0,notCalled:0,injured:0});
  const own=events.filter(e=>e.team_side==="own"),opponent=events.filter(e=>e.team_side==="opponent"),shotAttempts=total(own,["shot_on_target","shot_off_target","shot_post","shot_blocked"]),chanceAttempts=total(own,["big_chance_converted","big_chance_missed"]),penaltyAttempts=total(own,["penalty_goal","penalty_saved","penalty_post","penalty_wide"]);
  const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions.some(position=>position==="GR"||position==="Guarda-Redes"||position==="Guarda-redes")).map(([id])=>id));
  const keeperTotal=(types:string[])=>own.filter(event=>event.player_id!==null&&primaryGoalkeeperIds.has(event.player_id)&&types.includes(event.event_type)).length;
- const playerEvents=own.filter(e=>e.player_id===selected),playerRating=ratings.find(r=>r.player_id===selected);
- const selectedPositions=playerPositions.get(selected)??[];
- const selectedHasFieldPosition=positionRows.some(row=>row.player_id===selected&&!["GR","Guarda-Redes","Guarda-redes"].includes(row.position_slot??row.position));
- const selectedHasKeeperPosition=positionRows.some(row=>row.player_id===selected&&["GR","Guarda-Redes","Guarda-redes"].includes(row.position_slot??row.position));
- const rosterIsGoalkeeper=selectedPositions.some(position=>["GR","Guarda-Redes","Guarda-redes"].includes(position));
- const isKeeper=selectedHasKeeperPosition||(!selectedHasFieldPosition&&rosterIsGoalkeeper);
  const name=new Map(players.map(p=>[p.id,p.name]));
  const matchPlayerRows=players.filter(player=>ratings.some(row=>row.player_id===player.id)||own.some(row=>row.player_id===player.id)||substitutions.some(row=>row.player_in_id===player.id||row.player_out_id===player.id)).map(player=>{
   const rows=own.filter(row=>row.player_id===player.id);
