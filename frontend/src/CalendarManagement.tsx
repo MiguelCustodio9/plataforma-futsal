@@ -201,7 +201,6 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const cells=dayLayouts.map(layout=>{
         const {day,row,x,inMonth,cards}=layout;
         const y=weekTops[row],height=weekHeights[row];
-        const actualDate=new Date(year,month,day);
         const dateColor="#111111";
         let cardY=y+39;
         const eventsSvg=cards.map(({style,titleLines,metaLines,cardHeight})=>{
