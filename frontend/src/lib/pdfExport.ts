@@ -170,14 +170,14 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   add("<< /Type /Catalog /Pages 2 0 R >>");add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
   add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>");
   const stream=ascii("q 595.28 0 0 841.89 0 0 cm /Im0 Do Q");
-  add(concat([ascii("<< /Length "+stream.length+" >>\\nstream\\n"),stream,ascii("\\nendstream")]));
-  add(concat([ascii("<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+imageBytes.length+" >>\\nstream\\n"),imageBytes,ascii("\\nendstream")]));
-  const parts:Uint8Array[]=[ascii("%PDF-1.4\\n%âãÏÓ\\n")];const offsets=[0];let cursor=parts[0].length;
-  objects.forEach((object,index)=>{offsets.push(cursor);const part=concat([ascii((index+1)+" 0 obj\\n"),object,ascii("\\nendobj\\n")]);parts.push(part);cursor+=part.length;});
-  const xref=cursor;let table="xref\\n0 "+(objects.length+1)+"\\n0000000000 65535 f \\n";
-  offsets.slice(1).forEach(offset=>{table+=String(offset).padStart(10,"0")+" 00000 n \\n";});
-  parts.push(ascii(table+"trailer\\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\\nstartxref\\n"+xref+"\\n%%EOF"));
-  const blob=new Blob(parts,{type:"application/pdf"});const url=URL.createObjectURL(blob);const anchor=document.createElement("a");anchor.href=url;anchor.download=(fileName.replace(/\\.pdf$/i,"")||"convocatoria")+".pdf";document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+  add(concat([ascii("<< /Length "+stream.length+" >>\nstream\n"),stream,ascii("\nendstream")]));
+  add(concat([ascii("<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+imageBytes.length+" >>\nstream\n"),imageBytes,ascii("\nendstream")]));
+  const parts:Uint8Array[]=[ascii("%PDF-1.4\n%âãÏÓ\n")];const offsets=[0];let cursor=parts[0].length;
+  objects.forEach((object,index)=>{offsets.push(cursor);const part=concat([ascii((index+1)+" 0 obj\n"),object,ascii("\nendobj\n")]);parts.push(part);cursor+=part.length;});
+  const xref=cursor;let table="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+  offsets.slice(1).forEach(offset=>{table+=String(offset).padStart(10,"0")+" 00000 n \n";});
+  parts.push(ascii(table+"trailer\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF"));
+  const blob=new Blob(parts,{type:"application/pdf"});const url=URL.createObjectURL(blob);const anchor=document.createElement("a");anchor.href=url;anchor.download=(fileName.replace(/\.pdf$/i,"")||"convocatoria")+".pdf";document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 
 // Gera um PDF verdadeiro no browser, sem abrir pré-visualização nem criar ficheiros HTML.
