@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { recordAccessActivity } from "./lib/accessActivity";
 
 type VideoCategory = "jogo" | "treino" | "exercicio" | "analise_tatica" | "analise_individual" | "bolas_paradas" | "outro";
 const VIDEO_CATEGORIES: { value: VideoCategory; label: string }[] = [
@@ -268,7 +269,7 @@ export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean
             {video.source_type === "upload" && video.playbackUrl
               ? <video src={video.playbackUrl} controls preload="metadata" />
               : video.instagramEmbedUrl
-                ? <a className="video-library-instagram-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir publicação Instagram " + video.title}>
+                ? <a className="video-library-instagram-preview" onClick={() => void recordAccessActivity("video", video.id, video.title)} href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir publicação Instagram " + video.title}>
                     <span className="video-library-instagram-mark" aria-hidden="true">◎</span>
                     <span className="video-library-instagram-label">INSTAGRAM</span>
                     <span className="video-library-instagram-play" aria-hidden="true">▶</span>
@@ -281,7 +282,7 @@ export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean
                   ? <button type="button" className="video-library-external-preview" onClick={() => setLoadedExternalPreviews(current => current.includes(video.id) ? current : [...current, video.id])}>
                       <span aria-hidden="true">▶</span><strong>Carregar miniatura do YouTube</strong><small>O pedido ao YouTube só acontece depois de carregares aqui.</small>
                     </button>
-                  : <a className="video-library-link-preview" href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
+                  : <a className="video-library-link-preview" onClick={() => void recordAccessActivity("video", video.id, video.title)} href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir vídeo " + video.title}><span aria-hidden="true">▶</span><strong>{video.source_type === "link" ? "Abrir vídeo externo ↗" : "Ficheiro indisponível"}</strong></a>}
           </div>
           <div className="video-library-card-body">
             <div className="video-library-card-meta"><span>{video.isMatch ? "Vídeo de jogo" : categoryLabel(video.category)}</span><time dateTime={video.created_at}>{new Date(video.created_at).toLocaleDateString("pt-PT")}</time></div>
