@@ -32,11 +32,11 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  }catch(x){if(active)setError(x instanceof Error?x.message:"Não foi possível carregar as estatísticas do jogo.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[matchId]);
  const squadTotals=squadStatuses.reduce((totals,row)=>{if(row.status==="called_up")totals.calledUp++;else if(row.status==="not_called")totals.notCalled++;else if(row.status==="injured")totals.injured++;return totals;},{calledUp:0,notCalled:0,injured:0});
  const own=events.filter(e=>e.team_side==="own"),opponent=events.filter(e=>e.team_side==="opponent"),shotAttempts=total(own,["shot_on_target","shot_off_target","shot_post","shot_blocked"]),chanceAttempts=total(own,["big_chance_converted","big_chance_missed"]),penaltyAttempts=total(own,["penalty_goal","penalty_saved","penalty_post","penalty_wide"]);
- const keeperEventTypes=["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_distribution_success","keeper_distribution_failed","keeper_exit_success","keeper_exit_failed","keeper_foot_play_success","keeper_foot_play_failed","keeper_goal_conceded"];
  const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions.some(position=>position==="GR"||position==="Guarda-Redes"||position==="Guarda-redes")).map(([id])=>id));
- own.filter(event=>event.player_id!==null&&keeperEventTypes.includes(event.event_type)).forEach(event=>primaryGoalkeeperIds.add(event.player_id!));
  const keeperTotal=(types:string[])=>own.filter(event=>event.player_id!==null&&primaryGoalkeeperIds.has(event.player_id)&&types.includes(event.event_type)).length;
- const playerEvents=own.filter(e=>e.player_id===selected),playerRating=ratings.find(r=>r.player_id===selected),isKeeper=primaryGoalkeeperIds.has(selected);
+ const playerEvents=own.filter(e=>e.player_id===selected),playerRating=ratings.find(r=>r.player_id===selected);
+ const selectedHasFieldPosition=positionRows.some(row=>row.player_id===selected&&!["GR","Guarda-Redes","Guarda-redes"].includes(row.position_slot??row.position));
+ const isKeeper=!selectedHasFieldPosition&&primaryGoalkeeperIds.has(selected);
  const name=new Map(players.map(p=>[p.id,p.name]));
  const groupRows=useMemo(()=>[
   {label:"Passes",value:total(own,["pass_success","pass_failed"])},
