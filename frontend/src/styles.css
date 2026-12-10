@@ -11867,3 +11867,48 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .analysis-player-performance-table tbody tr:hover td:first-child{
   background:#103b28!important;
 }
+
+
+/* Tabelas extensas da análise: mesma navegação horizontal das jogadoras, com a primeira coluna fixa. */
+.advanced-stat-table-wrap:has(.analysis-goalkeeper-performance-table),
+.advanced-stat-table-wrap:has(.analysis-position-performance-table){
+  position:relative;display:block;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;
+  max-height:none!important;isolation:isolate;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+}
+.analysis-goalkeeper-performance-table,.analysis-position-performance-table{
+  width:max-content!important;min-width:100%;table-layout:auto;border-collapse:separate!important;border-spacing:0!important;
+}
+.analysis-goalkeeper-performance-table thead th,.analysis-position-performance-table thead th{
+  position:sticky!important;top:0!important;z-index:3!important;background:#0b3b27!important;color:#f4fff6!important;white-space:nowrap;
+}
+.analysis-goalkeeper-performance-table thead th:first-child,.analysis-position-performance-table thead th:first-child{
+  position:sticky!important;left:0!important;top:0!important;z-index:8!important;min-width:188px!important;
+  background:#0b3b27!important;color:#f4fff6!important;box-shadow:5px 0 10px rgba(0,0,0,.24);
+}
+.analysis-goalkeeper-performance-table tbody td:first-child,.analysis-position-performance-table tbody td:first-child{
+  position:sticky!important;left:0!important;z-index:6!important;min-width:188px!important;
+  background:#092d1d!important;color:#effff2!important;box-shadow:5px 0 10px rgba(0,0,0,.24);
+}
+/* Jogos, Convocatórias e Treinos não ganham scroll interno. */
+.analysis-no-scroll-matches,.analysis-no-scroll-convocations,.analysis-no-scroll-training{
+  max-height:none!important;overflow:visible!important;max-width:100%;
+}
+.analysis-no-scroll-matches .advanced-stat-table,.analysis-no-scroll-convocations .advanced-stat-table,.analysis-no-scroll-training .advanced-stat-table{
+  width:100%;min-width:0!important;table-layout:auto;
+}
+@media(max-width:760px){
+  .analysis-no-scroll-matches .advanced-stat-table,.analysis-no-scroll-convocations .advanced-stat-table,.analysis-no-scroll-training .advanced-stat-table{
+    display:block;width:100%;overflow:visible!important;
+  }
+  .analysis-no-scroll-matches .advanced-stat-table thead,.analysis-no-scroll-convocations .advanced-stat-table thead,.analysis-no-scroll-training .advanced-stat-table thead{display:none}
+  .analysis-no-scroll-matches .advanced-stat-table tbody,.analysis-no-scroll-convocations .advanced-stat-table tbody,.analysis-no-scroll-training .advanced-stat-table tbody{display:block;width:100%}
+  .analysis-no-scroll-matches .advanced-stat-table tr,.analysis-no-scroll-convocations .advanced-stat-table tr,.analysis-no-scroll-training .advanced-stat-table tr{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;padding:10px 12px;border-bottom:1px solid rgba(140,180,150,.16);
+  }
+  .analysis-no-scroll-matches .advanced-stat-table td,.analysis-no-scroll-convocations .advanced-stat-table td,.analysis-no-scroll-training .advanced-stat-table td{
+    min-width:0;padding:7px 2px;overflow-wrap:anywhere;
+  }
+  .analysis-no-scroll-matches .advanced-stat-table td:first-child,.analysis-no-scroll-convocations .advanced-stat-table td:first-child,.analysis-no-scroll-training .advanced-stat-table td:first-child{
+    grid-column:1/-1;font-weight:800;
+  }
+}
