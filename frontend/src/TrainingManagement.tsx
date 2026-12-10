@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import { recordAccessActivity } from "./lib/accessActivity";
 import { summarizeTrainingAttendance } from "./trainingUtils";
 
 type Session = {
@@ -119,6 +120,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
   }, [initialSessionId, sessions]);
 
   const selected = useMemo(() => sessions.find(item => item.id === selectedId) ?? null, [sessions, selectedId]);
+  useEffect(() => { if (selected) void recordAccessActivity("training", selected.id, `Treino #${selected.session_number ?? "—"}`); }, [selected?.id]);
   const calculatedDuration = durationBetween(draft.start_time, draft.end_time);
   const nextSessionNumber = Math.max(0, ...sessions.map(item => item.session_number ?? 0)) + 1;
 
