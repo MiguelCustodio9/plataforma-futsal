@@ -34,13 +34,44 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions.some(position=>position==="GR"||position==="Guarda-Redes"||position==="Guarda-redes")).map(([id])=>id));
  const keeperTotal=(types:string[])=>own.filter(event=>event.player_id!==null&&primaryGoalkeeperIds.has(event.player_id)&&types.includes(event.event_type)).length;
  const name=new Map(players.map(p=>[p.id,p.name]));
- const matchPlayerRows=players.filter(player=>ratings.some(row=>row.player_id===player.id)||own.some(row=>row.player_id===player.id)||substitutions.some(row=>row.player_in_id===player.id||row.player_out_id===player.id)).map(player=>{
-  const rows=own.filter(row=>row.player_id===player.id);
+ const isKeeperPosition=(position:string|null|undefined)=>["GR","Guarda-Redes","Guarda-redes"].includes(position??"");
+ const matchPlayerRows=players.flatMap(player=>{
   const rating=ratings.find(row=>row.player_id===player.id);
-  const playerPositionsRows=positionRows.filter(row=>row.player_id===player.id);
-  const keeper=playerPositionsRows.some(row=>["GR","Guarda-Redes","Guarda-redes"].includes(row.position_slot??row.position))||(!playerPositionsRows.some(row=>!["GR","Guarda-Redes","Guarda-redes"].includes(row.position_slot??row.position))&&(playerPositions.get(player.id)??[]).some(position=>["GR","Guarda-Redes","Guarda-redes"].includes(position)));
-  const stat=(types:string[])=>total(rows,types);
-  return {id:player.id,name:player.name,keeper,minutes:Math.round(rating?.minutes_played??0),rating:rating?.rating??null,starts:rating?.stats?.starting_five_appearances??(rating?.is_starting?1:0),subsIn:rating?.substitute_appearances??substitutions.filter(row=>row.player_in_id===player.id).length,subsOut:substitutions.filter(row=>row.player_out_id===player.id).length,goals:rating?.goals??stat(["goal","own_goal"]),assists:rating?.assists??stat(["assist"]),passes:stat(["pass_success","pass_failed"]),passGood:stat(["pass_success"]),dribbles:stat(["dribble_success","dribble_failed"]),dribbleGood:stat(["dribble_success"]),shots:stat(["shot_on_target","shot_off_target","shot_post","shot_blocked"]),shotsOn:stat(["shot_on_target"]),chances:stat(["big_chance_converted","big_chance_missed"]),chancesWon:stat(["big_chance_converted"]),recoveries:stat(["recovery"]),anticipations:stat(["anticipation"]),interceptions:stat(["interception"]),tackles:stat(["tackle"]),turnovers:stat(["turnover"]),fouls:stat(["foul_committed"]),foulsSuffered:stat(["foul_suffered"]),errors:stat(["error_causing_goal"]),yellow:stat(["yellow_card"]),red:stat(["red_card"]),saves:stat(["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]),conceded:rating?.goals_conceded??stat(["keeper_goal_conceded"]),distributions:stat(["keeper_distribution_success","keeper_distribution_failed"]),distributionGood:stat(["keeper_distribution_success"]),exits:stat(["keeper_exit_success","keeper_exit_failed"]),exitGood:stat(["keeper_exit_success"]),footPlay:stat(["keeper_foot_play_success","keeper_foot_play_failed"]),footPlayGood:stat(["keeper_foot_play_success"])};
+  const playerPositionRows=positionRows.filter(row=>row.player_id===player.id);
+  const playerEvents=own.filter(row=>row.player_id===player.id);
+  const playerSubsIn=substitutions.filter(row=>row.player_in_id===player.id);
+  const playerSubsOut=substitutions.filter(row=>row.player_out_id===player.id);
+  const hasKeeperSegments=playerPositionRows.some(row=>isKeeperPosition(row.position_slot??row.position));
+  const hasOutfieldSegments=playerPositionRows.some(row=>!isKeeperPosition(row.position_slot??row.position));
+  const primaryIsKeeper=(playerPositions.get(player.id)??[]).some(position=>isKeeperPosition(position));
+  const roles:Array<"keeper"|"outfield">=[];
+  if(playerPositionRows.length){if(hasKeeperSegments)roles.push("keeper");if(hasOutfieldSegments)roles.push("outfield");}
+  else roles.push(primaryIsKeeper?"keeper":"outfield");
+  return roles.map(role=>{
+   const roleSegments=playerPositionRows.filter(row=>isKeeperPosition(row.position_slot??row.position)===(role==="keeper"));
+   const roleEvents=playerEvents.filter(event=>{
+    if(!playerPositionRows.length)return role===(primaryIsKeeper?"keeper":"outfield");
+    return roleSegments.some(segment=>{
+     if(segment.period!==event.period)return false;
+     const at=event.minute*60+event.second;
+     const from=segment.start_minute*60+segment.start_second;
+     const to=segment.end_minute===null?Number.POSITIVE_INFINITY:segment.end_minute*60+(segment.end_second??0);
+     return at>=from&&at<=to;
+    });
+   });
+   const stat=(types:string[])=>total(roleEvents,types);
+   const roleMinutes=playerPositionRows.length
+    ?roleSegments.reduce((sum,row)=>{
+      if(row.end_minute===null)return sum;
+      return sum+Math.max(0,(row.end_minute*60+(row.end_second??0))-(row.start_minute*60+row.start_second))/60;
+     },0)
+    :rating?.minutes_played??0;
+   const roleSubsIn=playerSubsIn.filter(row=>isKeeperPosition(row.position_slot)===(role==="keeper"));
+   const roleSubsOut=playerSubsOut.filter(row=>isKeeperPosition(row.position_slot)===(role==="keeper"));
+   const starts=roleSegments.filter(row=>row.start_minute===0&&row.start_second===0).length;
+   const passes=stat(["pass_success","pass_failed"]),dribbles=stat(["dribble_success","dribble_failed"]),chances=stat(["big_chance_converted","big_chance_missed"]),distributions=stat(["keeper_distribution_success","keeper_distribution_failed"]),exits=stat(["keeper_exit_success","keeper_exit_failed"]),footPlay=stat(["keeper_foot_play_success","keeper_foot_play_failed"]);
+   return {id:player.id+":"+role,playerId:player.id,name:player.name,keeper:role==="keeper",minutes:Math.round(roleMinutes*100)/100,rating:rating?.rating??null,starts:playerPositionRows.length?starts:(rating?.stats?.starting_five_appearances??(rating?.is_starting?1:0)),subsIn:playerPositionRows.length?roleSubsIn.length:(rating?.substitute_appearances??playerSubsIn.length),subsOut:playerPositionRows.length?roleSubsOut.length:playerSubsOut.length,goals:stat(["goal","own_goal"]),assists:stat(["assist"]),passes,passGood:stat(["pass_success"]),dribbles,dribbleGood:stat(["dribble_success"]),shots:stat(["shot_on_target","shot_off_target","shot_post","shot_blocked"]),shotsOn:stat(["shot_on_target"]),chances,chancesWon:stat(["big_chance_converted"]),recoveries:stat(["recovery"]),anticipations:stat(["anticipation"]),interceptions:stat(["interception"]),tackles:stat(["tackle"]),turnovers:stat(["turnover"]),fouls:stat(["foul_committed"]),foulsSuffered:stat(["foul_suffered"]),errors:stat(["error_causing_goal"]),yellow:stat(["yellow_card"]),red:stat(["red_card"]),saves:stat(["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]),conceded:stat(["keeper_goal_conceded"]),distributions,distributionGood:stat(["keeper_distribution_success"]),exits,exitGood:stat(["keeper_exit_success"]),footPlay,footPlayGood:stat(["keeper_foot_play_success"])};
+  });
  });
  if(loading)return <div className="empty-state">A carregar estatísticas do encontro…</div>;
  return <div className="advanced-match-statistics">{error&&<p className="form-error" role="alert">{error}</p>}
