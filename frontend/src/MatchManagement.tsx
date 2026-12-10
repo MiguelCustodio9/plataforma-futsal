@@ -4,7 +4,7 @@ import { recordAccessActivity } from "./lib/accessActivity";
 import { MatchLiveCenter } from "./MatchLiveCenter";
 import { MatchStatisticsPanel } from "./MatchStatisticsPanel";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
-import { downloadClubPdf, downloadConvocationPdf, openClubPdf } from "./lib/pdfExport";
+import { downloadConvocationPdf, openClubPdf } from "./lib/pdfExport";
 
 type Club = { id: string; name: string; short_name: string | null; city: string | null; logo_path: string | null };
 type Participant = { id: string; club_id: string; age_group: string | null };
