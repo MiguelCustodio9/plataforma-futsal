@@ -280,7 +280,6 @@ export function SportsStatisticsDashboard() {
     ]);
     const minutesGames=playedMatchIds.size;
     const firstHalfStarts=new Set(ownRatings.filter(row=>Number(row.stats?.starting_five_appearances??(row.is_starting?1:0))>0).map(row=>row.match_id));
-    const substituteMatchIds=new Set([...playedMatchIds].filter(matchId=>!firstHalfStarts.has(matchId)));
     const passSuccess=metric(["pass_success"]),passFailed=metric(["pass_failed"]);
     const dribbleSuccess=metric(["dribble_success"]),dribbleFailed=metric(["dribble_failed"]);
     const shots=metric(["shot_on_target","shot_off_target","shot_post","shot_blocked"]);
@@ -289,7 +288,7 @@ export function SportsStatisticsDashboard() {
       usageGames:playedMatchIds.size,
       starts:firstHalfStarts.size,
       secondFive:ownRatings.reduce((sum,row)=>sum+Number(row.stats?.second_five_appearances??0),0),
-      substitutionsIn:substituteMatchIds.size,substitutionsOut:filteredSubstitutions.filter(row=>row.player_out_id===player.id).length,
+      substitutionsIn:filteredSubstitutions.filter(row=>row.player_in_id===player.id).length,substitutionsOut:filteredSubstitutions.filter(row=>row.player_out_id===player.id).length,
       passes:passSuccess+passFailed,passGames:eventGames(),passSuccess,dribbles:dribbleSuccess+dribbleFailed,dribbleGames:eventGames(),dribbleSuccess,shots,shotGames:eventGames(),shotsOn:metric(["shot_on_target"]),chances,chanceGames:eventGames(),chancesWon:metric(["big_chance_converted"]),
       recoveries:metric(["recovery"]),recoveryGames:eventGames(),anticipations:metric(["anticipation"]),anticipationGames:eventGames(),interceptions:metric(["interception"]),interceptionGames:eventGames(),tackles:metric(["tackle"]),tackleGames:eventGames(),turnovers:metric(["turnover"]),turnoverGames:eventGames(),
       fouls:metric(["foul_committed"]),foulGames:eventGames(),foulsSuffered:metric(["foul_suffered"]),foulsSufferedGames:eventGames(),errors:metric(["error_causing_goal"]),errorGames:eventGames(),yellow:metric(["yellow_card"]),yellowGames:eventGames(),red:metric(["red_card"]),redGames:eventGames()};
@@ -308,7 +307,7 @@ export function SportsStatisticsDashboard() {
     const minutes=ratingMinutes>0?ratingMinutes:intervalMinutes;
     const starts=new Set(ownRatings.filter(row=>Number(row.stats?.starting_five_appearances??(row.is_starting?1:0))>0).map(row=>row.match_id)).size;
     const secondFive=ownRatings.reduce((sum,row)=>sum+Number(row.stats?.second_five_appearances??0),0);
-    const substitutes=ownRatings.reduce((sum,row)=>sum+Number(row.substitute_appearances||0),0);
+    const substitutes=filteredSubstitutions.filter(row=>row.player_in_id===player.id).length;
     return {id:player.id,name:player.name,games:gameIds.size,minutes,starts,secondFive,substitutes,positions:totals,positionGames};
   }).filter(row=>row.games>0);
   const trend = played.slice(-8).map(match => ({ label: match.match_date ? new Date(match.match_date + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" }) : "—", value: match.home_is_own_team ? match.home_score! : match.away_score!, detail: String(match.home_is_own_team ? match.away_score! : match.home_score!) }));
