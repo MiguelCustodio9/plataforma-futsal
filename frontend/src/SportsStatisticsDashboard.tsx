@@ -9,6 +9,7 @@ type ParticipantRow = { id:string; club_id:string };
 type SquadRow = { match_id: string; player_id: string; status: "called_up" | "not_called" | "injured" };
 type EventRow = { match_id: string; team_side: string; player_id: string | null; event_type: string; period: number; minute: number; second: number };
 type SubstitutionRow={match_id:string;player_out_id:string;player_in_id:string;position_slot:string|null;period:number;minute:number;second:number};
+type LineupRow={match_id:string;player_id:string;period:number;position:string;is_starting:boolean};
 type RatingRow = { match_id: string; player_id: string; season_label: string; rating: number | null; minutes_played: number; goals: number; assists: number; goals_conceded: number; stats: Record<string, number> | null; is_starting: boolean; substitute_appearances: number; position_minutes: Record<string, number> | null };
 type TeamRating = { match_id: string; rating: number; components: Record<string, number> | null };
 type PlayerRow = { id: string; name: string; positions: string[] | null };
@@ -54,6 +55,7 @@ export function SportsStatisticsDashboard() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [opponentEvents, setOpponentEvents] = useState<EventRow[]>([]);
   const [substitutions,setSubstitutions]=useState<SubstitutionRow[]>([]);
+  const [lineups,setLineups]=useState<LineupRow[]>([]);
   const [squadRows,setSquadRows]=useState<SquadRow[]>([]);
   const [ratings, setRatings] = useState<RatingRow[]>([]);
   const [teamRatings, setTeamRatings] = useState<TeamRating[]>([]);
@@ -121,18 +123,19 @@ export function SportsStatisticsDashboard() {
           opponentMap[match.id]={name:club?.short_name||club?.name||"Adversário",logoUrl:club?.logo_path?logoMap.get(club.id)??"":""};
         });
         const ids = matchRows.map(match => match.id);
-        let eventRows: EventRow[] = [], opponentEventRows: EventRow[] = [], ratingRows: RatingRow[] = [], teamRows: TeamRating[] = [], possessionRows: PossessionRow[] = [], positionRows: PositionRow[] = [], substitutionRows:SubstitutionRow[]=[], squadStatusRows:SquadRow[]=[];
+        let eventRows: EventRow[] = [], opponentEventRows: EventRow[] = [], ratingRows: RatingRow[] = [], teamRows: TeamRating[] = [], possessionRows: PossessionRow[] = [], positionRows: PositionRow[] = [], substitutionRows:SubstitutionRow[]=[], squadStatusRows:SquadRow[]=[], lineupRows:LineupRow[]=[];
         if (ids.length) {
-          const [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult, squadResult] = await Promise.all([
+          const [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult, squadResult, lineupResult] = await Promise.all([
             supabase.from("match_events").select("match_id,team_side,player_id,event_type,period,minute,second").in("match_id", ids),
             supabase.from("match_player_ratings").select("match_id,player_id,season_label,rating,minutes_played,goals,assists,goals_conceded,stats,is_starting,substitute_appearances,position_minutes").in("match_id", ids),
             supabase.from("match_team_ratings").select("match_id,rating,components").in("match_id", ids),
             supabase.from("match_possession_segments").select("match_id,team_side,start_minute,start_second,end_minute,end_second").in("match_id", ids),
             supabase.from("match_player_position_periods").select("match_id,player_id,position,position_slot,start_minute,start_second,end_minute,end_second").in("match_id", ids),
             supabase.from("match_substitutions").select("match_id,player_out_id,player_in_id,position_slot,period,minute,second").in("match_id",ids).order("period").order("minute").order("second"),
-            supabase.from("match_squad").select("match_id,player_id,status").in("match_id",ids)
+            supabase.from("match_squad").select("match_id,player_id,status").in("match_id",ids),
+            supabase.from("match_lineups").select("match_id,player_id,period,position,is_starting").in("match_id",ids).eq("period",2)
           ]);
-          for (const result of [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult, squadResult]) if (result.error && result.error.code !== "42P01") throw result.error;
+          for (const result of [eventResult, ratingResult, teamResult, possessionResult, positionResult, substitutionResult, squadResult, lineupResult]) if (result.error && result.error.code !== "42P01") throw result.error;
           const allEventRows = (eventResult.data ?? []) as EventRow[];
           eventRows = allEventRows.filter(row => row.team_side === "own");
           opponentEventRows = allEventRows.filter(row => row.team_side === "opponent");
@@ -142,11 +145,12 @@ export function SportsStatisticsDashboard() {
           positionRows = (positionResult.data ?? []) as PositionRow[];
           substitutionRows = (substitutionResult.data ?? []) as SubstitutionRow[];
           squadStatusRows = (squadResult.data ?? []) as SquadRow[];
+          lineupRows = (lineupResult.data ?? []) as LineupRow[];
         }
         if (active) {
           setMatches(matchRows); setPlayers((playerResult.data ?? []) as PlayerRow[]); setOpponents(opponentMap); setEvents(eventRows); setOpponentEvents(opponentEventRows);
           setRatings(ratingRows); setTeamRatings(teamRows); setPossession(possessionRows); setPositionPeriods(positionRows);setSubstitutions(substitutionRows);setSquadRows(squadStatusRows);
-          setTrainingAttendance(trainingRows); setTrainingSessions(trainingSessionRows);
+          setTrainingAttendance(trainingRows); setTrainingSessions(trainingSessionRows); setLineups(lineupRows);
         }
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar as estatísticas.");
@@ -171,7 +175,9 @@ export function SportsStatisticsDashboard() {
   const filteredTeamRatings = useMemo(() => teamRatings.filter(rating => matchIds.has(rating.match_id)), [teamRatings, matchIds]);
   const filteredPossession = useMemo(() => possession.filter(row => matchIds.has(row.match_id)), [possession, matchIds]);
   const filteredPositions = useMemo(() => positionPeriods.filter(row => matchIds.has(row.match_id)), [positionPeriods, matchIds]);
+  const filteredLineups=useMemo(()=>lineups.filter(row=>matchIds.has(row.match_id)&&row.period===2&&row.is_starting),[lineups,matchIds]);
   const filteredSubstitutions=useMemo(()=>substitutions.filter(row=>matchIds.has(row.match_id)),[substitutions,matchIds]);
+  const secondHalfFiveByPlayer=useMemo(()=>{const byPlayer=new Map<string,Set<string>>();const add=(playerId:string,matchId:string)=>{const set=byPlayer.get(playerId)??new Set<string>();set.add(matchId);byPlayer.set(playerId,set);};filteredLineups.forEach(row=>add(row.player_id,row.match_id));filteredSubstitutions.filter(row=>row.period===2).forEach(row=>{add(row.player_out_id,row.match_id);add(row.player_in_id,row.match_id);});return byPlayer;},[filteredLineups,filteredSubstitutions]);
   const filteredSquadRows=useMemo(()=>squadRows.filter(row=>matchIds.has(row.match_id)),[squadRows,matchIds]);
   const convocationMetrics=useMemo(()=>{const totals={calledUp:0,notCalled:0,injured:0};const byPlayer=new Map<string,{calledUp:number;notCalled:number;injured:number}>();const byMatch=new Map<string,{calledUp:number;notCalled:number;injured:number}>();const uniqueRows=[...new Map(filteredSquadRows.filter(row=>["called_up","not_called","injured"].includes(row.status)).map(row=>[`${row.match_id}:${row.player_id}`,row] as const)).values()];uniqueRows.forEach(row=>{const key=row.status==="called_up"?"calledUp":row.status==="not_called"?"notCalled":"injured";totals[key]++;const player=byPlayer.get(row.player_id)??{calledUp:0,notCalled:0,injured:0};player[key]++;byPlayer.set(row.player_id,player);const match=byMatch.get(row.match_id)??{calledUp:0,notCalled:0,injured:0};match[key]++;byMatch.set(row.match_id,match);});return {totals,byPlayer,byMatch,recordedMatches:byMatch.size,records:totals.calledUp+totals.notCalled+totals.injured};},[filteredSquadRows]);
   const trainingSessionMap = useMemo(() => new Map(trainingSessions.map(row => [row.id, row])), [trainingSessions]);
@@ -301,7 +307,7 @@ export function SportsStatisticsDashboard() {
     return {id:player.id,name:player.name,games,minutes,minutesGames,goals,goalGames,assists,assistGames,ratingTotal:ratingCount.reduce((sum,row)=>sum+Number(row.rating||0),0),ratedGames:ratingCount.length,
       usageGames:playedMatchIds.size,
       starts:firstHalfStarts.size,
-      secondFive:ownRatings.reduce((sum,row)=>sum+Number(row.stats?.second_five_appearances??0),0),
+      secondFive:secondHalfFiveByPlayer.get(player.id)?.size??0,
       substitutionsIn:filteredSubstitutions.filter(row=>row.player_in_id===player.id).length,substitutionsOut:filteredSubstitutions.filter(row=>row.player_out_id===player.id).length,
       passes:passSuccess+passFailed,passGames:eventGames(),passSuccess,dribbles:dribbleSuccess+dribbleFailed,dribbleGames:eventGames(),dribbleSuccess,shots,shotGames:eventGames(),shotsOn:metric(["shot_on_target"]),chances,chanceGames:eventGames(),chancesWon:metric(["big_chance_converted"]),
       recoveries:metric(["recovery"]),recoveryGames:eventGames(),anticipations:metric(["anticipation"]),anticipationGames:eventGames(),interceptions:metric(["interception"]),interceptionGames:eventGames(),tackles:metric(["tackle"]),tackleGames:eventGames(),turnovers:metric(["turnover"]),turnoverGames:eventGames(),
@@ -320,7 +326,7 @@ export function SportsStatisticsDashboard() {
     const intervalMinutes=ownIntervals.reduce((sum,row)=>sum+Math.max(0,(Number(row.end_minute)*60+Number(row.end_second)-row.start_minute*60-row.start_second)/60),0);
     const minutes=ratingMinutes>0?ratingMinutes:intervalMinutes;
     const starts=new Set(ownRatings.filter(row=>Number(row.stats?.starting_five_appearances??(row.is_starting?1:0))>0).map(row=>row.match_id)).size;
-    const secondFive=ownRatings.reduce((sum,row)=>sum+Number(row.stats?.second_five_appearances??0),0);
+    const secondFive=secondHalfFiveByPlayer.get(player.id)?.size??0;
     const substitutes=filteredSubstitutions.filter(row=>row.player_in_id===player.id).length;
     return {id:player.id,name:player.name,games:gameIds.size,minutes,starts,secondFive,substitutes,positions:totals,positionGames};
   }).filter(row=>row.games>0);
