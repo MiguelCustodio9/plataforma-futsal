@@ -312,7 +312,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
             const time=item.time||"—";
             const description=[item.title,item.location,item.detail].filter(Boolean).join(" · ");
             const maxChars=73;
-            const wrapped=description.match(new RegExp(".{1,"+maxChars+"}(?:\\\\s|$)|.{1,"+maxChars+"}","g"))??[description];
+            const words=description.split(/\\s+/);const wrapped:string[]=[];let currentLine="";words.forEach(word=>{const candidate=currentLine?currentLine+" "+word:word;if(candidate.length>maxChars&&currentLine){wrapped.push(currentLine);currentLine=word;}else currentLine=candidate;});if(currentLine)wrapped.push(currentLine);
             const rowHeight=Math.max(29,wrapped.length*12+12);
             if(y-rowHeight<49){
               finishPage();
@@ -344,7 +344,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         pageIds.push(pageId);
       });
       objects[pagesId-1]="<< /Type /Pages /Kids ["+pageIds.map(id=>id+" 0 R").join(" ")+"] /Count "+pageIds.length+" >>";
-      let pdf="%PDF-1.4\\n%âãÏÓ\\n";
+      let pdf="%PDF-1.4\\n%PDFGEN\\n";
       const offsets=[0];
       objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=(index+1)+" 0 obj\\n"+object+"\\nendobj\\n";});
       const xrefOffset=pdf.length;
