@@ -11498,7 +11498,8 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 /* Controlo de atividade: área autónoma, escura e compacta, com histórico em scroll interno. */
 .trainer-access-panel{
   color-scheme:dark;
-  width:min(100%,1500px);
+  width:min(100%,1160px);
+  box-sizing:border-box;
   margin:8px auto 28px;
   padding:clamp(18px,2.2vw,28px);
   border:1px solid rgba(126,190,148,.24);
