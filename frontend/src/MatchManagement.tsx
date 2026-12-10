@@ -322,6 +322,36 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
 
 
 
+  const exportSelectedSquad = (match: Match) => {
+    const target=window.open("","_blank","width=1100,height=800");
+    if(!target){window.alert("Permite janelas de pop-up para exportar a convocatória.");return;}
+    const called=players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").sort((a,b)=>{
+      const na=Number(squadNumbers[a.id]||999),nb=Number(squadNumbers[b.id]||999);
+      return na-nb||a.name.localeCompare(b.name,"pt-PT");
+    });
+    const notCalled=players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="not_called").sort((a,b)=>a.name.localeCompare(b.name,"pt-PT"));
+    const injured=players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="injured").sort((a,b)=>a.name.localeCompare(b.name,"pt-PT"));
+    const leadership=(id:string)=>squadLeadership[id]==="captain"?"Capitã":squadLeadership[id]==="vice_captain"?"Vice-capitã":"";
+    const calledPeople=called.map(player=>({name:player.name,subtitle:[squadNumbers[player.id]?"N.º "+squadNumbers[player.id]:"Sem número",leadership(player.id)].filter(Boolean).join(" · "),photoUrl:playerPhotoUrls[player.id]}));
+    const staffPeople=staffMembers.filter(member=>squadStaffIds.includes(member.id)).map(member=>({name:member.name,subtitle:(member.staff_member_roles??[]).map(role=>role.role_name).join(" · ")||"Elemento do Staff"}));
+    const lineupRows=([1,2] as const).flatMap(period=>startingByPeriod[period].map(id=>{
+      const player=players.find(item=>item.id===id);
+      return player?[period===1?"1.ª parte":"2.ª parte",player.name,positionsByPeriod[period+":"+id]||"Por definir"]:null;
+    }).filter((row):row is [string,string,string]=>row!==null));
+    const pavilion=pavilions.find(item=>item.id===match.pavilion_id);
+    const competition=match.competition_id?competitionById.get(match.competition_id):null;
+    const sections=[
+      {title:"Dados do encontro",rows:[["Jogo",sideLabel(match,"home")+" – "+sideLabel(match,"away")],["Data",formatDate(match.match_date)],["Hora",match.kickoff_time?.slice(0,5)||"Por definir"],["Pavilhão",[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir"],...(competition?[["Competição",competition.name],["Época",competition.season_label]] as [string,string][]:[]),["Estado",STATUS_LABELS[match.status]??match.status]]},
+      {title:"Jogadoras convocadas ("+called.length+")",people:calledPeople},
+      ...(notCalled.length?[{title:"Não convocadas ("+notCalled.length+")",table:{headers:["Atleta"],rows:notCalled.map(player=>[player.name])}}]:[]),
+      ...(injured.length?[{title:"Lesionadas ("+injured.length+")",table:{headers:["Atleta"],rows:injured.map(player=>[player.name])}}]:[]),
+      ...(lineupRows.length?[{title:"Cinco inicial",table:{headers:["Parte","Atleta","Posição"],rows:lineupRows}}]:[]),
+      {title:"Funções específicas",rows:[["Capitã",called.find(player=>squadLeadership[player.id]==="captain")?.name||"Por definir"],["Vice-capitã",called.find(player=>squadLeadership[player.id]==="vice_captain")?.name||"Por definir"],["Substituta da GR",players.find(player=>player.id===keeperReplacementId)?.name||"Por definir"],["GR avançada",players.find(player=>player.id===advancedGoalkeeperId)?.name||"Por definir"]]},
+      ...(staffPeople.length?[{title:"Staff convocado",people:staffPeople}]:[])
+    ];
+    void openClubPdf("Convocatória",formatDate(match.match_date)+" · "+sideLabel(match,"home")+" – "+sideLabel(match,"away"),sections,"convocatoria-"+(match.match_date||"jogo"),target);
+  };
+
   const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
 
   const changeDetailTab = async (tab:typeof detailTab) => {
@@ -426,7 +456,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       {detailTab === "squad" && <section className="match-detail-panel match-squad-workspace">
         <div className="match-squad-hero">
           <div><span className="eyebrow">PREPARAÇÃO DO ENCONTRO</span><h3>Convocatória</h3><p>Adiciona as atletas chamadas para este jogo. Os cinco iniciais serão definidos no ecrã Jogo ao vivo.</p></div>
-          <div className="match-squad-total"><strong>{players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").length}</strong><span>convocadas</span></div>
+          <div className="match-squad-total"><strong>{players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").length}</strong><span>convocadas</span><button type="button" className="secondary-button" onClick={()=>exportSelectedSquad(selectedMatch)} disabled={squadLoading}>↓ Exportar convocatória</button></div>
         </div>
         <div className="match-squad-progress"><div><span>Convocatória</span><strong>{players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").length} convocadas</strong></div><div className="match-squad-progress-track"><i style={{width:Math.min(100,squadIds.length/5*100)+"%"}}/></div></div>
         {squadLoading ? <p className="empty-state">A carregar convocatória…</p> : <>
