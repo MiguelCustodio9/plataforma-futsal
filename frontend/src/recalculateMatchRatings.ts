@@ -50,7 +50,6 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
   const startingIds = new Set(lineups.filter(row => row.period === 1 && row.is_starting).map(row => row.player_id));
   // Uma entrada como suplente por jogo: participou, mas não integrou o cinco
   // inicial da primeira parte. Entradas/saídas adicionais não aumentam a contagem.
-  const substituteAppearances = new Map<string, number>();
 
   for (let period = 1; period <= totalPeriods; period++) {
     const periodPositions = positions.filter(row => row.period === period);
@@ -99,7 +98,6 @@ export async function recalculateMatchRatings(matchInput: MatchForRatings | stri
     const hasGoalkeeperActions = playerEvents.some(event => keeperActionTypes.includes(event.event_type));
     const hasGoalkeeperPosition = playerPositionRows.some(row => row.position_slot === "GR" || row.position === "GR" || row.position === "Guarda-Redes" || row.position === "Guarda-redes");
     const isGoalkeeper = primaryPositionByPlayer.get(playerId) === "GR" || hasGoalkeeperPosition || hasGoalkeeperActions;
-    const playerLineups = lineups.filter(row => row.player_id === playerId && row.is_starting);
     const stats: Record<string, number> = Object.fromEntries([...new Set(playerEvents.map(event => event.event_type))].map(type => [type, playerEvents.filter(event => event.event_type === type).length]));
     // Conta os períodos em que a atleta integrou o cinco, usando os alinhamentos
     // como fonte principal e os intervalos de posição como complemento.
