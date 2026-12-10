@@ -264,103 +264,206 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
       const startDate = startYear + "-08-01";
       const endDate = endYear + "-07-31";
       const seasonItems = items.filter(item => item.date >= startDate && item.date <= endDate);
-      const monthSections = Array.from({length:12},(_,index)=>{
-        const monthDate = new Date(startYear,index+7,1);
-        const monthItems = seasonItems.filter(item=>{const d=new Date(item.date+"T12:00:00");return d.getFullYear()===monthDate.getFullYear()&&d.getMonth()===monthDate.getMonth();});
-        return {title:monthDate.toLocaleDateString("pt-PT",{month:"long",year:"numeric"}),items:monthItems};
+      const monthSections = Array.from({ length: 12 }, (_, index) => {
+        const monthDate = new Date(startYear, index + 7, 1);
+        const monthItems = seasonItems.filter(item => {
+          const date = new Date(item.date + "T12:00:00");
+          return date.getFullYear() === monthDate.getFullYear() && date.getMonth() === monthDate.getMonth();
+        });
+        return { title: monthDate.toLocaleDateString("pt-PT", { month: "long", year: "numeric" }), items: monthItems };
       });
-      const typeLabel = (item: CalendarItem) => item.source === "match" ? "JOGO" : item.source === "training" ? "TREINO" : item.source === "holiday" ? "FERIADO" : item.source === "birthday" ? "ANIVERSARIO" : (EVENT_TYPES.find(type=>type[0]===item.type)?.[1] ?? "EVENTO").toUpperCase();
-      const pageWidth=842,pageHeight=595,left=42,right=800;
-      const pages:string[][]=[];
-      let commands:string[]=[];
-      const pdfColor=(hex:string)=>{const value=hex.replace("#","");return [0,2,4].map(index=>parseInt(value.slice(index,index+2),16)/255).map(value=>value.toFixed(3)).join(" ");};
-      const pdfText=(value:string)=>Array.from(value).map(char=>{
-        const code=char.codePointAt(0)??32;
-        const replacements:Record<number,number>={8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159};
-        const byte=replacements[code]??(code<=255?code:63);
-        return byte.toString(16).padStart(2,"0");
-      }).join("").toUpperCase();
-      const text=(value:string,x:number,y:number,size:number,color="#173c29",bold=false)=>commands.push("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+pdfColor(color)+" rg 1 0 0 1 "+x.toFixed(2)+" "+y.toFixed(2)+" Tm <"+pdfText(value)+"> Tj ET");
-      const rect=(x:number,y:number,w:number,h:number,fill:string,stroke?:string)=>commands.push(pdfColor(fill)+" rg "+x+" "+y+" "+w+" "+h+" re f"+(stroke?" "+pdfColor(stroke)+" RG 0.7 w "+x+" "+y+" "+w+" "+h+" re S":""));
-      const beginPage=(monthTitle:string,pageNumber:number)=>{
-        commands=[];
-        rect(0,0,pageWidth,pageHeight,"#f5f8f6");
-        rect(0, pageHeight-112,pageWidth,112,"#0b3b26");
-        text("NUCLEO SPORTING CP CASTELO BRANCO",left,pageHeight-42,18,"#d4eadb",true);
-        text("CALENDARIO DA EPOCA "+startYear+"/"+endYear,left,pageHeight-72,11,"#c5e0ce");
-        text(monthTitle.toLocaleUpperCase("pt-PT"),left, pageHeight-151,23,"#0b5633",true);
-        text("Jogos, treinos, eventos, feriados e aniversarios",left,pageHeight-173,9,"#607568");
-        rect(left,pageHeight-194,right-left,1,"#b8cdbf");
-        text("DATA",left+4,pageHeight-211,8,"#607568",true);
-        text("HORA",left+105,pageHeight-211,8,"#607568",true);
-        text("TIPO",left+165,pageHeight-211,8,"#607568",true);
-        text("DESCRICAO / LOCAL",left+255,pageHeight-211,8,"#607568",true);
-        text("NUCLEO SPORTING CP CASTELO BRANCO",left,24,8,"#607568",true);
-        text("PAGINA "+pageNumber,left+680,24,8,"#607568");
+
+      const typeInfo = (item: CalendarItem) => {
+        if (item.source === "match") return { label: "JOGO", color: "#168447" };
+        if (item.source === "training") return { label: "TREINO", color: "#27745a" };
+        if (item.source === "holiday") return { label: "FERIADO", color: "#b65b42" };
+        if (item.source === "birthday") return { label: "ANIVERSÁRIO", color: "#a47718" };
+        const label = EVENT_TYPES.find(type => type[0] === item.type)?.[1] ?? "Evento";
+        return { label: label.toLocaleUpperCase("pt-PT"), color: "#536c5d" };
       };
-      const finishPage=()=>{pages.push(commands);};
-      let pageNumber=0;
-      for(const section of monthSections){
+      const pageWidth = 842, pageHeight = 595, left = 42, right = 800;
+      const pages: string[][] = [];
+      let commands: string[] = [];
+      const pdfColor = (hex: string) => {
+        const value = hex.replace("#", "");
+        return [0, 2, 4].map(index => (parseInt(value.slice(index, index + 2), 16) / 255).toFixed(3)).join(" ");
+      };
+      const pdfText = (value: string) => Array.from(value.normalize("NFC")).map(char => {
+        const code = char.codePointAt(0) ?? 32;
+        const replacements: Record<number, number> = {
+          8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,
+          352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,
+          8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159
+        };
+        return (replacements[code] ?? (code <= 255 ? code : 63)).toString(16).padStart(2, "0");
+      }).join("").toUpperCase();
+      const text = (value: string, x: number, y: number, size: number, color = "#173c29", bold = false) => {
+        commands.push("BT /" + (bold ? "F2" : "F1") + " " + size + " Tf " + pdfColor(color) + " rg 1 0 0 1 " + x.toFixed(2) + " " + y.toFixed(2) + " Tm <" + pdfText(value) + "> Tj ET");
+      };
+      const rect = (x: number, y: number, w: number, h: number, fill: string) => {
+        commands.push(pdfColor(fill) + " rg " + x + " " + y + " " + w + " " + h + " re f");
+      };
+      let logoBytes: Uint8Array | null = null;
+      let logoWidth = 0, logoHeight = 0;
+      try {
+        const { data: emblemPath, error: emblemError } = await supabase.rpc("get_platform_club_emblem_path");
+        if (!emblemError && emblemPath) {
+          const { data: emblemUrl } = supabase.storage.from("platform-branding").getPublicUrl(emblemPath);
+          const response = await fetch(emblemUrl.publicUrl);
+          if (response.ok) {
+            const image = new Image();
+            image.src = await blobDataUrl(await response.blob());
+            await new Promise<void>((resolve, reject) => {
+              if (image.complete && image.naturalWidth) resolve();
+              else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
+            });
+            logoWidth = image.naturalWidth;
+            logoHeight = image.naturalHeight;
+            const canvas = document.createElement("canvas");
+            canvas.width = logoWidth;
+            canvas.height = logoHeight;
+            const context = canvas.getContext("2d");
+            if (context) {
+              context.drawImage(image, 0, 0);
+              const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar o emblema.")), "image/jpeg", 0.92));
+              logoBytes = new Uint8Array(await jpeg.arrayBuffer());
+            }
+          }
+        }
+      } catch (logoError) {
+        console.warn("Não foi possível incluir o logótipo no calendário anual.", logoError);
+      }
+      const beginPage = (monthTitle: string, pageNumber: number, continuation = false) => {
+        commands = [];
+        rect(0, 0, pageWidth, pageHeight, "#f3f7f4");
+        rect(0, pageHeight - 112, pageWidth, 112, "#073b25");
+        rect(0, pageHeight - 116, pageWidth, 4, "#78bd8b");
+        if (logoBytes) commands.push("q 58 0 0 58 42 " + (pageHeight - 83) + " cm /Logo Do Q");
+        else {
+          rect(42, pageHeight - 82, 52, 52, "#ffffff");
+          text("SCP", 51, pageHeight - 61, 15, "#0b5633", true);
+        }
+        text("NÚCLEO SPORTING CP CASTELO BRANCO", 116, pageHeight - 43, 16, "#ffffff", true);
+        text("CALENDÁRIO DA ÉPOCA " + startYear + "/" + endYear, 116, pageHeight - 66, 10, "#cce5d4");
+        text("AGENDA OFICIAL · EQUIPA", 116, pageHeight - 87, 7, "#a9d2b7", true);
+        text(monthTitle.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), left, pageHeight - 151, 22, "#0b5633", true);
+        text("Jogos, treinos, eventos, feriados e aniversários", left, pageHeight - 172, 9, "#607568");
+        rect(left, pageHeight - 194, right - left, 1, "#c8d8ce");
+        rect(left, pageHeight - 222, right - left, 22, "#e5eee8");
+        text("DATA", left + 9, pageHeight - 215, 7, "#476454", true);
+        text("HORA", left + 112, pageHeight - 215, 7, "#476454", true);
+        text("TIPO", left + 174, pageHeight - 215, 7, "#476454", true);
+        text("DESCRIÇÃO / LOCAL", left + 270, pageHeight - 215, 7, "#476454", true);
+        rect(left, 39, right - left, 1, "#c8d8ce");
+        text("NÚCLEO SPORTING CP CASTELO BRANCO · DESDE 1992", left, 24, 7, "#607568", true);
+        text("PÁGINA " + pageNumber, right - 60, 24, 7, "#607568");
+      };
+      const finishPage = () => { pages.push(commands); };
+      let pageNumber = 0;
+      for (const section of monthSections) {
         pageNumber++;
-        beginPage(section.title,pageNumber);
-        let y=pageHeight-237;
-        if(!section.items.length){
-          text("Sem registos neste mes.",left+4,y,10,"#718278");
+        beginPage(section.title, pageNumber);
+        let y = pageHeight - 237;
+        if (!section.items.length) {
+          rect(left, y - 25, right - left, 28, "#ffffff");
+          text("Sem registos neste mês.", left + 10, y - 10, 9, "#718278");
         } else {
-          for(const [index,item] of section.items.entries()){
-            const date=new Date(item.date+"T12:00:00").toLocaleDateString("pt-PT");
-            const time=item.time||"—";
-            const description=[item.title,item.location,item.detail].filter(Boolean).join(" · ");
-            const maxChars=73;
-            const words=description.split(/\s+/);const wrapped:string[]=[];let currentLine="";words.forEach(word=>{const candidate=currentLine?currentLine+" "+word:word;if(candidate.length>maxChars&&currentLine){wrapped.push(currentLine);currentLine=word;}else currentLine=candidate;});if(currentLine)wrapped.push(currentLine);
-            const rowHeight=Math.max(29,wrapped.length*12+12);
-            if(y-rowHeight<49){
+          for (const [index, item] of section.items.entries()) {
+            const date = new Date(item.date + "T12:00:00").toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric" });
+            const info = typeInfo(item);
+            const description = [item.title, item.location, item.detail].filter(Boolean).join(" · ");
+            const words = description.split(/\s+/);
+            const wrapped: string[] = [];
+            let currentLine = "";
+            words.forEach(word => {
+              const candidate = currentLine ? currentLine + " " + word : word;
+              if (candidate.length > 66 && currentLine) { wrapped.push(currentLine); currentLine = word; }
+              else currentLine = candidate;
+            });
+            if (currentLine) wrapped.push(currentLine);
+            const rowHeight = Math.max(31, wrapped.length * 11 + 12);
+            if (y - rowHeight < 49) {
               finishPage();
               pageNumber++;
-              beginPage(section.title+" · CONT.",pageNumber);
-              y=pageHeight-237;
+              beginPage(section.title, pageNumber, true);
+              y = pageHeight - 237;
             }
-            if(index%2===0) rect(left,y-rowHeight+5,right-left,rowHeight,"#ffffff");
-            text(date,left+4,y-10,8,"#173c29",true);
-            text(time,left+105,y-10,8,"#42564a");
-            text(typeLabel(item),left+165,y-10,7,"#14804d",true);
-            wrapped.slice(0,3).forEach((line,lineIndex)=>text(line.trim(),left+255,y-10-lineIndex*11,8,"#173c29"));
-            y-=rowHeight;
+            if (index % 2 === 0) rect(left, y - rowHeight + 4, right - left, rowHeight, "#ffffff");
+            rect(left, y - rowHeight + 4, 3, rowHeight, info.color);
+            text(date, left + 10, y - 10, 8, "#173c29", true);
+            text(item.time || "—", left + 112, y - 10, 8, "#42564a");
+            text(info.label, left + 174, y - 10, 7, info.color, true);
+            wrapped.slice(0, 4).forEach((line, lineIndex) => text(line.trim(), left + 270, y - 10 - lineIndex * 11, 8, "#173c29"));
+            y -= rowHeight;
           }
         }
         finishPage();
       }
-      const objects:string[]=[];
-      const addObject=(value:string)=>{objects.push(value);return objects.length;};
-      const catalogId=addObject("<< /Type /Catalog /Pages 2 0 R >>");
-      const pagesId=addObject("");
-      const fontRegularId=addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-      const fontBoldId=addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-      const pageIds:number[]=[];
-      pages.forEach(pageCommands=>{
-        const stream=pageCommands.join("\n");
-        const contentId=addObject("<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream");
-        const pageId=addObject("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 "+pageWidth+" "+pageHeight+"] /Resources << /Font << /F1 "+fontRegularId+" 0 R /F2 "+fontBoldId+" 0 R >> >> /Contents "+contentId+" 0 R >>");
+
+      const encoder = new TextEncoder();
+      const ascii = (value: string) => encoder.encode(value);
+      const concatBytes = (parts: Uint8Array[]) => {
+        const length = parts.reduce((sum, part) => sum + part.length, 0);
+        const result = new Uint8Array(length);
+        let offset = 0;
+        parts.forEach(part => { result.set(part, offset); offset += part.length; });
+        return result;
+      };
+      const objects: Uint8Array[] = [];
+      const addObject = (value: Uint8Array | string) => {
+        objects.push(typeof value === "string" ? ascii(value) : value);
+        return objects.length;
+      };
+      const catalogId = addObject("<< /Type /Catalog /Pages 2 0 R >>");
+      const pagesId = addObject("");
+      const fontRegularId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+      const fontBoldId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+      let logoObjectId = 0;
+      if (logoBytes && logoWidth > 0 && logoHeight > 0) {
+        const prefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + logoBytes.length + " >>\nstream\n");
+        const suffix = ascii("\nendstream");
+        logoObjectId = addObject(concatBytes([prefix, logoBytes, suffix]));
+      }
+      const pageIds: number[] = [];
+      pages.forEach(pageCommands => {
+        const stream = pageCommands.join("\n");
+        const contentBytes = ascii(stream);
+        const contentId = addObject(concatBytes([ascii("<< /Length " + contentBytes.length + " >>\nstream\n"), contentBytes, ascii("\nendstream")]));
+        const xObjectResource = logoObjectId ? " /XObject << /Logo " + logoObjectId + " 0 R >>" : "";
+        const pageId = addObject("<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + pageWidth + " " + pageHeight + "] /Resources << /Font << /F1 " + fontRegularId + " 0 R /F2 " + fontBoldId + " 0 R >>" + xObjectResource + " >> /Contents " + contentId + " 0 R >>");
         pageIds.push(pageId);
       });
-      objects[pagesId-1]="<< /Type /Pages /Kids ["+pageIds.map(id=>id+" 0 R").join(" ")+"] /Count "+pageIds.length+" >>";
-      let pdf="%PDF-1.4\n%PDFGEN\n";
-      const offsets=[0];
-      objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=(index+1)+" 0 obj\n"+object+"\nendobj\n";});
-      const xrefOffset=pdf.length;
-      pdf+="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
-      offsets.slice(1).forEach(offset=>pdf+=String(offset).padStart(10,"0")+" 00000 n \n");
-      pdf+="trailer\n<< /Size "+(objects.length+1)+" /Root "+catalogId+" 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF";
-      const blob=new Blob([pdf],{type:"application/pdf"});
-      const url=URL.createObjectURL(blob);
-      const link=document.createElement("a");
-      link.href=url;link.download="calendario-epoca-"+startYear+"-"+endYear+".pdf";
-      document.body.appendChild(link);link.click();link.remove();
-      window.setTimeout(()=>URL.revokeObjectURL(url),1000);
-    } catch(error) {
-      console.error("Erro ao exportar calendário anual:",error);
+      objects[pagesId - 1] = ascii("<< /Type /Pages /Kids [" + pageIds.map(id => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>");
+      const fileParts: Uint8Array[] = [ascii("%PDF-1.4\n%âãÏÓ\n")];
+      const offsets = [0];
+      let byteLength = fileParts[0].length;
+      objects.forEach((object, index) => {
+        offsets.push(byteLength);
+        const part = concatBytes([ascii((index + 1) + " 0 obj\n"), object, ascii("\nendobj\n")]);
+        fileParts.push(part);
+        byteLength += part.length;
+      });
+      const xrefOffset = byteLength;
+      let xref = "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+      offsets.slice(1).forEach(offset => { xref += String(offset).padStart(10, "0") + " 00000 n \n"; });
+      xref += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF";
+      fileParts.push(ascii(xref));
+      const pdfBytes = concatBytes(fileParts);
+      const blob = new Blob([pdfBytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "calendario-epoca-" + startYear + "-" + endYear + ".pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (error) {
+      console.error("Erro ao exportar calendário anual:", error);
       window.alert("Não foi possível exportar o calendário anual. Tenta novamente.");
-    } finally { setExporting(false); }
+    } finally {
+      setExporting(false);
+    }
   };
   const openEdit=(event:CalendarEvent)=>{setEditing(event.id);setDraft({title:event.title,description:event.description??"",event_type:event.event_type,event_date:event.event_date,start_time:event.start_time?.slice(0,5)??"",end_time:event.end_time?.slice(0,5)??"",location:event.location??""});setFormOpen(true);};
 
