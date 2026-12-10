@@ -4,7 +4,7 @@ import { recordAccessActivity } from "./lib/accessActivity";
 import { MatchLiveCenter } from "./MatchLiveCenter";
 import { MatchStatisticsPanel } from "./MatchStatisticsPanel";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
-import { openClubPdf } from "./lib/pdfExport";
+import { downloadClubPdf } from "./lib/pdfExport";
 
 type Club = { id: string; name: string; short_name: string | null; city: string | null; logo_path: string | null };
 type Participant = { id: string; club_id: string; age_group: string | null };
@@ -347,7 +347,11 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       {title:"Funções específicas",rows:[["Capitã",called.find(player=>squadLeadership[player.id]==="captain")?.name||"Por definir"],["Vice-capitã",called.find(player=>squadLeadership[player.id]==="vice_captain")?.name||"Por definir"],["Substituta da GR",players.find(player=>player.id===keeperReplacementId)?.name||"Por definir"],["GR avançada",players.find(player=>player.id===advancedGoalkeeperId)?.name||"Por definir"]]},
       ...(staffPeople.length?[{title:"Staff convocado",people:staffPeople}]:[])
     ];
-    void openClubPdf("Convocatória",formatDate(match.match_date)+" · "+sideLabel(match,"home")+" – "+sideLabel(match,"away"),sections,"convocatoria-"+(match.match_date||"jogo"));
+    const homeClubId=sideClubId(match,"home");
+    const awayClubId=sideClubId(match,"away");
+    const homeLogoUrl=clubLogoUrls[homeClubId]??"";
+    const awayLogoUrl=clubLogoUrls[awayClubId]??"";
+    void downloadClubPdf("Convocatória",formatDate(match.match_date)+" · "+sideLabel(match,"home")+" – "+sideLabel(match,"away"),sections,"convocatoria-"+(match.match_date||"jogo"),{includeLogo:false,headerLogos:{homeUrl:homeLogoUrl,awayUrl:awayLogoUrl}});
   };
 
   const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
