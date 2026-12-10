@@ -125,7 +125,7 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   rect(tableX,455,tableW,42,dark,undefined,7);text("CONVOCATÓRIA",width/2,476,21,true,"#ffffff","center");
   const headY=505,headH=68;
   rect(tableX,headY,tableW,headH,dark);
-  const col=[70,470,140,105,105,105,105,140];
+  const col=[60,390,140,110,110,110,110,162];
   const xs:number[]=[];let running=tableX;col.forEach(w=>{xs.push(running);running+=w;});
   const heads=["N.º","NOME","SITUAÇÃO","ASSINATURA","OBS."];
   text(heads[0],xs[0]+12,headY+25,15,true,"#ffffff");
