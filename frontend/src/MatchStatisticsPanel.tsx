@@ -35,8 +35,11 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
  const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions.some(position=>position==="GR"||position==="Guarda-Redes"||position==="Guarda-redes")).map(([id])=>id));
  const keeperTotal=(types:string[])=>own.filter(event=>event.player_id!==null&&primaryGoalkeeperIds.has(event.player_id)&&types.includes(event.event_type)).length;
  const playerEvents=own.filter(e=>e.player_id===selected),playerRating=ratings.find(r=>r.player_id===selected);
+ const selectedPositions=playerPositions.get(selected)??[];
  const selectedHasFieldPosition=positionRows.some(row=>row.player_id===selected&&!["GR","Guarda-Redes","Guarda-redes"].includes(row.position_slot??row.position));
- const isKeeper=!selectedHasFieldPosition&&primaryGoalkeeperIds.has(selected);
+ const selectedHasKeeperPosition=positionRows.some(row=>row.player_id===selected&&["GR","Guarda-Redes","Guarda-redes"].includes(row.position_slot??row.position));
+ const rosterIsGoalkeeper=selectedPositions.some(position=>["GR","Guarda-Redes","Guarda-redes"].includes(position));
+ const isKeeper=selectedHasKeeperPosition||(!selectedHasFieldPosition&&rosterIsGoalkeeper);
  const name=new Map(players.map(p=>[p.id,p.name]));
  const groupRows=useMemo(()=>[
   {label:"Passes",value:total(own,["pass_success","pass_failed"])},
