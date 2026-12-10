@@ -598,7 +598,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   };
   const exportStaffProfile = (member: StaffMember) => {
     openClubPdf("Ficha individual do Staff", member.fullName || member.name, [
-      {title:"Identificação",rows:[["Nome",member.name],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"]]},
+      {title:"Identificação",people:[{name:member.fullName||member.name,subtitle:member.roles.join(" · ")||"Sem função atribuída",age:calculateAge(member.birthDate)===null?"Idade não indicada":calculateAge(member.birthDate)+" anos",photoUrl:member.photoUrl}],rows:[["Nome",member.name],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"]]},
       {title:"Registo de acompanhamento",table:{headers:["Data","Tipo","Resultado"],rows:staffGameHistory.map(row=>{const match=row.competition_matches?.[0]??null;return [match?.match_date?formatDatePt(match.match_date):"Por definir",match?.match_type==="friendly"?"Amigável":"Jogo oficial",!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score];})}}
     ],"ficha-staff-"+member.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
   };
