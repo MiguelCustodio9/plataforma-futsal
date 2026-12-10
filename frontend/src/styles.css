@@ -11493,3 +11493,75 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
   .trainer-access-table-wrap{max-height:360px}
   .trainer-access-table{min-width:620px}
 }
+
+
+/* Controlo de atividade: área autónoma, escura e compacta, com histórico em scroll interno. */
+.trainer-access-panel{
+  color-scheme:dark;
+  width:min(100%,1500px);
+  margin:8px auto 28px;
+  padding:clamp(18px,2.2vw,28px);
+  border:1px solid rgba(126,190,148,.24);
+  border-radius:22px;
+  background:
+    radial-gradient(ellipse at 92% 0%,rgba(35,119,70,.22),transparent 38%),
+    linear-gradient(145deg,#0b2b1d 0%,#071d14 58%,#0b2a1c 100%);
+  color:#e8f5ec;
+  box-shadow:0 18px 48px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);
+}
+.trainer-access-heading{align-items:center;margin-bottom:22px}
+.trainer-access-heading h3{font-size:clamp(1.25rem,2vw,1.55rem);letter-spacing:-.025em;color:#f2fff7}
+.trainer-access-heading p{max-width:680px;color:#a9c7b6;line-height:1.55}
+.trainer-access-heading .eyebrow{font-weight:850;letter-spacing:.13em;color:#83d09e}
+.trainer-access-stats{gap:12px;margin-bottom:22px}
+.trainer-access-stats article{
+  min-height:96px;
+  justify-content:space-between;
+  padding:16px 17px;
+  border:1px solid rgba(169,215,184,.16);
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(24,70,46,.92),rgba(12,43,29,.96));
+}
+.trainer-access-stats article span{color:#b4cdbd;font-size:.78rem;font-weight:650}
+.trainer-access-stats article strong{color:#91e6ad;font-size:1.8rem}
+.trainer-access-toolbar{align-items:center;gap:14px;margin:0 0 14px}
+.trainer-access-filters{gap:7px}
+.trainer-access-filters button{min-height:36px;padding:8px 13px;color:#c5ddce;background:#103523;border-color:rgba(169,215,184,.18);transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.trainer-access-filters button:hover{transform:translateY(-1px);border-color:rgba(121,208,151,.55)}
+.trainer-access-filters button.is-active{background:#087344;border-color:#1a9c63;color:#fff}
+.trainer-access-toolbar input{width:min(330px,100%);min-height:40px;padding:9px 13px;color:#f2fff8;background:#061b12;border-color:rgba(169,215,184,.2)}
+.trainer-access-table-wrap{
+  max-height:clamp(260px,48vh,410px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:#397b57 #0a2418;
+  border:1px solid rgba(169,215,184,.17);
+  border-radius:14px;
+  background:#081f15;
+}
+.trainer-access-table{min-width:720px;background:#081f15;border-collapse:separate;border-spacing:0}
+.trainer-access-table th{position:sticky;top:0;z-index:3;padding:13px 15px;background:#153e2a;color:#c5dfce;box-shadow:0 1px rgba(169,215,184,.16)}
+.trainer-access-table td{padding:13px 15px;color:#e3f0e7;border-top:1px solid rgba(169,215,184,.1)}
+.trainer-access-table td strong{color:#f1fff5}
+.trainer-access-table td:last-child{color:#a9c7b6}
+.trainer-access-table tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
+.trainer-access-table tbody tr:hover{background:rgba(29,128,75,.14)}
+.trainer-access-panel .field-note{margin-top:14px;color:#9bb7a5;line-height:1.55}
+.trainer-access-panel .empty-state{min-height:100px;display:grid;align-content:center;gap:7px;padding:18px;border:1px dashed rgba(169,215,184,.2);border-radius:14px;background:rgba(255,255,255,.025);color:#e2f2e8}
+.trainer-access-panel .empty-state span{color:#9dbba8}
+.trainer-access-table-wrap::-webkit-scrollbar{width:9px;height:9px}
+.trainer-access-table-wrap::-webkit-scrollbar-track{background:#0a2418;border-radius:10px}
+.trainer-access-table-wrap::-webkit-scrollbar-thumb{background:#397b57;border:2px solid #0a2418;border-radius:10px}
+@media(max-width:760px){
+  .trainer-access-panel{padding:15px;margin:4px auto 20px;border-radius:17px}
+  .trainer-access-heading{align-items:flex-start;gap:12px}
+  .trainer-access-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .trainer-access-stats article{min-height:82px;padding:12px}
+  .trainer-access-toolbar{align-items:stretch}
+  .trainer-access-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .trainer-access-filters button{padding:8px 7px;font-size:.72rem}
+  .trainer-access-table-wrap{max-height: min(52vh,360px)}
+  .trainer-access-table{min-width:680px}
+}
