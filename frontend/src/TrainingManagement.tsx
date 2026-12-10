@@ -188,6 +188,11 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
     if (!Number.isInteger(Number(draft.session_number)) || Number(draft.session_number) < 1) {
       setError("O número do treino tem de ser um número inteiro positivo."); return;
     }
+    const requestedNumber = Number(draft.session_number);
+    if (!editingSession && sessions.some(session => session.session_number === requestedNumber)) {
+      setError("Já existe um treino com o número " + requestedNumber + ". Escolhe outro número.");
+      return;
+    }
     if (!calculatedDuration) { setError("A hora de fim tem de ser posterior à hora de início."); return; }
     if (draft.pavilion_id && !ownClubPavilionIds.includes(draft.pavilion_id)) { setError("O pavilhão selecionado não está associado ao nosso clube."); return; }
     setCreating(true);
@@ -249,7 +254,12 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
       const errorMessage = saveError && typeof saveError === "object" && "message" in saveError
         ? String((saveError as { message?: unknown }).message ?? "")
         : "";
-      setError(errorMessage || "Não foi possível guardar o treino.");
+      const errorCode = saveError && typeof saveError === "object" && "code" in saveError
+        ? String((saveError as { code?: unknown }).code ?? "")
+        : "";
+      setError(errorCode === "23505"
+        ? "Já existe um treino com esse número. Escolhe um número diferente."
+        : errorMessage || "Não foi possível guardar o treino.");
     } finally {
       setCreating(false);
     }
@@ -383,7 +393,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
               <button type="button" className="training-modal-close" aria-label="Fechar" disabled={creating} onClick={() => setShowCreateForm(false)}>×</button>
             </header>
             <form className="training-create-form" onSubmit={createSession}>
-              <label><span>Número do treino</span><input type="number" min="1" step="1" value={draft.session_number} onChange={event => setDraft(current => ({ ...current, session_number: event.target.value }))} required /></label>
+              <label><span>Número do treino</span><input type="number" min="1" step="1" value={draft.session_number} onChange={event => setDraft(current => ({ ...current, session_number: event.target.value }))} required /><small className="training-footnote">Podes definir qualquer número livre. A criação mantém esse número e não altera os restantes treinos.</small></label>
               <label><span>Descrição do conteúdo do treino</span><textarea rows={4} value={draft.content} onChange={event => setDraft(current => ({ ...current, content: event.target.value }))} placeholder="Descreve os exercícios, objetivos e conteúdos a trabalhar… (opcional)" /></label>
               <label><span>Dia</span><input type="date" value={draft.session_date} onChange={event => setDraft(current => ({ ...current, session_date: event.target.value }))} required /></label>
               <div className="training-form-pair">
