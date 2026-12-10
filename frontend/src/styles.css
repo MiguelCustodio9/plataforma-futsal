@@ -11785,3 +11785,13 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
   .trainer-access-table td,
   .trainer-access-table td:last-child { grid-template-columns: 68px minmax(0,1fr); gap: 6px; font-size: .72rem; }
 }
+
+
+/* Cabeçalho opaco da tabela de rendimento das jogadoras. */
+.analysis-average-table thead th{
+  background:#0b3b27!important;
+  background-color:#0b3b27!important;
+  color:#f4fff6!important;
+  border-bottom:1px solid rgba(164,218,178,.42)!important;
+  box-shadow:inset 0 -1px 0 rgba(164,218,178,.18);
+}
