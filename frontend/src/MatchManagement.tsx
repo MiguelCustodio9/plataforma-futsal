@@ -380,7 +380,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         ["Faltas cometidas",["foul_committed"]],["Faltas sofridas",["foul_suffered"]],["Cartões amarelos",["yellow_card"]],["Cartões vermelhos",["red_card"]],
         ["Erros que originaram golos",["error_causing_goal"]],["Foras a favor",["team_kick_in"]],["Cantos a favor",["team_corner"]],["Livres a favor",["team_free_kick"]],["Remates adversários",["opponent_shot"]]
       ];
-      const playerById = new Map(players.map(player => [player.id,player.name]));
+      const playerById = new Map(players.map(player => [player.id,player.name] as const));
       const ratings = (playerRatingResult.data ?? []) as {player_id:string;rating:number|null;minutes_played:number;goals:number;assists:number;goals_conceded:number;stats:Record<string,number>|null;is_starting:boolean;substitute_appearances:number;position_minutes:Record<string,number>|null}[];
       const squad = (squadResult.data ?? []) as {player_id:string;status:string}[];
       const pavilion = pavilions.find(item => item.id === match.pavilion_id);
