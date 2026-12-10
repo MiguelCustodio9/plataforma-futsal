@@ -184,7 +184,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
         const dayItems=inMonth?(grouped.get(day)??[]):[];
         const cards=dayItems.map(item=>{
           const style=palette[item.type]??palette.other;
-          const titleLines=wrap(item.title,25);
+          const titleLines=wrap(item.title,20);
           const metadata=[item.time?(item.endTime?item.time+" – "+item.endTime:item.time):"",...(item.source==="event"?[item.location,item.detail]:[])].filter(Boolean).join(" · ");
           const metaLines=metadata?wrap(metadata,25):[];
           const cardHeight=52+titleLines.length*20+(metaLines.length?6+metaLines.length*17:0);
