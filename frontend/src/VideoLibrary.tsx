@@ -267,7 +267,7 @@ export function VideoLibrary({ canManage, initialVideoId }: { canManage: boolean
         {filteredVideos.map(video => <article id={"notification-video-" + video.id} className="video-library-card" key={video.id}>
           <div className="video-library-media">
             {video.source_type === "upload" && video.playbackUrl
-              ? <video src={video.playbackUrl} controls preload="metadata" />
+              ? <video src={video.playbackUrl} controls preload="metadata" onPlay={() => void recordAccessActivity("video", video.id, video.title)} />
               : video.instagramEmbedUrl
                 ? <a className="video-library-instagram-preview" onClick={() => void recordAccessActivity("video", video.id, video.title)} href={video.playbackUrl || undefined} target="_blank" rel="noreferrer" aria-label={"Abrir publicação Instagram " + video.title}>
                     <span className="video-library-instagram-mark" aria-hidden="true">◎</span>
