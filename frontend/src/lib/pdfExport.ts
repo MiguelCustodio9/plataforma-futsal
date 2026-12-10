@@ -7,8 +7,7 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character] ?? character);
 
-export async function openClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string, targetWindow?: Window) {
-  if (targetWindow && !targetWindow.closed) targetWindow.close();
+export async function openClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string) {
   let brandMark = '<span class="crest">N</span>';
   try {
     const { data: emblemPath, error } = await supabase.rpc("get_platform_club_emblem_path");
@@ -16,7 +15,7 @@ export async function openClubPdf(title: string, subtitle: string, sections: Pdf
       const { data: emblemUrl } = supabase.storage.from("platform-branding").getPublicUrl(emblemPath);
       if (emblemUrl.publicUrl) brandMark = `<img class="crest-image" src="${escapeHtml(emblemUrl.publicUrl)}" alt="Emblema do Núcleo">`;
     }
-  } catch { /* O PDF mantém o monograma se o emblema não estiver disponível. */ }
+  } catch { /* O relatório mantém o monograma se o emblema não estiver disponível. */ }
   const body = sections.map((section, index) => {
     const rows = section.rows?.length
       ? `<div class="facts">${section.rows.map(([label, value]) => `<div class="fact"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value || "—")}</strong></div>`).join("")}</div>`
