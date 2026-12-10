@@ -64,7 +64,7 @@ export async function openClubPdf(title: string, subtitle: string, sections: Pdf
 
 
 // Gera um PDF verdadeiro no browser, sem abrir pré-visualização nem criar ficheiros HTML.
-export async function downloadClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string, options: { includeLogo?: boolean } = {}) {
+export async function downloadClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string, options: { includeLogo?: boolean; headerLogos?: { homeUrl?: string; awayUrl?: string } } = {}) {
   const pageWidth = 595.28;
   const pageHeight = 841.89;
   const margin = 42;
@@ -75,6 +75,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   let logoBytes: Uint8Array | null = null;
   let logoWidth = 0;
   let logoHeight = 0;
+  const headerLogoBytes: { home: Uint8Array | null; away: Uint8Array | null } = { home: null, away: null };
 
   const color = (hex: string) => {
     const value = hex.replace("#", "");
@@ -121,9 +122,11 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     drawRect(0, 0, pageWidth, 124, "#062f20");
     drawRect(0, 0, 8, 124, "#78bd8b");
     drawRect(0, 124, pageWidth, 4, "#78bd8b");
-    if (logoBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
-    const headerX = options.includeLogo === false ? margin : 134;
-    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 31, 11, "#ffffff", true);
+    if (headerLogoBytes.home) commands.push("q 48 0 0 48 34 " + (pageHeight - 86) + " cm /HomeLogo Do Q");
+    else if (logoBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
+    if (headerLogoBytes.away) commands.push("q 48 0 0 48 " + (pageWidth - 82) + " " + (pageHeight - 86) + " cm /AwayLogo Do Q");
+    const headerX = options.headerLogos ? 96 : options.includeLogo === false ? margin : 134;
+    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 31, 10, "#ffffff", true);
     drawText("SOMOS NÚCLEO · DESDE 1992", headerX, 52, 8, "#bfe0ca", true);
     drawText("RELATÓRIO DESPORTIVO · PLATAFORMA OFICIAL", headerX, 72, 7, "#e0eee4");
     drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin, 146, 16, "#0b5633", true);
@@ -178,6 +181,39 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     }
   } catch (error) {
     console.warn("Não foi possível incluir o logótipo no PDF.", error);
+  }
+
+  if (options.headerLogos) {
+    const loadHeaderLogo = async (url?: string): Promise<Uint8Array | null> => {
+      if (!url) return null;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        const image = new Image();
+        image.src = await blobDataUrl(await response.blob());
+        await new Promise<void>((resolve, reject) => {
+          if (image.complete && image.naturalWidth) resolve();
+          else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = 180; canvas.height = 180;
+        const context = canvas.getContext("2d");
+        if (!context) return null;
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, 180, 180);
+        const scale = Math.min(156 / image.naturalWidth, 156 / image.naturalHeight);
+        const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+        context.drawImage(image, (180-width)/2, (180-height)/2, width, height);
+        const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar o símbolo.")), "image/jpeg", 0.94));
+        return new Uint8Array(await jpeg.arrayBuffer());
+      } catch (error) {
+        console.warn("Não foi possível incluir um símbolo de clube na convocatória.", error);
+        return null;
+      }
+    };
+    [headerLogoBytes.home, headerLogoBytes.away] = await Promise.all([
+      loadHeaderLogo(options.headerLogos.homeUrl), loadHeaderLogo(options.headerLogos.awayUrl)
+    ]);
   }
 
   beginPage();
@@ -270,15 +306,19 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const fontRegularId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   const fontBoldId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   let logoObjectId = 0;
-  if (logoBytes) {
-    const logoPrefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + logoBytes.length + " >>\\nstream\\n");
-    logoObjectId = addObject(concat([logoPrefix, logoBytes, ascii("\\nendstream")]));
-  }
+  const imageObject = (bytes: Uint8Array, width: number, height: number) => {
+    const prefix = ascii("<< /Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + bytes.length + " >>\\nstream\\n");
+    return addObject(concat([prefix, bytes, ascii("\\nendstream")]));
+  };
+  if (logoBytes) logoObjectId = imageObject(logoBytes, logoWidth, logoHeight);
+  const homeLogoObjectId = headerLogoBytes.home ? imageObject(headerLogoBytes.home,180,180) : 0;
+  const awayLogoObjectId = headerLogoBytes.away ? imageObject(headerLogoBytes.away,180,180) : 0;
   const pageIds: number[] = [];
   pages.forEach(pageCommands => {
     const stream = ascii(pageCommands.join("\n"));
     const contentId = addObject(concat([ascii("<< /Length " + stream.length + " >>\nstream\n"), stream, ascii("\nendstream")]));
-    const imageResource = logoObjectId ? " /XObject << /Logo " + logoObjectId + " 0 R >>" : "";
+    const imageEntries = [logoObjectId ? "/Logo " + logoObjectId + " 0 R" : "",homeLogoObjectId ? "/HomeLogo " + homeLogoObjectId + " 0 R" : "",awayLogoObjectId ? "/AwayLogo " + awayLogoObjectId + " 0 R" : ""].filter(Boolean);
+    const imageResource = imageEntries.length ? " /XObject << " + imageEntries.join(" ") + " >>" : "";
     pageIds.push(addObject("<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + pageWidth + " " + pageHeight + "] /Resources << /Font << /F1 " + fontRegularId + " 0 R /F2 " + fontBoldId + " 0 R >>" + imageResource + " >> /Contents " + contentId + " 0 R >>"));
   });
   objects[pagesId - 1] = ascii("<< /Type /Pages /Kids [" + pageIds.map(id => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>");
