@@ -60,7 +60,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const pages: string[][] = [];
   let commands: string[] = [];
   let y = pageHeight - 142;
-  let logoBytes: Uint8Array | null = null;
+  let logoRgbBytes: Uint8Array | null = null;
+  let logoAlphaBytes: Uint8Array | null = null;
   let logoWidth = 0;
   let logoHeight = 0;
 
@@ -109,9 +110,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     drawRect(0, 0, pageWidth, 124, "#062f20");
     drawRect(0, 0, 8, 124, "#78bd8b");
     drawRect(0, 124, pageWidth, 4, "#78bd8b");
-    drawRect(34, 17, 84, 84, "#ffffff", "#b8d9c2");
-    if (logoBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
-    else drawText("SCP", 61, 50, 18, "#0b5633", true);
+    if (logoRgbBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
+    else drawText("SCP", 61, 50, 18, "#ffffff", true);
     drawText("NÚCLEO SPORTING CP CASTELO BRANCO", 134, 31, 11, "#ffffff", true);
     drawText("SOMOS NÚCLEO · DESDE 1992", 134, 52, 8, "#bfe0ca", true);
     drawText("RELATÓRIO DESPORTIVO · PLATAFORMA OFICIAL", 134, 72, 7, "#e0eee4");
@@ -140,15 +140,22 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         });
         const canvas = document.createElement("canvas");
         canvas.width = 240; canvas.height = 240;
-        const context = canvas.getContext("2d");
+        const context = canvas.getContext("2d", { willReadFrequently: true });
         if (context) {
-          context.fillStyle = "#ffffff";
-          context.fillRect(0, 0, 240, 240);
           const scale = Math.min(216 / image.naturalWidth, 216 / image.naturalHeight);
           const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
           context.drawImage(image, (240 - width) / 2, (240 - height) / 2, width, height);
-          const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Falha ao preparar logótipo")), "image/jpeg", 0.94));
-          logoBytes = new Uint8Array(await blob.arrayBuffer());
+          const pixels = context.getImageData(0, 0, 240, 240).data;
+          const rgb = new Uint8Array(240 * 240 * 3);
+          const alpha = new Uint8Array(240 * 240);
+          for (let source = 0, target = 0, mask = 0; source < pixels.length; source += 4) {
+            rgb[target++] = pixels[source];
+            rgb[target++] = pixels[source + 1];
+            rgb[target++] = pixels[source + 2];
+            alpha[mask++] = pixels[source + 3];
+          }
+          logoRgbBytes = rgb;
+          logoAlphaBytes = alpha;
           logoWidth = 240; logoHeight = 240;
         }
         URL.revokeObjectURL(image.src);
@@ -248,9 +255,11 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const fontRegularId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   const fontBoldId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   let logoObjectId = 0;
-  if (logoBytes) {
-    const prefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + logoBytes.length + " >>\nstream\n");
-    logoObjectId = addObject(concat([prefix, logoBytes, ascii("\nendstream")]));
+  if (logoRgbBytes && logoAlphaBytes) {
+    const alphaPrefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceGray /BitsPerComponent 8 /Length " + logoAlphaBytes.length + " >>\\nstream\\n");
+    const alphaObjectId = addObject(concat([alphaPrefix, logoAlphaBytes, ascii("\\nendstream")]));
+    const rgbPrefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask " + alphaObjectId + " 0 R /Length " + logoRgbBytes.length + " >>\\nstream\\n");
+    logoObjectId = addObject(concat([rgbPrefix, logoRgbBytes, ascii("\\nendstream")]));
   }
   const pageIds: number[] = [];
   pages.forEach(pageCommands => {
