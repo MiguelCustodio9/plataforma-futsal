@@ -106,18 +106,20 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const beginPage = (continuation = false) => {
     commands = [];
     drawRect(0, 0, pageWidth, pageHeight, "#f5f8f6");
-    drawRect(0, 0, pageWidth, 105, "#073b25");
-    drawRect(0, 105, pageWidth, 4, "#78bd8b");
-    if (logoBytes) commands.push("q 48 0 0 48 42 " + (pageHeight - 77) + " cm /Logo Do Q");
+    drawRect(0, 0, pageWidth, 118, "#073b25");
+    drawRect(0, 118, pageWidth, 4, "#78bd8b");
+    drawRect(36, 20, 72, 72, "#0b4a30", "#4c8b67");
+    if (logoBytes) commands.push("q 60 0 0 60 42 " + (pageHeight - 82) + " cm /Logo Do Q");
     else {
-      drawRect(42, 27, 48, 48, "#ffffff");
-      drawText("SCP", 51, 43, 14, "#0b5633", true);
+      drawRect(43, 27, 58, 58, "#ffffff");
+      drawText("SCP", 57, 48, 16, "#0b5633", true);
     }
-    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", 105, 31, 11, "#ffffff", true);
-    drawText("DOCUMENTO OFICIAL · PLATAFORMA DESPORTIVA", 105, 51, 7, "#cce5d4", true);
-    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin, 126, 16, "#0b5633", true);
-    drawText(subtitle, margin, 150, 9, "#607568");
-    y = 181;
+    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", 122, 34, 11, "#ffffff", true);
+    drawText("CASTELO BRANCO · FUTSAL", 122, 54, 8, "#cce5d4", true);
+    drawText("DOCUMENTO OFICIAL · PLATAFORMA DESPORTIVA", 122, 70, 7, "#cce5d4");
+    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin, 139, 16, "#0b5633", true);
+    drawText(subtitle, margin, 164, 9, "#607568");
+    y = 194;
   };
   const ensureSpace = (height: number) => {
     if (y + height > pageHeight - 58) {
@@ -165,16 +167,27 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     drawText(section.title, margin, y, 12, "#0b5633", true);
     y += 22;
     if (section.rows?.length) {
-      for (let index = 0; index < section.rows.length; index += 2) {
-        ensureSpace(31);
-        const pair = section.rows.slice(index, index + 2);
-        pair.forEach(([label, value], column) => {
-          const x = margin + column * (contentWidth / 2);
-          drawRect(x, y, contentWidth / 2 - 5, 26, index % 4 === 0 ? "#eaf2ec" : "#ffffff", "#dce8df");
-          drawText(label, x + 8, y + 4, 7, "#718278");
-          drawText(value || "—", x + 8, y + 14, 8, "#173c29", true);
+      let rowIndex = 0;
+      while (rowIndex < section.rows.length) {
+        const [label, value] = section.rows[rowIndex];
+        const fullWidth = label.toLocaleLowerCase("pt-PT").includes("pavilhão");
+        const pair = fullWidth ? [[label, value] as [string, string]] : section.rows.slice(rowIndex, rowIndex + 2);
+        const cardWidth = fullWidth ? contentWidth : contentWidth / 2 - 5;
+        const wrapped = pair.map(([rowLabel, rowValue]) => ({
+          rowLabel,
+          lines: wrapText(rowValue || "—", fullWidth ? 88 : 37),
+        }));
+        const cardHeight = Math.max(30, ...wrapped.map(item => 20 + item.lines.length * 10));
+        ensureSpace(cardHeight + 4);
+        pair.forEach(([rowLabel], column) => {
+          const x = fullWidth ? margin : margin + column * (contentWidth / 2);
+          const item = wrapped[column];
+          drawRect(x, y, cardWidth, cardHeight, rowIndex % 4 === 0 ? "#eaf2ec" : "#ffffff", "#dce8df");
+          drawText(rowLabel, x + 8, y + 4, 7, "#718278");
+          item.lines.slice(0, 4).forEach((line, lineIndex) => drawText(line, x + 8, y + 14 + lineIndex * 10, 8, "#173c29", true));
         });
-        y += 30;
+        y += cardHeight + 4;
+        rowIndex += pair.length;
       }
     }
     if (section.paragraphs?.length) {
