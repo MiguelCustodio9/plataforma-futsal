@@ -136,7 +136,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
       { title: "Informação da sessão", rows: [["Número", String(selected.session_number ?? "—")], ["Data", new Date(selected.session_date + "T12:00:00").toLocaleDateString("pt-PT")], ["Horário", (selected.start_time?.slice(0,5) ?? "—") + " – " + (selected.end_time?.slice(0,5) ?? "—")], ["Duração", selected.duration_minutes ? selected.duration_minutes + " minutos" : "—"], ["Pavilhão", pavilionLabel]] },
       { title: "Resumo de presenças e esforço", rows: [["Presentes", String(counts.present)], ["Faltas", String(counts.absent)], ["Lesionadas", String(counts.injured)], ["Faltas justificadas", String(players.filter(player => attendance[player.id]?.status === "excused").length)], ["RPE médio", average + (average === "—" ? "" : "/5")]] },
       { title: "Folha de presenças", table: { headers: ["Atleta", "Estado", "Motivo", "Esforço (RPE)"], rows: attendanceRows } }
-    ], "treino-" + (selected.session_number ?? "sessao") + "-" + selected.session_date);
+    ], "treino-" + (selected.session_number ?? "sessao") + "-" + selected.session_date, { includeLogo: false });
   };
   const calculatedDuration = durationBetween(draft.start_time, draft.end_time);
   const nextSessionNumber = Math.max(0, ...sessions.map(item => item.session_number ?? 0)) + 1;
