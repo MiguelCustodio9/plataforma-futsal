@@ -250,11 +250,8 @@ export function SportsStatisticsDashboard() {
     const games=matchIds.size;
     const keeperRatings=ownRatings.filter(row=>matchIds.has(row.match_id)&&row.rating!==null);
     const distributionSuccess=eventOrRating(["keeper_distribution_success"],["keeper_distribution_success"]);
-    const distributionAttempts=distributions;
     const exitSuccess=eventOrRating(["keeper_exit_success"],["keeper_exit_success"]);
-    const exitAttempts=exits;
     const footPlaySuccess=eventOrRating(["keeper_foot_play_success"],["keeper_foot_play_success"]);
-    const footPlayAttempts=footPlay;
     return { id:player.id,name:player.name,saves,conceded,distributions,distributionSuccess,exits,exitSuccess,footPlay,footPlaySuccess,games,average:keeperRatings.length?keeperRatings.reduce((sum,row)=>sum+Number(row.rating||0),0)/keeperRatings.length:null };
   });
   const playerPerformance = players.map(player=>{
