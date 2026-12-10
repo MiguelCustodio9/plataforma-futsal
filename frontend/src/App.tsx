@@ -1193,6 +1193,7 @@ function AuthGate() {
   const [session, setSession] = useState<Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  useEffect(() => { if (profile?.id) void recordAccessActivity("app"); }, [profile?.id]);
   const [profileRefresh, setProfileRefresh] = useState(0);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
