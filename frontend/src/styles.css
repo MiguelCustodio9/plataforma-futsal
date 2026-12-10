@@ -12014,3 +12014,17 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .analysis-conclusion-card p{margin:0;color:var(--muted);font-size:.79rem;line-height:1.55}
 @media(max-width:1050px){.advanced-action-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.analysis-conclusions-grid{grid-template-columns:1fr}.advanced-action-chart-grid{grid-template-columns:1fr}.advanced-action-chart-grid .advanced-line-chart{min-width:420px}.analysis-conclusions-section{padding:14px}.analysis-conclusion-card{padding:13px}}
+
+
+/* Estatísticas do jogo — matriz horizontal de posições por atleta. */
+.match-live-player-position-breakdown{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px 0}
+.match-live-player-position-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.match-live-player-position-heading>strong{font-size:.86rem;font-weight:850}
+.match-live-player-position-heading>span{font-size:.68rem;font-weight:750;color:var(--text-muted,#68746c)}
+.match-live-position-matrix{min-width:max-content;width:100%}
+.match-live-position-matrix th,.match-live-position-matrix td{white-space:nowrap;text-align:center}
+.match-live-position-matrix th:first-child,.match-live-position-matrix td:first-child{position:sticky;left:0;text-align:left;min-width:180px;z-index:2;background:var(--surface,#fff)}
+.match-live-position-matrix thead th:first-child{z-index:4;background:var(--surface-strong,#0b3b26);color:#fff}
+.match-live-position-matrix tbody tr:nth-child(even) td:first-child{background:var(--surface-subtle,#f5f8f6)}
+.match-live-position-matrix tbody td:first-child{font-weight:750}
+.match-live-position-matrix th:not(:first-child),.match-live-position-matrix td:not(:first-child){min-width:105px}
