@@ -11284,8 +11284,9 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 
 
 /* Tabelas de análise: primeira coluna fixa durante o scroll horizontal. */
+.analysis-average-table thead th{position:sticky;top:0;z-index:3}
 .analysis-average-table th:first-child,.analysis-average-table td:first-child{position:sticky;left:0;background:var(--surface,#142219);z-index:2;box-shadow:5px 0 9px rgba(0,0,0,.12)}
-.analysis-average-table thead th:first-child{z-index:4;background:var(--surface,#142219)}
+.analysis-average-table thead th:first-child{top:0;z-index:5;background:#0b3b27!important;background-color:#0b3b27!important}
 .analysis-average-table tbody td:first-child{font-weight:850}
 .analysis-count-cell{min-width:76px;text-align:center!important;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
 
