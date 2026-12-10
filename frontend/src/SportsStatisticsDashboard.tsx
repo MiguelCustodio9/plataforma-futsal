@@ -276,7 +276,7 @@ export function SportsStatisticsDashboard() {
     const chances=metric(["big_chance_converted","big_chance_missed"]);
     return {id:player.id,name:player.name,games,minutes,minutesGames,goals,goalGames,assists,assistGames,ratingTotal:ratingCount.reduce((sum,row)=>sum+Number(row.rating||0),0),ratedGames:ratingCount.length,
       usageGames:ownRatings.length,
-      starts:ownRatings.reduce((sum,row)=>sum+Number(row.stats?.starting_five_appearances??(row.is_starting?1:0)),0),
+      starts:ownRatings.reduce((sum,row)=>sum+(row.is_starting?1:0),0),
       secondFive:ownRatings.reduce((sum,row)=>sum+Number(row.stats?.second_five_appearances??0),0),
       substitutionsIn:ownRatings.reduce((sum,row)=>sum+Number(row.substitute_appearances??0),0),substitutionsOut:filteredSubstitutions.filter(row=>row.player_out_id===player.id).length,
       passes:passSuccess+passFailed,passGames:eventGames(),passSuccess,dribbles:dribbleSuccess+dribbleFailed,dribbleGames:eventGames(),dribbleSuccess,shots,shotGames:eventGames(),shotsOn:metric(["shot_on_target"]),chances,chanceGames:eventGames(),chancesWon:metric(["big_chance_converted"]),
