@@ -138,7 +138,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   };
 
   try {
-    if (options.includeLogo === false) throw new Error("Emblema desativado para este relatório.");
+    if (options.includeLogo !== false) {
     // Replica o tratamento usado no calendário anual: descarrega o emblema
     // público, compõe-o sobre o verde institucional e incorpora-o no PDF.
     const { data: emblemPath, error } = await supabase.rpc("get_platform_club_emblem_path");
@@ -174,6 +174,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         logoWidth = logoCanvasSize;
         logoHeight = logoCanvasSize;
       }
+    }
     }
   } catch (error) {
     console.warn("Não foi possível incluir o logótipo no PDF.", error);
