@@ -340,7 +340,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     }).filter((row):row is [string,string,string]=>row!==null));
     const pavilion=pavilions.find(item=>item.id===match.pavilion_id);
     const competition=match.competition_id?competitionById.get(match.competition_id):null;
-    const sections=[
+    const sections: import("./lib/pdfExport").PdfSection[]=[
       {title:"Dados do encontro",rows:[["Jogo",sideLabel(match,"home")+" – "+sideLabel(match,"away")],["Data",formatDate(match.match_date)],["Hora",match.kickoff_time?.slice(0,5)||"Por definir"],["Pavilhão",[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir"],...(competition?[["Competição",competition.name],["Época",competition.season_label]] as [string,string][]:[]),["Estado",STATUS_LABELS[match.status]??match.status]]},
       {title:"Jogadoras convocadas ("+called.length+")",people:calledPeople},
       ...(notCalled.length?[{title:"Não convocadas ("+notCalled.length+")",table:{headers:["Atleta"],rows:notCalled.map(player=>[player.name])}}]:[]),
