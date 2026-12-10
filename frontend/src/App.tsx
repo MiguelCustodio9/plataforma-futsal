@@ -6,6 +6,7 @@ const PlatformSettings = lazy(() => import("./PlatformSettings").then((module) =
 const SecurityActivity = lazy(() => import("./SecurityActivity").then((module) => ({ default: module.SecurityActivity })));
 const UsageLimits = lazy(() => import("./UsageLimits").then((module) => ({ default: module.UsageLimits })));
 const PlayerRoster = lazy(() => import("./PlayerRoster").then((module) => ({ default: module.PlayerRoster })));
+const TrainerAccessInsights = lazy(() => import("./TrainerAccessInsights").then((module) => ({ default: module.TrainerAccessInsights })));
 const CompetitionManagement = lazy(() => import("./CompetitionManagement").then((module) => ({ default: module.CompetitionManagement })));
 const MatchManagement = lazy(() => import("./MatchManagement").then((module) => ({ default: module.MatchManagement })));
 const SportsStatisticsDashboard = lazy(() => import("./SportsStatisticsDashboard").then((module) => ({ default: module.SportsStatisticsDashboard })));
@@ -47,6 +48,11 @@ function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
 const modules = [
   "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos",
   "Biblioteca de vídeos", "Calendário",
+];
+
+const trainerModules = [
+  "O meu perfil", "Staff", "Plantel", "Competições", "Jogos", "Análise", "Treinos",
+  "Biblioteca de vídeos", "Controlo de atividade", "Calendário",
 ];
 
 const administratorModules = [
@@ -361,7 +367,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const visibleModules = profile.role === "administrador_principal"
     ? administratorModules
     : profile.role === "staff" || profile.role === "treinador_principal"
-      ? ["O meu perfil", ...modules]
+      ? (profile.role === "treinador_principal" ? trainerModules : ["O meu perfil", ...modules])
       : profile.role === "jogadora"
         ? ["O meu perfil", "Os meus treinos", "Os meus jogos", "Competições", "Análise coletiva", "Biblioteca de vídeos", "Calendário"]
         : modules;
@@ -908,7 +914,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
       <section className="main-area" id="inicio">
         <header className="topbar">
-          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Jogos" ? "Jogos" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : activeArea === "Análise" ? "Análise desportiva" : activeArea === "Biblioteca de vídeos" ? "Biblioteca de vídeos" : "Centro de controlo"}</h1></div>
+          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Jogos" ? "Jogos" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : activeArea === "Análise" ? "Análise desportiva" : activeArea === "Biblioteca de vídeos" ? "Biblioteca de vídeos" : activeArea === "Controlo de atividade" ? "Controlo de atividade" : "Centro de controlo"}</h1></div>
           <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><NotificationCenter profileId={profile.id ?? ""} /><PushNotifications profileId={profile.id ?? ""} /><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
@@ -1039,7 +1045,9 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <PlayerGames profileId={profile.id ?? ""} initialMatchId={pendingMatchId ?? undefined} />
         ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Jogos" ? (
           <MatchManagement canManage={profile.role === "treinador_principal"} initialMatchId={pendingMatchId ?? undefined} />
-         ) : profile.role === "jogadora" && activeArea === "Calendário" ? (
+        ) : profile.role === "treinador_principal" && activeArea === "Controlo de atividade" ? (
+          <TrainerAccessInsights />
+        ) : profile.role === "jogadora" && activeArea === "Calendário" ? (
           <CalendarManagement canManage={false} initialEventId={pendingCalendarId ?? undefined} />
          ) : (profile.role === "treinador_principal" || profile.role === "staff") && activeArea === "Calendário" ? (
           <CalendarManagement canManage={profile.role === "treinador_principal"} canExport={profile.role === "treinador_principal" || profile.role === "staff"} initialEventId={pendingCalendarId ?? undefined} />
