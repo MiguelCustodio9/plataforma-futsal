@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { seasonLabelFromDate } from "./matchRatings";
 import { recalculateCompletedMatchRatings } from "./recalculateMatchRatings";
@@ -28,6 +28,7 @@ function StatCard({ label, value, detail }: { label: string; value: string | num
   return <article className="advanced-stat-card"><span>{label}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</article>;
 }
 function LineChart({ title, items }: { title: string; items: { label: string; value: number; detail?: string }[] }) {
+  const gradientId=useId().replace(/:/g,"");
   const width=Math.max(440,items.length*58);
   const height=210;
   const left=42,right=width-18,top=22,bottom=158;
@@ -46,9 +47,9 @@ function LineChart({ title, items }: { title: string; items: { label: string; va
     <div className="advanced-line-chart-heading"><h3>{title}</h3><span>{items.length} jogos</span></div>
     {items.length===0 ? <p className="advanced-stat-empty">Ainda não existem dados suficientes.</p>
     : <div className="advanced-line-chart-scroll"><svg className="advanced-line-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title+" jogo a jogo"}>
-      <defs><linearGradient id="line-area-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity=".24"/><stop offset="100%" stopColor="var(--accent)" stopOpacity="0"/></linearGradient></defs>
+      <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity=".24"/><stop offset="100%" stopColor="var(--accent)" stopOpacity="0"/></linearGradient></defs>
       {[0,1,2,3].map(step=>{const y=top+(bottom-top)*step/3;const value=max-range*step/3;return <g key={step}><line x1={left} y1={y} x2={right} y2={y} className="advanced-line-grid"/><text x={left-9} y={y+4} textAnchor="end" className="advanced-line-axis-label">{fmt(value)}</text></g>;})}
-      {area&&<path d={area} className="advanced-line-area"/>}
+      {area&&<path d={area} fill={`url(#${gradientId})`} className="advanced-line-area"/>}
       {points.length>1&&<polyline points={line} className="advanced-line-series"/>}
       {points.map((point,index)=><g key={index}><title>{point.detail??point.label}: {fmt(point.value)}</title><circle cx={point.x} cy={point.y} r="4" className="advanced-line-point"/>{(index%labelStep===0||index===points.length-1)&&<text x={point.x} y={bottom+23} textAnchor="middle" className="advanced-line-axis-label">{point.label}</text>}</g>)}
     </svg></div>}
