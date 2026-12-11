@@ -142,7 +142,7 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   ["CONV","NC","LES","CAST"].forEach((label,i)=>text(label,xs[2+i]+col[2+i]/2,headY+48,14,true,"#ffffff","center"));
   text("ASSINATURA",xs[6]+col[6]/2,headY+25,13,true,"#ffffff","center");
   text("OBS.",xs[7]+col[7]/2,headY+25,13,true,"#ffffff","center");
-  const rowH=34;
+  const rowH=30;
   data.players.forEach((player,index)=>{
     const y=headY+headH+index*rowH;
     if(index%2===0)rect(tableX,y,tableW,rowH,"#f3f6f4");
@@ -154,8 +154,8 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   });
   const afterPlayers=headY+headH+data.players.length*rowH+18;
   text("Legenda:  CONV = Convocada     |     NC = Não Convocada     |     LES = Lesionada     |     CAST = Castigada",tableX,afterPlayers+3,14,true,ink);
-  const leadershipY=afterPlayers+28;
-  const leadershipH=58;
+  const leadershipY=afterPlayers+20;
+  const leadershipH=48;
   rect(tableX,leadershipY,tableW,leadershipH,"#f1f7f3","#b8d5c3",9);
   const leadershipItems=[
     {label:"CAPITÃ",name:data.captainName||"Por definir"},
@@ -166,11 +166,11 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   leadershipItems.forEach((item,index)=>{
     const x=tableX+index*leadershipColW;
     if(index>0)lineAt(x,leadershipY+9,x,leadershipY+leadershipH-9,"#c7d9cd",1);
-    text(item.label,x+leadershipColW/2,leadershipY+17,12,true,green,"center");
+    text(item.label,x+leadershipColW/2,leadershipY+14,11,true,green,"center");
     const nameLines=wrapCanvasText(item.name,leadershipColW-24,14,true);
-    text(nameLines[0],x+leadershipColW/2,leadershipY+39,14,true,ink,"center");
+    text(nameLines[0],x+leadershipColW/2,leadershipY+33,13,true,ink,"center");
   });
-  const staffY=leadershipY+leadershipH+12;
+  const staffY=leadershipY+leadershipH+10;
   rect(tableX,staffY,tableW,40,dark,undefined,7);text("EQUIPA TÉCNICA",width/2,staffY+20,20,true,"#ffffff","center");
   const staffHeadY=staffY+48;
   rect(tableX,staffHeadY,tableW,42,dark);
@@ -179,7 +179,7 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   text("FUNÇÃO",tableX+staffNameW+14,staffHeadY+21,15,true,"#ffffff");
   text("ASSINATURA",tableX+staffNameW+staffRoleW+14,staffHeadY+21,15,true,"#ffffff");
   text("OBSERVAÇÕES",tableX+tableW-14,staffHeadY+21,14,true,"#ffffff","right");
-  data.staff.forEach((member,index)=>{const y=staffHeadY+42+index*36;if(index%2===0)rect(tableX,y,tableW,36,"#f7f9f8");lineAt(tableX,y+36,tableX+tableW,y+36,"#aab4ad",1);text(member.name.toLocaleUpperCase("pt-PT"),tableX+14,y+18,14,false,ink);text(member.role.toLocaleUpperCase("pt-PT"),tableX+staffNameW+14,y+18,14,false,ink);});
+  data.staff.forEach((member,index)=>{const y=staffHeadY+42+index*32;if(index%2===0)rect(tableX,y,tableW,32,"#f7f9f8");lineAt(tableX,y+32,tableX+tableW,y+32,"#aab4ad",1);text(member.name.toLocaleUpperCase("pt-PT"),tableX+14,y+16,13,false,ink);text(member.role.toLocaleUpperCase("pt-PT"),tableX+staffNameW+14,y+16,14,false,ink);});
   text("Documento interno de jogo — manter preenchido e assinado pela equipa técnica.",width/2,height-95,14,false,"#6f7772","center");
   lineAt(24,height-58,width-24,height-58,"#d4ddd7",2);
   text("Núcleo do Sporting Clube de Portugal de Castelo Branco",24,height-34,13,true,ink);
