@@ -366,7 +366,7 @@ export function SportsStatisticsDashboard() {
     return matchEvolution.filter(row => recordedStatsMatchIds.has(row.match.id)).map(row => ({
       label:row.label,
       value:source.filter(event=>event.match_id===row.match.id&&types.includes(event.event_type)).length,
-      detail:row.match.match_date ? new Date(row.match.match_date+"T12:00:00").toLocaleDateString("pt-PT")+" · "+row.match.label : row.label
+      detail:row.match.match_date ? new Date(row.match.match_date+"T12:00:00").toLocaleDateString("pt-PT")+" · "+(opponents[row.match.id]?.name??"Adversário") : row.label
     }));
   };
   const analysisConclusions = [
