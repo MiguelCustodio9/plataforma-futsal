@@ -13,7 +13,7 @@ Deno.serve(async(req:Request)=>{
  try{webpush.setVapidDetails("https://miguelcustodio9.github.io/plataforma-futsal/","BErf5-rT6jWei_FOW3UdUrlztIn74wz59KIrmMMji-8Y1xxxQ3NM3FCxiT3Eyir0nFArqlRzYKLr4bLwQYnK1gE",config.vapid_private_key);}
  catch(error){return new Response(JSON.stringify({error:String(error)}),{status:500,headers});}
  const now=new Date().toISOString(),stale=new Date(Date.now()-5*60_000).toISOString();
- const {data:due,error}=await admin.from("push_notifications").select("id,profile_id,title,body,url").is("sent_at",null).lte("scheduled_for",now).or("processing_at.is.null,processing_at.lt."+stale).order("scheduled_for",{ascending:true}).limit(100);
+ const {data:due,error}=await admin.from("push_notifications").select("id,profile_id,title,body,url,delivered_subscription_ids").is("sent_at",null).lte("scheduled_for",now).or("processing_at.is.null,processing_at.lt."+stale).order("scheduled_for",{ascending:true}).limit(100);
  if(error)return new Response(JSON.stringify({error:error.message}),{status:500,headers});
  let sent=0,failed=0;
  for(const notification of due??[]){
@@ -23,9 +23,21 @@ Deno.serve(async(req:Request)=>{
   const {data:subs,error:subError}=await admin.from("push_subscriptions").select("id,endpoint,p256dh,auth").eq("profile_id",notification.profile_id);
   if(subError){failed++;await admin.from("push_notifications").update({processing_at:null,scheduled_for:new Date(Date.now()+60_000).toISOString()}).eq("id",notification.id);continue;}
   let retry=false;
+  const deliveredIds=new Set<string>((notification.delivered_subscription_ids??[]) as string[]);
   for(const sub of subs??[]){
-   try{await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},JSON.stringify({title:notification.title,body:notification.body,url:notification.url||"/"}),{TTL:86400});sent++;}
-   catch(err){const status=Number((err as {statusCode?:number})?.statusCode??0);if(status===404||status===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);else retry=true;}
+   if(deliveredIds.has(sub.id))continue;
+   try{
+    await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},JSON.stringify({title:notification.title,body:notification.body,url:notification.url||"/"}),{TTL:86400});
+    deliveredIds.add(sub.id);sent++;
+    const {error:deliveryRecordError}=await admin.from("push_notifications")
+     .update({delivered_subscription_ids:[...deliveredIds]}).eq("id",notification.id);
+    if(deliveryRecordError){retry=true;break;}
+   }
+   catch(err){
+    const status=Number((err as {statusCode?:number})?.statusCode??0);
+    if(status===404||status===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);
+    else retry=true;
+   }
   }
   if(retry){failed++;await admin.from("push_notifications").update({processing_at:null,scheduled_for:new Date(Date.now()+5*60_000).toISOString()}).eq("id",notification.id);}
   else await admin.from("push_notifications").update({sent_at:new Date().toISOString(),processing_at:null}).eq("id",notification.id);
