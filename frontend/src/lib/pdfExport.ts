@@ -94,7 +94,6 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   const text=(value:string,x:number,y:number,size=18,bold=false,color=ink,align:CanvasTextAlign="left")=>{
     ctx.font=(bold?"700 ":"400 ")+size+"px Arial,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(value,x,y);
   };
-  const fitText=(value:string,x:number,y:number,maxWidth:number,size=14,minSize=9,bold=false,color=ink)=>{ctx.textAlign="left";ctx.textBaseline="middle";let current=size;while(current>minSize){ctx.font=(bold?"700 ":"400 ")+current+"px Arial,sans-serif";if(ctx.measureText(value).width<=maxWidth)break;current--;}ctx.font=(bold?"700 ":"400 ")+current+"px Arial,sans-serif";ctx.fillStyle=color;ctx.fillText(value,x,y);};
   const wrapCanvasText=(value:string,maxWidth:number,size:number,bold=false)=>{ctx.font=(bold?"700 ":"400 ")+size+"px Arial,sans-serif";const words=value.replace(/\\s+/g," ").trim().split(" ");const lines:string[]=[];let current="";for(const word of words){const candidate=current?current+" "+word:word;if(current&&ctx.measureText(candidate).width>maxWidth){lines.push(current);current=word;}else current=candidate;}if(current)lines.push(current);return lines.length?lines:["—"];};
   const rect=(x:number,y:number,w:number,h:number,fill:string,stroke?:string,r=0)=>{
     ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
