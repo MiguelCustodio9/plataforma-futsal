@@ -68,6 +68,10 @@ export type ConvocationPdfInput = {
   title?: string;
   season: string;
   competition: string;
+  stageLabel?: string;
+  captainName?: string;
+  viceCaptainName?: string;
+  advancedGoalkeeperName?: string;
   homeName: string;
   awayName: string;
   matchDate: string;
@@ -111,7 +115,8 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   if(awayLogo){const scale=Math.min(170/awayLogo.naturalWidth,170/awayLogo.naturalHeight);ctx.drawImage(awayLogo,width-215+(170-awayLogo.naturalWidth*scale)/2,26+(170-awayLogo.naturalHeight*scale)/2,awayLogo.naturalWidth*scale,awayLogo.naturalHeight*scale);}
   text(data.title??"CONVOCATÓRIA",width/2,58,38,true,dark,"center");
   text("ÉPOCA "+data.season,width/2,103,23,true,green,"center");
-  text(data.competition,width/2,145,17,true,ink,"center");
+  text(data.competition,width/2,137,17,true,ink,"center");
+  text(data.stageLabel||"Fase/Jornada por definir",width/2,165,15,true,green,"center");
   rect(24,215,width-48,78,"#f4faf6","#248653",12);
   text(data.homeName,55,254,26,true,dark,"left");
   rect(width/2-36,232,72,44,green,undefined,10);
@@ -149,7 +154,23 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   });
   const afterPlayers=headY+headH+data.players.length*rowH+18;
   text("Legenda:  CONV = Convocada     |     NC = Não Convocada     |     LES = Lesionada     |     CAST = Castigada",tableX,afterPlayers+3,14,true,ink);
-  const staffY=afterPlayers+38;
+  const leadershipY=afterPlayers+28;
+  const leadershipH=58;
+  rect(tableX,leadershipY,tableW,leadershipH,"#f1f7f3","#b8d5c3",9);
+  const leadershipItems=[
+    {label:"CAPITÃ",name:data.captainName||"Por definir"},
+    {label:"VICE-CAPITÃ",name:data.viceCaptainName||"Por definir"},
+    {label:"GR AVANÇADA",name:data.advancedGoalkeeperName||"Por definir"}
+  ];
+  const leadershipColW=tableW/3;
+  leadershipItems.forEach((item,index)=>{
+    const x=tableX+index*leadershipColW;
+    if(index>0)lineAt(x,leadershipY+9,x,leadershipY+leadershipH-9,"#c7d9cd",1);
+    text(item.label,x+leadershipColW/2,leadershipY+17,12,true,green,"center");
+    const nameLines=wrapCanvasText(item.name,leadershipColW-24,14,true);
+    text(nameLines[0],x+leadershipColW/2,leadershipY+39,14,true,ink,"center");
+  });
+  const staffY=leadershipY+leadershipH+12;
   rect(tableX,staffY,tableW,40,dark,undefined,7);text("EQUIPA TÉCNICA",width/2,staffY+20,20,true,"#ffffff","center");
   const staffHeadY=staffY+48;
   rect(tableX,staffHeadY,tableW,42,dark);
