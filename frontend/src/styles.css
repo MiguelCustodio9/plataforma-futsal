@@ -12081,3 +12081,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-squad-logistics-icon svg{width:21px;height:21px;display:block}
 .match-squad-logistics-icon-meeting{background:linear-gradient(145deg,rgba(52,151,91,.22),rgba(52,151,91,.07));color:#82d69d}
 .match-squad-logistics-icon-van{background:linear-gradient(145deg,rgba(113,153,124,.2),rgba(113,153,124,.06));color:#b4d8bd}
+
+/* Convocatória — ícone nativo do relógio em branco nos campos de logística. */
+.match-squad-logistics-grid input[type="time"]{color-scheme:dark;accent-color:#fff}
+.match-squad-logistics-grid input[type="time"]::-webkit-calendar-picker-indicator{-webkit-filter:brightness(0) invert(1)!important;filter:brightness(0) invert(1)!important;opacity:1!important;cursor:pointer}
