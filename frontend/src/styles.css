@@ -12028,3 +12028,11 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-live-position-matrix tbody tr:nth-child(even) td:first-child{background:var(--surface-subtle,#f5f8f6)}
 .match-live-position-matrix tbody td:first-child{font-weight:750}
 .match-live-position-matrix th:not(:first-child),.match-live-position-matrix td:not(:first-child){min-width:105px}
+
+.match-squad-logistics{padding:16px;border:1px solid var(--border,rgba(130,160,140,.22));border-radius:14px;background:var(--surface-subtle,rgba(120,150,130,.05))}
+.match-squad-logistics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.match-squad-logistics-grid label{display:grid;gap:6px;min-width:0}
+.match-squad-logistics-grid label>span{font-size:11px;font-weight:750;color:var(--text-secondary,#929e95)}
+.match-squad-logistics-grid input{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid var(--border-color,#dce4de);border-radius:9px;background:var(--surface,#fff);color:var(--text,#183327);font:inherit}
+.match-squad-logistics-grid input:focus{outline:2px solid color-mix(in srgb,var(--primary-color,#16834a) 28%,transparent);border-color:var(--primary-color,#16834a)}
+@media(max-width:560px){.match-squad-logistics-grid{grid-template-columns:1fr}}
