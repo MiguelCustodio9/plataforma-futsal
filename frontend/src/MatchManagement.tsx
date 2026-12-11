@@ -317,13 +317,23 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         const {error:removeSquadError} = await supabase.from("match_squad").delete().in("id",removedSquadIds);
         if (removeSquadError) throw removeSquadError;
       }
-      const calledUpFilter = "(" + calledUpIds.map((id) => '"' + id + '"').join(",") + ")";
-      const {error:removeStaffError} = await supabase.from("match_staff_squad").delete().eq("match_id",squadMatch.id);
-      if (removeStaffError) throw removeStaffError;
+      const existingStaffResult = await supabase.from("match_staff_squad")
+        .select("staff_member_id").eq("match_id",squadMatch.id);
+      if (existingStaffResult.error) throw existingStaffResult.error;
+      const selectedStaffIds = new Set(squadStaffIds);
+      const removedStaffIds = (existingStaffResult.data ?? [])
+        .map(row => row.staff_member_id).filter(id => !selectedStaffIds.has(id));
       if (squadStaffIds.length) {
-        const {error:saveStaffError} = await supabase.from("match_staff_squad").insert(squadStaffIds.map(staff_member_id => ({match_id:squadMatch.id,staff_member_id})));
+        const {error:saveStaffError} = await supabase.from("match_staff_squad")
+          .upsert(squadStaffIds.map(staff_member_id => ({match_id:squadMatch.id,staff_member_id})),{onConflict:"match_id,staff_member_id"});
         if (saveStaffError) throw saveStaffError;
       }
+      if (removedStaffIds.length) {
+        const {error:removeStaffError} = await supabase.from("match_staff_squad").delete()
+          .eq("match_id",squadMatch.id).in("staff_member_id",removedStaffIds);
+        if (removeStaffError) throw removeStaffError;
+      }
+      const calledUpFilter = "(" + calledUpIds.map((id) => '"' + id + '"').join(",") + ")";
       const {error:settingsError} = await supabase.from("match_squad_settings").upsert({match_id:squadMatch.id,emergency_goalkeeper_replacement_id:keeperReplacementId || null,advanced_goalkeeper_id:advancedGoalkeeperId || null,meeting_location:meetingLocation.trim()||null,meeting_time:meetingTime||null,van_location:vanLocation.trim()||null,van_time:vanTime||null},{onConflict:"match_id"});
       if (settingsError) throw settingsError;
       for (const period of [1,2] as const) {
