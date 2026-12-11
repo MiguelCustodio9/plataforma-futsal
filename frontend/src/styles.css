@@ -12075,3 +12075,9 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 @media(max-width:760px){.match-squad-hero{align-items:stretch;flex-direction:column;gap:16px}.match-squad-hero-actions{display:grid;grid-template-columns:minmax(88px,.7fr) minmax(0,1.3fr)}.match-squad-total{min-width:0;min-height:72px}.match-squad-export-button{min-width:0}.match-squad-logistics-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.match-squad-hero{padding:16px}.match-squad-hero-actions{grid-template-columns:104px minmax(0,1fr);gap:8px}.match-squad-total{padding:8px}.match-squad-total strong{font-size:29px}.match-squad-total span{font-size:8px}.match-squad-export-button{padding:9px 10px;gap:8px}.match-squad-export-button>span:first-child{width:30px;height:30px}.match-squad-export-button strong{font-size:10px}.match-squad-logistics{padding:14px}.match-squad-logistics-group{grid-template-columns:minmax(0,1fr) 100px;padding:11px;gap:9px}}
 @media(max-width:360px){.match-squad-hero-actions{grid-template-columns:1fr}.match-squad-total{min-height:62px}.match-squad-export-button{min-height:54px}.match-squad-logistics-group{grid-template-columns:1fr}.match-squad-logistics-group-title{grid-column:1}}
+
+/* Ícones próprios e distintos para os dois momentos da logística. */
+.match-squad-logistics-group-title>span.match-squad-logistics-icon{width:38px;height:38px;border:1px solid rgba(112,190,139,.25);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07);display:grid;place-items:center}
+.match-squad-logistics-icon svg{width:21px;height:21px;display:block}
+.match-squad-logistics-icon-meeting{background:linear-gradient(145deg,rgba(52,151,91,.22),rgba(52,151,91,.07));color:#82d69d}
+.match-squad-logistics-icon-van{background:linear-gradient(145deg,rgba(113,153,124,.2),rgba(113,153,124,.06));color:#b4d8bd}
