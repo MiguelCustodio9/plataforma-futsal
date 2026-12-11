@@ -624,6 +624,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
                 </div>;
               })}</div>
             </section>
+            <section className="match-squad-section match-squad-logistics"><div className="match-squad-section-heading"><div><h3>Logística da equipa</h3><p>Dados de concentração e transporte para o PDF.</p></div></div><div className="match-squad-logistics-grid"><label><span>Local de concentração</span><input type="text" value={meetingLocation} onChange={event=>setMeetingLocation(event.target.value)} placeholder="Local de encontro" disabled={!canManage}/></label><label><span>Hora de concentração</span><input type="time" value={meetingTime} onChange={event=>setMeetingTime(event.target.value)} disabled={!canManage}/></label><label><span>Local da carrinha</span><input type="text" value={vanLocation} onChange={event=>setVanLocation(event.target.value)} placeholder="Local de partida" disabled={!canManage}/></label><label><span>Hora da carrinha</span><input type="time" value={vanTime} onChange={event=>setVanTime(event.target.value)} disabled={!canManage}/></label></div></section>
             {([1,2] as const).map((period) => <section className="match-squad-section" key={period}>
               <div className="match-squad-section-heading"><h3>{period === 1 ? "Cinco inicial · 1.ª parte" : "Cinco inicial · 2.ª parte"}</h3><span>{startingByPeriod[period].length}/5</span></div>
               <div className="match-squad-starters">{squadIds.map((id) => {
