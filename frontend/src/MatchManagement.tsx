@@ -18,7 +18,7 @@ type Match = {
   status: string; statistics_recorded: boolean; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
   opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null; video_url?: string | null;
 };
-type Player = { id: string; name: string; full_name: string; status: string; photo_path: string | null; positions: string[] | null };
+type Player = { id: string; name: string; full_name: string; status: string; photo_path: string | null; positions: string[] | null; preferred_number: number | null };
 type GameStaffMember = { id: string; name: string; full_name: string; status: string; staff_member_roles: { role_name: string }[] | null };
 type SquadRow = { player_id: string; shirt_number: number | null; leadership_role: "captain" | "vice_captain" | null; status: "called_up" | "not_called" | "injured" };
 type LineupRow = { player_id: string; period: number; position: string; is_starting: boolean };
@@ -28,6 +28,7 @@ type Draft = {
 };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"];
 const FRIENDLY_TYPES = [["preparation","Preparação"],["presentation","Apresentação"],["tournament","Torneio"],["commemorative","Comemorativo"],["other","Outro"]] as const;
+const staffRoleRank=(member:GameStaffMember)=>{const roles=(member.staff_member_roles??[]).map(item=>item.role_name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-PT"));const rank=[["treinador principal"],["treinador adjunto"],["treinador de gr","treinador de guarda-redes"],["estagiario"],["presidente"],["diretor"]];const found=rank.findIndex(group=>roles.some(role=>group.some(label=>role.includes(label))));return found<0?rank.length:found;};
 const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed:"Concluído", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
 const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", administrative_loser:"" });
 
@@ -76,6 +77,10 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
   const [keeperReplacementId,setKeeperReplacementId] = useState("");
   const [advancedGoalkeeperId,setAdvancedGoalkeeperId] = useState("");
   const [squadNumbers,setSquadNumbers] = useState<Record<string,string>>({});
+  const [meetingLocation,setMeetingLocation] = useState("");
+  const [meetingTime,setMeetingTime] = useState("");
+  const [vanLocation,setVanLocation] = useState("");
+  const [vanTime,setVanTime] = useState("");
   const [squadLeadership,setSquadLeadership] = useState<Record<string,"captain"|"vice_captain"|"">>({});
   const [startingByPeriod,setStartingByPeriod] = useState<Record<1|2,string[]>>({1:[],2:[]});
   const [positionsByPeriod,setPositionsByPeriod] = useState<Record<string,string>>({});
@@ -106,7 +111,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle(),
-        supabase.from("players").select("id,name,full_name,status,photo_path,positions").order("name"),
+        supabase.from("players").select("id,name,full_name,status,photo_path,positions,preferred_number").order("name"),
         supabase.from("staff_members").select("id,name,full_name,status,staff_member_roles(role_name)").order("name")
       ]);
       for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,pavilionClubRes,playerRes,staffRes]) if (result.error) throw result.error;
@@ -237,11 +242,11 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
   const openSquad = async (match: Match) => {
     if (!canManage) return;
     setSquadMatch(match); setSquadLoading(true); setSquadError(""); setSquadNotice("");
-    setSquadIds([]); setSquadStatuses(Object.fromEntries(players.filter(player=>player.status!=="arquivada").map(player=>[player.id,"not_called"]))); setSquadStatusExplicit({}); setKeeperReplacementId(""); setAdvancedGoalkeeperId(""); setSquadNumbers({}); setSquadLeadership({}); setStartingByPeriod({1:[],2:[]}); setPositionsByPeriod({}); setSquadStaffIds([]);
+    setSquadIds([]); setSquadStatuses(Object.fromEntries(players.filter(player=>player.status!=="arquivada").map(player=>[player.id,"not_called"]))); setSquadStatusExplicit({}); setKeeperReplacementId(""); setAdvancedGoalkeeperId(""); setSquadNumbers(Object.fromEntries(players.map(player=>[player.id,player.preferred_number==null?"":String(player.preferred_number)]))); setSquadLeadership({}); setMeetingLocation(""); setMeetingTime(""); setVanLocation(""); setVanTime(""); setStartingByPeriod({1:[],2:[]}); setPositionsByPeriod({}); setSquadStaffIds([]);
     const [squadRes,lineupRes,settingsRes,staffSquadRes] = await Promise.all([
       supabase.from("match_squad").select("player_id,shirt_number,leadership_role,status").eq("match_id",match.id),
       supabase.from("match_lineups").select("player_id,period,position,is_starting").eq("match_id",match.id),
-      supabase.from("match_squad_settings").select("emergency_goalkeeper_replacement_id,advanced_goalkeeper_id").eq("match_id",match.id).maybeSingle(),
+      supabase.from("match_squad_settings").select("emergency_goalkeeper_replacement_id,advanced_goalkeeper_id,meeting_location,meeting_time,van_location,van_time").eq("match_id",match.id).maybeSingle(),
       supabase.from("match_staff_squad").select("staff_member_id").eq("match_id",match.id)
     ]);
     if (squadRes.error || lineupRes.error || settingsRes.error || staffSquadRes.error) {
@@ -256,10 +261,14 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     setSquadStatuses(statusMap);
     setSquadStatusExplicit(Object.fromEntries(squad.map(row=>[row.player_id,true])));
     setSquadIds(squad.filter(row=>row.status==="called_up" || !row.status).map(row=>row.player_id));
-    setSquadNumbers(Object.fromEntries(squad.map((row) => [row.player_id,row.shirt_number == null ? "" : String(row.shirt_number)])));
+    setSquadNumbers(Object.fromEntries(players.map(player=>{const saved=squad.find(row=>row.player_id===player.id);return [player.id,saved?.shirt_number==null?(player.preferred_number==null?"":String(player.preferred_number)):String(saved.shirt_number)];})));
     setSquadLeadership(Object.fromEntries(squad.map((row) => [row.player_id,row.leadership_role ?? ""])));
     setKeeperReplacementId(settingsRes.data?.emergency_goalkeeper_replacement_id ?? "");
     setAdvancedGoalkeeperId(settingsRes.data?.advanced_goalkeeper_id ?? "");
+    setMeetingLocation(settingsRes.data?.meeting_location ?? "");
+    setMeetingTime(settingsRes.data?.meeting_time?.slice(0,5) ?? "");
+    setVanLocation(settingsRes.data?.van_location ?? "");
+    setVanTime(settingsRes.data?.van_time?.slice(0,5) ?? "");
     setSquadStaffIds((staffSquadRes.data ?? []).map(row => row.staff_member_id));
     setStartingByPeriod({
       1:lineups.filter((row) => row.period === 1 && row.is_starting).map((row) => row.player_id),
@@ -304,7 +313,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         const {error:saveStaffError} = await supabase.from("match_staff_squad").insert(squadStaffIds.map(staff_member_id => ({match_id:squadMatch.id,staff_member_id})));
         if (saveStaffError) throw saveStaffError;
       }
-      const {error:settingsError} = await supabase.from("match_squad_settings").upsert({match_id:squadMatch.id,emergency_goalkeeper_replacement_id:keeperReplacementId || null,advanced_goalkeeper_id:advancedGoalkeeperId || null},{onConflict:"match_id"});
+      const {error:settingsError} = await supabase.from("match_squad_settings").upsert({match_id:squadMatch.id,emergency_goalkeeper_replacement_id:keeperReplacementId || null,advanced_goalkeeper_id:advancedGoalkeeperId || null,meeting_location:meetingLocation.trim()||null,meeting_time:meetingTime||null,van_location:vanLocation.trim()||null,van_time:vanTime||null},{onConflict:"match_id"});
       if (settingsError) throw settingsError;
       for (const period of [1,2] as const) {
         const {error:removeLineupError} = await supabase.from("match_lineups").delete().eq("match_id",squadMatch.id).eq("period",period).not("player_id","in",calledUpFilter);
@@ -331,7 +340,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     const competition=match.competition_id?competitionById.get(match.competition_id):null;
     const homeClubId=sideClubId(match,"home");
     const awayClubId=sideClubId(match,"away");
-    const staff=staffMembers.filter(member=>squadStaffIds.includes(member.id)).map(member=>({
+    const staff=staffMembers.filter(member=>squadStaffIds.includes(member.id)).sort((a,b)=>staffRoleRank(a)-staffRoleRank(b)||a.name.localeCompare(b.name,"pt-PT")).map(member=>({
       name:member.name,
       role:(member.staff_member_roles??[]).map(role=>role.role_name).join(" · ")||"Elemento do Staff"
     }));
@@ -344,10 +353,10 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       matchDate:date,
       matchTime:match.kickoff_time?.slice(0,5)??"—",
       matchVenue:[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir",
-      meetingVenue:"Por definir",
-      meetingTime:"—",
-      vanVenue:clubById.get(ownClubId)?.city??"Por definir",
-      vanTime:"—",
+      meetingVenue:meetingLocation.trim()||"Por definir",
+      meetingTime:meetingTime||"—",
+      vanVenue:vanLocation.trim()||clubById.get(ownClubId)?.city??"Por definir",
+      vanTime:vanTime||"—",
       homeLogoUrl:clubLogoUrls[homeClubId]??"",
       awayLogoUrl:clubLogoUrls[awayClubId]??"",
       players:roster.map(player=>({
@@ -464,6 +473,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           <div className="match-squad-total"><strong>{players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").length}</strong><span>convocadas</span><button type="button" className="secondary-button" onClick={()=>exportSelectedSquad(selectedMatch)} disabled={squadLoading}>↓ Exportar convocatória</button></div>
         </div>
         <div className="match-squad-progress"><div><span>Convocatória</span><strong>{players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").length} convocadas</strong></div><div className="match-squad-progress-track"><i style={{width:Math.min(100,squadIds.length/5*100)+"%"}}/></div></div>
+        <section className="match-squad-section match-squad-logistics"><div className="match-squad-section-heading"><div><h4>Logística da equipa</h4><p>Define os dados que serão apresentados no PDF da convocatória.</p></div></div><div className="match-squad-logistics-grid"><label><span>Local de concentração</span><input type="text" value={meetingLocation} onChange={event=>setMeetingLocation(event.target.value)} placeholder="Local de encontro" disabled={!canManage}/></label><label><span>Hora de concentração</span><input type="time" value={meetingTime} onChange={event=>setMeetingTime(event.target.value)} disabled={!canManage}/></label><label><span>Local da carrinha</span><input type="text" value={vanLocation} onChange={event=>setVanLocation(event.target.value)} placeholder="Local de partida" disabled={!canManage}/></label><label><span>Hora da carrinha</span><input type="time" value={vanTime} onChange={event=>setVanTime(event.target.value)} disabled={!canManage}/></label></div></section>
         {squadLoading ? <p className="empty-state">A carregar convocatória…</p> : <>
           <section className="match-squad-section">
             <div className="match-squad-section-heading"><div><h4>Plantel</h4><p>Marca uma única situação para cada atleta.</p></div><span>{players.filter(player=>player.status!=="arquivada").length} atletas</span></div>
@@ -515,7 +525,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           <section className="match-squad-section match-squad-staff-section">
             <div className="match-squad-section-heading"><div><h4>Staff que acompanha a equipa</h4><p>Seleciona os elementos do Staff presentes neste encontro.</p></div><span>{squadStaffIds.length} selecionados</span></div>
             {staffMembers.length===0 ? <p className="match-squad-empty">Não existem elementos do Staff com estado Ativo.</p> : <div className="match-squad-staff-list">
-              {staffMembers.map(member=><label className={"match-squad-staff-option"+(squadStaffIds.includes(member.id)?" is-selected":"")} key={member.id}>
+              {staffMembers.slice().sort((a,b)=>staffRoleRank(a)-staffRoleRank(b)||a.name.localeCompare(b.name,"pt-PT")).map(member=><label className={"match-squad-staff-option"+(squadStaffIds.includes(member.id)?" is-selected":"")} key={member.id}>
                 <input type="checkbox" checked={squadStaffIds.includes(member.id)} disabled={!canManage} onChange={event=>setSquadStaffIds(current=>event.target.checked?[...current,member.id]:current.filter(id=>id!==member.id))}/>
                 <span className="match-squad-staff-check" aria-hidden="true">{squadStaffIds.includes(member.id)?"✓":""}</span>
                 <span className="match-squad-staff-person"><strong>{member.name}</strong><small>{(member.staff_member_roles??[]).map(role=>role.role_name).join(" · ")||"Elemento do Staff"}</small></span>
