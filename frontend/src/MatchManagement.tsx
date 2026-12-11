@@ -350,6 +350,9 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       role:(member.staff_member_roles??[]).map(role=>role.role_name).join(" · ")||"Elemento do Staff"
     }));
     const date=match.match_date?new Date(match.match_date+"T12:00:00").toLocaleDateString("pt-PT"):"—";
+    const dateForFile=match.match_date?match.match_date.split("-").reverse().join(" "):"DATA POR DEFINIR";
+    const opponentName=sideLabel(match,match.home_is_own_team?"away":"home").trim().toLocaleUpperCase("pt-PT");
+    const pdfFileName="CONVOCATÓRIA VS "+opponentName+" - "+dateForFile;
     void downloadConvocationPdf({
       season:competition?.season_label??"2026/2027",
       competition:competition?.name??"Convocatória oficial",
@@ -374,7 +377,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         status:squadStatuses[player.id]??"not_called"
       })),
       staff
-    },"convocatoria-"+(match.match_date||"jogo"));
+    },pdfFileName);
   };
 
   const formatDate = (date:string|null) => date ? new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}) : "Data por definir";
