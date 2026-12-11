@@ -529,7 +529,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           const at=event.minute*60+event.second,from=segment.start_minute*60+segment.start_second;
           const to=segment.end_minute===null?Number.POSITIVE_INFINITY:segment.end_minute*60+(segment.end_second??0);
           return at>=from&&at<=to;
-        })):playerEvents.filter(()=>role===(playerById.get(playerId)?.positions??[]).some(position=>position==="GR"));
+        })):playerEvents.filter(()=>(role==="keeper")===(playerById.get(playerId)?.positions??[]).some(position=>position==="GR"));
         return relevant;
       };
       const roleRows=(role:"keeper"|"field")=>ratings.flatMap(row=>{
