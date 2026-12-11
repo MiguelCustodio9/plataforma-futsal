@@ -12,7 +12,7 @@ type Competition = { id: string; name: string; season_label: string };
 type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
 type PavilionAssociation = { pavilion_id: string; club_id: string };
 type Match = {
-  id: string; competition_id: string | null; match_date: string | null; kickoff_time: string | null;
+  id: string; competition_id: string | null; phase_id?: string | null; group_id?: string | null; round_number?: number | null; match_date: string | null; kickoff_time: string | null;
   pavilion_id: string | null; home_participant_id: string | null; away_participant_id: string | null;
   home_is_own_team: boolean; away_is_own_team: boolean; home_score: number | null; away_score: number | null;
   status: string; statistics_recorded: boolean; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
@@ -331,13 +331,18 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
 
 
 
-  const exportSelectedSquad = (match: Match) => {
+  const exportSelectedSquad = async (match: Match) => {
     const roster=players.filter(player=>player.status!=="arquivada").sort((a,b)=>{
       const na=Number(squadNumbers[a.id]||999),nb=Number(squadNumbers[b.id]||999);
       return na-nb||a.name.localeCompare(b.name,"pt-PT");
     });
     const pavilion=pavilions.find(item=>item.id===match.pavilion_id);
     const competition=match.competition_id?competitionById.get(match.competition_id):null;
+    const [phaseResult,groupResult]=await Promise.all([
+      match.phase_id ? supabase.from("competition_phases").select("name").eq("id",match.phase_id).maybeSingle() : Promise.resolve({data:null,error:null}),
+      match.group_id ? supabase.from("competition_groups").select("name").eq("id",match.group_id).maybeSingle() : Promise.resolve({data:null,error:null})
+    ]);
+    const stageParts=[phaseResult.data?.name,groupResult.data?.name,match.round_number && match.competition_id ? "Jornada "+match.round_number : null].filter(Boolean);
     const homeClubId=sideClubId(match,"home");
     const awayClubId=sideClubId(match,"away");
     const staff=staffMembers.filter(member=>squadStaffIds.includes(member.id)).sort((a,b)=>staffRoleRank(a)-staffRoleRank(b)||a.name.localeCompare(b.name,"pt-PT")).map(member=>({
@@ -348,6 +353,10 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     void downloadConvocationPdf({
       season:competition?.season_label??"2026/2027",
       competition:competition?.name??"Convocatória oficial",
+      stageLabel:stageParts.join(" · ") || (match.match_type==="friendly" ? "Jogo amigável" : "Fase/Jornada por definir"),
+      captainName:players.find(player=>squadLeadership[player.id]==="captain")?.name??"Por definir",
+      viceCaptainName:players.find(player=>squadLeadership[player.id]==="vice_captain")?.name??"Por definir",
+      advancedGoalkeeperName:players.find(player=>player.id===advancedGoalkeeperId)?.name??"Por definir",
       homeName:sideLabel(match,"home"),
       awayName:sideLabel(match,"away"),
       matchDate:date,
