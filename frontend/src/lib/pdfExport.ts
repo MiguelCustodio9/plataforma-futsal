@@ -84,15 +84,17 @@ export type ConvocationPdfInput = {
 };
 
 export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName: string) {
-  const width=1240,height=1754;
+  const width=1240,height=1754,renderScale=2;
   const canvas=document.createElement("canvas");
-  canvas.width=width;canvas.height=height;
+  canvas.width=width*renderScale;canvas.height=height*renderScale;
   const ctx=canvas.getContext("2d");
   if(!ctx) throw new Error("Não foi possível preparar o PDF da convocatória.");
+  ctx.scale(renderScale,renderScale);
   const green="#087443",dark="#062f20",line="#9aa69e",ink="#183327";
   const text=(value:string,x:number,y:number,size=18,bold=false,color=ink,align:CanvasTextAlign="left")=>{
     ctx.font=(bold?"700 ":"400 ")+size+"px Arial,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(value,x,y);
   };
+  const fitText=(value:string,x:number,y:number,maxWidth:number,size=14,minSize=9,bold=false,color=ink)=>{ctx.textAlign="left";ctx.textBaseline="middle";let current=size;while(current>minSize){ctx.font=(bold?"700 ":"400 ")+current+"px Arial,sans-serif";if(ctx.measureText(value).width<=maxWidth)break;current--;}ctx.font=(bold?"700 ":"400 ")+current+"px Arial,sans-serif";ctx.fillStyle=color;ctx.fillText(value,x,y);};
   const rect=(x:number,y:number,w:number,h:number,fill:string,stroke?:string,r=0)=>{
     ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
   };
@@ -111,16 +113,17 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   text("ÉPOCA "+data.season,width/2,103,23,true,green,"center");
   text(data.competition,width/2,145,17,true,ink,"center");
   rect(24,215,width-48,78,"#f4faf6","#248653",12);
-  text(data.homeName,55,254,26,true,dark,"left");text("VS",width/2,254,22,true,"#ffffff","center");
+  text(data.homeName,55,254,26,true,dark,"left");
   rect(width/2-36,232,72,44,green,undefined,10);
+  text("VS",width/2,254,22,true,"#ffffff","center");
   text(data.awayName,width-55,254,26,true,dark,"right");
-  const gap=18,cardY=315,cardH=112,cardW=(width-48-gap*2)/3;
+  const gap=18,cardY=315,cardH=132,cardW=(width-48-gap*2)/3;
   const cards=[
     {title:"JOGO",venue:data.matchVenue,date:data.matchDate,time:data.matchTime},
     {title:"CONCENTRAÇÃO",venue:data.meetingVenue,date:data.matchDate,time:data.meetingTime},
     {title:"CARRINHA",venue:data.vanVenue,date:data.matchDate,time:data.vanTime}
   ];
-  cards.forEach((card,index)=>{const x=24+index*(cardW+gap);rect(x,cardY,cardW,cardH,"#ffffff",green,12);rect(x+5,cardY+5,cardW-10,32,green,undefined,7);text(card.title,x+cardW/2,cardY+21,17,true,"#ffffff","center");text("LOCAL: "+(card.venue||"—"),x+17,cardY+62,14,true,ink);text("DATA: "+(card.date||"—"),x+17,cardY+91,13,false,ink);text("HORA: "+(card.time||"—"),x+cardW-17,cardY+91,13,true,ink,"right");});
+  cards.forEach((card,index)=>{const x=24+index*(cardW+gap);rect(x,cardY,cardW,cardH,"#ffffff",green,12);rect(x+5,cardY+5,cardW-10,32,green,undefined,7);text(card.title,x+cardW/2,cardY+21,17,true,"#ffffff","center");text("LOCAL",x+17,cardY+55,10,true,green);fitText(card.venue||"—",x+17,cardY+76,cardW-34,14,9,true,ink);text("DATA: "+(card.date||"—"),x+17,cardY+110,12,false,ink);text("HORA: "+(card.time||"—"),x+cardW-17,cardY+110,12,true,ink,"right");});
   const tableX=24,tableW=width-48;
   rect(tableX,455,tableW,42,dark,undefined,7);text("CONVOCATÓRIA",width/2,476,21,true,"#ffffff","center");
   const headY=505,headH=68;
@@ -161,7 +164,7 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   text("Núcleo do Sporting Clube de Portugal de Castelo Branco",24,height-34,13,true,ink);
   text("Convocatória Oficial",width/2,height-34,13,false,"#52635a","center");
   text("Página 1 de 1",width-24,height-34,13,false,"#52635a","right");
-  const jpeg=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Não foi possível compor a convocatória.")),"image/jpeg",0.96));
+  const jpeg=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Não foi possível compor a convocatória.")),"image/jpeg",0.99));
   const imageBytes=new Uint8Array(await jpeg.arrayBuffer());
   const encoder=new TextEncoder();const ascii=(value:string)=>encoder.encode(value);
   const concat=(parts:Uint8Array[])=>{const total=parts.reduce((sum,part)=>sum+part.length,0);const result=new Uint8Array(total);let offset=0;parts.forEach(part=>{result.set(part,offset);offset+=part.length;});return result;};
