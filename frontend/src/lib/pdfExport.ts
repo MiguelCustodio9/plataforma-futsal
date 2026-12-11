@@ -400,15 +400,23 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const headers = section.table.headers;
       const columnWidths = headers.length === 4 ? [0.31, 0.2, 0.27, 0.22].map(value => value * contentWidth) : headers.map(() => contentWidth / headers.length);
       const rowLines = (row: (string | number)[]) => row.map((value, index) => wrapText(String(value ?? "—"), Math.max(9, Math.floor(columnWidths[index] / 4.2))));
+      const drawTableHeader = () => {
+        drawRect(margin, y, contentWidth, 23, "#0b3b26");
+        let headerX = margin;
+        headers.forEach((header, index) => { drawText(header, headerX + 6, y + 7, 7, "#ffffff", true); headerX += columnWidths[index]; });
+        y += 23;
+      };
       ensureSpace(25);
-      drawRect(margin, y, contentWidth, 23, "#0b3b26");
-      let headerX = margin;
-      headers.forEach((header, index) => { drawText(header, headerX + 6, y + 7, 7, "#ffffff", true); headerX += columnWidths[index]; });
-      y += 23;
-      section.table.rows.forEach((row, rowIndex) => {
+      drawTableHeader();
+      for (let rowIndex = 0; rowIndex < section.table.rows.length; rowIndex++) {
+        const row = section.table.rows[rowIndex];
         const lines = rowLines(row);
         const rowHeight = Math.max(24, ...lines.map(value => value.length * 10 + 10));
-        ensureSpace(rowHeight);
+        if (y + rowHeight > pageHeight - 58) {
+          finishPage();
+          beginPage(true);
+          drawTableHeader();
+        }
         drawRect(margin, y, contentWidth, rowHeight, rowIndex % 2 === 0 ? "#ffffff" : "#f0f5f1");
         let x = margin;
         lines.forEach((cellLines, index) => {
@@ -416,7 +424,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           x += columnWidths[index];
         });
         y += rowHeight;
-      });
+      }
       y += 10;
     }
     if (section.people?.length) {
