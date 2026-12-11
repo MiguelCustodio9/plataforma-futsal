@@ -95,6 +95,7 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
     ctx.font=(bold?"700 ":"400 ")+size+"px Arial,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(value,x,y);
   };
   const fitText=(value:string,x:number,y:number,maxWidth:number,size=14,minSize=9,bold=false,color=ink)=>{ctx.textAlign="left";ctx.textBaseline="middle";let current=size;while(current>minSize){ctx.font=(bold?"700 ":"400 ")+current+"px Arial,sans-serif";if(ctx.measureText(value).width<=maxWidth)break;current--;}ctx.font=(bold?"700 ":"400 ")+current+"px Arial,sans-serif";ctx.fillStyle=color;ctx.fillText(value,x,y);};
+  const wrapCanvasText=(value:string,maxWidth:number,size:number,bold=false)=>{ctx.font=(bold?"700 ":"400 ")+size+"px Arial,sans-serif";const words=value.replace(/\\s+/g," ").trim().split(" ");const lines:string[]=[];let current="";for(const word of words){const candidate=current?current+" "+word:word;if(current&&ctx.measureText(candidate).width>maxWidth){lines.push(current);current=word;}else current=candidate;}if(current)lines.push(current);return lines.length?lines:["—"];};
   const rect=(x:number,y:number,w:number,h:number,fill:string,stroke?:string,r=0)=>{
     ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
   };
@@ -117,16 +118,16 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
   rect(width/2-36,232,72,44,green,undefined,10);
   text("VS",width/2,254,22,true,"#ffffff","center");
   text(data.awayName,width-55,254,26,true,dark,"right");
-  const gap=18,cardY=315,cardH=132,cardW=(width-48-gap*2)/3;
+  const gap=18,cardY=315,cardH=154,cardW=(width-48-gap*2)/3;
   const cards=[
     {title:"JOGO",venue:data.matchVenue,date:data.matchDate,time:data.matchTime},
     {title:"CONCENTRAÇÃO",venue:data.meetingVenue,date:data.matchDate,time:data.meetingTime},
     {title:"CARRINHA",venue:data.vanVenue,date:data.matchDate,time:data.vanTime}
   ];
-  cards.forEach((card,index)=>{const x=24+index*(cardW+gap);rect(x,cardY,cardW,cardH,"#ffffff",green,12);rect(x+5,cardY+5,cardW-10,32,green,undefined,7);text(card.title,x+cardW/2,cardY+21,17,true,"#ffffff","center");text("LOCAL",x+17,cardY+55,10,true,green);fitText(card.venue||"—",x+17,cardY+76,cardW-34,14,9,true,ink);text("DATA: "+(card.date||"—"),x+17,cardY+110,12,false,ink);text("HORA: "+(card.time||"—"),x+cardW-17,cardY+110,12,true,ink,"right");});
-  const tableX=24,tableW=width-48;
-  rect(tableX,455,tableW,42,dark,undefined,7);text("CONVOCATÓRIA",width/2,476,21,true,"#ffffff","center");
-  const headY=505,headH=68;
+  cards.forEach((card,index)=>{const x=24+index*(cardW+gap);rect(x,cardY,cardW,cardH,"#ffffff",green,12);rect(x+5,cardY+5,cardW-10,32,green,undefined,7);text(card.title,x+cardW/2,cardY+21,17,true,"#ffffff","center");text("LOCAL",x+17,cardY+55,10,true,green);const venueLines=wrapCanvasText(card.venue||"—",cardW-34,14,true);venueLines.slice(0,3).forEach((value,lineIndex)=>text(value,x+17,cardY+77+lineIndex*19,14,true,ink));text("DATA: "+(card.date||"—"),x+17,cardY+132,12,false,ink);text("HORA: "+(card.time||"—"),x+cardW-17,cardY+132,12,true,ink,"right");});
+  const tableX=24,tableW=width-48,tableTitleY=cardY+cardH+12;
+  rect(tableX,tableTitleY,tableW,42,dark,undefined,7);text("CONVOCATÓRIA",width/2,tableTitleY+21,21,true,"#ffffff","center");
+  const headY=tableTitleY+50,headH=68;
   rect(tableX,headY,tableW,headH,dark);
   const col=[60,390,140,110,110,110,110,162];
   const xs:number[]=[];let running=tableX;col.forEach(w=>{xs.push(running);running+=w;});
