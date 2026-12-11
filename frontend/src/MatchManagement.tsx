@@ -581,13 +581,13 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           ["Tipo de jogo",matchType],["Competição",competition?.name??"Jogo amigável / sem competição"],["Época",competition?.season_label??"—"],["Fase · grupo · jornada",stage],
           ["Data",date],["Hora",match.kickoff_time?.slice(0,5)??"Por definir"],["Pavilhão",pavilion?.name??"Por definir"],["Localidade",pavilion?.city??"—"],
           ["Resultado",resultLabel],["Resultado do Núcleo",ownResult],["Estado",STATUS_LABELS[match.status]??match.status],["Duração de cada parte",clockResult.data?.regular_period_duration_seconds?Math.round(clockResult.data.regular_period_duration_seconds/60)+" min":"—"],["Períodos",clockResult.data?.number_of_periods?String(clockResult.data.number_of_periods):"2"],["Prolongamento",clockResult.data?.overtime_allowed?"Previsto":"Não previsto"],["Notas do jogo",match.notes??"—"],["Vídeo associado",match.video_url??"—"]
-        ]},
+        ] as [string,string][]},
         {title:"Síntese do desempenho coletivo",rows:[
           ["Classificação coletiva",teamRating?Number(teamRating.rating).toFixed(2)+"/10":"—"],
           ["Golos marcados",String(count(own,["goal","own_goal"]))],["Golos sofridos",opponentScore===null?String(count(own,["keeper_goal_conceded"])):String(opponentScore)],
           ["Substituições",String(substitutions.length)],["Remates adversários",String(count(opponent,["opponent_shot"]))],
           ["Cantos · foras · livres",count(own,["team_corner"])+ " · "+count(own,["team_kick_in"])+ " · "+count(own,["team_free_kick"])]
-        ]},
+        ] as [string,string][]},
         {title:"Indicadores coletivos",table:{headers:["Indicador","Núcleo","Adversário","Total / nota"],rows:[
           ...collectiveRows,
           ["Passes certos / tentados",String(count(own,["pass_success"]))+" / "+String(passAttempts),"—",pct(count(own,["pass_success"]),passAttempts)],
