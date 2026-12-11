@@ -28,7 +28,7 @@ type Draft = {
 };
 const AGE_GROUPS = ["Seniores", "Juniores", "Juvenis", "Iniciados", "Infantis", "Benjamins", "Traquinas", "Petizes"];
 const FRIENDLY_TYPES = [["preparation","Preparação"],["presentation","Apresentação"],["tournament","Torneio"],["commemorative","Comemorativo"],["other","Outro"]] as const;
-const staffRoleRank=(member:GameStaffMember)=>{const roles=(member.staff_member_roles??[]).map(item=>item.role_name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-PT"));const rank=[["treinador principal"],["treinador adjunto"],["treinador de gr","treinador de guarda-redes"],["estagiario"],["presidente"],["diretor"]];const found=rank.findIndex(group=>roles.some(role=>group.some(label=>role.includes(label))));return found<0?rank.length:found;};
+const staffRoleRank=(member:GameStaffMember)=>{const roles=(member.staff_member_roles??[]).map(item=>item.role_name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-PT"));const rank=[["treinador principal"],["treinador adjunto"],["treinador de gr","treinador de guarda-redes"],["estagiario"],["presidente"],["diretor"]];const found=rank.findIndex(group=>roles.some(role=>group.some(label=>role.includes(label))));return found<0?rank.length:found;};
 const STATUS_LABELS: Record<string,string> = { scheduled:"Por disputar", live:"Em curso", completed:"Concluído", postponed:"Adiado", interrupted:"Interrompido", cancelled:"Cancelado" };
 const emptyDraft = (): Draft => ({ opponent_club_id:"", opponent_age_group:"Seniores", friendly_type:"preparation", own_team_location:"home", match_date:"", kickoff_time:"", pavilion_id:"", own_score:"", opponent_score:"", administrative_loser:"" });
 
@@ -355,7 +355,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       matchVenue:[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir",
       meetingVenue:meetingLocation.trim()||"Por definir",
       meetingTime:meetingTime||"—",
-      vanVenue:vanLocation.trim()||clubById.get(ownClubId)?.city??"Por definir",
+      vanVenue:vanLocation.trim()||(clubById.get(ownClubId)?.city??"Por definir"),
       vanTime:vanTime||"—",
       homeLogoUrl:clubLogoUrls[homeClubId]??"",
       awayLogoUrl:clubLogoUrls[awayClubId]??"",
