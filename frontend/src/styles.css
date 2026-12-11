@@ -12036,3 +12036,42 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .match-squad-logistics-grid input{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid var(--border-color,#dce4de);border-radius:9px;background:var(--surface,#fff);color:var(--text,#183327);font:inherit}
 .match-squad-logistics-grid input:focus{outline:2px solid color-mix(in srgb,var(--primary-color,#16834a) 28%,transparent);border-color:var(--primary-color,#16834a)}
 @media(max-width:560px){.match-squad-logistics-grid{grid-template-columns:1fr}}
+
+/* Convocatória — resumo de convocadas, exportação e logística com hierarquia premium. */
+.match-squad-hero{align-items:center;padding:24px 26px;border:1px solid rgba(112,190,139,.24);background:linear-gradient(112deg,rgba(18,76,45,.18),rgba(18,76,45,.055) 58%,rgba(18,76,45,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.match-squad-hero-copy{min-width:0}
+.match-squad-hero-copy .eyebrow{display:inline-flex;align-items:center;gap:7px;color:#75c992;font-size:9px;font-weight:850;letter-spacing:.14em}
+.match-squad-hero-copy h3{margin-top:5px}
+.match-squad-hero-copy p{max-width:560px;font-size:12px}
+.match-squad-hero-actions{display:flex;align-items:stretch;gap:10px;flex:none}
+.match-squad-total{min-width:126px;min-height:82px;align-content:center;gap:5px;padding:10px 17px;border:1px solid rgba(103,201,139,.34);border-radius:14px;background:linear-gradient(145deg,rgba(35,128,73,.2),rgba(22,75,46,.13));}
+.match-squad-total strong{font-size:34px;line-height:1;color:#8ce5a9}
+.match-squad-total span{font-size:9px;font-weight:850;letter-spacing:.075em;color:#b9d8c3;text-align:center}
+.match-squad-export-button{display:flex;align-items:center;justify-content:center;gap:12px;min-width:206px;padding:12px 17px;border:1px solid #6cc98b;border-radius:14px;background:linear-gradient(135deg,#237b49,#145b35);color:#f4fff7;box-shadow:0 7px 18px rgba(13,86,45,.22),inset 0 1px 0 rgba(255,255,255,.16);cursor:pointer;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.match-squad-export-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 11px 24px rgba(13,86,45,.28)}
+.match-squad-export-button:disabled{opacity:.55;cursor:not-allowed}
+.match-squad-export-button>span:first-child{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.13);font-size:22px}
+.match-squad-export-button>span:last-child{display:grid;gap:3px;text-align:left}
+.match-squad-export-button strong{font-size:12px;font-weight:850}
+.match-squad-export-button small{font-size:10px;color:#d0ead9}
+.match-squad-progress{padding:12px 15px;border:1px solid var(--border,rgba(130,160,140,.18));border-radius:12px;background:var(--surface-subtle,rgba(120,150,130,.035))}
+.match-squad-progress>div:first-child{align-items:center;font-size:11px}
+.match-squad-progress>div:first-child strong{color:var(--accent,#65bd80);font-size:12px}
+.match-squad-progress-track{height:8px;background:rgba(120,150,130,.16)}
+.match-squad-logistics{padding:19px;border:1px solid rgba(112,190,139,.2);border-radius:16px;background:linear-gradient(145deg,rgba(28,92,55,.09),var(--surface-subtle,rgba(120,150,130,.035)) 62%)}
+.match-squad-logistics .match-squad-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.match-squad-logistics-tag{flex:none;padding:5px 8px;border:1px solid rgba(112,190,139,.2);border-radius:20px;background:rgba(54,143,84,.08);color:var(--accent,#65bd80);font-size:8px;font-weight:850;letter-spacing:.09em}
+.match-squad-logistics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.match-squad-logistics-group{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:end;gap:11px;padding:14px;border:1px solid var(--border,rgba(130,160,140,.2));border-radius:13px;background:var(--surface,rgba(10,25,16,.22));}
+.match-squad-logistics-group-title{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border,rgba(130,160,140,.14))}
+.match-squad-logistics-group-title>span{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(71,163,101,.14);color:var(--accent,#65bd80);font-size:18px}
+.match-squad-logistics-group-title>div{display:grid;gap:2px}
+.match-squad-logistics-group-title strong{font-size:12px;font-weight:850}
+.match-squad-logistics-group-title small{font-size:10px;color:var(--text-secondary,#929e95)}
+.match-squad-logistics-group label{display:grid;gap:6px;min-width:0}
+.match-squad-logistics-group label>span{font-size:9px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;color:var(--text-secondary,#929e95)}
+.match-squad-logistics-group input{min-height:42px;border-radius:9px;background:var(--surface-1,#101b14);color:var(--text-primary,#edf7ef);border-color:var(--border,rgba(130,160,140,.25));font-size:12px}
+.match-squad-logistics-group input:disabled{opacity:.65}
+@media(max-width:760px){.match-squad-hero{align-items:stretch;flex-direction:column;gap:16px}.match-squad-hero-actions{display:grid;grid-template-columns:minmax(88px,.7fr) minmax(0,1.3fr)}.match-squad-total{min-width:0;min-height:72px}.match-squad-export-button{min-width:0}.match-squad-logistics-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.match-squad-hero{padding:16px}.match-squad-hero-actions{grid-template-columns:104px minmax(0,1fr);gap:8px}.match-squad-total{padding:8px}.match-squad-total strong{font-size:29px}.match-squad-total span{font-size:8px}.match-squad-export-button{padding:9px 10px;gap:8px}.match-squad-export-button>span:first-child{width:30px;height:30px}.match-squad-export-button strong{font-size:10px}.match-squad-logistics{padding:14px}.match-squad-logistics-group{grid-template-columns:minmax(0,1fr) 100px;padding:11px;gap:9px}}
+@media(max-width:360px){.match-squad-hero-actions{grid-template-columns:1fr}.match-squad-total{min-height:62px}.match-squad-export-button{min-height:54px}.match-squad-logistics-group{grid-template-columns:1fr}.match-squad-logistics-group-title{grid-column:1}}
