@@ -302,10 +302,21 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         shirt_number:squadStatuses[player.id] === "called_up" && squadNumbers[player.id] !== "" ? Number(squadNumbers[player.id]) : null,
         leadership_role:squadStatuses[player.id] === "called_up" ? squadLeadership[player.id] || null : null
       }));
-      const {error:clearSquadError} = await supabase.from("match_squad").delete().eq("match_id",squadMatch.id);
-      if (clearSquadError) throw clearSquadError;
+      // Preserva os registos existentes: apagar e recriar a convocatória
+      // fazia disparar novamente as notificações para todas as atletas.
+      const {data:existingSquad,error:existingSquadError} = await supabase
+        .from("match_squad").select("id,player_id").eq("match_id",squadMatch.id);
+      if (existingSquadError) throw existingSquadError;
+      const payloadPlayerIds = new Set(squadPayload.map(row=>row.player_id));
+      const removedSquadIds = (existingSquad??[])
+        .filter(row=>!payloadPlayerIds.has(row.player_id))
+        .map(row=>row.id);
       const {error:upsertSquadError} = await supabase.from("match_squad").upsert(squadPayload,{onConflict:"match_id,player_id"});
       if (upsertSquadError) throw upsertSquadError;
+      if (removedSquadIds.length) {
+        const {error:removeSquadError} = await supabase.from("match_squad").delete().in("id",removedSquadIds);
+        if (removeSquadError) throw removeSquadError;
+      }
       const calledUpFilter = "(" + calledUpIds.map((id) => '"' + id + '"').join(",") + ")";
       const {error:removeStaffError} = await supabase.from("match_staff_squad").delete().eq("match_id",squadMatch.id);
       if (removeStaffError) throw removeStaffError;
