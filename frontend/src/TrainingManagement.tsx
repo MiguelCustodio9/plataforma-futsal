@@ -125,11 +125,12 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
   const exportSelectedTraining = async () => {
     if (!selected || !canManage) return;
     const pavilion = pavilions.find(item => item.id === selected.pavilion_id);
-    const attendanceRows = players.map(player => {
+    const attendancePlayers = players.filter(player => player.status.trim().toLocaleLowerCase("pt-PT") !== "inativa" || !!attendance[player.id]?.status);
+    const attendanceRows = attendancePlayers.map(player => {
       const item = attendance[player.id];
       return [player.name, item?.status ? STATUS_LABELS[item.status] : "Por registar", item?.absence_reason || "—", item?.status === "present" && item.rpe !== null ? item.rpe + "/5" : "—"];
     });
-    const rated = players.map(player => attendance[player.id]).filter(item => item?.status === "present" && item.rpe !== null);
+    const rated = attendancePlayers.map(player => attendance[player.id]).filter(item => item?.status === "present" && item.rpe !== null);
     const average = rated.length ? (rated.reduce((sum, item) => sum + Number(item.rpe), 0) / rated.length).toFixed(2) : "—";
     const pavilionLabel = pavilion ? pavilion.name + (pavilion.city ? " · " + pavilion.city : "") : selected.location ?? "Por definir";
     void downloadClubPdf("Folha de treino", "Treino #" + (selected.session_number ?? "—"), [
@@ -430,7 +431,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
           <div className="training-attendance-heading"><div><h4>{playerId ? "A tua presença e esforço" : "Assiduidade das atletas"}</h4><p>{playerId ? "Consulta o teu estado de presença e a perceção de esforço registada neste treino." : "Regista o estado de cada atleta e o RPE de 1 a 5 para quem participou."}</p></div>{canManage && <button className="primary-button" type="button" onClick={() => void saveAttendance()} disabled={savingAttendance || loadingAttendance}>{savingAttendance ? "A guardar…" : "Guardar registos"}</button>}</div>
           {loadingAttendance ? <div className="empty-state">A carregar assiduidade…</div> : <div className="training-attendance-list">
             <div className={playerId ? "training-attendance-row training-attendance-header training-attendance-player-header" : "training-attendance-row training-attendance-header"}><span>Atleta</span><span>Estado</span>{!playerId && <span>Motivo da ausência</span>}<span>RPE</span></div>
-            {players.map(player => {
+            {players.filter(player => player.status.trim().toLocaleLowerCase("pt-PT") !== "inativa" || !!attendance[player.id]?.status).map(player => {
               const item = attendance[player.id];
               if (!item) return null;
               return <div className={playerId ? "training-attendance-row training-attendance-player-row" : "training-attendance-row"} key={player.id}>
