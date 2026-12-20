@@ -274,13 +274,22 @@ export function CompetitionStandings({ competition }: { competition: Competition
             (row.goalsFor - row.goalsAgainst > 0 ? "+" : "") + String(row.goalsFor - row.goalsAgainst),
             String(row.points)
           ];
+          const clubId = row.id === "own" ? "" : participants.find((participant) => participant.id === row.id)?.club_id ?? "";
+          const logoUrl = row.id === "own" ? ownTeamLogoUrl : clubLogoUrls[clubId] ?? "";
+          const logo = logoUrl ? logoImages.get(logoUrl) : undefined;
           let cellX = padding;
           values.forEach((value, cellIndex) => {
             context.fillStyle = cellIndex === 9 ? "#0b5633" : "#20372a";
             context.font = (cellIndex === 1 || cellIndex === 9 ? "700 " : "500 ") + (cellIndex === 1 ? "20px" : "19px") + " Arial";
             context.textAlign = cellIndex === 1 ? "left" : "center";
-            const textX = cellIndex === 1 ? cellX + 18 : cellX + colWidths[cellIndex] / 2;
-            context.fillText(value, textX, y + 39, cellIndex === 1 ? colWidths[cellIndex] - 30 : colWidths[cellIndex] - 8);
+            if (cellIndex === 1 && logo) {
+              const scale = Math.min(38 / logo.naturalWidth, 38 / logo.naturalHeight);
+              const imageWidth = logo.naturalWidth * scale;
+              const imageHeight = logo.naturalHeight * scale;
+              context.drawImage(logo, cellX + 39 - imageWidth / 2, y + rowHeight / 2 - imageHeight / 2, imageWidth, imageHeight);
+            }
+            const textX = cellIndex === 1 ? cellX + (logo ? 72 : 18) : cellX + colWidths[cellIndex] / 2;
+            context.fillText(value, textX, y + 39, cellIndex === 1 ? colWidths[cellIndex] - (logo ? 84 : 30) : colWidths[cellIndex] - 8);
             cellX += colWidths[cellIndex];
           });
           y += rowHeight;
