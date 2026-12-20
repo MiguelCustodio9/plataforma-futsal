@@ -2453,6 +2453,12 @@ input[type="checkbox"]:active:not(:disabled) {
 .competition-standings-heading h3{margin:5px 0 4px;font-size:20px;color:#f5fbf6}
 .competition-standings-heading p{margin:0;color:#9eb4a4;font-size:13px}
 .competition-standings-actions{display:flex;gap:8px;flex-wrap:wrap}
+.competition-standings-export-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 15px;border:1px solid rgba(151,222,171,.48);border-radius:10px;background:linear-gradient(135deg,#27834c 0%,#145d36 100%);color:#fff;font-size:12px;font-weight:800;letter-spacing:.015em;box-shadow:0 6px 16px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.13);transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.competition-standings-export-button svg{width:18px;height:18px;flex:0 0 18px}
+.competition-standings-export-button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 9px 20px rgba(0,0,0,.22),0 0 0 3px rgba(65,164,99,.13)}
+.competition-standings-export-button:focus-visible{outline:2px solid #a8e7b9;outline-offset:3px}
+.competition-standings-export-button:disabled{opacity:.45;cursor:not-allowed}
+
 .competition-standings-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .competition-standings-summary article{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border:1px solid rgba(133,180,146,.2);border-radius:12px;background:rgba(17,42,28,.72)}
 .competition-standings-summary article span{font-size:11px;color:#a8bdad}
