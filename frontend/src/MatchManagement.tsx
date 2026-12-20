@@ -470,11 +470,9 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       const playerById=new Map(players.map(player=>[player.id,player] as const));
       const name=(id:string|null)=>id?playerById.get(id)?.name??"Atleta": "—";
       const count=(rows:ReportEvent[],types:string[])=>rows.filter(row=>types.includes(row.event_type)).length;
-      const pct=(good:number,attempts:number)=>attempts?Math.round(good/attempts*100)+"%":"—";
       const ownHome=match.home_is_own_team;
       const ownName=ownHome?sideLabel(match,"home"):sideLabel(match,"away");
       const opponentName=ownHome?sideLabel(match,"away"):sideLabel(match,"home");
-      const ownScore=ownHome?match.home_score:match.away_score;
       const opponentScore=ownHome?match.away_score:match.home_score;
       const resultLabel=match.home_score===null||match.away_score===null?"Por registar":match.home_score+" – "+match.away_score;
       const pavilion=pavilions.find(item=>item.id===match.pavilion_id);
@@ -483,24 +481,6 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       const stage=[phaseResult.data?.name,groupResult.data?.name,match.round_number&&match.competition_id?"Jornada "+match.round_number:null].filter(Boolean).join(" · ") || (match.match_type==="friendly"?"Jogo amigável":"Fase/Jornada por definir");
       const matchType=match.match_type==="friendly"?"Amigável"+(match.friendly_type?" · "+(FRIENDLY_TYPES.find(([value])=>value===match.friendly_type)?.[1]??match.friendly_type):""):"Oficial";
       const periodName=(period:number)=>period===1?"1.ª parte":period===2?"2.ª parte":period===5?"Penáltis":period>2?"Prolongamento · "+(period-2)+".ª parte":"Período "+period;
-      const moment=(row:{period:number;minute:number;second:number})=>periodName(row.period)+" · "+String(row.minute).padStart(2,"0")+":"+String(row.second).padStart(2,"0");
-      const eventLabels:Record<string,string>={
-        goal:"Golo",own_goal:"Autogolo",assist:"Assistência",shot_on_target:"Remate enquadrado",shot_off_target:"Remate para fora",shot_post:"Remate ao poste",shot_blocked:"Remate bloqueado",
-        big_chance_converted:"Grande oportunidade concretizada",big_chance_missed:"Grande oportunidade falhada",pass_success:"Passe certo",pass_failed:"Passe falhado",
-        dribble_success:"Drible conseguido",dribble_failed:"Drible falhado",recovery:"Recuperação",anticipation:"Antecipação",interception:"Interceção",tackle:"Desarme",turnover:"Perda de bola",
-        foul_committed:"Falta cometida",foul_suffered:"Falta sofrida",yellow_card:"Cartão amarelo",red_card:"Cartão vermelho",error_causing_goal:"Erro que originou golo",
-        keeper_save_incomplete:"Defesa incompleta da GR",keeper_save_complete:"Defesa completa da GR",keeper_difficult_save:"Defesa difícil da GR",keeper_big_chance_saved:"Grande oportunidade defendida",
-        keeper_goal_conceded:"Golo sofrido pela GR",keeper_distribution_success:"Reposição certa da GR",keeper_distribution_failed:"Reposição falhada da GR",keeper_exit_success:"Saída certa da GR",keeper_exit_failed:"Saída falhada da GR",
-        keeper_foot_play_success:"Jogo de pés certo da GR",keeper_foot_play_failed:"Jogo de pés falhado da GR",opponent_shot:"Remate adversário",team_kick_in:"Foras a favor",team_corner:"Canto a favor",team_free_kick:"Livre a favor",
-        penalty_goal:"Penálti convertido",penalty_saved:"Penálti defendido",penalty_post:"Penálti ao poste",penalty_wide:"Penálti falhado",penalty_shootout_started:"Início dos penáltis"
-      };
-      const detailText=(details:Record<string,unknown>|null)=>{
-        if(!details)return "";
-        const ignored=new Set(["assist_player_id","goal_event_id","shootout","match_id","player_id"]);
-        const values=Object.entries(details).filter(([key,value])=>!ignored.has(key)&&["string","number","boolean"].includes(typeof value)&&String(value).trim()!=="")
-          .map(([key,value])=>({finish:"Finalização",context:"Contexto",zone:"Zona",goalkeeper:"Guarda-redes adversária",opponent_goalkeeper:"Guarda-redes adversária",note:"Nota",outcome:"Resultado"} as Record<string,string>)[key]??key.replaceAll("_"," ")+": "+String(value));
-        return values.join(" · ");
-      };
       const collectiveActions:[string,string[]][]=[
         ["Golos",["goal","own_goal"]],
         ["Assistências",["assist"]],
@@ -532,10 +512,6 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         const ours=count(own,types),theirs=count(opponent,types);
         return ours||theirs?[[label,String(ours),String(theirs)]]:[];
       });
-      const passAttempts=count(own,["pass_success","pass_failed"]),dribbleAttempts=count(own,["dribble_success","dribble_failed"]);
-      const shotAttempts=count(own,["shot_on_target","shot_off_target","shot_post","shot_blocked"]);
-      const chanceAttempts=count(own,["big_chance_converted","big_chance_missed"]);
-      const penaltyAttempts=count(own,["penalty_goal","penalty_saved","penalty_post","penalty_wide"]);
       const playerEventRows=(playerId:string,role:"keeper"|"field")=>{
         const playerEvents=own.filter(row=>row.player_id===playerId);
         const playerPositions=positions.filter(row=>row.player_id===playerId);
