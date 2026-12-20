@@ -16,7 +16,7 @@ type Session = {
   pavilion_id: string | null;
   plan_document_path: string | null;
 };
-type Player = { id: string; name: string; status: string };
+type Player = { id: string; profile_id: string | null; name: string; status: string };
 type Pavilion = { id: string; name: string; city: string | null; is_active: boolean };
 type PavilionAssociation = { pavilion_id: string; club_id: string };
 type AttendanceStatus = "present" | "absent" | "injured" | "excused";
@@ -76,7 +76,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
     setLoading(true);
     setError("");
     try {
-      const playerQuery = supabase.from("players").select("id,name,status").neq("status", "arquivada").order("name");
+      const playerQuery = supabase.from("players").select("id,profile_id,name,status").neq("status", "arquivada").order("name");
       if (playerId) playerQuery.eq("profile_id", playerId);
       const [sessionRes, playerRes] = await Promise.all([
         supabase.from("training_sessions").select("id,session_number,content,session_date,start_time,end_time,duration_minutes,location,pavilion_id,plan_document_path").order("session_date", { ascending: true }).order("start_time", { ascending: true }),
@@ -125,7 +125,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
   const exportSelectedTraining = async () => {
     if (!selected || !canManage) return;
     const pavilion = pavilions.find(item => item.id === selected.pavilion_id);
-    const attendancePlayers = players.filter(player => player.status.trim().toLocaleLowerCase("pt-PT") !== "inativa" || !!attendance[player.id]?.status);
+    const attendancePlayers = players.filter(player => player.profile_id !== null || !!attendance[player.id]?.status);
     const attendanceRows = attendancePlayers.map(player => {
       const item = attendance[player.id];
       return [player.name, item?.status ? STATUS_LABELS[item.status] : "Por registar", item?.absence_reason || "—", item?.status === "present" && item.rpe !== null ? item.rpe + "/5" : "—"];
