@@ -516,7 +516,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         "Dribles tentados":{success:["dribble_success"],attempts:["dribble_success","dribble_failed"]},
         "Remates":{success:["shot_on_target"],attempts:["shot_on_target","shot_off_target","shot_post","shot_blocked"]},
         "Grandes oportunidades":{success:["big_chance_converted"],attempts:["big_chance_converted","big_chance_missed"]},
-        "Defesas das guarda-redes":{success:["keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"],attempts:["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]},
+        "Defesas das guarda-redes":{success:["keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"],attempts:["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_goal_conceded"]},
         "Reposições tentadas":{success:["keeper_distribution_success"],attempts:["keeper_distribution_success","keeper_distribution_failed"]},
         "Saídas tentadas":{success:["keeper_exit_success"],attempts:["keeper_exit_success","keeper_exit_failed"]},
         "Ações de jogo de pés":{success:["keeper_foot_play_success"],attempts:["keeper_foot_play_success","keeper_foot_play_failed"]},
@@ -527,6 +527,14 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         return attempted?successful+" / "+attempted+" ("+Math.round(successful/attempted*100)+"%)":"—";
       };
       const collectiveRows=collectiveActions.flatMap(([label,types])=>{
+        if(label==="Recuperações"){
+          const defensiveTypes=["recovery","anticipation","interception","tackle"];
+          const ownRecoveries=count(own,types),opponentRecoveries=count(opponent,types);
+          const ownDefensiveActions=count(own,defensiveTypes),opponentDefensiveActions=count(opponent,defensiveTypes);
+          if(!ownRecoveries&&!opponentRecoveries)return [];
+          const share=(recoveries:number,total:number)=>recoveries+" ("+(total?Math.round(recoveries/total*100):0)+"%)";
+          return [[label,ownRecoveries?share(ownRecoveries,ownDefensiveActions):"—",opponentRecoveries?share(opponentRecoveries,opponentDefensiveActions):"—"]];
+        }
         if(label==="Remates adversários"){
           const total=count(opponent,types);
           return total?[[label,String(total),"—"]]:[];
