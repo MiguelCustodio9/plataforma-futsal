@@ -12085,3 +12085,26 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 /* Convocatória — ícone nativo do relógio em branco nos campos de logística. */
 .match-squad-logistics-grid input[type="time"]{color-scheme:dark;accent-color:#fff}
 .match-squad-logistics-grid input[type="time"]::-webkit-calendar-picker-indicator{-webkit-filter:brightness(0) invert(1)!important;filter:brightness(0) invert(1)!important;opacity:1!important;cursor:pointer}
+
+
+/* Exportação do dossier da competição: ação principal, clara e responsiva. */
+.competition-module .competition-detail-topbar-actions .competition-export-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;
+  padding:0 17px;border:1px solid rgba(151,222,171,.48);border-radius:10px;
+  background:linear-gradient(135deg,#27834c 0%,#145d36 100%);color:#fff;
+  font-size:12px;font-weight:800;letter-spacing:.015em;
+  box-shadow:0 7px 18px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.13);
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+.competition-module .competition-detail-topbar-actions .competition-export-button svg{width:18px;height:18px;flex:0 0 18px}
+.competition-module .competition-detail-topbar-actions .competition-export-button:hover{
+  border-color:#9be0ad;background:linear-gradient(135deg,#32965b 0%,#1a7042 100%);
+  color:#fff;filter:brightness(1.06);transform:translateY(-1px);
+  box-shadow:0 10px 22px rgba(0,0,0,.24),0 0 0 3px rgba(65,164,99,.13);
+}
+.competition-module .competition-detail-topbar-actions .competition-export-button:focus-visible{
+  outline:2px solid #a8e7b9;outline-offset:3px;
+}
+@media(max-width:720px){
+  .competition-module .competition-detail-topbar-actions .competition-export-button{min-height:44px}
+}
