@@ -270,13 +270,59 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
       const matches = (matchResult.data ?? []) as {match_date:string|null;kickoff_time:string|null;pavilion_id:string|null;home_participant_id:string|null;away_participant_id:string|null;home_is_own_team:boolean;away_is_own_team:boolean;home_score:number|null;away_score:number|null;status:string;phase_id:string;group_id:string|null}[];
       const pavilionMap = new Map(((pavilionResult.data??[]) as {id:string;name:string;city:string|null}[]).map(item=>[item.id,item] as const));
       const groupMap = new Map(groups.map(item=>[item.id,item.name] as const));
+      const clubRows = (clubLogoResult.data ?? []) as {id:string;logo_path:string|null}[];
+      const clubLogoEntries = await Promise.all(clubRows.filter(club=>club.logo_path).map(async club=>{
+        const {data,error} = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string,3600);
+        return error || !data?.signedUrl ? null : [club.id,data.signedUrl] as const;
+      }));
+      const clubLogoUrlMap = Object.fromEntries(clubLogoEntries.filter((entry):entry is readonly [string,string]=>entry!==null));
+      let ownLogoUrl = "";
+      try {
+        const {data:emblemPath} = await supabase.rpc("get_platform_club_emblem_path");
+        if(emblemPath) ownLogoUrl = supabase.storage.from("platform-branding").getPublicUrl(emblemPath).data.publicUrl;
+      } catch { /* O dossier mantém o nome da equipa se o emblema não estiver disponível. */ }
+      const ownClubId = clubs.find(club=>normalizedClubName(club.name)===normalizedClubName(ownClubName))?.id ?? "";
+      const clubLogoFor = (clubId:string) => clubLogoUrlMap[clubId] ?? "";
       const formatName = (id:string) => phases.find(phase=>phase.id===id)?.name ?? "Fase";
       const formatDate = (value:string|null) => value ? new Date(value+"T12:00:00").toLocaleDateString("pt-PT") : "Por definir";
       const format = ({championship:"Campeonato",cup:"Taça",groups_final:"Grupos + fase final",tournament:"Torneio",custom:"Formato personalizado"} as Record<CompetitionFormat,string>)[competition.competition_format];
+      const classificationSections = phases.filter(phase=>phase.phase_type!=="knockout").flatMap(phase=>{
+        const phaseMatches = matches.filter(match=>match.phase_id===phase.id);
+        const phaseGroups = groups.filter(group=>group.phase_id===phase.id);
+        const buckets = phase.phase_type==="groups"
+          ? [...phaseGroups.map(group=>({id:group.id,name:group.name,rows:phaseMatches.filter(match=>match.group_id===group.id)})),...(phaseMatches.some(match=>!match.group_id)?[{id:"ungrouped",name:"Jogos sem grupo",rows:phaseMatches.filter(match=>!match.group_id)}]:[])]
+          : [{id:"all",name:"Classificação geral",rows:phaseMatches}];
+        return buckets.map(bucket=>{
+          const teamIds = new Set<string>();
+          if(phase.phase_type==="league"){teamIds.add("own");participantRows.forEach(row=>teamIds.add(row.id));}
+          bucket.rows.forEach(match=>{
+            if(match.home_is_own_team) teamIds.add("own"); else if(match.home_participant_id) teamIds.add(match.home_participant_id);
+            if(match.away_is_own_team) teamIds.add("own"); else if(match.away_participant_id) teamIds.add(match.away_participant_id);
+          });
+          const tableRows = [...teamIds].map(id=>{
+            const participant = participantRows.find(row=>row.id===id);
+            const clubId = id==="own" ? ownClubId : participant?.club_id ?? "";
+            return {id,clubId,name:id==="own"?ownName:participantClubName(clubId),played:0,wins:0,draws:0,losses:0,goalsFor:0,goalsAgainst:0,points:0};
+          });
+          const byId = new Map(tableRows.map(row=>[row.id,row]));
+          bucket.rows.filter(match=>match.status==="completed"&&match.home_score!==null&&match.away_score!==null).forEach(match=>{
+            const homeId=match.home_is_own_team?"own":match.home_participant_id;
+            const awayId=match.away_is_own_team?"own":match.away_participant_id;
+            const home=homeId?byId.get(homeId):undefined,away=awayId?byId.get(awayId):undefined;
+            if(!home||!away)return;
+            const hg=Number(match.home_score),ag=Number(match.away_score);
+            home.played++;away.played++;home.goalsFor+=hg;home.goalsAgainst+=ag;away.goalsFor+=ag;away.goalsAgainst+=hg;
+            if(hg>ag){home.wins++;home.points+=3;away.losses++;}else if(hg<ag){away.wins++;away.points+=3;home.losses++;}else{home.draws++;away.draws++;home.points++;away.points++;}
+          });
+          tableRows.sort((a,b)=>b.points-a.points||(b.goalsFor-b.goalsAgainst)-(a.goalsFor-a.goalsAgainst)||b.goalsFor-a.goalsFor||a.name.localeCompare(b.name,"pt-PT"));
+          return {title:"Classificação · "+phase.name+(bucket.name==="Classificação geral"?"":" · "+bucket.name),table:{headers:["Equipa","J","V","E","D","GM","GS","DG","Pts"],rows:tableRows.map(row=>[row.name,row.played,row.wins,row.draws,row.losses,row.goalsFor,row.goalsAgainst,row.goalsFor-row.goalsAgainst,row.points]),logoUrls:tableRows.map(row=>row.id==="own"?(ownLogoUrl||clubLogoFor(row.clubId)):clubLogoFor(row.clubId))}};
+        });
+      }).filter(section=>section.table.rows.length>0);
       downloadClubPdf("Dossier da competição",competition.name,[
         {title:"Identificação",rows:[["Competição",competition.name],["Época",competition.season_label],["Modalidade",competition.sport],["Género",competition.gender],["Escalão",competition.age_group??"—"],["Formato",format],["Equipas inscritas",String(participantRows.length+1)],["Fases",String(phases.filter(phase=>phase.competition_id===competition.id).length)],["Grupos / séries",String(groups.filter(group=>phases.some(phase=>phase.id===group.phase_id&&phase.competition_id===competition.id)).length)]]},
-        {title:"Equipas participantes",table:{headers:["Clube","Escalão"],rows:[[ownName,competition.age_group??"—"],...participantRows.map(row=>[participantClubName(row.club_id),row.age_group??competition.age_group??"—"])]}},
+        {title:"Equipas participantes",table:{headers:["Clube","Escalão"],rows:[[ownName,competition.age_group??"—"],...participantRows.map(row=>[participantClubName(row.club_id),row.age_group??competition.age_group??"—"])],logoUrls:[ownLogoUrl,...participantRows.map(row=>clubLogoFor(row.club_id))]}},
         {title:"Fases e grupos",table:{headers:["Fase","Tipo","Grupo / série"],rows:phases.filter(phase=>phase.competition_id===competition.id).flatMap(phase=>{const phaseGroups=groups.filter(group=>group.phase_id===phase.id);return (phaseGroups.length?phaseGroups:[null]).map(group=>[phase.name,phase.phase_type==="league"?"Liga":phase.phase_type==="groups"?"Grupos":"Eliminatória",group?.name??"—"]);})}},
+        ...classificationSections,
         {title:"Calendário, locais e resultados",table:{headers:["Data","Hora","Fase / grupo","Casa","Resultado","Fora","Pavilhão / localidade","Estado"],rows:matches.map(match=>{const pavilion=pavilionMap.get(match.pavilion_id??"");return [formatDate(match.match_date),match.kickoff_time?.slice(0,5)??"—",formatName(match.phase_id)+(match.group_id?" · "+(groupMap.get(match.group_id)??""):""),teamName(match.home_participant_id,match.home_is_own_team),match.home_score===null||match.away_score===null?"—":match.home_score+" – "+match.away_score,teamName(match.away_participant_id,match.away_is_own_team),[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir",match.status==="completed"?"Concluído":match.status==="scheduled"?"Por disputar":match.status];})}}
       ],"competicao-"+competition.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-")+"-"+competition.season_label.replace("/","-"));
     } catch (error) {
