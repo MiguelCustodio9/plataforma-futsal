@@ -516,7 +516,6 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         "Dribles tentados":{success:["dribble_success"],attempts:["dribble_success","dribble_failed"]},
         "Remates":{success:["shot_on_target"],attempts:["shot_on_target","shot_off_target","shot_post","shot_blocked"]},
         "Grandes oportunidades":{success:["big_chance_converted"],attempts:["big_chance_converted","big_chance_missed"]},
-        "Defesas das guarda-redes":{success:["keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"],attempts:["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_goal_conceded"]},
         "Reposições tentadas":{success:["keeper_distribution_success"],attempts:["keeper_distribution_success","keeper_distribution_failed"]},
         "Saídas tentadas":{success:["keeper_exit_success"],attempts:["keeper_exit_success","keeper_exit_failed"]},
         "Ações de jogo de pés":{success:["keeper_foot_play_success"],attempts:["keeper_foot_play_success","keeper_foot_play_failed"]},
