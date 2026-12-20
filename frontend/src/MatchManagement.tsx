@@ -500,7 +500,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         ["Faltas sofridas",["foul_suffered"]],
         ["Cartões amarelos",["yellow_card"]],
         ["Cartões vermelhos",["red_card"]],
-        ["Defesas das guarda-redes",["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]],
+        ["Defesas das guarda-redes",["keeper_save_incomplete","keeper_save_complete","keeper_save_difficult","keeper_big_chance_saved"]],
         ["Golos sofridos pelas guarda-redes",["keeper_goal_conceded"]],
         ["Reposições tentadas",["keeper_distribution_success","keeper_distribution_failed"]],
         ["Saídas tentadas",["keeper_exit_success","keeper_exit_failed"]],
@@ -511,13 +511,35 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         ["Remates adversários",["opponent_shot"]],
         ["Penáltis",["penalty_goal","penalty_saved","penalty_post","penalty_wide"]]
       ];
+      const pairedCollectiveActions:Record<string,{success:string[];attempts:string[]}> = {
+        "Passes tentados":{success:["pass_success"],attempts:["pass_success","pass_failed"]},
+        "Dribles tentados":{success:["dribble_success"],attempts:["dribble_success","dribble_failed"]},
+        "Remates":{success:["shot_on_target"],attempts:["shot_on_target","shot_off_target","shot_post","shot_blocked"]},
+        "Grandes oportunidades":{success:["big_chance_converted"],attempts:["big_chance_converted","big_chance_missed"]},
+        "Defesas das guarda-redes":{success:["keeper_save_complete","keeper_save_difficult","keeper_big_chance_saved"],attempts:["keeper_save_incomplete","keeper_save_complete","keeper_save_difficult","keeper_big_chance_saved"]},
+        "Reposições tentadas":{success:["keeper_distribution_success"],attempts:["keeper_distribution_success","keeper_distribution_failed"]},
+        "Saídas tentadas":{success:["keeper_exit_success"],attempts:["keeper_exit_success","keeper_exit_failed"]},
+        "Ações de jogo de pés":{success:["keeper_foot_play_success"],attempts:["keeper_foot_play_success","keeper_foot_play_failed"]},
+        "Penáltis":{success:["penalty_goal"],attempts:["penalty_goal","penalty_saved","penalty_post","penalty_wide"]}
+      };
+      const efficiencyCell=(rows:ReportEvent[],pair:{success:string[];attempts:string[]})=>{
+        const successful=count(rows,pair.success),attempted=count(rows,pair.attempts);
+        return attempted?successful+" / "+attempted+" ("+Math.round(successful/attempted*100)+"%)":"—";
+      };
       const collectiveRows=collectiveActions.flatMap(([label,types])=>{
+        if(label==="Remates adversários"){
+          const total=count(opponent,types);
+          return total?[[label,String(total),"—"]]:[];
+        }
+        const pair=pairedCollectiveActions[label];
+        if(pair){
+          const ours=efficiencyCell(own,pair),theirs=efficiencyCell(opponent,pair);
+          if(ours==="—"&&theirs==="—")return [];
+          return [[label,ours,theirs]];
+        }
         const ours=count(own,types),theirs=count(opponent,types);
-        if(label==="Remates adversários") return theirs?[[label,String(theirs)]]:[];
-        return [
-          ...(ours?[[label+" · Núcleo",String(ours)]]:[]),
-          ...(theirs?[[label+" · Adversário",String(theirs)]]:[])
-        ];
+        if(!ours&&!theirs)return [];
+        return [[label,ours?String(ours):"—",theirs?String(theirs):"—"]];
       });
       const playerEventRows=(playerId:string,role:"keeper"|"field")=>{
         const playerEvents=own.filter(row=>row.player_id===playerId);
@@ -585,7 +607,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           ["Substituições",String(substitutions.length)],["Remates adversários",String(count(opponent,["opponent_shot"]))],
           ["Cantos · foras · livres",count(own,["team_corner"])+ " · "+count(own,["team_kick_in"])+ " · "+count(own,["team_free_kick"])]
         ] as [string,string][]},
-        {title:"Indicadores coletivos",table:{headers:["Ação","N.º"],rows:collectiveRows}},
+        {title:"Indicadores coletivos",table:{headers:["Ação","Núcleo · Certas / tentadas (%)","Adversário · Certas / tentadas (%)"],rows:collectiveRows}},
         {title:"Componentes da avaliação coletiva",table:{headers:["Dimensão","Classificação","Interpretação"],rows:Object.entries(teamRating?.components??{}).map(([key,value])=>[({result:"Resultado",attack:"Ataque",defence:"Defesa",technique:"Execução técnica",discipline:"Disciplina",individual:"Contributo individual"} as Record<string,string>)[key]??key,Number(value).toFixed(2)+"/10","Avaliação automática"]) }},
         {title:"Cinco inicial",paragraphs:["Alinhamentos iniciais guardados para cada período do encontro."]},
         {title:"Cinco inicial · 1.ª parte",table:{headers:["Posição","Atleta"],rows:lineupRows(1)}},
