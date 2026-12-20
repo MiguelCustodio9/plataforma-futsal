@@ -378,8 +378,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   for (const section of sections) {
     const estimated = 42 + (section.rows?.length ?? 0) * 29 + (section.paragraphs?.length ?? 0) * 18;
     ensureSpace(Math.min(estimated, 150));
-    drawText(section.title, margin, y, 12, "#0b5633", true);
-    y += 22;
+    drawRect(margin, y + 1, 3, 15, "#3b9b61");
+    drawText(section.title.toLocaleUpperCase("pt-PT"), margin + 10, y, 10, "#0b5633", true);
+    y += 25;
     if (section.rows?.length) {
       let rowIndex = 0;
       while (rowIndex < section.rows.length) {
