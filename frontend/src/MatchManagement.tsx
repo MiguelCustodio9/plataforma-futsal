@@ -532,7 +532,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           const ownRecoveries=count(own,types),opponentRecoveries=count(opponent,types);
           const ownDefensiveActions=count(own,defensiveTypes),opponentDefensiveActions=count(opponent,defensiveTypes);
           if(!ownRecoveries&&!opponentRecoveries)return [];
-          const share=(recoveries:number,total:number)=>recoveries+" ("+(total?Math.round(recoveries/total*100):0)+"%)";
+          const share=(recoveries:number,total:number)=>recoveries+" / "+total+" ("+(total?Math.round(recoveries/total*100):0)+"%)";
           return [[label,ownRecoveries?share(ownRecoveries,ownDefensiveActions):"—",opponentRecoveries?share(opponentRecoveries,opponentDefensiveActions):"—"]];
         }
         if(label==="Remates adversários"){
