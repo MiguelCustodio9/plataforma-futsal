@@ -474,6 +474,10 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       const ownName=ownHome?sideLabel(match,"home"):sideLabel(match,"away");
       const opponentName=ownHome?sideLabel(match,"away"):sideLabel(match,"home");
       const opponentScore=ownHome?match.away_score:match.home_score;
+      const moment=(row:{period:number;minute:number;second:number})=>{
+        const period=row.period===1?"1.ª parte":row.period===2?"2.ª parte":row.period===5?"Penáltis":row.period>2?"Prolongamento · "+(row.period-2)+".ª parte":"Período "+row.period;
+        return period+" · "+String(row.minute).padStart(2,"0")+":"+String(row.second).padStart(2,"0");
+      };
       const resultLabel=match.home_score===null||match.away_score===null?"Por registar":match.home_score+" – "+match.away_score;
       const pavilion=pavilions.find(item=>item.id===match.pavilion_id);
       const competition=match.competition_id?competitionById.get(match.competition_id):null;
