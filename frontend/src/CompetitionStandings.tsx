@@ -176,6 +176,9 @@ export function CompetitionStandings({ competition }: { competition: Competition
     try {
       const width = 1600;
       const padding = 72;
+      const logoImages = new Map<string, HTMLImageElement>();
+      const logoUrls = [...new Set([ownTeamLogoUrl, ...Object.values(clubLogoUrls)].filter(Boolean))];
+      await Promise.all(logoUrls.map(async (url) => { try { const image = new Image(); image.crossOrigin = "anonymous"; image.src = url; await new Promise<void>((resolve, reject) => { if (image.complete && image.naturalWidth) resolve(); else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); } }); logoImages.set(url, image); } catch { /* Mantém o nome se o logótipo não estiver acessível. */ } }));
       const titleHeight = 250;
       const blockHeaderHeight = 86;
       const tableHeaderHeight = 58;
