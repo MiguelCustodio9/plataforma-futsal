@@ -257,12 +257,13 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
   };
   const exportCompetition = async (competition: Competition) => {
     try {
-      const [matchResult, ownResult, pavilionResult] = await Promise.all([
+      const [matchResult, ownResult, pavilionResult, clubLogoResult] = await Promise.all([
         supabase.from("competition_matches").select("match_date,kickoff_time,pavilion_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,phase_id,group_id").eq("competition_id",competition.id).order("match_date").order("kickoff_time"),
         supabase.from("platform_settings").select("team_name,club_name").eq("singleton",true).maybeSingle(),
-        supabase.from("pavilions").select("id,name,city")
+        supabase.from("pavilions").select("id,name,city"),
+        supabase.from("clubs").select("id,logo_path")
       ]);
-      if (matchResult.error) throw matchResult.error; if (pavilionResult.error) throw pavilionResult.error;
+      if (matchResult.error) throw matchResult.error; if (pavilionResult.error) throw pavilionResult.error; if (clubLogoResult.error) throw clubLogoResult.error;
       const ownName = String(ownResult.data?.team_name || ownResult.data?.club_name || ownTeamName || "Núcleo SCP CB");
       const participantRows = participants.filter(row => row.competition_id === competition.id);
       const teamName = (id: string | null, isOwn: boolean) => isOwn ? ownName : participantClubName(id ? participantRows.find(row => row.id === id)?.club_id ?? "" : "");
