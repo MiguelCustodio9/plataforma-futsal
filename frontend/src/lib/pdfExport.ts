@@ -440,7 +440,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     }
     if (section.table) {
       const headers = section.table.headers;
-      const columnWidths = headers.length === 4 ? [0.31, 0.2, 0.27, 0.22].map(value => value * contentWidth) : headers.map(() => contentWidth / headers.length);
+      const hasLogos = !!section.table.logoUrls?.some(Boolean);
+      const columnWidths = hasLogos && headers.length === 2 ? [0.72, 0.28].map(value => value * contentWidth) : headers.length === 4 ? [0.31, 0.2, 0.27, 0.22].map(value => value * contentWidth) : headers.map(() => contentWidth / headers.length);
       const rowLines = (row: (string | number)[]) => row.map((value, index) => wrapText(String(value ?? "—"), Math.max(9, Math.floor(columnWidths[index] / 4.2))));
       const drawTableHeader = () => {
         drawRect(margin, y, contentWidth, 23, "#0b3b26");
@@ -462,7 +463,14 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         drawRect(margin, y, contentWidth, rowHeight, rowIndex % 2 === 0 ? "#ffffff" : "#f0f5f1");
         let x = margin;
         lines.forEach((cellLines, index) => {
-          cellLines.slice(0, 5).forEach((line, lineIndex) => drawText(line, x + 6, y + 6 + lineIndex * 10, 7, "#173c29"));
+          const logoUrl = index === 0 ? section.table?.logoUrls?.[rowIndex] : null;
+          const logoIndex = logoUrl ? [...tableLogoBytes.keys()].indexOf(logoUrl) : -1;
+          if (logoUrl && logoIndex >= 0) {
+            commands.push("q 25 0 0 25 " + (x + 7) + " " + (pageHeight - y - 30) + " cm /ClubLogo" + logoIndex + " Do Q");
+            cellLines.slice(0, 5).forEach((line, lineIndex) => drawText(line, x + 40, y + 6 + lineIndex * 10, 7, "#173c29"));
+          } else {
+            cellLines.slice(0, 5).forEach((line, lineIndex) => drawText(line, x + 6, y + 6 + lineIndex * 10, 7, "#173c29"));
+          }
           x += columnWidths[index];
         });
         y += rowHeight;
@@ -505,11 +513,14 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   if (logoBytes) logoObjectId = imageObject(logoBytes, logoWidth, logoHeight);
   const homeLogoObjectId = headerLogoBytes.home ? imageObject(headerLogoBytes.home,180,180) : 0;
   const awayLogoObjectId = headerLogoBytes.away ? imageObject(headerLogoBytes.away,180,180) : 0;
+  const tableLogoObjectIds = new Map<string, number>();
+  [...tableLogoBytes.entries()].forEach(([url, bytes]) => tableLogoObjectIds.set(url, imageObject(bytes,120,120)));
   const pageIds: number[] = [];
   pages.forEach((pageCommands,pageIndex) => {
     const stream = ascii(pageCommands.join("\n"));
     const contentId = addObject(concat([ascii("<< /Length " + stream.length + " >>\nstream\n"), stream, ascii("\nendstream")]));
-    const imageEntries = [logoObjectId ? "/Logo " + logoObjectId + " 0 R" : "",homeLogoObjectId ? "/HomeLogo " + homeLogoObjectId + " 0 R" : "",awayLogoObjectId ? "/AwayLogo " + awayLogoObjectId + " 0 R" : ""].filter(Boolean);
+    const tableImageEntries = [...tableLogoObjectIds.entries()].map(([url, objectId]) => "/ClubLogo" + [...tableLogoBytes.keys()].indexOf(url) + " " + objectId + " 0 R");
+    const imageEntries = [logoObjectId ? "/Logo " + logoObjectId + " 0 R" : "",homeLogoObjectId ? "/HomeLogo " + homeLogoObjectId + " 0 R" : "",awayLogoObjectId ? "/AwayLogo " + awayLogoObjectId + " 0 R" : "",...tableImageEntries].filter(Boolean);
     const imageResource = imageEntries.length ? " /XObject << " + imageEntries.join(" ") + " >>" : "";
     const annotations = (pageLinks[pageIndex] ?? []).map(link => { const x1=link.x, x2=link.x+link.width, y1=pageHeight-link.y-link.height, y2=pageHeight-link.y; const safeUrl=encodeURI(link.url).replaceAll("\\","\\\\").replaceAll("(","\\(").replaceAll(")","\\)"); return addObject("<< /Type /Annot /Subtype /Link /Rect ["+[x1,y1,x2,y2].map(value=>value.toFixed(2)).join(" ")+"] /Border [0 0 0] /A << /S /URI /URI ("+safeUrl+") /NewWindow true >> >>"); });
     const annotationEntries=annotations.length?" /Annots ["+annotations.map(id=>id+" 0 R").join(" ")+"]":"";
