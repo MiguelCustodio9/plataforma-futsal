@@ -477,7 +477,6 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       const ownScore=ownHome?match.home_score:match.away_score;
       const opponentScore=ownHome?match.away_score:match.home_score;
       const resultLabel=match.home_score===null||match.away_score===null?"Por registar":match.home_score+" – "+match.away_score;
-      const ownResult=ownScore===null||opponentScore===null?"—":ownScore+" – "+opponentScore;
       const pavilion=pavilions.find(item=>item.id===match.pavilion_id);
       const competition=match.competition_id?competitionById.get(match.competition_id):null;
       const date=match.match_date?new Date(match.match_date+"T12:00:00").toLocaleDateString("pt-PT"):"Por definir";
@@ -502,19 +501,36 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           .map(([key,value])=>({finish:"Finalização",context:"Contexto",zone:"Zona",goalkeeper:"Guarda-redes adversária",opponent_goalkeeper:"Guarda-redes adversária",note:"Nota",outcome:"Resultado"} as Record<string,string>)[key]??key.replaceAll("_"," ")+": "+String(value));
         return values.join(" · ");
       };
-      const collectiveGroups:[string,string[]][]=[
-        ["Finalização",["goal","own_goal","shot_on_target","shot_off_target","shot_post","shot_blocked","big_chance_converted","big_chance_missed"]],
-        ["Construção",["assist","pass_success","pass_failed","dribble_success","dribble_failed"]],
-        ["Ações defensivas",["recovery","anticipation","interception","tackle","turnover","error_causing_goal"]],
-        ["Disciplina",["foul_committed","foul_suffered","yellow_card","red_card"]],
-        ["Guarda-redes",["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved","keeper_goal_conceded","keeper_distribution_success","keeper_distribution_failed","keeper_exit_success","keeper_exit_failed","keeper_foot_play_success","keeper_foot_play_failed"]],
-        ["Bolas paradas",["team_kick_in","team_corner","team_free_kick"]],
+      const collectiveActions:[string,string[]][]=[
+        ["Golos",["goal","own_goal"]],
+        ["Assistências",["assist"]],
+        ["Passes tentados",["pass_success","pass_failed"]],
+        ["Dribles tentados",["dribble_success","dribble_failed"]],
+        ["Remates",["shot_on_target","shot_off_target","shot_post","shot_blocked"]],
+        ["Grandes oportunidades",["big_chance_converted","big_chance_missed"]],
+        ["Recuperações",["recovery"]],
+        ["Antecipações",["anticipation"]],
+        ["Interceções",["interception"]],
+        ["Desarmes",["tackle"]],
+        ["Perdas de bola",["turnover"]],
+        ["Faltas cometidas",["foul_committed"]],
+        ["Faltas sofridas",["foul_suffered"]],
+        ["Cartões amarelos",["yellow_card"]],
+        ["Cartões vermelhos",["red_card"]],
+        ["Defesas das guarda-redes",["keeper_save_incomplete","keeper_save_complete","keeper_difficult_save","keeper_big_chance_saved"]],
+        ["Golos sofridos pelas guarda-redes",["keeper_goal_conceded"]],
+        ["Reposições tentadas",["keeper_distribution_success","keeper_distribution_failed"]],
+        ["Saídas tentadas",["keeper_exit_success","keeper_exit_failed"]],
+        ["Ações de jogo de pés",["keeper_foot_play_success","keeper_foot_play_failed"]],
+        ["Foras",["team_kick_in"]],
+        ["Cantos",["team_corner"]],
+        ["Livres",["team_free_kick"]],
         ["Remates adversários",["opponent_shot"]],
-        ["Decisão por penáltis",["penalty_goal","penalty_saved","penalty_post","penalty_wide"]]
+        ["Penáltis",["penalty_goal","penalty_saved","penalty_post","penalty_wide"]]
       ];
-      const collectiveRows=collectiveGroups.flatMap(([label,types])=>{
+      const collectiveRows=collectiveActions.flatMap(([label,types])=>{
         const ours=count(own,types),theirs=count(opponent,types);
-        return ours||theirs?[[label,String(ours),String(theirs),types.length===1?"—":String(ours+theirs)]]:[];
+        return ours||theirs?[[label,String(ours),String(theirs)]]:[];
       });
       const passAttempts=count(own,["pass_success","pass_failed"]),dribbleAttempts=count(own,["dribble_success","dribble_failed"]);
       const shotAttempts=count(own,["shot_on_target","shot_off_target","shot_post","shot_blocked"]);
@@ -570,17 +586,15 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       });
       const lineupRows=(period:number)=>lineups.filter(row=>row.period===period).map(row=>[row.position,name(row.player_id)]);
       const substitutionRows=substitutions.map(row=>[moment(row),name(row.player_out_id),name(row.player_in_id),row.position_slot??"Sem posição"]);
-      const timelineRows=events.map(row=>[moment(row),row.team_side==="own"?ownName:opponentName,name(row.player_id),eventLabels[row.event_type]??row.event_type.replaceAll("_"," "),detailText(row.details)]);
-
       const homeClubId=sideClubId(match,"home"),awayClubId=sideClubId(match,"away");
-      const dateForFile=match.match_date?match.match_date.split("-").reverse().join(" "):"DATA POR DEFINIR";
-      const fileOpponent=(match.home_is_own_team?sideLabel(match,"away"):sideLabel(match,"home")).toLocaleUpperCase("pt-PT");
-      const fileName="RELATÓRIO JOGO VS "+fileOpponent+" - "+dateForFile;
+      const dateForFile=match.match_date??"data-por-definir";
+      const fileOpponent=(match.home_is_own_team?sideLabel(match,"away"):sideLabel(match,"home")).trim().toLocaleUpperCase("pt-PT");
+      const fileName="RELATORIO_DE_JOGO_NUCLEO_VS_"+fileOpponent.replace(/[^A-Z0-9]+/g,"_")+"_"+dateForFile;
       const sections:PdfSection[]=[
         {title:"Identificação do encontro",rows:[
           ["Tipo de jogo",matchType],["Competição",competition?.name??"Jogo amigável / sem competição"],["Época",competition?.season_label??"—"],["Fase · grupo · jornada",stage],
           ["Data",date],["Hora",match.kickoff_time?.slice(0,5)??"Por definir"],["Pavilhão",pavilion?.name??"Por definir"],["Localidade",pavilion?.city??"—"],
-          ["Resultado",resultLabel],["Resultado do Núcleo",ownResult],["Estado",STATUS_LABELS[match.status]??match.status],["Duração de cada parte",clockResult.data?.regular_period_duration_seconds?Math.round(clockResult.data.regular_period_duration_seconds/60)+" min":"—"],["Períodos",clockResult.data?.number_of_periods?String(clockResult.data.number_of_periods):"2"],["Prolongamento",clockResult.data?.overtime_allowed?"Previsto":"Não previsto"],["Notas do jogo",match.notes??"—"],["Vídeo associado",match.video_url??"—"]
+          ["Resultado",resultLabel],["Estado",STATUS_LABELS[match.status]??match.status],["Duração de cada parte",clockResult.data?.regular_period_duration_seconds?Math.round(clockResult.data.regular_period_duration_seconds/60)+" min":"—"],["Períodos",clockResult.data?.number_of_periods?String(clockResult.data.number_of_periods):"2"],["Prolongamento",clockResult.data?.overtime_allowed?"Previsto":"Não previsto"],["Notas do jogo",match.notes??"—"]
         ] as [string,string][]},
         {title:"Síntese do desempenho coletivo",rows:[
           ["Classificação coletiva",teamRating?Number(teamRating.rating).toFixed(2)+"/10":"—"],
@@ -588,14 +602,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           ["Substituições",String(substitutions.length)],["Remates adversários",String(count(opponent,["opponent_shot"]))],
           ["Cantos · foras · livres",count(own,["team_corner"])+ " · "+count(own,["team_kick_in"])+ " · "+count(own,["team_free_kick"])]
         ] as [string,string][]},
-        {title:"Indicadores coletivos",table:{headers:["Indicador","Núcleo","Adversário","Total / nota"],rows:[
-          ...collectiveRows,
-          ["Passes certos / tentados",String(count(own,["pass_success"]))+" / "+String(passAttempts),"—",pct(count(own,["pass_success"]),passAttempts)],
-          ["Dribles certos / tentados",String(count(own,["dribble_success"]))+" / "+String(dribbleAttempts),"—",pct(count(own,["dribble_success"]),dribbleAttempts)],
-          ["Remates enquadrados / tentados",String(count(own,["shot_on_target"]))+" / "+String(shotAttempts),"—",pct(count(own,["shot_on_target"]),shotAttempts)],
-          ["Grandes oportunidades aproveitadas / tentadas",String(count(own,["big_chance_converted"]))+" / "+String(chanceAttempts),"—",pct(count(own,["big_chance_converted"]),chanceAttempts)],
-          ["Penáltis convertidos / tentados",String(count(own,["penalty_goal"]))+" / "+String(penaltyAttempts),"—",pct(count(own,["penalty_goal"]),penaltyAttempts)]
-        ]}},
+        {title:"Indicadores coletivos",table:{headers:["Ação","Núcleo","Adversário"],rows:collectiveRows}},
         {title:"Componentes da avaliação coletiva",table:{headers:["Dimensão","Classificação","Interpretação"],rows:Object.entries(teamRating?.components??{}).map(([key,value])=>[({result:"Resultado",attack:"Ataque",defence:"Defesa",technique:"Execução técnica",discipline:"Disciplina",individual:"Contributo individual"} as Record<string,string>)[key]??key,Number(value).toFixed(2)+"/10","Avaliação automática"]) }},
         {title:"Cinco inicial",paragraphs:["Alinhamentos iniciais guardados para cada período do encontro."]},
         {title:"Cinco inicial · 1.ª parte",table:{headers:["Posição","Atleta"],rows:lineupRows(1)}},
@@ -608,13 +615,13 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         {title:"Estatísticas individuais · guarda-redes",table:{headers:["Guarda-redes","Defesas / golos sofridos","Reposições certas / tent.","Saídas certas / tent."],rows:roleRows("keeper").map(row=>[row.name,row.saves+" / "+row.conceded,row.distributionGood+" / "+row.distributions,row.exitGood+" / "+row.exits])}},
         {title:"Contributo ofensivo das guarda-redes",table:{headers:["Guarda-redes","Golos / assistências","Passes certos / tentados","Rating"],rows:roleRows("keeper").map(row=>[row.name,row.goals+" / "+row.assists,row.passesGood+" / "+row.passes,(ratings.find(item=>playerById.get(item.player_id)?.name===row.name)?.rating??null)===null?"—":Number(ratings.find(item=>playerById.get(item.player_id)?.name===row.name)?.rating).toFixed(2)+"/10"])}},
         {title:"Jogo de pés e disciplina · guarda-redes",table:{headers:["Guarda-redes","Jogo de pés certo / tent.","Faltas cometidas / sofridas","Amarelos · vermelhos"],rows:roleRows("keeper").map(row=>[row.name,row.footPlayGood+" / "+row.footPlay,row.fouls+" / "+row.foulsSuffered,row.yellow+" · "+row.red])}},
-        {title:"Histórico de substituições",table:{headers:["Momento","Sai","Entra","Posição"],rows:substitutionRows}},
-        {title:"Cronologia de acontecimentos",table:{headers:["Momento","Equipa","Atleta","Acontecimento"],rows:timelineRows.map(row=>[row[0],row[1],row[2],row[3]+(row[4]?" · "+row[4]:"")])}}
+        {title:"Histórico de substituições",table:{headers:["Momento","Sai","Entra","Posição"],rows:substitutionRows}}
       ].filter(section=>!section.table||section.table.rows.length>0);
       if(!events.length&&!ratings.length&&!substitutions.length&&!lineups.length)sections.splice(2,sections.length-2,{title:"Registo estatístico",paragraphs:["Este jogo ainda não tem acontecimentos, alinhamentos, substituições ou estatísticas individuais registadas."]});
-      await downloadClubPdf("Relatório do jogo",ownName+" · "+opponentName+" · "+resultLabel,sections,fileName,{
+      await downloadClubPdf("Relatório de jogo",ownName+" vs "+opponentName+" · "+resultLabel,sections,fileName,{
         includeLogo:false,
-        headerLogos:{homeUrl:clubLogoUrls[homeClubId]??"",awayUrl:clubLogoUrls[awayClubId]??""}
+        headerLogos:{homeUrl:clubLogoUrls[homeClubId]??"",awayUrl:clubLogoUrls[awayClubId]??""},
+        externalLinks:match.video_url?[{label:"ABRIR VÍDEO COMPLETO NO YOUTUBE",url:match.video_url}]:[]
       });
     } catch (error) {
       console.error("Erro ao exportar jogo:",error);
