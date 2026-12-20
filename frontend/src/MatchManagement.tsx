@@ -607,7 +607,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           ["Substituições",String(substitutions.length)],["Remates adversários",String(count(opponent,["opponent_shot"]))],
           ["Cantos · foras · livres",count(own,["team_corner"])+ " · "+count(own,["team_kick_in"])+ " · "+count(own,["team_free_kick"])]
         ] as [string,string][]},
-        {title:"Indicadores coletivos",table:{headers:["Ação","Núcleo · Certas / tentadas (%)","Adversário · Certas / tentadas (%)"],rows:collectiveRows}},
+        {title:"Indicadores coletivos",table:{headers:["Ação","Núcleo · Certas / tentadas (%)"],rows:collectiveRows.map(row=>[row[0],row[1]])}},
         {title:"Componentes da avaliação coletiva",table:{headers:["Dimensão","Classificação","Interpretação"],rows:Object.entries(teamRating?.components??{}).map(([key,value])=>[({result:"Resultado",attack:"Ataque",defence:"Defesa",technique:"Execução técnica",discipline:"Disciplina",individual:"Contributo individual"} as Record<string,string>)[key]??key,Number(value).toFixed(2)+"/10","Avaliação automática"]) }},
         {title:"Cinco inicial",paragraphs:["Alinhamentos iniciais guardados para cada período do encontro."]},
         {title:"Cinco inicial · 1.ª parte",table:{headers:["Posição","Atleta"],rows:lineupRows(1)}},
