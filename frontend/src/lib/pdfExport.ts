@@ -1,7 +1,7 @@
 import { supabase } from "./supabase";
 
 export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string };
-export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][] }; people?: PdfPerson[] };
+export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][]; logoUrls?: (string | null)[] }; people?: PdfPerson[] };
 type PdfExternalLink = { label: string; url: string };
 
 const blobDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
@@ -220,6 +220,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   let logoWidth = 0;
   let logoHeight = 0;
   const headerLogoBytes: { home: Uint8Array | null; away: Uint8Array | null } = { home: null, away: null };
+  const tableLogoBytes = new Map<string, Uint8Array>();
 
   const color = (hex: string) => {
     const value = hex.replace("#", "");
@@ -361,6 +362,30 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       loadHeaderLogo(headerLogos.homeUrl), loadHeaderLogo(headerLogos.awayUrl)
     ]);
   }
+
+  const tableLogoUrls = [...new Set(sections.flatMap(section => section.table?.logoUrls ?? []).filter((url): url is string => !!url))];
+  await Promise.all(tableLogoUrls.map(async (url) => {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return;
+      const image = new Image();
+      image.src = await blobDataUrl(await response.blob());
+      await new Promise<void>((resolve, reject) => {
+        if (image.complete && image.naturalWidth) resolve();
+        else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Logótipo indisponível")); }
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = 120; canvas.height = 120;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.fillStyle = "#ffffff"; context.fillRect(0, 0, 120, 120);
+      const scale = Math.min(104 / image.naturalWidth, 104 / image.naturalHeight);
+      const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+      context.drawImage(image, (120-width)/2, (120-height)/2, width, height);
+      const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar o logótipo.")), "image/jpeg", 0.92));
+      tableLogoBytes.set(url, new Uint8Array(await jpeg.arrayBuffer()));
+    } catch (error) { console.warn("Não foi possível carregar o logótipo de uma equipa.", error); }
+  }));
 
   beginPage();
   if (options.externalLinks?.length) {
