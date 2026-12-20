@@ -513,7 +513,11 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       ];
       const collectiveRows=collectiveActions.flatMap(([label,types])=>{
         const ours=count(own,types),theirs=count(opponent,types);
-        return ours||theirs?[[label,String(ours),String(theirs)]]:[];
+        if(label==="Remates adversários") return theirs?[[label,String(theirs)]]:[];
+        return [
+          ...(ours?[[label+" · Núcleo",String(ours)]]:[]),
+          ...(theirs?[[label+" · Adversário",String(theirs)]]:[])
+        ];
       });
       const playerEventRows=(playerId:string,role:"keeper"|"field")=>{
         const playerEvents=own.filter(row=>row.player_id===playerId);
@@ -581,7 +585,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
           ["Substituições",String(substitutions.length)],["Remates adversários",String(count(opponent,["opponent_shot"]))],
           ["Cantos · foras · livres",count(own,["team_corner"])+ " · "+count(own,["team_kick_in"])+ " · "+count(own,["team_free_kick"])]
         ] as [string,string][]},
-        {title:"Indicadores coletivos",table:{headers:["Ação","Núcleo","Adversário"],rows:collectiveRows}},
+        {title:"Indicadores coletivos",table:{headers:["Ação","N.º"],rows:collectiveRows}},
         {title:"Componentes da avaliação coletiva",table:{headers:["Dimensão","Classificação","Interpretação"],rows:Object.entries(teamRating?.components??{}).map(([key,value])=>[({result:"Resultado",attack:"Ataque",defence:"Defesa",technique:"Execução técnica",discipline:"Disciplina",individual:"Contributo individual"} as Record<string,string>)[key]??key,Number(value).toFixed(2)+"/10","Avaliação automática"]) }},
         {title:"Cinco inicial",paragraphs:["Alinhamentos iniciais guardados para cada período do encontro."]},
         {title:"Cinco inicial · 1.ª parte",table:{headers:["Posição","Atleta"],rows:lineupRows(1)}},
