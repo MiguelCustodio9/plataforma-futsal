@@ -2,6 +2,7 @@ import { supabase } from "./supabase";
 
 export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][] }; people?: PdfPerson[] };
+type PdfExternalLink = { label: string; url: string };
 
 const blobDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();
@@ -205,12 +206,14 @@ export async function downloadConvocationPdf(data: ConvocationPdfInput, fileName
 }
 
 // Gera um PDF verdadeiro no browser, sem abrir pré-visualização nem criar ficheiros HTML.
-export async function downloadClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string, options: { includeLogo?: boolean; headerLogos?: { homeUrl?: string; awayUrl?: string } } = {}) {
+export async function downloadClubPdf(title: string, subtitle: string, sections: PdfSection[], fileName: string, options: { includeLogo?: boolean; headerLogos?: { homeUrl?: string; awayUrl?: string }; externalLinks?: PdfExternalLink[] } = {}) {
   const pageWidth = 595.28;
   const pageHeight = 841.89;
   const margin = 42;
   const contentWidth = pageWidth - margin * 2;
   const pages: string[][] = [];
+  const pageLinks: { x:number; y:number; width:number; height:number; url:string }[][] = [];
+  let currentPageLinks: { x:number; y:number; width:number; height:number; url:string }[] = [];
   let commands: string[] = [];
   let y = pageHeight - 142;
   let logoBytes: Uint8Array | null = null;
@@ -256,9 +259,10 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     drawText("NÚCLEO SPORTING CP CASTELO BRANCO · DESDE 1992", margin, pageHeight - 27, 7, "#718278", true);
     drawText("PÁGINA " + pageNumber, pageWidth - margin - 48, pageHeight - 27, 7, "#718278");
   };
-  const finishPage = () => { footer(pages.length + 1); pages.push(commands); };
+  const finishPage = () => { footer(pages.length + 1); pages.push(commands); pageLinks.push(currentPageLinks); };
   const beginPage = (continuation = false) => {
     commands = [];
+    currentPageLinks = [];
     drawRect(0, 0, pageWidth, pageHeight, "#f5f8f6");
     drawRect(0, 0, pageWidth, 124, "#062f20");
     drawRect(0, 0, 8, 124, "#78bd8b");
@@ -359,6 +363,18 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   }
 
   beginPage();
+  if (options.externalLinks?.length) {
+    drawRect(margin, y, contentWidth, 32, "#e4f2e8", "#b8d7c2");
+    let linkX = margin + 12;
+    for (const item of options.externalLinks) {
+      const label = item.label || "ABRIR LINK";
+      drawText(label, linkX, y + 10, 8, "#08723d", true);
+      const linkWidth = Math.min(contentWidth - 24, label.length * 4.8 + 8);
+      currentPageLinks.push({ x:linkX-2, y:y+7, width:linkWidth, height:18, url:item.url });
+      linkX += linkWidth + 12;
+    }
+    y += 42;
+  }
   for (const section of sections) {
     const estimated = 42 + (section.rows?.length ?? 0) * 29 + (section.paragraphs?.length ?? 0) * 18;
     ensureSpace(Math.min(estimated, 150));
@@ -464,12 +480,14 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const homeLogoObjectId = headerLogoBytes.home ? imageObject(headerLogoBytes.home,180,180) : 0;
   const awayLogoObjectId = headerLogoBytes.away ? imageObject(headerLogoBytes.away,180,180) : 0;
   const pageIds: number[] = [];
-  pages.forEach(pageCommands => {
+  pages.forEach((pageCommands,pageIndex) => {
     const stream = ascii(pageCommands.join("\n"));
     const contentId = addObject(concat([ascii("<< /Length " + stream.length + " >>\nstream\n"), stream, ascii("\nendstream")]));
     const imageEntries = [logoObjectId ? "/Logo " + logoObjectId + " 0 R" : "",homeLogoObjectId ? "/HomeLogo " + homeLogoObjectId + " 0 R" : "",awayLogoObjectId ? "/AwayLogo " + awayLogoObjectId + " 0 R" : ""].filter(Boolean);
     const imageResource = imageEntries.length ? " /XObject << " + imageEntries.join(" ") + " >>" : "";
-    pageIds.push(addObject("<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + pageWidth + " " + pageHeight + "] /Resources << /Font << /F1 " + fontRegularId + " 0 R /F2 " + fontBoldId + " 0 R >>" + imageResource + " >> /Contents " + contentId + " 0 R >>"));
+    const annotations = (pageLinks[pageIndex] ?? []).map(link => { const x1=link.x, x2=link.x+link.width, y1=pageHeight-link.y-link.height, y2=pageHeight-link.y; const safeUrl=encodeURI(link.url).replaceAll("\\","\\\\").replaceAll("(","\\(").replaceAll(")","\\)"); return addObject("<< /Type /Annot /Subtype /Link /Rect ["+[x1,y1,x2,y2].map(value=>value.toFixed(2)).join(" ")+"] /Border [0 0 0] /A << /S /URI /URI ("+safeUrl+") /NewWindow true >> >>"); });
+    const annotationEntries=annotations.length?" /Annots ["+annotations.map(id=>id+" 0 R").join(" ")+"]":"";
+    pageIds.push(addObject("<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + pageWidth + " " + pageHeight + "] /Resources << /Font << /F1 " + fontRegularId + " 0 R /F2 " + fontBoldId + " 0 R >>" + imageResource + " >> /Contents " + contentId + " 0 R"+annotationEntries+" >>"));
   });
   objects[pagesId - 1] = ascii("<< /Type /Pages /Kids [" + pageIds.map(id => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>");
   const parts: Uint8Array[] = [ascii("%PDF-1.4\n%âãÏÓ\n")];
