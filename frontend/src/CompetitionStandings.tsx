@@ -171,13 +171,148 @@ export function CompetitionStandings({ competition }: { competition: Competition
     return result;
   }, [phases, groups, matches, participants, ownTeamName, participantNames]);
 
+  const exportStandingsPng = async () => {
+    if (loading || blocks.length === 0) return;
+    try {
+      const width = 1600;
+      const padding = 72;
+      const titleHeight = 250;
+      const blockHeaderHeight = 86;
+      const tableHeaderHeight = 58;
+      const rowHeight = 62;
+      const blockGap = 44;
+      const tableColumns = [
+        { label: "#", ratio: 0.055 },
+        { label: "EQUIPA", ratio: 0.365 },
+        { label: "J", ratio: 0.064 },
+        { label: "V", ratio: 0.064 },
+        { label: "E", ratio: 0.064 },
+        { label: "D", ratio: 0.064 },
+        { label: "GM", ratio: 0.074 },
+        { label: "GS", ratio: 0.074 },
+        { label: "DG", ratio: 0.074 },
+        { label: "PTS", ratio: 0.102 }
+      ];
+      const visibleBlocks = blocks.filter(block => block.rows.length > 0);
+      const height = titleHeight + visibleBlocks.reduce((sum, block) =>
+        sum + blockHeaderHeight + tableHeaderHeight + block.rows.length * rowHeight + blockGap, 0) + 100;
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Não foi possível preparar a imagem.");
+      context.fillStyle = "#f3f7f4";
+      context.fillRect(0, 0, width, height);
+      const roundedRect = (x: number, y: number, w: number, h: number, radius: number) => {
+        context.beginPath();
+        context.roundRect(x, y, w, h, radius);
+      };
+      context.fillStyle = "#073b25";
+      context.fillRect(0, 0, width, titleHeight);
+      context.fillStyle = "#70c18a";
+      context.fillRect(0, 0, 12, titleHeight);
+      context.fillStyle = "#bfe0ca";
+      context.font = "700 22px Arial";
+      context.fillText("NÚCLEO SPORTING CP CASTELO BRANCO  ·  SOMOS NÚCLEO DESDE 1992", padding, 62);
+      context.fillStyle = "#ffffff";
+      context.font = "700 48px Arial";
+      context.fillText("CLASSIFICAÇÃO", padding, 132);
+      context.font = "600 26px Arial";
+      context.fillStyle = "#d7eadc";
+      context.fillText(competition.name, padding, 180);
+      context.font = "20px Arial";
+      context.fillStyle = "#b7d5c0";
+      context.fillText("ÉPOCA " + competition.season_label + "  ·  " + new Date().toLocaleDateString("pt-PT"), padding, 218);
+
+      let y = titleHeight + 34;
+      const colWidths = tableColumns.map(column => column.ratio * (width - padding * 2));
+      for (const block of visibleBlocks) {
+        context.fillStyle = "#ffffff";
+        roundedRect(padding, y, width - padding * 2, blockHeaderHeight + tableHeaderHeight + block.rows.length * rowHeight, 18);
+        context.fill();
+        context.fillStyle = "#e7f1e9";
+        roundedRect(padding, y, width - padding * 2, blockHeaderHeight, 18);
+        context.fill();
+        context.fillStyle = "#16804b";
+        context.fillRect(padding, y, 7, blockHeaderHeight);
+        context.fillStyle = "#0b5633";
+        context.font = "700 17px Arial";
+        context.fillText(block.phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "FASE REGULAR", padding + 28, y + 29);
+        context.font = "700 27px Arial";
+        context.fillStyle = "#173c29";
+        context.fillText(block.phase.name + (block.group ? " · " + block.group.name : block.phase.phase_type === "groups" ? " · Jogos sem grupo" : ""), padding + 28, y + 64);
+        context.font = "600 17px Arial";
+        context.fillStyle = "#62766a";
+        context.textAlign = "right";
+        context.fillText(block.rows.length + " EQUIPAS", width - padding - 24, y + 48);
+        context.textAlign = "left";
+        y += blockHeaderHeight;
+
+        context.fillStyle = "#0b3b26";
+        context.fillRect(padding, y, width - padding * 2, tableHeaderHeight);
+        let x = padding;
+        tableColumns.forEach((column, index) => {
+          context.fillStyle = "#ffffff";
+          context.font = "700 17px Arial";
+          context.textAlign = index === 1 ? "left" : "center";
+          context.fillText(column.label, x + (index === 1 ? 18 : colWidths[index] / 2), y + 36);
+          x += colWidths[index];
+        });
+        y += tableHeaderHeight;
+
+        block.rows.forEach((row, index) => {
+          context.fillStyle = row.id === "own" ? "#e5f3e9" : index % 2 === 0 ? "#ffffff" : "#f4f7f5";
+          context.fillRect(padding, y, width - padding * 2, rowHeight);
+          context.fillStyle = "#dce8df";
+          context.fillRect(padding, y + rowHeight - 1, width - padding * 2, 1);
+          const values = [
+            String(index + 1), row.name, String(row.played), String(row.wins), String(row.draws),
+            String(row.losses), String(row.goalsFor), String(row.goalsAgainst),
+            (row.goalsFor - row.goalsAgainst > 0 ? "+" : "") + String(row.goalsFor - row.goalsAgainst),
+            String(row.points)
+          ];
+          let cellX = padding;
+          values.forEach((value, cellIndex) => {
+            context.fillStyle = cellIndex === 9 ? "#0b5633" : "#20372a";
+            context.font = (cellIndex === 1 || cellIndex === 9 ? "700 " : "500 ") + (cellIndex === 1 ? "20px" : "19px") + " Arial";
+            context.textAlign = cellIndex === 1 ? "left" : "center";
+            const textX = cellIndex === 1 ? cellX + 18 : cellX + colWidths[cellIndex] / 2;
+            context.fillText(value, textX, y + 39, cellIndex === 1 ? colWidths[cellIndex] - 30 : colWidths[cellIndex] - 8);
+            cellX += colWidths[cellIndex];
+          });
+          y += rowHeight;
+        });
+        y += blockGap;
+      }
+      context.textAlign = "left";
+      context.fillStyle = "#718278";
+      context.font = "16px Arial";
+      context.fillText("J · Jogos  |  V · Vitórias  |  E · Empates  |  D · Derrotas  |  GM · Golos marcados  |  GS · Golos sofridos  |  DG · Diferença de golos  |  Pts · Pontos", padding, height - 42);
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(value => value ? resolve(value) : reject(new Error("Não foi possível gerar o PNG.")), "image/png")
+      );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = ("classificacao-" + competition.name + "-" + competition.season_label)
+        .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9-]+/gi, "-").toLowerCase() + ".png";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (exportError) {
+      console.error("Erro ao exportar classificação:", exportError);
+      window.alert("Não foi possível gerar a imagem da classificação.");
+    }
+  };
+
   const playedCount = matches.filter(completedMatch).length;
   const phaseCount = phases.filter((phase) => phase.phase_type !== "knockout").length;
 
   return <section className="competition-standings">
     <div className="competition-standings-heading">
       <div className="competition-standings-heading-copy"><span className="eyebrow">CLASSIFICAÇÕES · {competition.season_label}</span><h3>{competition.name}</h3><p>Atualizadas automaticamente com os resultados dos jogos concluídos.</p></div>
-      <div className="competition-standings-actions"><button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
+      <div className="competition-standings-actions"><button type="button" className="competition-standings-export-button" onClick={() => void exportStandingsPng()} disabled={loading || blocks.length === 0} aria-label="Exportar classificação em imagem PNG"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 4.5h14v11H3zM6 12l2.2-2.3 2 2 1.8-1.8 2 2.1M7 7.5h.01" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg><span>Exportar PNG</span></button><button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>↻ Atualizar</button></div>
     </div>
     <div className="competition-standings-summary"><article><span>Jogos concluídos</span><strong>{playedCount}</strong></article><article><span>Fases classificativas</span><strong>{phaseCount}</strong></article><article><span>Critérios de desempate</span><strong>4</strong></article></div>
     <p className="competition-standings-rules"><strong>Desempate:</strong> pontos → confronto direto → diferença de golos → golos marcados.</p>
