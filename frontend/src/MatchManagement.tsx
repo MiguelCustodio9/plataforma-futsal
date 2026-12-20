@@ -480,7 +480,6 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       const date=match.match_date?new Date(match.match_date+"T12:00:00").toLocaleDateString("pt-PT"):"Por definir";
       const stage=[phaseResult.data?.name,groupResult.data?.name,match.round_number&&match.competition_id?"Jornada "+match.round_number:null].filter(Boolean).join(" · ") || (match.match_type==="friendly"?"Jogo amigável":"Fase/Jornada por definir");
       const matchType=match.match_type==="friendly"?"Amigável"+(match.friendly_type?" · "+(FRIENDLY_TYPES.find(([value])=>value===match.friendly_type)?.[1]??match.friendly_type):""):"Oficial";
-      const periodName=(period:number)=>period===1?"1.ª parte":period===2?"2.ª parte":period===5?"Penáltis":period>2?"Prolongamento · "+(period-2)+".ª parte":"Período "+period;
       const collectiveActions:[string,string[]][]=[
         ["Golos",["goal","own_goal"]],
         ["Assistências",["assist"]],
