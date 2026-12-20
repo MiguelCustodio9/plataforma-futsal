@@ -62,7 +62,14 @@ export function CompetitionStandings({ competition }: { competition: Competition
         String(club.short_name ?? "").trim().toLocaleLowerCase("pt-PT") === "núcleo scp cb"
       );
       setOwnTeamName(ownClub?.short_name || ownClub?.name || "Núcleo Sporting CP Castelo Branco");
-      setOwnTeamLogoUrl(ownClub?.logo_path ? clubLogoUrlMap[ownClub.id] ?? "" : "");
+      let ownLogo = ownClub?.logo_path ? clubLogoUrlMap[ownClub.id] ?? "" : "";
+      if (!ownLogo) {
+        try {
+          const { data: emblemPath } = await supabase.rpc("get_platform_club_emblem_path");
+          if (emblemPath) ownLogo = supabase.storage.from("platform-branding").getPublicUrl(emblemPath).data.publicUrl;
+        } catch { /* Mantém a identificação textual da equipa. */ }
+      }
+      setOwnTeamLogoUrl(ownLogo);
     } catch (loadError) {
       console.error("Erro ao carregar classificações:", loadError);
       setError("Não foi possível carregar as classificações. Confirma se as migrations de competições e calendário foram aplicadas.");
@@ -178,7 +185,20 @@ export function CompetitionStandings({ competition }: { competition: Competition
       const padding = 72;
       const logoImages = new Map<string, HTMLImageElement>();
       const logoUrls = [...new Set([ownTeamLogoUrl, ...Object.values(clubLogoUrls)].filter(Boolean))];
-      await Promise.all(logoUrls.map(async (url) => { try { const image = new Image(); image.crossOrigin = "anonymous"; image.src = url; await new Promise<void>((resolve, reject) => { if (image.complete && image.naturalWidth) resolve(); else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); } }); logoImages.set(url, image); } catch { /* Mantém o nome se o logótipo não estiver acessível. */ } }));
+      await Promise.all(logoUrls.map(async (url) => {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Emblema indisponível");
+          const blobUrl = URL.createObjectURL(await response.blob());
+          const image = new Image();
+          image.src = blobUrl;
+          await new Promise<void>((resolve, reject) => {
+            if (image.complete && image.naturalWidth) resolve();
+            else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
+          });
+          logoImages.set(url, image);
+        } catch { /* Mantém o nome se o logótipo não estiver acessível. */ }
+      }));
       const titleHeight = 250;
       const blockHeaderHeight = 86;
       const tableHeaderHeight = 58;
