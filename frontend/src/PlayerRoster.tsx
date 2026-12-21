@@ -696,14 +696,18 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     const orderedPositions = ["GR","Fixo","Ala","Pivot","Universal"];
     const sections = orderedPositions.map(position => ({
       title: positionLabels[position],
-      people: currentPlayers.filter(player => player.positions?.includes(position)).sort((a,b)=>(a.preferred_number??99)-(b.preferred_number??99)||a.name.localeCompare(b.name,"pt-PT")).map(player => ({
+      people: currentPlayers.filter(player => player.positions?.[0] === position).sort((a,b)=>(a.preferred_number??99)-(b.preferred_number??99)||a.name.localeCompare(b.name,"pt-PT")).map(player => ({
         name: player.name,
-        subtitle: "N.º " + (player.preferred_number ?? "—") + " · " + positionLabels[position] + (playersWhoLeftDuringSeason.includes(player.id) ? " · SAIU DURANTE A ÉPOCA" : ""),
+        subtitle: [
+          "N.º " + (player.preferred_number ?? "—"),
+          player.positions?.[1] ? "Secundária: " + (positionLabels[player.positions[1]] ?? player.positions[1]) : "Sem posição secundária",
+          playersWhoLeftDuringSeason.includes(player.id) ? "SAIU DURANTE A ÉPOCA" : ""
+        ].filter(Boolean).join(" · "),
         age: ageFromDate(player.birth_date) + " anos",
         photoUrl: photoUrls[player.id]
       }))
     })).filter(section => section.people.length);
-    void downloadClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista oficial de jogadoras organizada por posição", sections, "PLANTEL-" + CURRENT_SEASON_LABEL.replace("/","-"));
+    void downloadClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista oficial de jogadoras organizada exclusivamente pela posição principal", sections, "PLANTEL-" + CURRENT_SEASON_LABEL.replace("/","-"));
   };
 
   const exportPlayerPdf = async () => {
