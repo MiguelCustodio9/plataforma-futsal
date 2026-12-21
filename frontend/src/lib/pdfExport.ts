@@ -216,7 +216,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   let currentPageLinks: { x:number; y:number; width:number; height:number; url:string }[] = [];
   let commands: string[] = [];
   let y = pageHeight - 142;
-  let logoBytes: Uint8Array | null = null;
+  let logoRgbBytes: Uint8Array | null = null;
+  let logoAlphaBytes: Uint8Array | null = null;
   let logoWidth = 0;
   let logoHeight = 0;
   const headerLogoBytes: { home: Uint8Array | null; away: Uint8Array | null } = { home: null, away: null };
@@ -285,8 +286,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     if (headerLogoBytes.home) {
       drawRoundRect(30, 29, 90, 90, 16, "#f5faf6", "#b8d8c3");
       commands.push("q 72 0 0 72 39 " + (pageHeight - 110) + " cm /HomeLogo Do Q");
-    } else if (logoBytes) {
-      drawRoundRect(32, 31, 86, 86, 13, "#ffffff");
+    } else if (logoRgbBytes) {
       commands.push("q 74 0 0 74 38 " + (pageHeight - 112) + " cm /Logo Do Q");
     }
     if (headerLogoBytes.away) {
@@ -340,18 +340,22 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       canvas.height = logoCanvasSize;
       const context = canvas.getContext("2d");
       if (context) {
-        context.fillStyle = "#ffffff";
-        context.fillRect(0, 0, logoCanvasSize, logoCanvasSize);
+        // Mantém a transparência original do emblema para o integrar diretamente no cabeçalho verde.
+        context.clearRect(0, 0, logoCanvasSize, logoCanvasSize);
         const padding = 20;
         const scale = Math.min((logoCanvasSize - padding * 2) / image.naturalWidth, (logoCanvasSize - padding * 2) / image.naturalHeight);
         const drawWidth = image.naturalWidth * scale;
         const drawHeight = image.naturalHeight * scale;
         context.drawImage(image, (logoCanvasSize - drawWidth) / 2, (logoCanvasSize - drawHeight) / 2, drawWidth, drawHeight);
-        // Usar o mesmo JPEG incorporado diretamente no PDF que já funciona no calendário anual.
-        const jpeg = await new Promise<Blob>((resolve, reject) =>
-          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar o emblema.")), "image/jpeg", 0.94)
-        );
-        logoBytes = new Uint8Array(await jpeg.arrayBuffer());
+        const pixels = context.getImageData(0, 0, logoCanvasSize, logoCanvasSize).data;
+        logoRgbBytes = new Uint8Array(logoCanvasSize * logoCanvasSize * 3);
+        logoAlphaBytes = new Uint8Array(logoCanvasSize * logoCanvasSize);
+        for (let source = 0, rgb = 0, alpha = 0; source < pixels.length; source += 4, rgb += 3, alpha += 1) {
+          logoRgbBytes[rgb] = pixels[source];
+          logoRgbBytes[rgb + 1] = pixels[source + 1];
+          logoRgbBytes[rgb + 2] = pixels[source + 2];
+          logoAlphaBytes[alpha] = pixels[source + 3];
+        }
         logoWidth = logoCanvasSize;
         logoHeight = logoCanvasSize;
       }
@@ -691,7 +695,12 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     const prefix = ascii("<< /Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + bytes.length + " >>\nstream\n");
     return addObject(concat([prefix, bytes, ascii("\nendstream")]));
   };
-  if (logoBytes) logoObjectId = imageObject(logoBytes, logoWidth, logoHeight);
+  if (logoRgbBytes && logoAlphaBytes) {
+    const alphaPrefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceGray /BitsPerComponent 8 /Length " + logoAlphaBytes.length + " >>\nstream\n");
+    const alphaObjectId = addObject(concat([alphaPrefix, logoAlphaBytes, ascii("\nendstream")]));
+    const rgbPrefix = ascii("<< /Type /XObject /Subtype /Image /Width " + logoWidth + " /Height " + logoHeight + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask " + alphaObjectId + " 0 R /Length " + logoRgbBytes.length + " >>\nstream\n");
+    logoObjectId = addObject(concat([rgbPrefix, logoRgbBytes, ascii("\nendstream")]));
+  }
   const homeLogoObjectId = headerLogoBytes.home ? imageObject(headerLogoBytes.home,180,180) : 0;
   const awayLogoObjectId = headerLogoBytes.away ? imageObject(headerLogoBytes.away,180,180) : 0;
   const tableLogoObjectIds = new Map<string, number>();
