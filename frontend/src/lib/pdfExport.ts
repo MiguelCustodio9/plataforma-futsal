@@ -272,7 +272,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     else if (logoBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
     if (headerLogoBytes.away) commands.push("q 48 0 0 48 " + (pageWidth - 82) + " " + (pageHeight - 86) + " cm /AwayLogo Do Q");
     const headerX = options.headerLogos ? 96 : options.includeLogo === false ? margin : 134;
-    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 31, 10, "#ffffff", true);
+    drawText("NÚCLEO DO SPORTING CLUBE DE PORTUGAL DE CASTELO BRANCO", headerX, 25, 8, "#ffffff", true);
     drawText("SOMOS NÚCLEO · DESDE 1992", headerX, 52, 8, "#bfe0ca", true);
     drawText("RELATÓRIO DESPORTIVO · PLATAFORMA OFICIAL", headerX, 72, 7, "#e0eee4");
     drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin, 146, 16, "#0b5633", true);
@@ -416,8 +416,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     // Mantém o título da secção junto do cabeçalho e da primeira linha da tabela.
     ensureSpace(Math.max(section.table ? 76 : 30, Math.min(estimated, 150)));
     drawRect(margin, y + 1, 3, 15, "#3b9b61");
-    drawText(section.title.toLocaleUpperCase("pt-PT"), margin + 10, y, 10, "#0b5633", true);
-    y += 25;
+    const sectionTitleLines = wrapText(section.title.toLocaleUpperCase("pt-PT"), 72);
+    sectionTitleLines.forEach((line, index) => drawText(line, margin + 10, y + index * 12, 10, "#0b5633", true));
+    y += Math.max(25, sectionTitleLines.length * 12 + 8);
     if (section.rows?.length) {
       let rowIndex = 0;
       while (rowIndex < section.rows.length) {
@@ -494,9 +495,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
             const logoX = x + 6;
             const logoY = pageHeight - y - (rowHeight + logoSize) / 2;
             commands.push("q " + logoSize + " 0 0 " + logoSize + " " + logoX + " " + logoY + " cm /ClubLogo" + logoIndex + " Do Q");
-            cellLines.slice(0, 5).forEach((line, lineIndex) => drawText(line, x + (isStandingsTable ? 31 : 40), y + 6 + lineIndex * 10, 7, "#173c29"));
+            cellLines.forEach((line, lineIndex) => drawText(line, x + (isStandingsTable ? 31 : 40), y + 6 + lineIndex * 10, 7, "#173c29"));
           } else {
-            cellLines.slice(0, 5).forEach((line, lineIndex) => drawText(line, x + 6, y + 6 + lineIndex * 10, 7, "#173c29"));
+            cellLines.forEach((line, lineIndex) => drawText(line, x + 6, y + 6 + lineIndex * 10, 7, "#173c29"));
           }
           x += columnWidths[index];
         });
