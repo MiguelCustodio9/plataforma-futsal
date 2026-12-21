@@ -638,7 +638,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       }
       y += 10;
     }
-    if (section.people?.length) {
+    if (section.people?.length && section.title !== "Identificação e contactos") {
       const columns = 3;
       const cardGap = 9;
       const rowGap = 10;
