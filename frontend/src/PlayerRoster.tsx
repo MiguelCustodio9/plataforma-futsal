@@ -177,6 +177,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   const cropDragRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const [accountStatuses, setAccountStatuses] = useState<Record<string, string>>({});
   const [playersWhoLeftDuringSeason, setPlayersWhoLeftDuringSeason] = useState<string[]>([]);
+  const [playersWithDeletedAccounts, setPlayersWithDeletedAccounts] = useState<string[]>([]);
   const [clubDepartureTarget, setClubDepartureTarget] = useState<Player | null>(null);
   const [clubDepartureBusy, setClubDepartureBusy] = useState(false);
   const [clubDepartureError, setClubDepartureError] = useState("");
@@ -244,16 +245,20 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       if (!playerProfileId) {
         const { data: clubEvents, error: clubEventsError } = await supabase.from("platform_access_audit")
           .select("details,event_type,created_at")
-          .in("event_type", ["player_left_club", "player_returned_to_club"])
+          .in("event_type", ["player_left_club", "player_returned_to_club", "player_account_deleted"])
           .order("created_at", { ascending: false });
         if (clubEventsError) console.warn("Não foi possível consultar o histórico de saídas do clube:", clubEventsError.message);
         const latestClubEvent = new Map<string, string>();
+        const deletedAccountIds = new Set<string>();
         for (const event of clubEvents ?? []) {
           const details = event.details as Record<string, unknown> | null;
           const playerId = typeof details?.player_id === "string" ? details.player_id : "";
-          if (playerId && details?.season_label === CURRENT_SEASON_LABEL && !latestClubEvent.has(playerId)) latestClubEvent.set(playerId, event.event_type);
+          if (!playerId) continue;
+          if (event.event_type === "player_account_deleted") deletedAccountIds.add(playerId);
+          if ((event.event_type === "player_left_club" || event.event_type === "player_returned_to_club") && details?.season_label === CURRENT_SEASON_LABEL && !latestClubEvent.has(playerId)) latestClubEvent.set(playerId, event.event_type);
         }
         setPlayersWhoLeftDuringSeason([...latestClubEvent.entries()].filter(([, eventType]) => eventType === "player_left_club").map(([playerId]) => playerId));
+        setPlayersWithDeletedAccounts(rows.filter(player => !player.profile_id && deletedAccountIds.has(player.id)).map(player => player.id));
       }
       if (playerProfileId) setSelected(rows.find(player => player.id === initialPlayerId) ?? rows[0] ?? null);
       else if (initialPlayerId) setSelected(rows.find(player => player.id === initialPlayerId) ?? null);
@@ -741,6 +746,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         age: ageFromDate(player.birth_date) + " anos",
         photoUrl: player.photo_path ? signedPhotoByPath.get(player.photo_path) : photoUrls[player.id],
         photoPath: player.photo_path ?? undefined,
+        accountDeleted: playersWithDeletedAccounts.includes(player.id),
         leftClub: playersWhoLeftDuringSeason.includes(player.id)
       }))
     })).filter(section => section.people.length);
