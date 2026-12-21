@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { supabase, testSupabaseConnection } from "./lib/supabase";
 import { recordAccessActivity } from "./lib/accessActivity";
 import { formatDatePt, formatDateTimePt } from "./lib/dateFormat";
-import { openClubPdf } from "./lib/pdfExport";
+import { downloadClubPdf } from "./lib/pdfExport";
 const PlatformSettings = lazy(() => import("./PlatformSettings").then((module) => ({ default: module.PlatformSettings })));
 const SecurityActivity = lazy(() => import("./SecurityActivity").then((module) => ({ default: module.SecurityActivity })));
 const UsageLimits = lazy(() => import("./UsageLimits").then((module) => ({ default: module.UsageLimits })));
@@ -593,10 +593,10 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       age: calculateAge(member.birthDate) === null ? "Idade não indicada" : calculateAge(member.birthDate) + " anos",
       photoUrl: member.photoUrl
     }));
-    openClubPdf("Equipa técnica", "Diretório do Staff", [{title:"Elementos do Staff",people}], "staff-nucleo-scp-cb");
+    void downloadClubPdf("Equipa técnica", "Diretório do Staff", [{title:"Elementos do Staff",people}], "staff-nucleo-scp-cb");
   };
   const exportStaffProfile = (member: StaffMember) => {
-    openClubPdf("Ficha individual do Staff", member.fullName || member.name, [
+    void downloadClubPdf("Ficha individual do Staff", member.fullName || member.name, [
       {title:"Identificação",people:[{name:member.fullName||member.name,subtitle:member.roles.join(" · ")||"Sem função atribuída",age:calculateAge(member.birthDate)===null?"Idade não indicada":calculateAge(member.birthDate)+" anos",photoUrl:member.photoUrl}],rows:[["Nome",member.name],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"]]},
       {title:"Registo de acompanhamento",table:{headers:["Data","Tipo","Resultado"],rows:staffGameHistory.map(row=>{const match=row.competition_matches?.[0]??null;return [match?.match_date?formatDatePt(match.match_date):"Por definir",match?.match_type==="friendly"?"Amigável":"Jogo oficial",!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score];})}}
     ],"ficha-staff-"+member.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
