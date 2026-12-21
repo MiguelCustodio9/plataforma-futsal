@@ -27,7 +27,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
   const [clubs, setClubs] = useState<Club[]>([]);
   const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
   const [matches, setMatches] = useState<Match[]>([]);
-  const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
+  const [ownTeamName, setOwnTeamName] = useState("Núcleo do Sporting Clube de Portugal de Castelo Branco");
   const [ownTeamLogoUrl, setOwnTeamLogoUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -68,7 +68,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
         (configuredClubName !== "" && String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName) ||
         String(club.short_name ?? "").trim().toLocaleLowerCase("pt-PT") === "núcleo scp cb"
       );
-      setOwnTeamName(ownClub?.short_name || ownClub?.name || "Núcleo Sporting CP Castelo Branco");
+      setOwnTeamName("Núcleo do Sporting Clube de Portugal de Castelo Branco");
       let ownLogo = ownClub?.logo_path ? clubLogoUrlMap[ownClub.id] ?? "" : "";
       if (!ownLogo) {
         try {
@@ -99,7 +99,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
       if (phase.phase_type === "knockout") return;
       const phaseMatches = matches.filter((match) => match.phase_id === phase.id);
       const groupList = groups.filter((group) => group.phase_id === phase.id);
-      const buckets: { id: string; group: Group | null; matches: Match[] }[] = phase.phase_type === "groups"
+      const hasSplitGroups = groupList.length > 0;\n      const buckets: { id: string; group: Group | null; matches: Match[] }[] = (phase.phase_type === "groups" || hasSplitGroups)
         ? [
             ...groupList.map((group) => ({ id: group.id, group, matches: phaseMatches.filter((match) => match.group_id === group.id) })),
             ...(phaseMatches.some((match) => !match.group_id) ? [{ id: "ungrouped", group: null, matches: phaseMatches.filter((match) => !match.group_id) }] : [])
@@ -212,7 +212,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
       const rowHeight = 62;
       const blockGap = 44;
       const tableColumns = [
-        { label: "#", ratio: 0.055 },
+        { label: "LUGAR", ratio: 0.075 },
         { label: "EQUIPA", ratio: 0.365 },
         { label: "J", ratio: 0.064 },
         { label: "V", ratio: 0.064 },
@@ -267,7 +267,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
         context.fillRect(padding, y, 7, blockHeaderHeight);
         context.fillStyle = "#0b5633";
         context.font = "700 17px Arial";
-        context.fillText(block.phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "FASE REGULAR", padding + 28, y + 29);
+        context.fillText((block.phase.phase_type === "groups" || block.group) ? "FASE DE GRUPOS / SÉRIES" : "FASE REGULAR", padding + 28, y + 29);
         context.font = "700 27px Arial";
         context.fillStyle = "#173c29";
         context.fillText(block.phase.name + (block.group ? " · " + block.group.name : block.phase.phase_type === "groups" ? " · Jogos sem grupo" : ""), padding + 28, y + 64);
@@ -296,7 +296,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
           context.fillStyle = "#dce8df";
           context.fillRect(padding, y + rowHeight - 1, width - padding * 2, 1);
           const values = [
-            String(index + 1), row.name, String(row.played), String(row.wins), String(row.draws),
+            `${index + 1}º`, row.name, String(row.played), String(row.wins), String(row.draws),
             String(row.losses), String(row.goalsFor), String(row.goalsAgainst),
             (row.goalsFor - row.goalsAgainst > 0 ? "+" : "") + String(row.goalsFor - row.goalsAgainst),
             String(row.points)
@@ -363,8 +363,8 @@ export function CompetitionStandings({ competition }: { competition: Competition
         {blocks.map((block) => <article className="competition-standings-card" key={block.id}>
           <header><div><span>{block.phase.phase_type === "groups" ? "FASE DE GRUPOS / SÉRIES" : "FASE REGULAR"}</span><h4>{block.phase.name}{block.group ? ` · ${block.group.name}` : block.phase.phase_type === "groups" ? " · Jogos sem grupo" : ""}</h4></div><small>{block.rows.length} equipas</small></header>
           {block.rows.length === 0 ? <div className="competition-standings-empty-state">Ainda não existem jogos associados a esta fase/grupo.</div> : <div className="competition-standings-table-wrap"><table className="competition-standings-table">
-            <thead><tr><th>#</th><th className="team-column">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>GS</th><th>DG</th><th>Pts</th></tr></thead>
-            <tbody>{block.rows.map((row, index) => <tr key={row.id} className={row.id === "own" ? "is-own-team" : ""}><td>{index + 1}</td><td className="team-column"><span className="competition-standings-team"><span className={"competition-standings-team-crest" + (row.id === "own" ? " competition-standings-team-crest-own" : "") + (row.id !== "own" && (clubs.find((club) => club.id === participants.find((participant) => participant.id === row.id)?.club_id)?.name ?? "").toLocaleLowerCase("pt-PT").includes("avisenses") ? " competition-standings-team-crest-avisenses" : "")}>{row.id === "own" ? (ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : "NS") : (clubLogoUrls[participants.find((participant) => participant.id === row.id)?.club_id ?? ""] ? <img src={clubLogoUrls[participants.find((participant) => participant.id === row.id)?.club_id ?? ""]} alt={"Emblema " + row.name} /> : row.name.slice(0, 2).toLocaleUpperCase("pt-PT"))}</span>{row.name}{row.id === "own" && <span className="own-team-tag">A tua equipa</span>}</span></td><td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td>{row.goalsFor}</td><td>{row.goalsAgainst}</td><td>{row.goalsFor - row.goalsAgainst > 0 ? "+" : ""}{row.goalsFor - row.goalsAgainst}</td><td><strong>{row.points}</strong></td></tr>)}</tbody>
+            <thead><tr><th>Lugar</th><th className="team-column">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GM</th><th>GS</th><th>DG</th><th>Pts</th></tr></thead>
+            <tbody>{block.rows.map((row, index) => <tr key={row.id} className={row.id === "own" ? "is-own-team" : ""}><td>{index + 1}º</td><td className="team-column"><span className="competition-standings-team"><span className={"competition-standings-team-crest" + (row.id === "own" ? " competition-standings-team-crest-own" : "") + (row.id !== "own" && (clubs.find((club) => club.id === participants.find((participant) => participant.id === row.id)?.club_id)?.name ?? "").toLocaleLowerCase("pt-PT").includes("avisenses") ? " competition-standings-team-crest-avisenses" : "")}>{row.id === "own" ? (ownTeamLogoUrl ? <img src={ownTeamLogoUrl} alt="Emblema do Núcleo Sporting CP Castelo Branco" /> : "NS") : (clubLogoUrls[participants.find((participant) => participant.id === row.id)?.club_id ?? ""] ? <img src={clubLogoUrls[participants.find((participant) => participant.id === row.id)?.club_id ?? ""]} alt={"Emblema " + row.name} /> : row.name.slice(0, 2).toLocaleUpperCase("pt-PT"))}</span>{row.name}{row.id === "own" && <span className="own-team-tag">A tua equipa</span>}</span></td><td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td>{row.goalsFor}</td><td>{row.goalsAgainst}</td><td>{row.goalsFor - row.goalsAgainst > 0 ? "+" : ""}{row.goalsFor - row.goalsAgainst}</td><td><strong>{row.points}</strong></td></tr>)}</tbody>
           </table></div>}
         </article>)}
       </div>}
