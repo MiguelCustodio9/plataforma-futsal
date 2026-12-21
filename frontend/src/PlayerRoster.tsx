@@ -806,21 +806,6 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       const statKeys=[...new Set([...Object.keys(PLAYER_STAT_LABELS),...matches.flatMap(row=>Object.keys(row.stats??{}))])];
       const positionKeys=[...new Set(matches.flatMap(row=>Object.keys(row.position_minutes??{})))];
       const statLabel=(key:string)=>PLAYER_STAT_LABELS[key]??key.replaceAll("_"," ").replace(/\b\w/g,c=>c.toLocaleUpperCase("pt-PT"));
-      const competitiveRows=matches.flatMap(row=>{
-        const prefix:[string,string,string]=[row.season_label||"—",date(row.match_date),row.match_id.slice(0,8)];
-        const base:[string,string,string,string,string][]=[
-          [...prefix,"Minutos jogados",String(row.minutes_played??0)],
-          [...prefix,"Classificação",row.rating==null?"—":row.rating.toFixed(2)],
-          [...prefix,"Golos",String(row.goals??0)],
-          [...prefix,"Assistências",String(row.assists??0)],
-          [...prefix,"Golos sofridos na baliza",String(row.goals_conceded??0)],
-          [...prefix,"Titular",row.is_starting?"Sim":"Não"],
-          [...prefix,"Entradas como suplente",String(row.substitute_appearances??0)]
-        ];
-        for(const key of statKeys){const value=row.stats?.[key];if(value!==undefined&&value!==null)base.push([...prefix,statLabel(key),String(value)]);}
-        for(const key of positionKeys){const value=row.position_minutes?.[key];if(value!==undefined&&value!==null)base.push([...prefix,"Minutos — "+statLabel(key),String(value)]);}
-        return base;
-      });
       const statTotals=statKeys.map(key=>[statLabel(key),String(matches.reduce((sum,row)=>sum+(Number(row.stats?.[key])||0),0))] as [string,string])
         .filter(([,value])=>Number(value)!==0);
       for(const key of positionKeys){const total=matches.reduce((sum,row)=>sum+(Number(row.position_minutes?.[key])||0),0);if(total)statTotals.push(["Minutos — "+statLabel(key),String(total)]);}
@@ -839,21 +824,39 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       const photoPath=selected.photo_path;
       let signedPhoto=photoUrls[selected.id];
       if(photoPath){const signed=await supabase.storage.from("profile-photos").createSignedUrl(photoPath,600);if(!signed.error&&signed.data?.signedUrl)signedPhoto=signed.data.signedUrl;}
+      const statCategory=(key:string)=>{
+        if(key.startsWith("keeper_"))return "Guarda-redes";
+        if(["goal","own_goal"].includes(key)||key.startsWith("shot_")||key.startsWith("big_chance_"))return "Ataque e finalização";
+        if(key==="assist"||key.startsWith("pass_")||key.startsWith("dribble_")||key.startsWith("keeper_distribution_"))return "Construção e criação";
+        if(["yellow_card","red_card","foul_committed","foul_suffered"].includes(key))return "Disciplina";
+        if(["recovery","anticipation","interception","tackle","turnover","error_causing_goal","block","clearance"].includes(key))return "Ações defensivas";
+        return "Participação e outros";
+      };
+      const statCategoryOrder=["Ataque e finalização","Construção e criação","Ações defensivas","Guarda-redes","Disciplina","Participação e outros"];
+      const statSections:PdfSection[]=statCategoryOrder.map(category=>{
+        const rows=statKeys.filter(key=>statCategory(key)===category).map(key=>[
+          statLabel(key),
+          String(matches.reduce((sum,row)=>sum+(Number(row.stats?.[key])||0),0))
+        ] as [string,string]).filter(([,value])=>Number(value)!==0);
+        return {title:"Estatísticas competitivas — "+category,table:{headers:["Indicador","Total"],rows:rows.length?rows:[["Dados","Não tem dados de "+category.toLocaleLowerCase("pt-PT")+"."]]}};
+      }).filter(section=>section.table?.rows.length);
+      const positionRows=positionKeys.map(key=>[statLabel(key),String(matches.reduce((sum,row)=>sum+(Number(row.position_minutes?.[key])||0),0))] as [string,string]).filter(([,value])=>Number(value)>0);
+      statSections.push({title:"Estatísticas competitivas — Minutos por posição",table:{headers:["Posição","Minutos"],rows:positionRows.length?positionRows:[["Dados","Não tem dados de minutos por posição."]]}});
       const sections:PdfSection[]=[
-        {title:"Identificação e contactos",people:[{name:selected.name,photoUrl:signedPhoto,photoPath:photoPath??undefined}] ,rows:[["Nome desportivo",selected.name],["Nome completo",selected.full_name],["Nascimento",date(selected.birth_date)],["Idade",ageFromDate(selected.birth_date)+" anos"],["Sexo",selected.sex||"—"],["País / localidade de nascimento",[selected.birth_country,selected.birth_locality].filter(Boolean).join(" · ")||"—"],["Nacionalidade",[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")||"—"],["Telemóvel",formatPhone(selected.contact_phone)],["Email",accountInfo?.email||selected.contact_email||"—"]]},
-        {title:"Dados desportivos",rows:[["Posição principal",selected.positions?.[0]?positionLabels[selected.positions[0]]??selected.positions[0]:"—"],["Posição secundária",selected.positions?.[1]?positionLabels[selected.positions[1]]??selected.positions[1]:"—"],["Pé dominante",selected.dominant_foot||"—"],["Número preferido",String(selected.preferred_number??"—")],["Anos de prática",String(selected.practice_years??"—")],["Clube anterior",selected.previous_club||"—"],["Outras atividades",selected.other_sports||"—"]]},
-        {title:"Contactos parentais",rows:[["Pai / encarregado de educação",relatedData.guardianContacts.father_name||"—"],["Telemóvel do pai",formatPhone(relatedData.guardianContacts.father_phone)],["Mãe / encarregada de educação",relatedData.guardianContacts.mother_name||"—"],["Telemóvel da mãe",formatPhone(relatedData.guardianContacts.mother_phone)],["Email dos encarregados de educação",relatedData.guardianContacts.guardian_email||"—"]]},
-        {title:"Percurso desportivo",table:{headers:["Época","Clube","Equipa / modalidade","Período","Estatísticas"],rows:careerRows}},
-        {title:"Percurso escolar e formação",rows:[["Situação escolar",education?.is_student?"Estudante":"Não estuda atualmente"],["Escola / instituição",education?.institution||"—"],["Ano / curso",education?.year_course||"—"],["Disciplina favorita",education?.favorite_subject||"—"],["Organização do ano letivo",education?.period_type==="modulo"?"Módulos":education?.period_type==="semestre"?"Semestres":education?.period_type==="periodo"?"Períodos":"—"],["Número de períodos / módulos / semestres",education?.period_count?String(education.period_count):"—"]]},
-        {title:"Notas escolares",table:{headers:["Período / módulo","Disciplina","Nota"],rows:gradeRows}},
-        {title:"Situação profissional e trabalho",rows:[["Situação profissional",employment?.situation==="a_trabalhar"?"A trabalhar":employment?.situation==="desempregada"?"Desempregada":"Não trabalha"],["Profissão / função",employment?.job_title||"—"],["Local de trabalho",employment?.workplace||"—"]]},
-        {title:"Avaliação física",table:{headers:["Parâmetro","Valor / classificação"],rows:physicalTable.rows,groupHeaders:physicalTable.groupHeaders}},
-        {title:"Avaliação técnica",table:{headers:["Grupo","Indicador / fundamento","Classificação"],rows:technicalTable.rows,groupHeaders:technicalTable.groupHeaders}},
-        {title:"Avaliação tática",table:{headers:["Indicador","Classificação"],rows:tacticalTable.rows,groupHeaders:tacticalTable.groupHeaders}},
-        {title:"Resumo das estatísticas competitivas",rows:[["Jogos com registo",String(matches.length)],["Minutos jogados",String(totalMinutes)],["Golos",String(totalGoals)],["Assistências",String(totalAssists)],["Golos sofridos na baliza",String(totalConceded)],["Média de classificação",matches.some(row=>row.rating!==null)?(matches.reduce((sum,row)=>sum+(row.rating??0),0)/matches.filter(row=>row.rating!==null).length).toFixed(2):"—"]],table:{headers:["Indicador","Total"],rows:statTotals}},
-        {title:"Estatísticas competitivas — detalhe por jogo",table:{headers:["Época","Data","Jogo (ID)","Indicador","Valor"],rows:competitiveRows}},
-        {title:"Histórico de treinos",table:{headers:["Treino","Data","Estado","RPE"],rows:exportedTrainingRows}},
-        {title:"Dados médicos",table:{headers:["Tipo","Registo","Data início","Data fim","Detalhes","Estado"],rows:medicalRows}}
+        {title:"Identificação e contactos",people:[{name:selected.name,photoUrl:signedPhoto,photoPath:photoPath??undefined}],rows:[["Nome desportivo",selected.name],["Nome completo",selected.full_name||"Não tem nome completo registado."],["Nascimento",date(selected.birth_date)],["Idade",ageFromDate(selected.birth_date)+" anos"],["Sexo",selected.sex||"Não tem sexo registado."],["País / localidade de nascimento",[selected.birth_country,selected.birth_locality].filter(Boolean).join(" · ")||"Não tem local de nascimento registado."],["Nacionalidade",[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")||"Não tem nacionalidade registada."],["Telemóvel",formatPhone(selected.contact_phone)],["Email",accountInfo?.email||selected.contact_email||"Não tem email registado."]]},
+        {title:"Dados desportivos",rows:[["Posição principal",selected.positions?.[0]?positionLabels[selected.positions[0]]??selected.positions[0]:"Não tem posição principal registada."],["Posição secundária",selected.positions?.[1]?positionLabels[selected.positions[1]]??selected.positions[1]:"Não tem posição secundária registada."],["Pé dominante",selected.dominant_foot||"Não tem pé dominante registado."],["Número preferido",String(selected.preferred_number??"Não tem número preferido registado.")],["Anos de prática",String(selected.practice_years??"Não tem anos de prática registados.")],["Clube anterior",selected.previous_club||"Não tem clube anterior registado."],["Outras atividades",selected.other_sports||"Não tem outras atividades registadas."]]},
+        {title:"Contactos parentais",rows:[["Pai / encarregado de educação",relatedData.guardianContacts.father_name||"Não tem nome do pai/encarregado registado."],["Telemóvel do pai",formatPhone(relatedData.guardianContacts.father_phone)],["Mãe / encarregada de educação",relatedData.guardianContacts.mother_name||"Não tem nome da mãe/encarregada registado."],["Telemóvel da mãe",formatPhone(relatedData.guardianContacts.mother_phone)],["Email dos encarregados de educação",relatedData.guardianContacts.guardian_email||"Não tem email parental registado."]]},
+        {title:"Percurso desportivo",table:{headers:["Época","Clube","Equipa / modalidade","Período","Estatísticas"],rows:careerRows.length?careerRows:[["—","Não tem dados de percurso desportivo registados.","—","—","—"]]}},
+        {title:"Percurso escolar e formação",rows:[["Situação escolar",education?.is_student?"Estudante":education?.situation==="not_studying"?"Não estuda atualmente":"Não tem situação escolar registada."],["Escola / instituição",education?.institution||"Não tem escola/instituição registada."],["Ano / curso",education?.year_course||"Não tem ano/curso registado."],["Disciplina favorita",education?.favorite_subject||"Não tem disciplina favorita registada."],["Organização do ano letivo",education?.period_type==="modulo"?"Módulos":education?.period_type==="semestre"?"Semestres":education?.period_type==="periodo"?"Períodos":"Não tem organização do ano letivo registada."],["Número de períodos / módulos / semestres",education?.period_count?String(education.period_count):"Não tem número de períodos registado."]]},
+        {title:"Notas escolares",table:{headers:["Período / módulo","Disciplina","Nota"],rows:gradeRows.length?gradeRows:[["—","Não tem dados de notas escolares registados.","—"]]}},
+        {title:"Situação profissional e trabalho",rows:[["Situação profissional",employment?.situation==="a_trabalhar"?"A trabalhar":employment?.situation==="desempregada"?"Desempregada":employment?.situation==="estudante"?"Estudante":"Não tem situação profissional registada."],["Profissão / função",employment?.job_title||"Não tem profissão/função registada."],["Local de trabalho",employment?.workplace||"Não tem local de trabalho registado."]]},
+        {title:"Avaliação física",table:{headers:["Parâmetro","Valor / classificação"],rows:physicalTable.rows.length?physicalTable.rows:[["Dados","Não tem dados de avaliações físicas registados."]],groupHeaders:physicalTable.groupHeaders}},
+        {title:"Avaliação técnica",table:{headers:["Grupo","Indicador / fundamento","Classificação"],rows:technicalTable.rows.length?technicalTable.rows:[["Dados","Não tem dados de avaliações técnicas registados.","—"]],groupHeaders:technicalTable.groupHeaders}},
+        {title:"Avaliação tática",table:{headers:["Indicador","Classificação"],rows:tacticalTable.rows.length?tacticalTable.rows:[["Dados","Não tem dados de avaliações táticas registados."]],groupHeaders:tacticalTable.groupHeaders}},
+        {title:"Resumo das estatísticas competitivas",rows:[["Jogos com registo",String(matches.length)],["Minutos jogados",String(totalMinutes)],["Golos",String(totalGoals)],["Assistências",String(totalAssists)],["Golos sofridos na baliza",String(totalConceded)],["Média de classificação",matches.some(row=>row.rating!==null)?(matches.reduce((sum,row)=>sum+(row.rating??0),0)/matches.filter(row=>row.rating!==null).length).toFixed(2):"Não tem classificações registadas."]]},
+        ...statSections,
+        {title:"Histórico de treinos",table:{headers:["Treino","Data","Estado","RPE"],rows:exportedTrainingRows.length?exportedTrainingRows:[["—","Não tem dados de histórico de treinos registados.","—","—"]]}},
+        {title:"Dados médicos",table:{headers:["Tipo","Registo","Data início","Data fim","Detalhes","Estado"],rows:medicalRows.length?medicalRows:[["Dados médicos","Não tem dados médicos registados.","—","—","—","—"]]}}
       ];
       void downloadClubPdf("Ficha individual da atleta",selected.full_name||selected.name,sections,"ficha-atleta-"+selected.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
     } catch(error) {
