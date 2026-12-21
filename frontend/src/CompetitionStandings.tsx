@@ -244,7 +244,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
       context.fillRect(0, 0, 12, titleHeight);
       context.fillStyle = "#bfe0ca";
       context.font = "700 22px Arial";
-      context.fillText("NÚCLEO SCP CB  ·  SOMOS NÚCLEO DESDE 1992", padding, 62);
+      context.fillText("Núcleo Sporting CP CB", padding, 62);
       context.fillStyle = "#ffffff";
       context.font = "700 48px Arial";
       context.fillText("CLASSIFICAÇÃO", padding, 132);
