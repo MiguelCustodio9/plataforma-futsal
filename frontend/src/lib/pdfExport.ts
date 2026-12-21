@@ -244,6 +244,19 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     const bottom = pageHeight - top - height;
     commands.push(color(fill) + " rg " + (stroke ? color(stroke) + " RG 0.7 w " : "") + x + " " + bottom + " " + width + " " + height + " re " + (stroke ? "B" : "f"));
   };
+  const roundedPath = (x: number, top: number, width: number, height: number, radius: number) => {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2)), k = 0.5522847498;
+    const b = pageHeight - top - height, t = b + height, l = x, right = x + width;
+    return [(l+r)+" "+b+" m",(right-r)+" "+b+" l",(right-r+r*k)+" "+b+" "+right+" "+(b+r-r*k)+" "+right+" "+(b+r)+" c",right+" "+(t-r)+" l",right+" "+(t-r+r*k)+" "+(right-r+r*k)+" "+t+" "+(right-r)+" "+t+" c",(l+r)+" "+t+" l",(l+r-r*k)+" "+t+" "+l+" "+(t-r+r*k)+" "+l+" "+(t-r)+" c",l+" "+(b+r)+" l",l+" "+(b+r-r*k)+" "+(l+r-r*k)+" "+b+" "+(l+r)+" "+b+" c h"].join(" ");
+  };
+  const drawRoundRect = (x: number, top: number, width: number, height: number, radius: number, fill: string, stroke?: string) => {
+    commands.push(color(fill) + " rg " + (stroke ? color(stroke) + " RG 0.7 w " : "") + roundedPath(x, top, width, height, radius) + (stroke ? " B" : " f"));
+  };
+  const drawAvatar = (x: number, top: number, size: number, name: string) => {
+    drawRoundRect(x, top, size, size, size / 2, "#e5f1e8", "#c5dfcd");
+    const initials = name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toLocaleUpperCase("pt-PT") || "•";
+    drawText(initials, x + (size - initials.length * 9) / 2, top + size * 0.39, 9, "#17623a", true);
+  };
   const wrapText = (value: string, maxChars: number) => {
     const words = value.replace(/\s+/g, " ").trim().split(" ");
     const lines: string[] = [];
@@ -257,30 +270,37 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     return lines.length ? lines : [""];
   };
   const footer = (pageNumber: number) => {
-    commands.push("0.84 0.89 0.85 RG 0.7 w " + margin + " 35 m " + (pageWidth - margin) + " 35 l S");
-    drawText("NÚCLEO SPORTING CP CASTELO BRANCO · DESDE 1992", margin, pageHeight - 27, 7, "#718278", true);
-    drawText("PÁGINA " + pageNumber, pageWidth - margin - 48, pageHeight - 27, 7, "#718278");
+    drawRoundRect(margin, pageHeight - 47, contentWidth, 24, 12, "#e9f1eb");
+    drawText("NÚCLEO SPORTING CP CASTELO BRANCO · DESDE 1992", margin + 12, pageHeight - 39, 6.5, "#607568", true);
+    drawText("PÁGINA " + pageNumber, pageWidth - margin - 55, pageHeight - 39, 6.5, "#607568", true);
   };
   const finishPage = () => { footer(pages.length + 1); pages.push(commands); pageLinks.push(currentPageLinks); };
   const beginPage = (continuation = false) => {
     commands = [];
     currentPageLinks = [];
     drawRect(0, 0, pageWidth, pageHeight, "#f4f7f5");
-    drawRect(0, 0, pageWidth, 126, "#062b1d");
-    drawRect(0, 0, 7, 126, "#7ac494");
-    drawRect(0, 122, pageWidth, 4, "#a9d8b8");
-    drawRect(18, 14, pageWidth - 36, 98, "#0a3b28");
-    if (headerLogoBytes.home) commands.push("q 54 0 0 54 32 " + (pageHeight - 92) + " cm /HomeLogo Do Q");
-    else if (logoBytes) commands.push("q 66 0 0 66 34 " + (pageHeight - 86) + " cm /Logo Do Q");
-    if (headerLogoBytes.away) commands.push("q 54 0 0 54 " + (pageWidth - 86) + " " + (pageHeight - 92) + " cm /AwayLogo Do Q");
-    const headerX = options.headerLogos ? 100 : options.includeLogo === false ? margin : 112;
-    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 25, 9, "#ffffff", true);
-    drawText("SOMOS NÚCLEO · DESDE 1992", headerX, 48, 8, "#bfe8cb", true);
-    drawText("DOCUMENTO OFICIAL · PLATAFORMA DESPORTIVA", headerX, 70, 6.5, "#dcece1");
-    drawRect(margin, 143, 3, 35, "#79c392");
-    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin + 12, 143, 15, "#0b5633", true);
-    drawText(subtitle, margin + 12, 166, 8.5, "#607568");
-    y = 194;
+    drawRoundRect(14, 14, pageWidth - 28, 132, 22, "#062b1d");
+    drawRoundRect(22, 22, pageWidth - 44, 116, 17, "#0a3b28");
+    if (headerLogoBytes.home) {
+      drawRoundRect(29, 34, 76, 76, 38, "#ffffff");
+      commands.push("q 62 0 0 62 36 " + (pageHeight - 102) + " cm /HomeLogo Do Q");
+    } else if (logoBytes) {
+      drawRoundRect(29, 34, 76, 76, 38, "#ffffff");
+      commands.push("q 66 0 0 66 34 " + (pageHeight - 97) + " cm /Logo Do Q");
+    }
+    if (headerLogoBytes.away) {
+      drawRoundRect(pageWidth - 105, 34, 76, 76, 38, "#ffffff");
+      commands.push("q 62 0 0 62 " + (pageWidth - 98) + " " + (pageHeight - 102) + " cm /AwayLogo Do Q");
+    }
+    const headerX = options.headerLogos ? 119 : options.includeLogo === false ? margin + 8 : 124;
+    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 32, 10.5, "#ffffff", true);
+    drawText("SOMOS NÚCLEO · DESDE 1992", headerX, 57, 9, "#bfe8cb", true);
+    drawText("IDENTIDADE OFICIAL · FUTSAL FEMININO", headerX, 80, 7, "#dcece1");
+    drawRoundRect(margin, 158, contentWidth, 48, 15, "#e5f0e8");
+    drawRoundRect(margin, 158, 5, 48, 2, "#79c392");
+    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin + 16, 169, 14, "#0b5633", true);
+    drawText(subtitle, margin + 16, 188, 8, "#607568");
+    y = 222;
   };
   const ensureSpace = (height: number) => {
     if (y + height > pageHeight - 58) {
@@ -460,9 +480,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     // Mantém o título da secção junto do cabeçalho e da primeira linha da tabela.
     ensureSpace(Math.max(section.table ? 76 : 30, Math.min(estimated, 150)));
     const sectionTitleLines = wrapText(section.title.toLocaleUpperCase("pt-PT"), 68);
-    const sectionHeaderHeight = Math.max(25, sectionTitleLines.length * 11 + 12);
-    drawRect(margin, y, contentWidth, sectionHeaderHeight, "#e6f1e9");
-    drawRect(margin, y, 4, sectionHeaderHeight, "#26834d");
+    const sectionHeaderHeight = Math.max(29, sectionTitleLines.length * 11 + 14);
+    drawRoundRect(margin, y, contentWidth, sectionHeaderHeight, 12, "#e6f1e9");
+    drawRoundRect(margin + 5, y + 5, 4, sectionHeaderHeight - 10, 2, "#26834d");
     sectionTitleLines.forEach((line, index) => drawText(line, margin + 12, y + 6 + index * 11, 9, "#0b5633", true));
     y += sectionHeaderHeight + 7;
     if (section.rows?.length) {
@@ -481,7 +501,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         pair.forEach(([rowLabel], column) => {
           const x = fullWidth ? margin : margin + column * (contentWidth / 2);
           const item = wrapped[column];
-          drawRect(x, y, cardWidth, cardHeight, rowIndex % 4 === 0 ? "#eaf2ec" : "#ffffff", "#dce8df");
+          drawRoundRect(x, y, cardWidth, cardHeight, 9, rowIndex % 4 === 0 ? "#eaf2ec" : "#ffffff", "#dce8df");
           drawText(rowLabel, x + 8, y + 4, 7, "#718278");
           item.lines.slice(0, 4).forEach((line, lineIndex) => drawText(line, x + 8, y + 14 + lineIndex * 10, 8, "#173c29", true));
         });
@@ -572,16 +592,15 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         const rowPeople = section.people.slice(index, index + 2);
         rowPeople.forEach((person, columnIndex) => {
           const cardX = margin + columnIndex * (cardWidth + cardGap);
-          drawRect(cardX, y, cardWidth, 68, "#ffffff", "#d6e5da");
-          drawRect(cardX, y, 3, 68, "#3c9b60");
+          drawRoundRect(cardX, y, cardWidth, 68, 13, "#ffffff", "#d6e5da");
+          drawRoundRect(cardX + 5, y + 5, 3, 58, 2, "#3c9b60");
           const photoKey = person.photoPath || person.photoUrl;
           const photoIndex = photoKey ? [...personPhotoBytes.keys()].indexOf(photoKey) : -1;
           if (photoIndex >= 0) {
-            drawRect(cardX + 7, y + 7, 54, 54, "#eaf3ed");
-            commands.push("q 50 0 0 50 " + (cardX + 9) + " " + (pageHeight - y - 59) + " cm /PersonPhoto" + photoIndex + " Do Q");
+            drawRoundRect(cardX + 9, y + 9, 50, 50, 12, "#eaf3ed");
+            commands.push("q " + roundedPath(cardX + 9, y + 9, 50, 50, 12) + " W n 50 0 0 50 " + (cardX + 9) + " " + (pageHeight - y - 59) + " cm /PersonPhoto" + photoIndex + " Do Q");
           } else {
-            drawRect(cardX + 9, y + 9, 50, 50, "#e8f1eb");
-            drawText("NÚCLEO", cardX + 13, y + 29, 6, "#0b5633", true);
+            drawAvatar(cardX + 9, y + 9, 50, person.name);
           }
           const nameLines = wrapText(person.name, 28).slice(0, 2);
           nameLines.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 10 + lineIndex * 10, 8, "#173c29", true));
