@@ -33,7 +33,7 @@ function PlatformLogo({ className = "brand-mark" }: { className?: string }) {
         if (error) throw error;
         if (!data) return;
         const { data: publicUrl } = supabase.storage.from("platform-branding").getPublicUrl(data);
-        if (!cancelled) setLogoUrl(await removeWhiteBackgroundFromImageUrl(publicUrl.publicUrl));
+        if (!cancelled) setLogoUrl(publicUrl.publicUrl);
       } catch (error) {
         console.warn("Não foi possível carregar o emblema do clube:", error);
       }
