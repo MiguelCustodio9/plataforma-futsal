@@ -257,9 +257,8 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
   };
   const exportCompetition = async (competition: Competition) => {
     try {
-      const [matchResult, ownResult, pavilionResult] = await Promise.all([
+      const [matchResult, pavilionResult] = await Promise.all([
         supabase.from("competition_matches").select("match_date,kickoff_time,pavilion_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,administrative_loss_side,phase_id,group_id").eq("competition_id",competition.id).order("match_date").order("kickoff_time"),
-        supabase.from("platform_settings").select("team_name,club_name").eq("singleton",true).maybeSingle(),
         supabase.from("pavilions").select("id,name,city")
       ]);
       if (matchResult.error) throw matchResult.error; if (pavilionResult.error) throw pavilionResult.error;
