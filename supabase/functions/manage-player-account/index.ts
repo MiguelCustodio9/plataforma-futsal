@@ -17,9 +17,10 @@ Deno.serve(async (request) => {
   const managerClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{autoRefreshToken:false,persistSession:false}});
   const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:manager}=await managerClient.from("profiles").select("role,status").eq("id",authData.user.id).maybeSingle();
-  if(!manager||manager.role!=="treinador_principal"||manager.status!=="ativo")return respond(403,{error:"Apenas o Treinador Principal ativo pode gerir contas de jogadoras."});
+  if(!manager||!["treinador_principal","staff"].includes(manager.role)||manager.status!=="ativo")return respond(403,{error:"Apenas a equipa técnica ativa pode consultar esta informação."});
   let p:{action?:unknown;playerId?:unknown;staffId?:unknown;email?:unknown;displayName?:unknown;status?:unknown;leftClub?:unknown;seasonLabel?:unknown};
   try{p=await request.json();}catch{return respond(400,{error:"Pedido inválido."});}
+  if(manager.role==="staff"&&p.action!=="get_staff_club_statuses")return respond(403,{error:"Apenas o Treinador Principal pode alterar esta informação."});
   if(p.action==="get_club_statuses"){
     const seasonLabel=typeof p.seasonLabel==="string"?p.seasonLabel.trim():"";
     if(seasonLabel.length!==9||seasonLabel[4]!=="/"||!/^20[0-9]{2}$/.test(seasonLabel.slice(0,4))||!/^20[0-9]{2}$/.test(seasonLabel.slice(5)))return respond(400,{error:"Época inválida."});
