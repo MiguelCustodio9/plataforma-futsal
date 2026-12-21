@@ -366,14 +366,25 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const tableLogoUrls = [...new Set(sections.flatMap(section => section.table?.logoUrls ?? []).filter((url): url is string => !!url))];
   await Promise.all(tableLogoUrls.map(async (url) => {
     try {
-      const response = await fetch(url);
-      if (!response.ok) return;
-      const image = new Image();
-      image.src = await blobDataUrl(await response.blob());
-      await new Promise<void>((resolve, reject) => {
-        if (image.complete && image.naturalWidth) resolve();
-        else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Logótipo indisponível")); }
-      });
+      const loadImage = async (source: string, crossOrigin = false) => {
+        const image = new Image();
+        if (crossOrigin) image.crossOrigin = "anonymous";
+        image.src = source;
+        await new Promise<void>((resolve, reject) => {
+          if (image.complete && image.naturalWidth) resolve();
+          else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Logótipo indisponível")); }
+        });
+        return image;
+      };
+      let image: HTMLImageElement;
+      try {
+        const response = await fetch(url, { mode: "cors", cache: "no-store" });
+        if (!response.ok) throw new Error("Falha ao obter logótipo (" + response.status + ").");
+        image = await loadImage(await blobDataUrl(await response.blob()));
+      } catch {
+        // Fallback para URLs assinados do Storage que o browser consiga carregar diretamente.
+        image = await loadImage(url, true);
+      }
       const canvas = document.createElement("canvas");
       canvas.width = 120; canvas.height = 120;
       const context = canvas.getContext("2d");
