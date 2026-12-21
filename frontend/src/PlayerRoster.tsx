@@ -11,7 +11,7 @@ import { PlayerEvolutionReport } from "./PlayerEvolutionReport";
 import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { downloadClubPdf } from "./lib/pdfExport";
+import { downloadClubPdf, type PdfSection } from "./lib/pdfExport";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type PlayerTrainingStat = { session_id: string; session_date: string; session_number: number | null; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
@@ -779,7 +779,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       const statLabel=(key:string)=>PLAYER_STAT_LABELS[key]??key.replaceAll("_"," ").replace(/\b\w/g,c=>c.toLocaleUpperCase("pt-PT"));
       const competitiveRows=matches.flatMap(row=>{
         const prefix:[string,string,string]=[row.season_label||"—",date(row.match_date),row.match_id.slice(0,8)];
-        const base:[string,string,string,string][]=[
+        const base:[string,string,string,string,string][]=[
           [...prefix,"Minutos jogados",String(row.minutes_played??0)],
           [...prefix,"Classificação",row.rating==null?"—":row.rating.toFixed(2)],
           [...prefix,"Golos",String(row.goals??0)],
@@ -810,7 +810,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       const photoPath=selected.photo_path;
       let signedPhoto=photoUrls[selected.id];
       if(photoPath){const signed=await supabase.storage.from("profile-photos").createSignedUrl(photoPath,600);if(!signed.error&&signed.data?.signedUrl)signedPhoto=signed.data.signedUrl;}
-      const sections=[
+      const sections:PdfSection[]=[
         {title:"Identificação e contactos",people:[{name:selected.full_name||selected.name,number:"N.º "+(selected.preferred_number??"—"),subtitle:selected.positions?.map(position=>positionLabels[position]??position).join(" · "),age:ageFromDate(selected.birth_date)+" anos",photoUrl:signedPhoto,photoPath:photoPath??undefined}] ,rows:[["Nome desportivo",selected.name],["Nome completo",selected.full_name],["Nascimento",date(selected.birth_date)],["Idade",ageFromDate(selected.birth_date)+" anos"],["Sexo",selected.sex||"—"],["País / localidade de nascimento",[selected.birth_country,selected.birth_locality].filter(Boolean).join(" · ")||"—"],["Nacionalidade",[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")||"—"],["Telemóvel",formatPhone(selected.contact_phone)],["Email",accountInfo?.email||selected.contact_email||"—"]]},
         {title:"Dados desportivos",rows:[["Posição principal",selected.positions?.[0]?positionLabels[selected.positions[0]]??selected.positions[0]:"—"],["Posição secundária",selected.positions?.[1]?positionLabels[selected.positions[1]]??selected.positions[1]:"—"],["Pé dominante",selected.dominant_foot||"—"],["Número preferido",String(selected.preferred_number??"—")],["Anos de prática",String(selected.practice_years??"—")],["Clube anterior",selected.previous_club||"—"],["Outras atividades",selected.other_sports||"—"]]},
         {title:"Contactos parentais",rows:[["Pai / encarregado de educação",relatedData.guardianContacts.father_name||"—"],["Telemóvel do pai",formatPhone(relatedData.guardianContacts.father_phone)],["Mãe / encarregada de educação",relatedData.guardianContacts.mother_name||"—"],["Telemóvel da mãe",formatPhone(relatedData.guardianContacts.mother_phone)],["Email dos encarregados de educação",relatedData.guardianContacts.guardian_email||"—"]]},
