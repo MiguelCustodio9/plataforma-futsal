@@ -258,15 +258,15 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
   const exportCompetition = async (competition: Competition) => {
     try {
       const [matchResult, ownResult, pavilionResult] = await Promise.all([
-        supabase.from("competition_matches").select("match_date,kickoff_time,pavilion_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,phase_id,group_id").eq("competition_id",competition.id).order("match_date").order("kickoff_time"),
+        supabase.from("competition_matches").select("match_date,kickoff_time,pavilion_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,administrative_loss_side,phase_id,group_id").eq("competition_id",competition.id).order("match_date").order("kickoff_time"),
         supabase.from("platform_settings").select("team_name,club_name").eq("singleton",true).maybeSingle(),
         supabase.from("pavilions").select("id,name,city")
       ]);
       if (matchResult.error) throw matchResult.error; if (pavilionResult.error) throw pavilionResult.error;
-      const ownName = String(ownResult.data?.team_name || ownResult.data?.club_name || ownTeamName || "Núcleo SCP CB");
+      const ownName = "Núcleo do Sporting Clube de Portugal de Castelo Branco";
       const participantRows = participants.filter(row => row.competition_id === competition.id);
       const teamName = (id: string | null, isOwn: boolean) => isOwn ? ownName : participantClubName(id ? participantRows.find(row => row.id === id)?.club_id ?? "" : "");
-      const matches = (matchResult.data ?? []) as {match_date:string|null;kickoff_time:string|null;pavilion_id:string|null;home_participant_id:string|null;away_participant_id:string|null;home_is_own_team:boolean;away_is_own_team:boolean;home_score:number|null;away_score:number|null;status:string;phase_id:string;group_id:string|null}[];
+      const matches = (matchResult.data ?? []) as {match_date:string|null;kickoff_time:string|null;pavilion_id:string|null;home_participant_id:string|null;away_participant_id:string|null;home_is_own_team:boolean;away_is_own_team:boolean;home_score:number|null;away_score:number|null;status:string;administrative_loss_side:"home"|"away"|null;phase_id:string;group_id:string|null}[];
       const pavilionMap = new Map(((pavilionResult.data??[]) as {id:string;name:string;city:string|null}[]).map(item=>[item.id,item] as const));
       const groupMap = new Map(groups.map(item=>[item.id,item.name] as const));
       const formatName = (id:string) => phases.find(phase=>phase.id===id)?.name ?? "Fase";
@@ -310,7 +310,7 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
         {title:"Equipas participantes",table:{headers:["Clube","Escalão"],rows:[[ownName,competition.age_group??"—"],...participantRows.map(row=>[participantClubName(row.club_id),row.age_group??competition.age_group??"—"])]}},
         {title:"Fases e grupos",table:{headers:["Fase","Tipo","Grupo / série"],rows:phases.filter(phase=>phase.competition_id===competition.id).flatMap(phase=>{const phaseGroups=groups.filter(group=>group.phase_id===phase.id);return (phaseGroups.length?phaseGroups:[null]).map(group=>[phase.name,phase.phase_type==="league"?"Liga":phase.phase_type==="groups"?"Grupos":"Eliminatória",group?.name??"—"]);})}},
         ...classificationSections,
-        {title:"Calendário, locais e resultados",table:{headers:["Data","Hora","Fase / grupo","Casa","Resultado","Fora","Pavilhão / localidade","Estado"],rows:matches.map(match=>{const pavilion=pavilionMap.get(match.pavilion_id??"");return [formatDate(match.match_date),match.kickoff_time?.slice(0,5)??"—",formatName(match.phase_id)+(match.group_id?" · "+(groupMap.get(match.group_id)??""):""),teamName(match.home_participant_id,match.home_is_own_team),match.home_score===null||match.away_score===null?"—":match.home_score+" – "+match.away_score,teamName(match.away_participant_id,match.away_is_own_team),[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir",match.status==="completed"?"Concluído":match.status==="scheduled"?"Por disputar":match.status];})}}
+        {title:"Calendário, locais e resultados",table:{headers:["Data","Hora","Fase / grupo","Casa","Resultado","Fora","Pavilhão / localidade","Estado"],rows:matches.map(match=>{const pavilion=pavilionMap.get(match.pavilion_id??"");return [formatDate(match.match_date),match.kickoff_time?.slice(0,5)??"—",formatName(match.phase_id)+(match.group_id?" · "+(groupMap.get(match.group_id)??""):""),teamName(match.home_participant_id,match.home_is_own_team),match.home_score===null||match.away_score===null?"—":match.home_score+" – "+match.away_score,teamName(match.away_participant_id,match.away_is_own_team),[pavilion?.name,pavilion?.city].filter(Boolean).join(" · ")||"Por definir",match.administrative_loss_side?"Derrota administrativa":match.status==="completed"?"Concluído":match.status==="scheduled"?"Por disputar":match.status];})}}
       ],"competicao-"+competition.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-")+"-"+competition.season_label.replace("/","-"));
     } catch (error) {
       console.error("Erro ao exportar competição:",error); window.alert("Não foi possível gerar o dossier da competição.");
