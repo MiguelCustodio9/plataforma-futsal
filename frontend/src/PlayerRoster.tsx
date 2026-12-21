@@ -176,6 +176,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   const cropImageRef = useRef<HTMLImageElement>(null);
   const cropDragRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const [accountStatuses, setAccountStatuses] = useState<Record<string, string>>({});
+  const [playersWhoLeftDuringSeason, setPlayersWhoLeftDuringSeason] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -237,6 +238,12 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         return url ? [[player.id, url]] : [];
       })));
       setPlayers(rows);
+      if (!playerProfileId) {
+        const { data: deletedAccountRows, error: deletedAccountError } = await supabase.from("platform_access_audit").select("details").eq("event_type", "player_account_deleted");
+        if (deletedAccountError) console.warn("Não foi possível consultar o histórico de contas eliminadas:", deletedAccountError.message);
+        const deletedPlayerIds = (deletedAccountRows ?? []).flatMap((entry: { details: Record<string, unknown> | null }) => typeof entry.details?.player_id === "string" ? [entry.details.player_id] : []);
+        setPlayersWhoLeftDuringSeason(deletedPlayerIds);
+      }
       if (playerProfileId) setSelected(rows.find(player => player.id === initialPlayerId) ?? rows[0] ?? null);
       else if (initialPlayerId) setSelected(rows.find(player => player.id === initialPlayerId) ?? null);
       if (initialDetailTab && ["dados","fisica","tecnica","tatica","medicos","estatisticas","evolucao","treinos"].includes(initialDetailTab)) setActiveDetailTab(initialDetailTab);
@@ -691,7 +698,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       title: positionLabels[position],
       people: currentPlayers.filter(player => player.positions?.includes(position)).sort((a,b)=>(a.preferred_number??99)-(b.preferred_number??99)||a.name.localeCompare(b.name,"pt-PT")).map(player => ({
         name: player.name,
-        subtitle: "N.º " + (player.preferred_number ?? "—") + " · " + positionLabels[position],
+        subtitle: "N.º " + (player.preferred_number ?? "—") + " · " + positionLabels[position] + (playersWhoLeftDuringSeason.includes(player.id) ? " · SAIU DURANTE A ÉPOCA" : ""),
         age: ageFromDate(player.birth_date) + " anos",
         photoUrl: photoUrls[player.id]
       }))
@@ -739,7 +746,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   return <main className="content roster-content">
     <div className="staff-heading">
       <div><span className="eyebrow">{playerProfileId ? "ÁREA PESSOAL · FICHA DESPORTIVA" : "GESTÃO DESPORTIVA · JOGADORAS"}</span><h2>{playerProfileId ? "O meu perfil" : "Plantel"}</h2><p>{playerProfileId ? "Consulta todos os dados e registos da tua ficha individual." : "Fichas desportivas permanentes, com consulta pela equipa técnica e gestão exclusiva do Treinador Principal."}</p></div>
-      {!playerProfileId && <div className="staff-heading-actions"><button className="secondary-button" onClick={() => void loadPlayers()} disabled={loading}>↻ Atualizar</button>{canManage && <button className="primary-button" onClick={openNew}>+ Adicionar jogadora</button>}</div>}
+      {!playerProfileId && <div className="staff-heading-actions"><button className="secondary-button" onClick={() => void loadPlayers()} disabled={loading}>↻ Atualizar</button>{canManage && <><button type="button" className="secondary-button pdf-export-button" onClick={exportRosterPdf}>↓ Exportar plantel PDF</button><button className="primary-button" onClick={openNew}>+ Adicionar jogadora</button></>}</div>}
     </div>
 
     {!selected && !playerProfileId && <section className="roster-leadership-panel" aria-label="Capitanias da época atual">
@@ -788,7 +795,6 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       </div>}
       {!canManage && <p className="roster-leadership-readonly">Consulta das designações da época atual.</p>}
     </section>}
-    <div className="roster-export-actions"><button type="button" className="secondary-button pdf-export-button" onClick={exportRosterPdf}>↓ Exportar plantel</button></div>
     <section className="staff-stats roster-stats" aria-label="Resumo do Plantel">
       <article><span>Total de fichas</span><strong>{players.length}</strong></article>
       <article><span>Ativas</span><strong>{players.filter(p => p.status === "ativa").length}</strong></article>
@@ -806,13 +812,14 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
           <div className="staff-row staff-directory-head" aria-hidden="true"><span>Jogadora</span><span>Posição</span><span>Estado desportivo</span><span>Estado da conta</span><span>Ações</span></div>
           {filtered.map(player => {
             const accountStatus = accountStatuses[player.id] ?? (player.profile_id ? "A carregar…" : "Sem conta");
+            const hasLeftDuringSeason = playersWhoLeftDuringSeason.includes(player.id);
             const accountStatusLabel: Record<string, string> = { ativo: "Ativa", convite_pendente: "Por ativar", suspenso: "Suspensa", arquivado: "Arquivada", "Sem conta": "Sem conta", "Indisponível": "Indisponível", "A carregar…": "A carregar…" };
             const accountStatusClass = accountStatus.toLocaleLowerCase("pt-PT").replaceAll(" ", "-").replaceAll("…", "");
             return <article className="staff-row" key={player.id}>
               <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.full_name || "Nome completo por preencher"}</span></div></div>
               <div className="staff-roles">{player.positions?.length ? player.positions.map(position => <span key={position}>{position}</span>) : <span>Por definir</span>}</div>
               <div><PlayerSportStatus status={player.status} /></div>
-              <div><span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span></div>
+              <div>{hasLeftDuringSeason ? <span className="status-pill status-arquivado">Saiu durante a época</span> : <span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span>}</div>
               <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}</div>
             </article>;
           })}
