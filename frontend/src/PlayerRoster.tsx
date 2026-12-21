@@ -947,32 +947,33 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       </div>
 
       <header className="roster-profile-hero">
-        <div className="roster-profile-photo-column">
-          <div className="roster-profile-photo-frame">
-            {photoUrls[selected.id]
-              ? <img src={photoUrls[selected.id]} alt={`Fotografia de ${selected.name}`} />
-              : <div className="roster-profile-photo-empty"><span>{selected.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span><small>Sem fotografia</small></div>}
-          </div>
-          {canManage && <label className="roster-photo-upload">
-            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={event => {
-              const file=event.currentTarget.files?.[0]; if(file) choosePlayerPhoto(file); event.currentTarget.value="";
-            }} />
-            <span>{photoPreview?"Escolher outra fotografia":selected.photo_path?"Alterar fotografia":"＋ Adicionar fotografia"}</span>
-          </label>}
-          {canManage && <small className="roster-photo-hint">JPG, PNG ou WEBP · Máximo 5 MB</small>}
-          {photoPreview && <div className="staff-photo-review"><img src={photoPreview.url} alt="Pré-visualização da fotografia da atleta"/><div><strong>Pré-visualização</strong><span>Confirma o enquadramento antes de guardar.</span></div><div className="staff-photo-review-actions"><button type="button" className="secondary-button" disabled={photoBusy} onClick={cancelPlayerPhotoPreview}>Cancelar</button><button type="button" className="primary-button" disabled={photoBusy} onClick={()=>void savePlayerPhoto()}>{photoBusy?"A guardar…":"Guardar fotografia"}</button></div></div>}
-          {photoError && <p className="form-error" role="alert">{photoError}</p>}
-        </div>
         <div className="roster-profile-intro">
-          <span className="eyebrow">FICHA DESPORTIVA INDIVIDUAL</span>
-          <h2 id="player-detail-title">{selected.name}</h2>
-          <p className="roster-profile-fullname">{selected.full_name}</p>
-          <div className="roster-profile-quickfacts">
-            <span><small>Idade</small><strong>{ageFromDate(selected.birth_date)} anos</strong></span>
-            <span><small>Posição</small><strong>{selected.positions?.map(p=>positionLabels[p] ?? p).join(" · ") || "Por definir"}</strong></span>
-            <span><small>N.º preferido</small><strong>{selected.preferred_number ?? "—"}</strong></span>
+          <div className="roster-profile-photo-column">
+            <div className="roster-profile-photo-frame">
+              {photoUrls[selected.id]
+                ? <img src={photoUrls[selected.id]} alt={`Fotografia de ${selected.name}`} />
+                : <div className="roster-profile-photo-empty"><span>{selected.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span><small>Sem fotografia</small></div>}
+            </div>
+            {canManage && <label className="roster-photo-upload">
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={event => {
+                const file=event.currentTarget.files?.[0]; if(file) choosePlayerPhoto(file); event.currentTarget.value="";
+              }} />
+              <span>{photoPreview?"Escolher outra fotografia":selected.photo_path?"Alterar fotografia":"＋ Adicionar fotografia"}</span>
+            </label>}
+            {canManage && <small className="roster-photo-hint">JPG, PNG ou WEBP · Máximo 5 MB</small>}
+            {photoPreview && <div className="staff-photo-review"><img src={photoPreview.url} alt="Pré-visualização da fotografia da atleta"/><div><strong>Pré-visualização</strong><span>Confirma o enquadramento antes de guardar.</span></div><div className="staff-photo-review-actions"><button type="button" className="secondary-button" disabled={photoBusy} onClick={cancelPlayerPhotoPreview}>Cancelar</button><button type="button" className="primary-button" disabled={photoBusy} onClick={()=>void savePlayerPhoto()}>{photoBusy?"A guardar…":"Guardar fotografia"}</button></div></div>}
+            {photoError && <p className="form-error" role="alert">{photoError}</p>}
           </div>
-          
+          <div className="roster-profile-copy">
+            <span className="eyebrow">FICHA DESPORTIVA INDIVIDUAL</span>
+            <h2 id="player-detail-title">{selected.name}</h2>
+            <p className="roster-profile-fullname">{selected.full_name}</p>
+            <div className="roster-profile-quickfacts">
+              <span><small>Idade</small><strong>{ageFromDate(selected.birth_date)} anos</strong></span>
+              <span><small>Posição</small><strong>{selected.positions?.map(p=>positionLabels[p] ?? p).join(" · ") || "Por definir"}</strong></span>
+              <span><small>N.º preferido</small><strong>{selected.preferred_number ?? "—"}</strong></span>
+            </div>
+          </div>
         </div>
       </header>
 
