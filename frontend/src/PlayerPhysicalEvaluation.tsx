@@ -110,15 +110,15 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
 
   return <section className="roster-detail-section roster-evaluation-panel">
     <div className="roster-detail-section-title"><span>{sectionNumber}</span><div><h3>Avaliação física</h3><p>Preenche as capacidades específicas da posição e regista cada sessão com as medidas antropométricas da atleta.</p></div></div>
-    {canManage && <>
-      <div className="physical-measurements-section">
-        <div className="physical-measurements-heading"><div><h4>Composição corporal</h4><p>Regista novamente o peso e a altura em cada avaliação para acompanhar a evolução.</p></div><span>MEDIDAS</span></div>
+    <div className="physical-measurements-section">
+        <div className="physical-measurements-heading"><div><h4>Composição corporal</h4><p>Peso, altura e IMC da atleta em cada avaliação física.</p></div><span>MEDIDAS</span></div>
         <div className="physical-measurements-grid">
-          <label><span>Peso</span><div><input type="number" min="1" max="300" step="0.1" inputMode="decimal" value={weight} onChange={event => setWeight(event.target.value)} placeholder="—"/><small>kg</small></div></label>
-          <label><span>Altura</span><div><input type="number" min="50" max="250" step="0.1" inputMode="decimal" value={height} onChange={event => setHeight(event.target.value)} placeholder="—"/><small>cm</small></div></label>
+          <label><span>Peso</span><div>{canManage ? <input type="number" min="1" max="300" step="0.1" inputMode="decimal" value={weight} onChange={event => setWeight(event.target.value)} placeholder="—"/> : <strong>{weight || "—"}</strong>}<small>kg</small></div></label>
+          <label><span>Altura</span><div>{canManage ? <input type="number" min="50" max="250" step="0.1" inputMode="decimal" value={height} onChange={event => setHeight(event.target.value)} placeholder="—"/> : <strong>{height || "—"}</strong>}<small>cm</small></div></label>
           <div className="physical-bmi-result"><span>Índice de massa corporal</span><strong>{currentBmi === null ? "—" : currentBmi.toFixed(2)}</strong><small>IMC · kg/m²</small></div>
         </div>
       </div>
+    {canManage && <>
       <div className="physical-evaluation-grid">
         {categories.map((category, index) => <article className="physical-evaluation-card" key={category}>
           <div className="physical-evaluation-card-heading"><span>{String(index + 1).padStart(2, "0")}</span><h4>{category}</h4></div>
