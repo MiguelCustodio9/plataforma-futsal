@@ -18,7 +18,6 @@ const CalendarManagement = lazy(() => import("./CalendarManagement").then((modul
 const PlayerGames = lazy(() => import("./PlayerGames").then((module) => ({ default: module.PlayerGames })));
 const PlayerTeamAnalysis = lazy(() => import("./PlayerTeamAnalysis").then((module) => ({ default: module.PlayerTeamAnalysis })));
 const TrainerProfile = lazy(() => import("./TrainerProfile").then((module) => ({ default: module.TrainerProfile })));
-import { removeWhiteBackgroundFromImageUrl } from "./lib/imageProcessing";
 import { CookieConsent } from "./CookieConsent";
 import { PushNotifications } from "./PushNotifications";
 import { NotificationCenter } from "./NotificationCenter";
