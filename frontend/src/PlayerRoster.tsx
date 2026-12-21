@@ -855,7 +855,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         {title:"Histórico de treinos",table:{headers:["Treino","Data","Estado","RPE"],rows:exportedTrainingRows.length?exportedTrainingRows:[["—","Não tem dados de histórico de treinos registados.","—","—"]]}},
         {title:"Dados médicos",table:{headers:["Tipo","Registo","Data início","Data fim","Detalhes","Estado"],rows:medicalRows.length?medicalRows:[["Dados médicos","Não tem dados médicos registados.","—","—","—","—"]]}}
       ];
-      void downloadClubPdf("Ficha de atleta",`${selected.name} · Época ${CURRENT_SEASON_LABEL}`,sections,"ficha-atleta-"+selected.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
+      void downloadClubPdf("Ficha de atleta",`${selected.name} · Época ${CURRENT_SEASON_LABEL}`,sections,"ficha-atleta-"+selected.name.trim());
     } catch(error) {
       console.error("Erro ao preparar PDF da atleta:",error);
       window.alert("Não foi possível preparar a ficha da atleta. Tenta novamente.");
