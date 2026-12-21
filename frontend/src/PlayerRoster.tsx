@@ -707,8 +707,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         name: player.name,
         subtitle: [
           "N.º " + (player.preferred_number ?? "—"),
-          player.positions?.[1] ? "Secundária: " + (positionLabels[player.positions[1]] ?? player.positions[1]) : "Sem posição secundária",
-          playersWhoLeftDuringSeason.includes(player.id) ? "CONTA ELIMINADA" : ""
+          player.positions?.[1] ? "Secundária: " + (positionLabels[player.positions[1]] ?? player.positions[1]) : ""
         ].filter(Boolean).join(" · "),
         age: ageFromDate(player.birth_date) + " anos",
         photoUrl: player.photo_path ? signedPhotoByPath.get(player.photo_path) : photoUrls[player.id],
