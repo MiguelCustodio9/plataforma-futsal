@@ -441,8 +441,19 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     if (section.table) {
       const headers = section.table.headers;
       const hasLogos = !!section.table.logoUrls?.some(Boolean);
-      const columnWidths = hasLogos && headers.length === 2 ? [0.72, 0.28].map(value => value * contentWidth) : headers.length === 4 ? [0.31, 0.2, 0.27, 0.22].map(value => value * contentWidth) : headers.map(() => contentWidth / headers.length);
-      const rowLines = (row: (string | number)[]) => row.map((value, index) => wrapText(String(value ?? "—"), Math.max(9, Math.floor(columnWidths[index] / 4.2))));
+      // Standings have one wide team column followed by eight compact numeric columns.
+      // Reserve enough room for the crest and team name instead of splitting all nine columns equally.
+      const isStandingsTable = headers.length === 9 && headers[0].toLocaleLowerCase("pt-PT").includes("equipa");
+      const columnWidths = isStandingsTable
+        ? [0.34, ...Array(8).fill(0.0825)].map(value => value * contentWidth)
+        : hasLogos && headers.length === 2
+          ? [0.72, 0.28].map(value => value * contentWidth)
+          : headers.length === 4
+            ? [0.31, 0.2, 0.27, 0.22].map(value => value * contentWidth)
+            : headers.map(() => contentWidth / headers.length);
+      const rowLines = (row: (string | number)[]) => row.map((value, index) =>
+        wrapText(String(value ?? "—"), Math.max(9, Math.floor((columnWidths[index] - (isStandingsTable && index === 0 ? 34 : 0)) / 4.2)))
+      );
       const drawTableHeader = () => {
         drawRect(margin, y, contentWidth, 23, "#0b3b26");
         let headerX = margin;
@@ -454,7 +465,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       for (let rowIndex = 0; rowIndex < section.table.rows.length; rowIndex++) {
         const row = section.table.rows[rowIndex];
         const lines = rowLines(row);
-        const rowHeight = Math.max(24, ...lines.map(value => value.length * 10 + 10));
+        const hasRowLogo = !!section.table.logoUrls?.[rowIndex];
+        const rowHeight = Math.max(isStandingsTable && hasRowLogo ? 30 : 24, ...lines.map(value => value.length * 10 + 10));
         if (y + rowHeight > pageHeight - 58) {
           finishPage();
           beginPage(true);
@@ -466,8 +478,11 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           const logoUrl = index === 0 ? section.table?.logoUrls?.[rowIndex] : null;
           const logoIndex = logoUrl ? [...tableLogoBytes.keys()].indexOf(logoUrl) : -1;
           if (logoUrl && logoIndex >= 0) {
-            commands.push("q 25 0 0 25 " + (x + 7) + " " + (pageHeight - y - 30) + " cm /ClubLogo" + logoIndex + " Do Q");
-            cellLines.slice(0, 5).forEach((line, lineIndex) => drawText(line, x + 40, y + 6 + lineIndex * 10, 7, "#173c29"));
+            const logoSize = isStandingsTable ? 20 : 25;
+            const logoX = x + 6;
+            const logoY = pageHeight - y - (rowHeight + logoSize) / 2;
+            commands.push("q " + logoSize + " 0 0 " + logoSize + " " + logoX + " " + logoY + " cm /ClubLogo" + logoIndex + " Do Q");
+            cellLines.slice(0, 5).forEach((line, lineIndex) => drawText(line, x + (isStandingsTable ? 31 : 40), y + 6 + lineIndex * 10, 7, "#173c29"));
           } else {
             cellLines.slice(0, 5).forEach((line, lineIndex) => drawText(line, x + 6, y + 6 + lineIndex * 10, 7, "#173c29"));
           }
