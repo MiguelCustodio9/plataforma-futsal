@@ -99,7 +99,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
       setDraft(value == null ? "" : type === "date" ? formatDatePt(String(value)) : String(value));
       setSecondaryPosition((String(value ?? "").split(/[·,]/)[1] ?? "").trim());
       if (type === "phone") {
-        const parsed = value ? parsePhoneNumberFromString(String(value)) : undefined;
+        const parsed = value ? parsePhoneNumberFromString(String(value), "PT") : undefined;
         setPhoneCountry(parsed?.country ?? "PT");
         setPhoneDraft(parsed?.nationalNumber ?? String(value ?? ""));
       }
@@ -152,7 +152,7 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
       </div>
       {error && <small className="roster-field-error">{error}</small>}
     </div> : <div className="roster-editable-value">
-      <strong>{value == null || value === "" ? "—" : (type === "positions" ? String(value).split(/[·,]/).map(p=>positionLabels[p.trim()] ?? p.trim()).join(" · ") : type === "phone" && value ? (parsePhoneNumberFromString(String(value))?.formatInternational() ?? value) : type === "date" ? formatDatePt(String(value)) : type === "select" && label === "Estado desportivo" ? (statusLabels[String(value) as PlayerStatus] ?? String(value)) : String(value)) + suffix}</strong>
+      <strong>{value == null || value === "" ? "—" : (type === "positions" ? String(value).split(/[·,]/).map(p=>positionLabels[p.trim()] ?? p.trim()).join(" · ") : type === "phone" && value ? (parsePhoneNumberFromString(String(value), "PT")?.formatInternational() ?? value) : type === "date" ? formatDatePt(String(value)) : type === "select" && label === "Estado desportivo" ? (statusLabels[String(value) as PlayerStatus] ?? String(value)) : String(value)) + suffix}</strong>
       {canEdit && <button type="button" className="roster-field-pencil" aria-label={`Editar ${label}`} title={`Editar ${label}`} onClick={() => setEditing(true)}>✎</button>}
     </div>}
   </div>;
@@ -590,7 +590,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     setActiveDetailTab("dados");
     void loadPlayerTrainingStats(player.id);
     void loadPlayerMatchStats(player.id);
-    try { const related=await loadRelated(player.id);setDetailGuardianContacts(related.guardianContacts); }
+    try { const related=await loadRelated(player.id);setDetailGuardianContacts(related.guardianContacts); setCareerHistory(related.career); }
     catch(e){console.error("Erro ao carregar detalhe:",e);setError("Não foi possível carregar todos os dados da ficha.");}
   };
 
@@ -598,7 +598,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     if (!playerProfileId || !selected) return;
     void loadPlayerTrainingStats(selected.id);
     void loadPlayerMatchStats(selected.id);
-    void loadRelated(selected.id).then(related => setDetailGuardianContacts(related.guardianContacts)).catch(loadError => { console.error("Erro ao carregar dados pessoais associados:", loadError); setError("Não foi possível carregar todos os dados da tua ficha."); });
+    void loadRelated(selected.id).then(related => {setDetailGuardianContacts(related.guardianContacts);setCareerHistory(related.career);}).catch(loadError => { console.error("Erro ao carregar dados pessoais associados:", loadError); setError("Não foi possível carregar todos os dados da tua ficha."); });
   }, [playerProfileId, selected?.id]);
 
   const createAccountFromRow = async (player: Player) => {
@@ -610,7 +610,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     setSelected(player);
     try {
       const related = await loadRelated(player.id);
-      setDetailGuardianContacts(related.guardianContacts);
+      setDetailGuardianContacts(related.guardianContacts); setCareerHistory(related.career);
     } catch (e) {
       console.error("Erro ao abrir gestão da conta:", e);
       setError("Não foi possível carregar a ficha da atleta.");
@@ -1053,7 +1053,35 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel">
         <div className="roster-detail-section-title"><span>{Number(ageFromDate(selected.birth_date))<18?(canManage?"12":"11"):(canManage?"11":"10")}</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div>
         {(() => { const called=playerConvocationStats.filter(row=>row.status==="called_up").length; const notCalled=playerConvocationStats.filter(row=>row.status==="not_called").length; const injured=playerConvocationStats.filter(row=>row.status==="injured").length; const recorded=called+notCalled+injured; return <div className="advanced-stat-grid player-convocation-stat-grid"><article className="advanced-stat-card"><span>Convocada</span><strong>{called}</strong></article><article className="advanced-stat-card"><span>Não convocada</span><strong>{notCalled}</strong></article><article className="advanced-stat-card"><span>Lesionada</span><strong>{injured}</strong></article><article className="advanced-stat-card"><span>Taxa de convocação</span><strong>{recorded?Math.round(called/recorded*100)+"%":"—"}</strong><small>{recorded} estados registados</small></article></div>; })()}
-        {matchStatsLoading ? <div className="roster-empty-history">A carregar as tuas estatísticas…</div> : matchStatsError ? <p className="form-error" role="alert">{matchStatsError}</p> : playerMatchStats.length === 0 ? <div className="roster-empty-history">Ainda não existem estatísticas individuais registadas nos jogos.</div> : <><div className="staff-stats player-personal-match-kpis"><article><span>Jogos realizados</span><strong>{playerMatchStats.filter(row => Number(row.minutes_played ?? 0) > 0).length}</strong></article><article><span>Minutos</span><strong>{Math.round(playerMatchStats.reduce((sum,row) => sum + Number(row.minutes_played ?? 0),0))}</strong></article><article><span>Golos</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.goals ?? 0),0)}</strong></article><article><span>Assistências</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.assists ?? 0),0)}</strong></article><article><span>Golos sofridos</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.goals_conceded ?? 0),0)}</strong></article><article><span>Rating médio</span><strong>{(() => { const rated=playerMatchStats.filter(row => Number(row.minutes_played ?? 0)>0 && row.rating!==null); return rated.length ? (rated.reduce((sum,row)=>sum+Number(row.rating),0)/rated.length).toFixed(2) : "—"; })()}</strong></article></div><div className="player-personal-stat-grid">{Object.entries(playerMatchStats.reduce<Record<string,number>>((totals,row)=>{for(const [key,value] of Object.entries(row.stats??{}))totals[key]=(totals[key]??0)+Number(value??0);return totals;},{})).filter(([,value])=>value!==0).map(([key,value])=><article key={key}><span>{PLAYER_STAT_LABELS[key]??key.replaceAll("_"," ").replace(/\b[a-z]/g,letter=>letter.toUpperCase())}</span><strong>{value}</strong></article>)}</div><div className="roster-evaluation-table-wrap"><table className="roster-evaluation-table"><thead><tr><th>Época</th><th>Data</th><th>Minutos</th><th>Golos</th><th>Assistências</th><th>Rating</th></tr></thead><tbody>{playerMatchStats.map(row=><tr key={row.match_id}><td>{row.season_label}</td><td>{row.match_date?formatDatePt(row.match_date):"—"}</td><td>{Math.round(Number(row.minutes_played??0))}</td><td>{row.goals??0}</td><td>{row.assists??0}</td><td>{row.rating===null?"—":Number(row.rating).toFixed(2)}</td></tr>)}</tbody></table></div></>}
+        {matchStatsLoading ? <div className="roster-empty-history">A carregar as tuas estatísticas…</div> : matchStatsError ? <p className="form-error" role="alert">{matchStatsError}</p> : playerMatchStats.length === 0 ? <div className="roster-empty-history">Ainda não existem estatísticas individuais registadas nos jogos.</div> : <><div className="staff-stats player-personal-match-kpis"><article><span>Jogos realizados</span><strong>{playerMatchStats.filter(row => Number(row.minutes_played ?? 0) > 0).length}</strong></article><article><span>Minutos</span><strong>{Math.round(playerMatchStats.reduce((sum,row) => sum + Number(row.minutes_played ?? 0),0))}</strong></article><article><span>Golos</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.goals ?? 0),0)}</strong></article><article><span>Assistências</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.assists ?? 0),0)}</strong></article><article><span>Golos sofridos</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.goals_conceded ?? 0),0)}</strong></article><article><span>Rating médio</span><strong>{(() => { const rated=playerMatchStats.filter(row => Number(row.minutes_played ?? 0)>0 && row.rating!==null); return rated.length ? (rated.reduce((sum,row)=>sum+Number(row.rating),0)/rated.length).toFixed(2) : "—"; })()}</strong></article></div>{(() => {
+          const statKeys = [...new Set([...Object.keys(PLAYER_STAT_LABELS), ...playerMatchStats.flatMap(row => Object.keys(row.stats ?? {}))])].sort((a,b) => (PLAYER_STAT_LABELS[a] ?? a).localeCompare(PLAYER_STAT_LABELS[b] ?? b,"pt-PT"));
+          const statValue = (row: PlayerMatchStat, key: string) => {
+            const recorded = row.stats?.[key];
+            if (recorded !== undefined && recorded !== null) return Number(recorded) || 0;
+            if (key === "goal") return Number(row.goals ?? 0);
+            if (key === "assist") return Number(row.assists ?? 0);
+            if (key === "keeper_goal_conceded") return Number(row.goals_conceded ?? 0);
+            return 0;
+          };
+          const statLabel = (key: string) => PLAYER_STAT_LABELS[key] ?? key.replaceAll("_"," ").replace(/\b[a-z]/g,letter=>letter.toUpperCase());
+          return <>
+            <div className="player-personal-stat-grid player-personal-stat-grid-complete">
+              {statKeys.map(key => <article key={key}><span>{statLabel(key)}</span><strong>{playerMatchStats.reduce((sum,row)=>sum+statValue(row,key),0)}</strong></article>)}
+            </div>
+            <div className="roster-evaluation-table-wrap">
+              <table className="roster-evaluation-table player-complete-match-stats-table">
+                <thead><tr><th>Época</th><th>Data</th><th>Minutos</th><th>Entrada</th><th>Suplente</th><th>Posições / minutos</th><th>Golos sofridos</th><th>Rating</th>{statKeys.map(key=><th key={key}>{statLabel(key)}</th>)}</tr></thead>
+                <tbody>{playerMatchStats.map(row=><tr key={row.match_id}>
+                  <td>{row.season_label}</td><td>{row.match_date?formatDatePt(row.match_date):"—"}</td><td>{Math.round(Number(row.minutes_played??0))}</td>
+                  <td>{row.is_starting?"Titular":"Suplente"}</td><td>{row.substitute_appearances}</td>
+                  <td>{Object.entries(row.position_minutes??{}).map(([position,minutes])=>position+" "+Math.round(Number(minutes))+"m").join(" · ")||"—"}</td>
+                  <td>{row.goals_conceded??0}</td><td>{row.rating===null?"—":Number(row.rating).toFixed(2)}</td>
+                  {statKeys.map(key=><td key={key}>{statValue(row,key)}</td>)}
+                </tr>)}</tbody>
+              </table>
+            </div>
+          </>;
+        })()}</>}
       </section>}
       {activeDetailTab==="evolucao" && <PlayerEvolutionReport playerId={selected.id} playerName={selected.name} matchStats={playerMatchStats} trainingStats={playerTrainingStats} matchStatsLoading={matchStatsLoading} trainingStatsLoading={trainingStatsLoading} matchStatsError={matchStatsError} trainingStatsError={trainingStatsError}/>}
       {activeDetailTab==="treinos" && <section className="roster-detail-section roster-evaluation-panel">
