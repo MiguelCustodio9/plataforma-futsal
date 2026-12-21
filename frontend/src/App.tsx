@@ -1004,7 +1004,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <div className="content staff-content">
             <div className="staff-heading">
               <div><h2>Staff</h2><p>{canManageStaff ? "Gere os elementos da equipa técnica, as suas funções e o estado dos acessos." : "Consulta os elementos da equipa técnica, as suas funções e o estado dos acessos."}</p></div>
-              <div className="staff-heading-actions"><button type="button" className="secondary-button" onClick={exportStaffDirectory}>↓ Exportar Staff</button>{canManageStaff && <button className="primary-button" onClick={openNewForm}>＋ Adicionar elemento</button>}</div>
+              <div className="staff-heading-actions"><button type="button" className="secondary-button staff-export-button" onClick={exportStaffDirectory}><span className="staff-export-button-icon" aria-hidden="true">↓</span><span className="staff-export-button-copy"><strong>Exportar equipa técnica</strong><small>Descarregar diretório em PDF</small></span><span className="staff-export-button-format" aria-hidden="true">PDF</span></button>{canManageStaff && <button className="primary-button" onClick={openNewForm}>＋ Adicionar elemento</button>}</div>
             </div>
 
             <section className="staff-stats" aria-label="Resumo do Staff">
