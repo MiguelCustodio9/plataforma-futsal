@@ -244,7 +244,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
       context.fillRect(0, 0, 12, titleHeight);
       context.fillStyle = "#bfe0ca";
       context.font = "700 22px Arial";
-      context.fillText("NÚCLEO SPORTING CP CASTELO BRANCO  ·  SOMOS NÚCLEO DESDE 1992", padding, 62);
+      context.fillText("NÚCLEO SCP CB  ·  SOMOS NÚCLEO DESDE 1992", padding, 62);
       context.fillStyle = "#ffffff";
       context.font = "700 48px Arial";
       context.fillText("CLASSIFICAÇÃO", padding, 132);
@@ -258,6 +258,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
       let y = titleHeight + 34;
       const colWidths = tableColumns.map(column => column.ratio * (width - padding * 2));
       for (const block of visibleBlocks) {
+        context.textAlign = "left";
         context.fillStyle = "#ffffff";
         roundedRect(padding, y, width - padding * 2, blockHeaderHeight + tableHeaderHeight + block.rows.length * rowHeight, 18);
         context.fill();
@@ -318,13 +319,13 @@ export function CompetitionStandings({ competition }: { competition: Competition
             context.font = (cellIndex === 1 || cellIndex === 9 ? "700 " : "500 ") + (cellIndex === 1 ? "20px" : "19px") + " Arial";
             context.textAlign = cellIndex === 1 ? "left" : "center";
             if (cellIndex === 1 && logo) {
-              const scale = Math.min(64 / logo.naturalWidth, 64 / logo.naturalHeight);
+              const scale = Math.min(42 / logo.naturalWidth, 42 / logo.naturalHeight);
               const imageWidth = logo.naturalWidth * scale;
               const imageHeight = logo.naturalHeight * scale;
-              context.drawImage(logo, cellX + 39 - imageWidth / 2, y + rowHeight / 2 - imageHeight / 2, imageWidth, imageHeight);
+              context.drawImage(logo, cellX + 31 - imageWidth / 2, y + rowHeight / 2 - imageHeight / 2, imageWidth, imageHeight);
             }
-            const textX = cellIndex === 1 ? cellX + (logo ? 72 : 18) : cellX + colWidths[cellIndex] / 2;
-            context.fillText(value, textX, y + 39, cellIndex === 1 ? colWidths[cellIndex] - (logo ? 84 : 30) : colWidths[cellIndex] - 8);
+            const textX = cellIndex === 1 ? cellX + (logo ? 58 : 18) : cellX + colWidths[cellIndex] / 2;
+            context.fillText(value, textX, y + 39, cellIndex === 1 ? colWidths[cellIndex] - (logo ? 70 : 30) : colWidths[cellIndex] - 8);
             cellX += colWidths[cellIndex];
           });
           y += rowHeight;
