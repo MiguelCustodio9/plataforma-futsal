@@ -18,7 +18,7 @@ Deno.serve(async (request) => {
   const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:manager}=await managerClient.from("profiles").select("role,status").eq("id",authData.user.id).maybeSingle();
   if(!manager||manager.role!=="treinador_principal"||manager.status!=="ativo")return respond(403,{error:"Apenas o Treinador Principal ativo pode gerir contas de jogadoras."});
-  let p:{action?:unknown;playerId?:unknown;email?:unknown;displayName?:unknown;status?:unknown;leftClub?:unknown;seasonLabel?:unknown};
+  let p:{action?:unknown;playerId?:unknown;staffId?:unknown;email?:unknown;displayName?:unknown;status?:unknown;leftClub?:unknown;seasonLabel?:unknown};
   try{p=await request.json();}catch{return respond(400,{error:"Pedido inválido."});}
   if(p.action==="get_club_statuses"){
     const seasonLabel=typeof p.seasonLabel==="string"?p.seasonLabel.trim():"";
@@ -32,6 +32,34 @@ Deno.serve(async (request) => {
       if(playerId&&details?.season_label===seasonLabel&&!latest.has(playerId))latest.set(playerId,event.event_type);
     }
     return respond(200,{leftPlayerIds:[...latest.entries()].filter(([,eventType])=>eventType==="player_left_club").map(([playerId])=>playerId)});
+  }
+  if(p.action==="get_staff_club_statuses"||p.action==="set_staff_club_status"){
+    const seasonLabel=typeof p.seasonLabel==="string"?p.seasonLabel.trim():"";
+    if(seasonLabel.length!==9||seasonLabel[4]!=="/"||!/^20[0-9]{2}$/.test(seasonLabel.slice(0,4))||!/^20[0-9]{2}$/.test(seasonLabel.slice(5)))return respond(400,{error:"Época inválida."});
+    if(p.action==="get_staff_club_statuses"){
+      const {data:events,error}=await admin.from("platform_access_audit").select("event_type,details,created_at").in("event_type",["staff_left_club","staff_returned_to_club"]).order("created_at",{ascending:false});
+      if(error)return respond(500,{error:"Não foi possível consultar o histórico de saídas do Staff."});
+      const latest=new Map<string,string>();
+      for(const event of events??[]){
+        const details=event.details as Record<string,unknown>|null;
+        const staffId=typeof details?.staff_id==="string"?details.staff_id:"";
+        if(staffId&&details?.season_label===seasonLabel&&!latest.has(staffId))latest.set(staffId,event.event_type);
+      }
+      return respond(200,{leftStaffIds:[...latest.entries()].filter(([,eventType])=>eventType==="staff_left_club").map(([staffId])=>staffId)});
+    }
+    if(!isUuid(p.staffId))return respond(400,{error:"Ficha Staff inválida."});
+    if(typeof p.leftClub!=="boolean")return respond(400,{error:"Indica se o elemento deixou ou regressou ao clube."});
+    const {data:member,error:memberError}=await admin.from("staff_members").select("id,name,profile_id").eq("id",p.staffId).maybeSingle();
+    if(memberError||!member)return respond(404,{error:"Ficha Staff não encontrada."});
+    const {error:auditError}=await admin.from("platform_access_audit").insert({
+      target_profile_id:member.profile_id,
+      actor_profile_id:authData.user.id,
+      event_type:p.leftClub?"staff_left_club":"staff_returned_to_club",
+      new_status:p.leftClub?"arquivado":"ativo",
+      details:{staff_id:member.id,display_name:member.name,season_label:seasonLabel},
+    });
+    if(auditError)return respond(500,{error:"Não foi possível guardar a situação no clube."});
+    return respond(200,{message:p.leftClub?"Saída do clube registada.":"Regresso ao clube registado.",leftClub:p.leftClub,seasonLabel});
   }
   if(!isUuid(p.playerId))return respond(400,{error:"Ficha de atleta inválida."});
   const {data:player,error:playerError}=await admin.from("players").select("id,name,full_name,profile_id,contact_email").eq("id",p.playerId).maybeSingle();
