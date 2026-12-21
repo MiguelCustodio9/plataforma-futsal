@@ -457,21 +457,34 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       // Standings have one wide team column followed by eight compact numeric columns.
       // Reserve enough room for the crest and team name instead of splitting all nine columns equally.
       const isStandingsTable = headers.length === 10 && headers[0].toLocaleLowerCase("pt-PT").includes("lugar") && headers[1].toLocaleLowerCase("pt-PT").includes("equipa");
+      const isCompetitionCalendar = headers.length === 8
+        && headers[6].toLocaleLowerCase("pt-PT").includes("pavilhão")
+        && headers[7].toLocaleLowerCase("pt-PT").includes("estado");
       const columnWidths = isStandingsTable
         ? [0.075, 0.305, ...Array(8).fill(0.0775)].map(value => value * contentWidth)
-        : hasLogos && headers.length === 2
-          ? [0.72, 0.28].map(value => value * contentWidth)
-          : headers.length === 4
-            ? [0.31, 0.2, 0.27, 0.22].map(value => value * contentWidth)
-            : headers.map(() => contentWidth / headers.length);
+        : isCompetitionCalendar
+          ? [0.08, 0.06, 0.14, 0.16, 0.08, 0.16, 0.22, 0.10].map(value => value * contentWidth)
+          : hasLogos && headers.length === 2
+            ? [0.72, 0.28].map(value => value * contentWidth)
+            : headers.length === 4
+              ? [0.31, 0.2, 0.27, 0.22].map(value => value * contentWidth)
+              : headers.map(() => contentWidth / headers.length);
       const rowLines = (row: (string | number)[]) => row.map((value, index) =>
         wrapText(String(value ?? "—"), Math.max(9, Math.floor(columnWidths[index] / 4.2)))
       );
+      const headerLines = headers.map((header, index) =>
+        wrapText(header, Math.max(8, Math.floor((columnWidths[index] - 12) / 4.2)))
+      );
+      const headerHeight = Math.max(23, ...headerLines.map(lines => lines.length * 9 + 10));
       const drawTableHeader = () => {
-        drawRect(margin, y, contentWidth, 23, "#0b3b26");
+        drawRect(margin, y, contentWidth, headerHeight, "#0b3b26");
         let headerX = margin;
-        headers.forEach((header, index) => { drawText(header, headerX + 6, y + 7, 7, "#ffffff", true); headerX += columnWidths[index]; });
-        y += 23;
+        headerLines.forEach((lines, index) => {
+          const textTop = y + Math.max(5, (headerHeight - lines.length * 9) / 2);
+          lines.forEach((line, lineIndex) => drawText(line, headerX + 6, textTop + lineIndex * 9, 7, "#ffffff", true));
+          headerX += columnWidths[index];
+        });
+        y += headerHeight;
       };
       ensureSpace(25);
       drawTableHeader();
