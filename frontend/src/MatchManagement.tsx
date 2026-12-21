@@ -19,7 +19,7 @@ type Match = {
   opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null; video_url?: string | null;
 };
 type Player = { id: string; profile_id: string | null; name: string; full_name: string; status: string; photo_path: string | null; positions: string[] | null; preferred_number: number | null };
-type GameStaffMember = { id: string; name: string; full_name: string; status: string; staff_member_roles: { role_name: string }[] | null };
+type GameStaffMember = { id: string; profile_id: string | null; name: string; full_name: string; status: string; staff_member_roles: { role_name: string }[] | null };
 type SquadRow = { player_id: string; shirt_number: number | null; leadership_role: "captain" | "vice_captain" | null; status: "called_up" | "not_called" | "injured" };
 type LineupRow = { player_id: string; period: number; position: string; is_starting: boolean };
 type Draft = {
@@ -112,7 +112,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle(),
         supabase.from("players").select("id,profile_id,name,full_name,status,photo_path,positions,preferred_number").order("name"),
-        supabase.from("staff_members").select("id,name,full_name,status,staff_member_roles(role_name)").order("name")
+        supabase.from("staff_members").select("id,profile_id,name,full_name,status,staff_member_roles(role_name)").order("name")
       ]);
       for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,pavilionClubRes,playerRes,staffRes]) if (result.error) throw result.error;
       const clubRows = (clubRes.data ?? []) as Club[];
@@ -143,7 +143,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         const urlByPath = new Map(signedEntries.filter((entry): entry is readonly [string,string] => entry !== null));
         setPlayerPhotoUrls(Object.fromEntries(playerRows.flatMap(player => player.photo_path && urlByPath.has(player.photo_path) ? [[player.id, urlByPath.get(player.photo_path)!]] : [])));
       }
-      setStaffMembers((staffRes.data ?? []) as GameStaffMember[]);
+      setStaffMembers(((staffRes.data ?? []) as GameStaffMember[]).filter(member => member.profile_id !== null));
       const configured = String(settingsRes.data?.club_name ?? "").trim().toLocaleLowerCase("pt-PT");
       const own = clubRows.find((club) =>
         (configured !== "" && club.name.trim().toLocaleLowerCase("pt-PT") === configured) ||
