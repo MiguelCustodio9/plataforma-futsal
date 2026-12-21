@@ -255,7 +255,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const drawAvatar = (x: number, top: number, size: number, name: string) => {
     drawRoundRect(x, top, size, size, size / 2, "#e5f1e8", "#c5dfcd");
     const initials = name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toLocaleUpperCase("pt-PT") || "•";
-    const initialsWidth = initials.length * 9 * 0.56;\n    drawText(initials, x + (size - initialsWidth) / 2, top + (size - 9) / 2, 9, "#17623a", true);
+    const initialsWidth = initials.length * 9 * 0.56;
+    drawText(initials, x + (size - initialsWidth) / 2, top + (size - 9) / 2, 9, "#17623a", true);
   };
   const wrapText = (value: string, maxChars: number) => {
     const words = value.replace(/\s+/g, " ").trim().split(" ");
