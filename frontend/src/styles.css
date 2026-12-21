@@ -12135,7 +12135,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 
 
 /* Estado de saída do clube — separado do estado da conta e do estado desportivo. */
-.roster-left-club-tag { display:block; justify-self:center; width:fit-content; max-width:100%; margin:6px auto 0; padding:4px 9px; border:1px solid rgba(185,201,191,.28); border-radius:999px; background:rgba(185,201,191,.09); color:#cbd8d0; font-size:9px; font-weight:700; line-height:1.2; text-align:center; text-transform:uppercase; letter-spacing:.04em; }
+.roster-left-club-tag { display:block; margin-top:4px; color:#b9c9bf; font-size:9px; font-weight:700; }
 .roster-club-status { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:14px; padding:14px 16px; border:1px solid var(--line); border-radius:10px; background:var(--panel-bg); }
 .roster-club-status > div { display:grid; gap:4px; }
 .roster-club-status > div > span { color:var(--muted); font-size:10px; }
