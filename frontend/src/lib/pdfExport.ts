@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string; photoPath?: string; departed?: boolean };
+export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string; photoPath?: string; accountDeleted?: boolean };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][]; logoUrls?: (string | null)[] }; people?: PdfPerson[] };
 type PdfExternalLink = { label: string; url: string };
 
@@ -454,9 +454,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const sourceX = (image.naturalWidth - width) / 2, sourceY = (image.naturalHeight - height) / 2;
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
-      context.filter = person.departed ? "grayscale(1)" : "none";
+      context.filter = person.accountDeleted ? "grayscale(1)" : "none";
       context.drawImage(image, sourceX, sourceY, width, height, 0, 0, 160, 160);
-      if (person.departed) {
+      if (person.accountDeleted) {
         context.filter = "none";
         context.fillStyle = "rgba(255,255,255,0.58)";
         context.fillRect(0, 0, 160, 160);
@@ -483,8 +483,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   }
   for (const section of sections) {
     const estimated = 42 + (section.rows?.length ?? 0) * 29 + (section.paragraphs?.length ?? 0) * 18;
-    // Mantém o título da secção junto do cabeçalho e da primeira linha da tabela.
-    ensureSpace(Math.max(section.table ? 76 : 30, Math.min(estimated, 150)));
+    // Evita deixar o título de uma posição isolado no fim da página.
+    const firstContentHeight = section.people?.length ? 94 : section.table ? 76 : 30;
+    ensureSpace(Math.max(firstContentHeight, Math.min(estimated, 150)));
     const sectionTitleLines = wrapText(section.title.toLocaleUpperCase("pt-PT"), 68);
     const sectionHeaderHeight = Math.max(29, sectionTitleLines.length * 11 + 14);
     drawRoundRect(margin, y, contentWidth, sectionHeaderHeight, 12, "#e6f1e9");
@@ -591,34 +592,42 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       y += 10;
     }
     if (section.people?.length) {
-      const cardGap = 9;
+      const cardGap = 10;
+      const cardHeight = 82;
+      const rowGap = 10;
       const cardWidth = (contentWidth - cardGap) / 2;
       for (let index = 0; index < section.people.length; index += 2) {
-        ensureSpace(78);
+        ensureSpace(cardHeight + rowGap);
         const rowPeople = section.people.slice(index, index + 2);
         rowPeople.forEach((person, columnIndex) => {
           const cardX = margin + columnIndex * (cardWidth + cardGap);
-          const departed = !!person.departed;
-          drawRoundRect(cardX, y, cardWidth, 68, 13, departed ? "#edf0ed" : "#ffffff", departed ? "#d5dcd6" : "#d6e5da");
-          drawRoundRect(cardX + 5, y + 5, 3, 58, 2, departed ? "#aab4ac" : "#3c9b60");
+          const accountDeleted = !!person.accountDeleted;
+          const textX = cardX + 70;
+          const textWidth = cardWidth - 82;
+          drawRoundRect(cardX, y, cardWidth, cardHeight, 13, accountDeleted ? "#eef0ee" : "#ffffff", accountDeleted ? "#d3d9d4" : "#d6e5da");
+          drawRoundRect(cardX + 5, y + 6, 3, cardHeight - 12, 2, accountDeleted ? "#b3bcb5" : "#3c9b60");
           const photoKey = person.photoPath || person.photoUrl;
           const photoIndex = photoKey ? [...personPhotoBytes.keys()].indexOf(photoKey) : -1;
           if (photoIndex >= 0) {
-            drawRoundRect(cardX + 9, y + 9, 50, 50, 12, departed ? "#e6e9e6" : "#eaf3ed");
-            commands.push("q " + roundedPath(cardX + 9, y + 9, 50, 50, 12) + " W n 50 0 0 50 " + (cardX + 9) + " " + (pageHeight - y - 59) + " cm /PersonPhoto" + photoIndex + " Do Q");
+            drawRoundRect(cardX + 10, y + 15, 48, 48, 12, accountDeleted ? "#e4e8e5" : "#eaf3ed");
+            commands.push("q " + roundedPath(cardX + 10, y + 15, 48, 48, 12) + " W n 48 0 0 48 " + (cardX + 10) + " " + (pageHeight - y - 63) + " cm /PersonPhoto" + photoIndex + " Do Q");
           } else {
-            drawAvatar(cardX + 9, y + 9, 50, person.name);
+            drawAvatar(cardX + 10, y + 15, 48, person.name);
           }
-          const nameLines = wrapText(person.name, 28).slice(0, 2);
-          nameLines.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 10 + lineIndex * 10, 8, departed ? "#68736b" : "#173c29", true));
-          const details = wrapText([person.subtitle, person.age].filter(Boolean).join(" · "), 31).slice(0, 2);
-          details.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 35 + lineIndex * 9, 6, departed ? "#929b94" : "#718278"));
-          if (departed) drawText("SAIU DURANTE A ÉPOCA", cardX + cardWidth - 105, y + 56, 5, "#7f8981", true);
+          const nameLines = wrapText(person.name, Math.max(20, Math.floor(textWidth / 4.1))).slice(0, 2);
+          nameLines.forEach((line, lineIndex) => drawText(line, textX, y + 9 + lineIndex * 10, 8, accountDeleted ? "#737c75" : "#173c29", true));
+          const details = wrapText(person.subtitle || "", Math.max(22, Math.floor(textWidth / 3.2))).slice(0, 2);
+          details.forEach((line, lineIndex) => drawText(line, textX, y + 34 + lineIndex * 8, 6.2, accountDeleted ? "#929a94" : "#718278"));
+          drawText(person.age || "", textX, y + 55, 6.5, accountDeleted ? "#929a94" : "#607568", true);
+          if (accountDeleted) {
+            drawRoundRect(textX, y + 68, Math.min(textWidth, 92), 9, 4, "#e0e4e1");
+            drawText("CONTA ELIMINADA", textX + 5, y + 69, 5, "#7b857d", true);
+          }
         });
-        y += 74;
+        y += cardHeight + rowGap;
       }
     }
-    y += 10;
+    y += 13;
   }
   finishPage();
 
