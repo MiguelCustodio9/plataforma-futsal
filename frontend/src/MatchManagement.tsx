@@ -18,7 +18,7 @@ type Match = {
   status: string; statistics_recorded: boolean; notes: string | null; match_type: "official" | "friendly"; friendly_type: string | null;
   opponent_club_id: string | null; opponent_age_group: string | null; administrative_loss_side: "home" | "away" | null; video_url?: string | null;
 };
-type Player = { id: string; name: string; full_name: string; status: string; photo_path: string | null; positions: string[] | null; preferred_number: number | null };
+type Player = { id: string; profile_id: string | null; name: string; full_name: string; status: string; photo_path: string | null; positions: string[] | null; preferred_number: number | null };
 type GameStaffMember = { id: string; name: string; full_name: string; status: string; staff_member_roles: { role_name: string }[] | null };
 type SquadRow = { player_id: string; shirt_number: number | null; leadership_role: "captain" | "vice_captain" | null; status: "called_up" | "not_called" | "injured" };
 type LineupRow = { player_id: string; period: number; position: string; is_starting: boolean };
@@ -111,7 +111,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active",true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton",true).maybeSingle(),
-        supabase.from("players").select("id,name,full_name,status,photo_path,positions,preferred_number").order("name"),
+        supabase.from("players").select("id,profile_id,name,full_name,status,photo_path,positions,preferred_number").order("name"),
         supabase.from("staff_members").select("id,name,full_name,status,staff_member_roles(role_name)").order("name")
       ]);
       for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,pavilionClubRes,playerRes,staffRes]) if (result.error) throw result.error;
@@ -127,7 +127,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       setCompetitions((competitionRes.data ?? []) as Competition[]);
       setPavilions((pavilionRes.data ?? []) as Pavilion[]);
       setPavilionAssociations((pavilionClubRes.data ?? []) as PavilionAssociation[]);
-      const playerRows = (playerRes.data ?? []) as Player[];
+      const playerRows = ((playerRes.data ?? []) as Player[]).filter(player => player.profile_id !== null);
       setPlayers(playerRows);
       setPlayerPhotoUrls({});
       const photoPaths = [...new Set(playerRows.flatMap(player => player.photo_path ? [player.photo_path] : []))];
@@ -259,22 +259,22 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     const statusMap: Record<string, "called_up" | "not_called" | "injured"> = Object.fromEntries(rosterIds.map(id=>[id,"not_called"]));
     for (const row of squad) if (rosterIds.includes(row.player_id)) statusMap[row.player_id] = row.status ?? "called_up";
     setSquadStatuses(statusMap);
-    setSquadStatusExplicit(Object.fromEntries(squad.map(row=>[row.player_id,true])));
-    setSquadIds(squad.filter(row=>row.status==="called_up" || !row.status).map(row=>row.player_id));
+    setSquadStatusExplicit(Object.fromEntries(squad.filter(row=>rosterIds.includes(row.player_id)).map(row=>[row.player_id,true])));
+    setSquadIds(squad.filter(row=>rosterIds.includes(row.player_id) && (row.status==="called_up" || !row.status)).map(row=>row.player_id));
     setSquadNumbers(Object.fromEntries(players.map(player=>{const saved=squad.find(row=>row.player_id===player.id);return [player.id,saved?.shirt_number==null?(player.preferred_number==null?"":String(player.preferred_number)):String(saved.shirt_number)];})));
     setSquadLeadership(Object.fromEntries(squad.map((row) => [row.player_id,row.leadership_role ?? ""])));
-    setKeeperReplacementId(settingsRes.data?.emergency_goalkeeper_replacement_id ?? "");
-    setAdvancedGoalkeeperId(settingsRes.data?.advanced_goalkeeper_id ?? "");
+    setKeeperReplacementId(rosterIds.includes(settingsRes.data?.emergency_goalkeeper_replacement_id ?? "") ? settingsRes.data?.emergency_goalkeeper_replacement_id ?? "" : "");
+    setAdvancedGoalkeeperId(rosterIds.includes(settingsRes.data?.advanced_goalkeeper_id ?? "") ? settingsRes.data?.advanced_goalkeeper_id ?? "" : "");
     setMeetingLocation(settingsRes.data?.meeting_location ?? "");
     setMeetingTime(settingsRes.data?.meeting_time?.slice(0,5) ?? "");
     setVanLocation(settingsRes.data?.van_location ?? "");
     setVanTime(settingsRes.data?.van_time?.slice(0,5) ?? "");
     setSquadStaffIds((staffSquadRes.data ?? []).map(row => row.staff_member_id));
     setStartingByPeriod({
-      1:lineups.filter((row) => row.period === 1 && row.is_starting).map((row) => row.player_id),
-      2:lineups.filter((row) => row.period === 2 && row.is_starting).map((row) => row.player_id)
+      1:lineups.filter((row) => rosterIds.includes(row.player_id) && row.period === 1 && row.is_starting).map((row) => row.player_id),
+      2:lineups.filter((row) => rosterIds.includes(row.player_id) && row.period === 2 && row.is_starting).map((row) => row.player_id)
     });
-    setPositionsByPeriod(Object.fromEntries(lineups.map((row) => [row.period + ":" + row.player_id,row.position])));
+    setPositionsByPeriod(Object.fromEntries(lineups.filter(row=>rosterIds.includes(row.player_id)).map((row) => [row.period + ":" + row.player_id,row.position])));
     setSquadLoading(false);
   };
   const saveSquad = async () => {
@@ -462,7 +462,8 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       const events=(eventResult.data??[]) as ReportEvent[];
       const own=events.filter(row=>row.team_side==="own");
       const opponent=events.filter(row=>row.team_side==="opponent");
-      const ratings=(playerRatingResult.data??[]) as ReportRating[];
+      const eligiblePlayerIds=new Set(players.map(player=>player.id));
+      const ratings=((playerRatingResult.data??[]) as ReportRating[]).filter(row=>eligiblePlayerIds.has(row.player_id));
       const substitutions=(substitutionResult.data??[]) as ReportSub[];
       const lineups=((lineupResult.data??[]) as ReportLineup[]).filter(row=>row.is_starting);
       const positions=(positionResult.data??[]) as ReportPosition[];
