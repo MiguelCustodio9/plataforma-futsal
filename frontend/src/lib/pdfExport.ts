@@ -278,29 +278,29 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const beginPage = (continuation = false) => {
     commands = [];
     currentPageLinks = [];
-    drawRect(0, 0, pageWidth, pageHeight, "#f4f7f5");
-    drawRoundRect(14, 14, pageWidth - 28, 132, 22, "#062b1d");
-    drawRoundRect(22, 22, pageWidth - 44, 116, 17, "#0a3b28");
+    drawRect(0, 0, pageWidth, pageHeight, "#ffffff");
+    drawRoundRect(18, 18, pageWidth - 36, 108, 16, "#0b3b28");
+    drawRoundRect(18, 18, 6, 108, 3, "#76bd8a");
     if (headerLogoBytes.home) {
-      drawRoundRect(29, 34, 76, 76, 38, "#ffffff");
-      commands.push("q 62 0 0 62 36 " + (pageHeight - 102) + " cm /HomeLogo Do Q");
+      drawRoundRect(34, 34, 76, 76, 12, "#ffffff");
+      commands.push("q 64 0 0 64 40 " + (pageHeight - 104) + " cm /HomeLogo Do Q");
     } else if (logoBytes) {
-      drawRoundRect(29, 34, 76, 76, 38, "#ffffff");
-      commands.push("q 66 0 0 66 34 " + (pageHeight - 97) + " cm /Logo Do Q");
+      drawRoundRect(34, 34, 76, 76, 12, "#ffffff");
+      commands.push("q 66 0 0 66 39 " + (pageHeight - 105) + " cm /Logo Do Q");
     }
     if (headerLogoBytes.away) {
-      drawRoundRect(pageWidth - 105, 34, 76, 76, 38, "#ffffff");
-      commands.push("q 62 0 0 62 " + (pageWidth - 98) + " " + (pageHeight - 102) + " cm /AwayLogo Do Q");
+      drawRoundRect(pageWidth - 110, 34, 76, 76, 12, "#ffffff");
+      commands.push("q 64 0 0 64 " + (pageWidth - 104) + " " + (pageHeight - 104) + " cm /AwayLogo Do Q");
     }
-    const headerX = options.headerLogos ? 119 : options.includeLogo === false ? margin + 8 : 124;
-    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 32, 10.5, "#ffffff", true);
-    drawText("SOMOS NÚCLEO · DESDE 1992", headerX, 57, 9, "#bfe8cb", true);
-    drawText("IDENTIDADE OFICIAL · FUTSAL FEMININO", headerX, 80, 7, "#dcece1");
-    drawRoundRect(margin, 158, contentWidth, 48, 15, "#e5f0e8");
-    drawRoundRect(margin, 158, 5, 48, 2, "#79c392");
-    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin + 16, 169, 14, "#0b5633", true);
-    drawText(subtitle, margin + 16, 188, 8, "#607568");
-    y = 222;
+    const headerX = options.headerLogos ? 124 : options.includeLogo === false ? margin + 12 : 126;
+    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 39, 10.5, "#ffffff", true);
+    drawText("SOMOS NÚCLEO  ·  DESDE 1992", headerX, 60, 8.5, "#bfe8cb", true);
+    drawText("FUTSAL FEMININO  /  IDENTIDADE OFICIAL", headerX, 81, 6.8, "#dcece1");
+    drawRoundRect(margin, 140, contentWidth, 62, 12, "#f0f5f1");
+    drawRoundRect(margin, 140, 4, 62, 2, "#4a9b67");
+    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? "  ·  CONTINUAÇÃO" : ""), margin + 15, 151, 13, "#123e29", true);
+    drawText(subtitle, margin + 15, 176, 7.5, "#65776b");
+    y = 216;
   };
   const ensureSpace = (height: number) => {
     if (y + height > pageHeight - 58) {
@@ -486,7 +486,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     const sectionTitleLines = wrapText(section.title.toLocaleUpperCase("pt-PT"), 68);
     const sectionHeaderHeight = Math.max(29, sectionTitleLines.length * 11 + 14);
     // Mantém sempre o título da posição e a primeira fila de fotografias na mesma página.
-    const firstContentHeight = section.people?.length ? sectionHeaderHeight + 7 + 137 + 10 : section.table ? 76 : 30;
+    const firstContentHeight = section.people?.length ? sectionHeaderHeight + 7 + 146 + 10 : section.table ? 76 : 30;
     ensureSpace(Math.max(firstContentHeight, Math.min(estimated, 150)));
     drawRoundRect(margin, y, contentWidth, sectionHeaderHeight, 12, "#e6f1e9");
     drawRoundRect(margin + 5, y + 5, 4, sectionHeaderHeight - 10, 2, "#26834d");
@@ -596,7 +596,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const cardGap = 9;
       const rowGap = 10;
       const cardWidth = (contentWidth - cardGap * (columns - 1)) / columns;
-      const cardHeight = 137;
+      const cardHeight = 146;
       const photoSize = Math.min(88, cardWidth - 26);
       for (let index = 0; index < section.people.length; index += columns) {
         ensureSpace(cardHeight + rowGap);
@@ -627,25 +627,24 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           const metaY = y + 119;
           const numberLabel = person.number || "";
           const ageLabel = person.age || "";
-          const numberWidth = numberLabel ? Math.max(30, numberLabel.length * 3.2 + 12) : 0;
-          const ageWidth = ageLabel ? Math.max(30, ageLabel.length * 3.0 + 12) : 0;
-          const metaGap = 5;
+          const numberWidth = numberLabel ? Math.max(34, numberLabel.length * 3.4 + 14) : 0;
+          const ageWidth = ageLabel ? ageLabel.length * 3.0 : 0;
+          const metaGap = 9;
           const totalMetaWidth = numberWidth + (numberLabel && ageLabel ? metaGap : 0) + ageWidth;
           let metaX = cardX + (cardWidth - totalMetaWidth) / 2;
           if (numberLabel) {
-            drawRoundRect(metaX, metaY, numberWidth, 12, 6, accountDeleted ? "#e8ebe9" : "#e5f1e8");
-            drawText(numberLabel, metaX + 6, metaY + 3, 5.8, accountDeleted ? "#929a94" : "#17633a", true);
+            drawRoundRect(metaX, metaY, numberWidth, 14, 7, accountDeleted ? "#e8ebe9" : "#e4f1e7");
+            drawText(numberLabel, metaX + 7, metaY + 4, 6.2, accountDeleted ? "#929a94" : "#17633a", true);
             metaX += numberWidth + metaGap;
           }
           if (ageLabel) {
-            drawRoundRect(metaX, metaY, ageWidth, 12, 6, accountDeleted ? "#eceeed" : "#f1f4f1");
-            drawText(ageLabel, metaX + 6, metaY + 3, 5.6, accountDeleted ? "#a0a6a1" : "#68766d");
+            drawText(ageLabel, metaX, metaY + 4, 6.1, accountDeleted ? "#a0a6a1" : "#52675a", true);
           }
           if (person.subtitle) {
             const detail = wrapText(person.subtitle, Math.max(18, Math.floor((cardWidth - 14) / 3.5))).slice(0, 1)[0];
             const detailWidth = Math.min(cardWidth - 12, detail.length * 3.0);
-            drawText(detail, cardX + (cardWidth - detailWidth) / 2, y + 133, 5.1,
-              accountDeleted ? "#a0a6a1" : "#87948b");
+            drawText(detail, cardX + (cardWidth - detailWidth) / 2, y + 138, 5.2,
+              accountDeleted ? "#a0a6a1" : "#718278");
           }
         });
         y += cardHeight + rowGap;
