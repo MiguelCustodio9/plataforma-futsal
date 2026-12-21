@@ -774,7 +774,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         const rows:(string|number)[][]=[];
         const groupHeaders:{rowIndex:number;label:string}[]=[];
         [...byDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([day,group])=>{
-          groupHeaders.push({rowIndex:rows.length,label:date(day)});
+          groupHeaders.push({rowIndex:rows.length,label:formatDatePt(day)});
           rows.push([]);
           rows.push(...buildRows(group));
         });
