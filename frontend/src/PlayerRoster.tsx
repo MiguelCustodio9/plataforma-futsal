@@ -746,34 +746,77 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   const exportPlayerPdf = async () => {
     if (!selected) return;
     try {
-      const [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes] = await Promise.all([
-        supabase.from("player_physical_evaluations").select("category,score,evaluated_at,weight_kg,height_cm").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
+      const [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes,educationRes,employmentRes,gradesRes,completedMatchesRes] = await Promise.all([
+        supabase.from("player_physical_evaluations").select("category,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_technical_evaluations").select("group_name,subcategory,item_name,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_tactical_evaluations").select("item_name,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_medical_records").select("record_type,title,details,event_date,start_date,end_date,dosage,frequency,is_current").eq("player_id",selected.id).order("created_at",{ascending:false}),
-        supabase.from("match_player_ratings").select("season_label,rating,minutes_played,goals,assists,goals_conceded").eq("player_id",selected.id).order("season_label",{ascending:false})
+        supabase.from("match_player_ratings").select("match_id,season_label,match_date,rating,minutes_played,goals,assists,goals_conceded,stats,position_minutes,is_starting,substitute_appearances").eq("player_id",selected.id).order("match_date",{ascending:false,nullsFirst:false}),
+        supabase.from("player_education").select("is_student,institution,year_course,favorite_subject,period_type,period_count").eq("player_id",selected.id).maybeSingle(),
+        supabase.from("player_employment").select("situation,job_title,workplace").eq("player_id",selected.id).maybeSingle(),
+        supabase.from("player_academic_grades").select("period_number,subject,grade").eq("player_id",selected.id).order("period_number").order("subject"),
+        supabase.from("competition_matches").select("id").eq("status","completed").or("home_is_own_team.eq.true,away_is_own_team.eq.true")
       ]);
-      for (const result of [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes]) if(result.error) throw result.error;
-      const physical=(physicalRes.data??[]) as {category:string;score:number;evaluated_at:string;weight_kg:number|null;height_cm:number|null}[];
+      for (const result of [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes,educationRes,employmentRes,gradesRes,completedMatchesRes]) if(result.error) throw result.error;
+      const physical=(physicalRes.data??[]) as {category:string;score:number;evaluated_at:string}[];
       const technical=(technicalRes.data??[]) as {group_name:string;subcategory:string;item_name:string;score:number;evaluated_at:string}[];
       const tactical=(tacticalRes.data??[]) as {item_name:string;score:number;evaluated_at:string}[];
       const medical=(medicalRes.data??[]) as {record_type:string;title:string;details:string|null;event_date:string|null;start_date:string|null;end_date:string|null;dosage:string|null;frequency:string|null;is_current:boolean}[];
-      const ratings=(ratingsRes.data??[]) as {season_label:string;rating:number;minutes_played:number;goals:number;assists:number;goals_conceded:number}[];
-      const careerRows=careerHistory.map(row=>[row.season_label,row.club_name,row.team_name,"Futsal",row.games_played||"—",row.goals||"—"]);
-      const trainingRows=playerTrainingStats.map(row=>[row.session_number??"—",formatDatePt(row.session_date),row.status==="present"?"Presente":row.status==="absent"?"Falta":row.status==="excused"?"Falta justificada":"Lesionada",row.rpe===null?"—":row.rpe+"/5"]);
-      const medicalRows=medical.map(row=>[row.record_type==="injury"?"Lesão":row.record_type==="health"?"Problema de saúde":"Medicação",row.title,row.event_date?formatDatePt(row.event_date):row.start_date?formatDatePt(row.start_date):"—",row.end_date?formatDatePt(row.end_date):row.is_current?"Em curso":"—",[row.details,row.dosage,row.frequency].filter(Boolean).join(" · ")||"—"]);
-      void downloadClubPdf("Ficha individual da atleta",selected.full_name||selected.name,[
-        {title:"Identificação",rows:[["Nome",selected.name],["Nome completo",selected.full_name],["Nascimento",formatDatePt(selected.birth_date)],["Idade",ageFromDate(selected.birth_date)+" anos"],["Sexo",selected.sex||"—"],["Estado",selected.status],["País / local de nascimento",[selected.birth_country,selected.birth_locality].filter(Boolean).join(" · ")||"—"],["Nacionalidade",[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")||"—"],["Contacto",selected.contact_phone||"—"],["Email",accountInfo?.email||selected.contact_email||"—"]]},
-        {title:"Dados desportivos e físicos",rows:[["Posições",selected.positions?.map(position=>positionLabels[position]??position).join(" · ")||"—"],["Pé dominante",selected.dominant_foot||"—"],["Número preferido",String(selected.preferred_number??"—")],["Anos de prática",String(selected.practice_years??"—")],["Clube anterior",selected.previous_club||"—"],["Outras atividades",selected.other_sports||"—"]]},
-        {title:"Contactos parentais",rows:[["Pai",detailGuardianContacts.father_name||"—"],["Contacto do pai",detailGuardianContacts.father_phone||"—"],["Mãe",detailGuardianContacts.mother_name||"—"],["Contacto da mãe",detailGuardianContacts.mother_phone||"—"]]},
-        {title:"Percurso desportivo",table:{headers:["Época","Clube","Equipa","Modalidade","Jogos","Golos"],rows:careerRows}},
-        {title:"Avaliação física",table:{headers:["Data","Parâmetro","Classificação"],rows:physical.map(row=>[formatDatePt(row.evaluated_at),row.category,row.score+"/5"])}},
-        {title:"Avaliação técnica",table:{headers:["Data","Grupo","Fundamento","Classificação"],rows:technical.map(row=>[formatDatePt(row.evaluated_at),row.group_name,row.item_name+" · "+row.subcategory,row.score+"/5"])}},
-        {title:"Avaliação tática",table:{headers:["Data","Indicador","Classificação"],rows:tactical.map(row=>[formatDatePt(row.evaluated_at),row.item_name,row.score+"/5"])}},
-        {title:"Estatísticas competitivas",table:{headers:["Época","Classificação","Minutos","Golos","Assistências","Golos sofridos"],rows:ratings.map(row=>[row.season_label,row.rating.toFixed(2),Math.round(row.minutes_played),row.goals,row.assists,row.goals_conceded])}},
+      const completedIds=new Set((completedMatchesRes.data??[]).map(row=>row.id));
+      const matches=(ratingsRes.data??[]).filter(row=>completedIds.has(row.match_id)) as PlayerMatchStat[];
+      const education=educationRes.data;
+      const employment=employmentRes.data;
+      const grades=(gradesRes.data??[]) as {period_number:number;subject:string;grade:string}[];
+      const formatPhone=(value:string|null|undefined)=>value?((parsePhoneNumberFromString(value,"PT")?.formatInternational())??value):"—";
+      const date=(value:string|null|undefined)=>value?formatDatePt(value):"—";
+      const careerRows=careerHistory.map(row=>[row.season_label||"—",row.club_name||"—",row.team_name||"—","Futsal",date(row.start_date),date(row.end_date),row.games_played||"—",row.goals||"—",row.assists||"—",row.goals_conceded||"—"]);
+      const trainingRows=playerTrainingStats.map(row=>[row.session_number??"—",date(row.session_date),row.status==="present"?"Presente":row.status==="absent"?"Falta":row.status==="excused"?"Falta justificada":"Lesionada",row.rpe===null?"—":row.rpe+"/5"]);
+      const medicalRows=medical.map(row=>[row.record_type==="injury"?"Lesão":row.record_type==="health"?"Problema de saúde":"Medicação",row.title,date(row.event_date??row.start_date),date(row.end_date),[row.details,row.dosage,row.frequency].filter(Boolean).join(" · ")||"—",row.is_current?"Em curso":""]);
+      const statKeys=[...new Set([...Object.keys(PLAYER_STAT_LABELS),...matches.flatMap(row=>Object.keys(row.stats??{}))])];
+      const positionKeys=[...new Set(matches.flatMap(row=>Object.keys(row.position_minutes??{})))];
+      const statLabel=(key:string)=>PLAYER_STAT_LABELS[key]??key.replaceAll("_"," ").replace(/\b\w/g,c=>c.toLocaleUpperCase("pt-PT"));
+      const competitiveRows=matches.flatMap(row=>{
+        const prefix=[row.season_label||"—",date(row.match_date),row.match_id.slice(0,8)];
+        const base:[string,string,string,string][]=[
+          [...prefix,"Minutos jogados",String(row.minutes_played??0)],
+          [...prefix,"Classificação",row.rating==null?"—":row.rating.toFixed(2)],
+          [...prefix,"Golos",String(row.goals??0)],
+          [...prefix,"Assistências",String(row.assists??0)],
+          [...prefix,"Golos sofridos na baliza",String(row.goals_conceded??0)],
+          [...prefix,"Titular",row.is_starting?"Sim":"Não"],
+          [...prefix,"Entradas como suplente",String(row.substitute_appearances??0)]
+        ];
+        for(const key of statKeys){const value=row.stats?.[key];if(value!==undefined&&value!==null)base.push([...prefix,statLabel(key),String(value)]);}
+        for(const key of positionKeys){const value=row.position_minutes?.[key];if(value!==undefined&&value!==null)base.push([...prefix,"Minutos — "+statLabel(key),String(value)]);}
+        return base;
+      });
+      const statTotals=statKeys.map(key=>[statLabel(key),String(matches.reduce((sum,row)=>sum+(Number(row.stats?.[key])||0),0))] as [string,string])
+        .filter(([,value])=>Number(value)!==0);
+      const totalMinutes=matches.reduce((sum,row)=>sum+(row.minutes_played??0),0);
+      const totalGoals=matches.reduce((sum,row)=>sum+(row.goals??0),0);
+      const totalAssists=matches.reduce((sum,row)=>sum+(row.assists??0),0);
+      const totalConceded=matches.reduce((sum,row)=>sum+(row.goals_conceded??0),0);
+      const gradeRows=grades.map(row=>[String(row.period_number)+".º",row.subject,row.grade]);
+      const photoPath=selected.photo_path;
+      let signedPhoto=photoUrls[selected.id];
+      if(photoPath){const signed=await supabase.storage.from("profile-photos").createSignedUrl(photoPath,600);if(!signed.error&&signed.data?.signedUrl)signedPhoto=signed.data.signedUrl;}
+      const sections=[
+        {title:"Identificação e contactos",people:[{name:selected.full_name||selected.name,number:"N.º "+(selected.preferred_number??"—"),subtitle:selected.positions?.map(position=>positionLabels[position]??position).join(" · "),age:ageFromDate(selected.birth_date)+" anos",photoUrl:signedPhoto,photoPath}] ,rows:[["Nome desportivo",selected.name],["Nome completo",selected.full_name],["Nascimento",date(selected.birth_date)],["Idade",ageFromDate(selected.birth_date)+" anos"],["Sexo",selected.sex||"—"],["País / localidade de nascimento",[selected.birth_country,selected.birth_locality].filter(Boolean).join(" · ")||"—"],["Nacionalidade",[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")||"—"],["Telemóvel",formatPhone(selected.contact_phone)],["Email",accountInfo?.email||selected.contact_email||"—"]]},
+        {title:"Dados desportivos",rows:[["Posição principal",selected.positions?.[0]?positionLabels[selected.positions[0]]??selected.positions[0]:"—"],["Posição secundária",selected.positions?.[1]?positionLabels[selected.positions[1]]??selected.positions[1]:"—"],["Pé dominante",selected.dominant_foot||"—"],["Número preferido",String(selected.preferred_number??"—")],["Anos de prática",String(selected.practice_years??"—")],["Clube anterior",selected.previous_club||"—"],["Outras atividades",selected.other_sports||"—"]]},
+        {title:"Contactos parentais",rows:[["Pai / encarregado de educação",detailGuardianContacts.father_name||"—"],["Telemóvel do pai",formatPhone(detailGuardianContacts.father_phone)],["Mãe / encarregada de educação",detailGuardianContacts.mother_name||"—"],["Telemóvel da mãe",formatPhone(detailGuardianContacts.mother_phone)],["Email dos encarregados de educação",detailGuardianContacts.guardian_email||"—"]]},
+        {title:"Percurso desportivo",table:{headers:["Época","Clube","Equipa / escalão","Modalidade","Início","Fim","Jogos","Golos","Assist.","Golos sofr."],rows:careerRows}},
+        {title:"Percurso escolar e formação",rows:[["Situação escolar",education?.is_student?"Estudante":"Não estuda atualmente"],["Escola / instituição",education?.institution||"—"],["Ano / curso",education?.year_course||"—"],["Disciplina favorita",education?.favorite_subject||"—"],["Organização do ano letivo",education?.period_type==="modulo"?"Módulos":education?.period_type==="semestre"?"Semestres":education?.period_type==="periodo"?"Períodos":"—"],["Número de períodos / módulos / semestres",education?.period_count?String(education.period_count):"—"]]},
+        {title:"Notas escolares",table:{headers:["Período / módulo","Disciplina","Nota"],rows:gradeRows}},
+        {title:"Situação profissional e trabalho",rows:[["Situação profissional",employment?.situation==="a_trabalhar"?"A trabalhar":employment?.situation==="desempregada"?"Desempregada":"Não trabalha"],["Profissão / função",employment?.job_title||"—"],["Local de trabalho",employment?.workplace||"—"]]},
+        {title:"Avaliação física",table:{headers:["Data","Parâmetro","Classificação"],rows:physical.map(row=>[date(row.evaluated_at),row.category,row.score+"/5"])}},
+        {title:"Avaliação técnica",table:{headers:["Data","Grupo","Fundamento","Classificação"],rows:technical.map(row=>[date(row.evaluated_at),row.group_name,[row.item_name,row.subcategory].filter(Boolean).join(" · "),row.score+"/5"])}},
+        {title:"Avaliação tática",table:{headers:["Data","Indicador","Classificação"],rows:tactical.map(row=>[date(row.evaluated_at),row.item_name,row.score+"/5"])}},
+        {title:"Resumo das estatísticas competitivas",rows:[["Jogos com registo",String(matches.length)],["Minutos jogados",String(totalMinutes)],["Golos",String(totalGoals)],["Assistências",String(totalAssists)],["Golos sofridos na baliza",String(totalConceded)],["Média de classificação",matches.length?((matches.reduce((sum,row)=>sum+(row.rating??0),0)/matches.filter(row=>row.rating!==null).length)||0).toFixed(2):"—"]],table:{headers:["Indicador","Total"],rows:statTotals}},
+        {title:"Estatísticas competitivas — detalhe por jogo",table:{headers:["Época","Data","Jogo (ID)","Indicador","Valor"],rows:competitiveRows}},
         {title:"Histórico de treinos",table:{headers:["Treino","Data","Estado","RPE"],rows:trainingRows}},
-        {title:"Dados médicos",table:{headers:["Tipo","Registo","Data início","Data fim","Detalhes"],rows:medicalRows}}
-      ],"ficha-atleta-"+selected.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
+        {title:"Dados médicos",table:{headers:["Tipo","Registo","Data início","Data fim","Detalhes","Estado"],rows:medicalRows}}
+      ];
+      void downloadClubPdf("Ficha individual da atleta",selected.full_name||selected.name,sections,"ficha-atleta-"+selected.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
     } catch(error) {
       console.error("Erro ao preparar PDF da atleta:",error);
       window.alert("Não foi possível preparar a ficha da atleta. Tenta novamente.");
