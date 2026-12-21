@@ -27,7 +27,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
   const [clubs, setClubs] = useState<Club[]>([]);
   const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
   const [matches, setMatches] = useState<Match[]>([]);
-  const [ownTeamName, setOwnTeamName] = useState("Núcleo do Sporting Clube de Portugal de Castelo Branco");
+  const [ownTeamName, setOwnTeamName] = useState("Núcleo Sporting CP CB");
   const [ownTeamLogoUrl, setOwnTeamLogoUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -68,7 +68,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
         (configuredClubName !== "" && String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName) ||
         String(club.short_name ?? "").trim().toLocaleLowerCase("pt-PT") === "núcleo scp cb"
       );
-      setOwnTeamName("Núcleo do Sporting Clube de Portugal de Castelo Branco");
+      setOwnTeamName("Núcleo Sporting CP CB");
       let ownLogo = ownClub?.logo_path ? clubLogoUrlMap[ownClub.id] ?? "" : "";
       if (!ownLogo) {
         try {
