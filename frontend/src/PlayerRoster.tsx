@@ -1158,7 +1158,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
               <article><span>Golos</span><strong>{playerMatchStats.reduce((sum,row)=>sum+Number(row.goals??0),0)}</strong></article>
               <article><span>Assistências</span><strong>{playerMatchStats.reduce((sum,row)=>sum+Number(row.assists??0),0)}</strong></article>
               <article><span>Golos sofridos na baliza</span><strong>{playerMatchStats.reduce((sum,row)=>sum+Number(row.goals_conceded??0),0)}</strong></article>
-              <article><span>Rating médio</span><strong>{(()=>{const rated=playerMatchStats.filter(row=>Number(row.minutes_played??0)>0&&row.rating!==null);return rated.length?(rated.reduce((sum,row)=>sum+Number(row.rating),0)/rated.length).toFixed(2):"—";})()}</strong></article>
+              <article><span>Rating médio</span><strong>{(()=>{const rated=playerMatchStats.filter(row=>Number(row.minutes_played??0)>0&&row.rating!==null);return rated.length?(rated.reduce((sum,row)=>sum+Number(row.rating),0)/rated.length).toFixed(2):"—";})()}</strong></article><article><span>Titularidades</span><strong>{playerMatchStats.filter(row=>row.is_starting).length}</strong></article><article><span>Entradas como suplente</span><strong>{playerMatchStats.reduce((sum,row)=>sum+(row.substitute_appearances??0),0)}</strong></article>
             </div>
           </section>
           {(() => {
@@ -1181,6 +1181,8 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
               return "Participação e outros";
             };
             const groups=["Finalização e golos","Construção e circulação","Ações defensivas","Guarda-redes","Disciplina","Participação e outros"].map(label=>({label,keys:statKeys.filter(key=>groupFor(key)===label)})).filter(group=>group.keys.length);
+            const positionKeys=[...new Set(playerMatchStats.flatMap(row=>Object.keys(row.position_minutes??{})))].sort((a,b)=>a.localeCompare(b,"pt-PT"));
+            const positionTotals=positionKeys.map(key=>({key,total:playerMatchStats.reduce((sum,row)=>sum+(Number(row.position_minutes?.[key])||0),0)})).filter(item=>item.total>0);
             return <section className="player-season-block">
               <div className="player-season-block-heading"><div><span>03</span><div><h4>Estatísticas detalhadas</h4><p>Todos os indicadores registados, organizados por dimensão do jogo</p></div></div><strong>{statKeys.length} indicadores</strong></div>
               <div className="player-season-stat-groups">
@@ -1188,6 +1190,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
                   <header><h5>{group.label}</h5><span>{group.keys.length} indicadores</span></header>
                   <div className="player-personal-stat-grid">{group.keys.map(key=><article key={key}><span>{statLabel(key)}</span><strong>{playerMatchStats.reduce((sum,row)=>sum+statValue(row,key),0)}</strong></article>)}</div>
                 </section>)}
+                {positionTotals.length>0&&<section className="player-season-stat-group"><header><h5>Minutos por posição</h5><span>Distribuição em campo e na baliza</span></header><div className="player-personal-stat-grid">{positionTotals.map(item=><article key={item.key}><span>{item.key}</span><strong>{Math.round(item.total)} min</strong></article>)}</div></section>}
               </div>
               <div className="player-season-block-heading player-match-list-heading"><div><span>04</span><div><h4>Desempenho por jogo</h4><p>Consulta cada partida e expande os indicadores completos.</p></div></div><strong>{playerMatchStats.length} jogos</strong></div>
               <div className="player-match-stat-list">
