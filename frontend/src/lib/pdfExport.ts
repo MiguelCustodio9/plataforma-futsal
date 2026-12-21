@@ -255,7 +255,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const drawAvatar = (x: number, top: number, size: number, name: string) => {
     drawRoundRect(x, top, size, size, size / 2, "#e5f1e8", "#c5dfcd");
     const initials = name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toLocaleUpperCase("pt-PT") || "•";
-    drawText(initials, x + (size - initials.length * 9) / 2, top + size * 0.39, 9, "#17623a", true);
+    const initialsWidth = initials.length * 9 * 0.56;\n    drawText(initials, x + (size - initialsWidth) / 2, top + (size - 9) / 2, 9, "#17623a", true);
   };
   const wrapText = (value: string, maxChars: number) => {
     const words = value.replace(/\s+/g, " ").trim().split(" ");
@@ -279,7 +279,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     commands = [];
     currentPageLinks = [];
     drawRect(0, 0, pageWidth, pageHeight, "#ffffff");
-    drawRoundRect(18, 18, pageWidth - 36, 112, 14, "#0b3927");
+    drawRoundRect(18, 18, pageWidth - 36, 112, 14, "#092f20");
     drawRoundRect(18, 18, 5, 112, 2.5, "#8bc99a");
     if (headerLogoBytes.home) {
       drawRoundRect(32, 31, 86, 86, 13, "#ffffff");
@@ -299,9 +299,12 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const estimatedWidth = value.length * size * (bold ? 0.56 : 0.51);
       drawText(value, Math.max(headerLeft, headerCenter - estimatedWidth / 2), top, size, fill, bold);
     };
-    centeredHeaderText("NÚCLEO SPORTING CP CASTELO BRANCO", 38, 10.5, "#ffffff", true);
-    centeredHeaderText("SOMOS NÚCLEO  ·  DESDE 1992", 61, 8.5, "#c8e5d0", true);
-    centeredHeaderText("FUTSAL FEMININO  /  IDENTIDADE OFICIAL", 83, 6.8, "#e0eee4");
+    centeredHeaderText("NÚCLEO SCP CB", 35, 16, "#ffffff", true);
+    centeredHeaderText("SPORTING CLUBE DE PORTUGAL  ·  CASTELO BRANCO", 60, 7.2, "#dcebe1", true);
+    const motto = "SOMOS NÚCLEO  ·  DESDE 1992";
+    const mottoWidth = motto.length * 7.1 * 0.56 + 24;
+    drawRoundRect(headerCenter - mottoWidth / 2, 82, mottoWidth, 19, 9.5, "#1c6241");
+    centeredHeaderText(motto, 87, 7.1, "#ffffff", true);
     drawRoundRect(margin, 143, contentWidth, 60, 11, "#f1f5f2");
     drawRoundRect(margin, 143, 4, 60, 2, "#4a9b67");
     drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? "  ·  CONTINUAÇÃO" : ""), margin + 15, 153, 13, "#123e29", true);
@@ -450,22 +453,22 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Fotografia inválida")); }
       });
       const canvas = document.createElement("canvas");
-      canvas.width = 480; canvas.height = 480;
+      canvas.width = 720; canvas.height = 720;
       const context = canvas.getContext("2d");
       if (!context) return;
       context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, 480, 480);
-      const scale = Math.max(480 / image.naturalWidth, 480 / image.naturalHeight);
-      const width = 480 / scale, height = 480 / scale;
+      context.fillRect(0, 0, 720, 720);
+      const scale = Math.max(720 / image.naturalWidth, 720 / image.naturalHeight);
+      const width = 720 / scale, height = 720 / scale;
       const sourceX = (image.naturalWidth - width) / 2, sourceY = (image.naturalHeight - height) / 2;
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
       context.filter = person.accountDeleted ? "grayscale(1)" : "none";
-      context.drawImage(image, sourceX, sourceY, width, height, 0, 0, 480, 480);
+      context.drawImage(image, sourceX, sourceY, width, height, 0, 0, 720, 720);
       if (person.accountDeleted) {
         context.filter = "none";
         context.fillStyle = "rgba(255,255,255,0.58)";
-        context.fillRect(0, 0, 480, 480);
+        context.fillRect(0, 0, 720, 720);
       }
       const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar a fotografia.")), "image/jpeg", 0.94));
       personPhotoBytes.set(key, new Uint8Array(await jpeg.arrayBuffer()));
@@ -605,7 +608,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const rowGap = 10;
       const cardWidth = (contentWidth - cardGap * (columns - 1)) / columns;
       const cardHeight = 146;
-      const photoSize = Math.min(88, cardWidth - 26);
+      const photoSize = Math.min(92, cardWidth - 20);
       for (let index = 0; index < section.people.length; index += columns) {
         ensureSpace(cardHeight + rowGap);
         const rowPeople = section.people.slice(index, index + columns);
@@ -649,11 +652,15 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           if (ageLabel) {
             drawText(ageLabel, metaX, metaY + 4, 6.1, accountDeleted ? "#a0a6a1" : "#52675a", true);
           }
-          if (person.subtitle) {
+          if (accountDeleted) {
+            const statusText = "SAIU A MEIO DA ÉPOCA";
+            const statusWidth = statusText.length * 4.0 + 14;
+            drawRoundRect(cardX + (cardWidth - statusWidth) / 2, y + 137, statusWidth, 13, 6.5, "#ecefed", "#d9dfdb");
+            drawText(statusText, cardX + (cardWidth - statusWidth) / 2 + 7, y + 140.2, 5.4, "#7b8780", true);
+          } else if (person.subtitle) {
             const detail = wrapText(person.subtitle, Math.max(18, Math.floor((cardWidth - 14) / 3.5))).slice(0, 1)[0];
             const detailWidth = Math.min(cardWidth - 12, detail.length * 3.0);
-            drawText(detail, cardX + (cardWidth - detailWidth) / 2, y + 138, 5.2,
-              accountDeleted ? "#a0a6a1" : "#718278");
+            drawText(detail, cardX + (cardWidth - detailWidth) / 2, y + 138, 5.2, "#718278");
           }
         });
         y += cardHeight + rowGap;
