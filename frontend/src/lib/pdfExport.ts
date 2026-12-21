@@ -413,7 +413,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   }
   for (const section of sections) {
     const estimated = 42 + (section.rows?.length ?? 0) * 29 + (section.paragraphs?.length ?? 0) * 18;
-    ensureSpace(Math.min(estimated, 150));
+    // Mantém o título da secção junto do cabeçalho e da primeira linha da tabela.
+    ensureSpace(Math.max(section.table ? 76 : 30, Math.min(estimated, 150)));
     drawRect(margin, y + 1, 3, 15, "#3b9b61");
     drawText(section.title.toLocaleUpperCase("pt-PT"), margin + 10, y, 10, "#0b5633", true);
     y += 25;
@@ -454,9 +455,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const hasLogos = !!section.table.logoUrls?.some(Boolean);
       // Standings have one wide team column followed by eight compact numeric columns.
       // Reserve enough room for the crest and team name instead of splitting all nine columns equally.
-      const isStandingsTable = headers.length === 9 && headers[0].toLocaleLowerCase("pt-PT").includes("equipa");
+      const isStandingsTable = headers.length === 10 && headers[0].toLocaleLowerCase("pt-PT").includes("lugar") && headers[1].toLocaleLowerCase("pt-PT").includes("equipa");
       const columnWidths = isStandingsTable
-        ? [0.34, ...Array(8).fill(0.0825)].map(value => value * contentWidth)
+        ? [0.075, 0.305, ...Array(8).fill(0.0775)].map(value => value * contentWidth)
         : hasLogos && headers.length === 2
           ? [0.72, 0.28].map(value => value * contentWidth)
           : headers.length === 4
