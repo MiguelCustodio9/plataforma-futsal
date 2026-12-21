@@ -12173,3 +12173,74 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
   .roster-profile-intro .roster-profile-photo-frame { width:94px; }
   .roster-profile-intro .roster-photo-upload { width:100%; min-height:30px; padding:5px; font-size:8px; }
 }
+
+
+/* Medidas físicas por sessão: peso, altura e IMC. */
+.physical-measurements-section{margin:18px 0;padding:18px;border:1px solid rgba(133,181,146,.22);border-radius:14px;background:linear-gradient(145deg,rgba(17,65,39,.32),rgba(255,255,255,.018))}
+.physical-measurements-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+.physical-measurements-heading h4{margin:0;color:var(--text-primary,#f5fff7);font:650 14px "Space Grotesk",sans-serif}
+.physical-measurements-heading p{margin:4px 0 0;color:var(--text-secondary,#b8c9bd);font-size:11px}
+.physical-measurements-heading>span{padding:5px 8px;border:1px solid rgba(87,178,119,.25);border-radius:7px;color:#9bdab5;font-size:9px;font-weight:800;letter-spacing:1px}
+.physical-measurements-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.physical-measurements-grid>label,.physical-bmi-result{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0;padding:12px 14px;border:1px solid rgba(133,181,146,.18);border-radius:10px;background:rgba(0,0,0,.12)}
+.physical-measurements-grid>label>span,.physical-bmi-result>span{color:var(--text-secondary,#b8c9bd);font-size:10px;font-weight:650}
+.physical-measurements-grid>label>div{display:flex;align-items:center;gap:7px}
+.physical-measurements-grid input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text-primary,#f5fff7);font:700 19px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.physical-measurements-grid input::placeholder{color:var(--text-secondary,#b8c9bd)}
+.physical-measurements-grid label small,.physical-bmi-result small{color:var(--text-secondary,#b8c9bd);font-size:10px}
+.physical-bmi-result strong{color:#a7e6bd;font:700 22px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.physical-history-measurements{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.physical-history-measurements>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:8px;background:rgba(0,117,73,.09)}
+.physical-history-measurements span{color:var(--muted);font-size:10px}
+.physical-history-measurements strong{color:var(--text);font-size:11px;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.physical-measurements-grid{grid-template-columns:1fr 1fr}.physical-bmi-result{grid-column:1/-1}.physical-history-measurements{grid-template-columns:1fr}.physical-history-measurements>div{justify-content:flex-start;gap:12px}}
+
+/* Estatísticas individuais: navegação por blocos e cartões de jogo expansíveis. */
+.player-season-statistics{display:grid;gap:20px}
+.player-season-block{min-width:0;padding:18px;border:1px solid rgba(133,181,146,.2);border-radius:16px;background:linear-gradient(145deg,rgba(16,57,34,.24),rgba(255,255,255,.012))}
+.player-season-block-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(133,181,146,.16)}
+.player-season-block-heading>div{display:flex;align-items:center;gap:11px;min-width:0}
+.player-season-block-heading>div>span{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border:1px solid rgba(76,174,111,.3);border-radius:8px;color:#a0dfb6;font-size:10px;font-weight:800}
+.player-season-block-heading h4{margin:0;color:var(--text-primary,#f5fff7);font:650 14px "Space Grotesk",sans-serif}
+.player-season-block-heading p{margin:3px 0 0;color:var(--text-secondary,#b8c9bd);font-size:10px}
+.player-season-block-heading>strong{flex:0 0 auto;color:#a0dfb6;font-size:10px}
+.player-convocation-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.player-convocation-stat-grid>article,.player-season-overview-grid>article{display:flex;flex-direction:column;gap:7px;min-width:0;padding:13px;border:1px solid rgba(133,181,146,.16);border-radius:11px;background:rgba(255,255,255,.025)}
+.player-convocation-stat-grid>article span,.player-season-overview-grid>article span{color:var(--text-secondary,#b8c9bd);font-size:10px;line-height:1.35}
+.player-convocation-stat-grid>article strong,.player-season-overview-grid>article strong{color:var(--text-primary,#f5fff7);font:700 22px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.player-season-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.player-season-overview-grid>article strong{font-size:24px}
+.player-season-stat-groups{display:grid;gap:14px}
+.player-season-stat-group{min-width:0}
+.player-season-stat-group>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.player-season-stat-group>header h5{margin:0;color:var(--text-primary,#f5fff7);font:650 12px "Space Grotesk",sans-serif}
+.player-season-stat-group>header span{color:var(--text-secondary,#b8c9bd);font-size:10px}
+.player-season-stat-group .player-personal-stat-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0}
+.player-season-stat-group .player-personal-stat-grid>article{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid rgba(133,181,146,.15);border-radius:9px;background:rgba(255,255,255,.025)}
+.player-season-stat-group .player-personal-stat-grid>article span{font-size:10px}
+.player-season-stat-group .player-personal-stat-grid>article strong{font-size:16px}
+.player-match-list-heading{margin-top:22px}
+.player-match-stat-list{display:grid;gap:11px}
+.player-match-stat-card{min-width:0;padding:14px;border:1px solid rgba(133,181,146,.18);border-radius:12px;background:rgba(255,255,255,.02)}
+.player-match-stat-card>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.player-match-stat-card>header>div{display:grid;gap:3px}
+.player-match-stat-card>header>div strong{color:var(--text-primary,#f5fff7);font:650 13px "Space Grotesk",sans-serif}
+.player-match-stat-card>header>div span{color:var(--text-secondary,#b8c9bd);font-size:10px}
+.player-match-stat-card>header>b{padding:6px 9px;border-radius:7px;background:rgba(0,117,73,.15);color:#a5e1bb;font-size:11px}
+.player-match-stat-highlights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.player-match-stat-highlights>div{display:grid;gap:4px;padding:9px;border-radius:8px;background:rgba(0,0,0,.13)}
+.player-match-stat-highlights span{color:var(--text-secondary,#b8c9bd);font-size:9px}
+.player-match-stat-highlights strong{color:var(--text-primary,#f5fff7);font:700 17px "Space Grotesk",sans-serif}
+.player-match-stat-meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--text-secondary,#b8c9bd);font-size:10px}
+.player-match-stat-meta strong{color:var(--text-primary,#f5fff7)}
+.player-match-stat-details{margin-top:12px;border-top:1px solid rgba(133,181,146,.14);padding-top:10px}
+.player-match-stat-details summary{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#a5e1bb;font-size:10px;font-weight:700;cursor:pointer;list-style:none}
+.player-match-stat-details summary::-webkit-details-marker{display:none}
+.player-match-stat-details summary:after{content:"＋";font-size:15px}
+.player-match-stat-details[open] summary:after{content:"−"}
+.player-match-stat-details summary span{color:var(--text-secondary,#b8c9bd);font-weight:500}
+.player-match-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px;margin-top:12px}
+.player-match-detail-grid>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border-radius:7px;background:rgba(255,255,255,.035)}
+.player-match-detail-grid span{color:var(--text-secondary,#b8c9bd);font-size:9px}
+.player-match-detail-grid strong{color:var(--text-primary,#f5fff7);font-size:11px;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.player-season-block{padding:13px}.player-convocation-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player-season-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player-match-stat-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}.player-season-block-heading{align-items:flex-start}.player-season-block-heading>strong{font-size:9px}.player-match-stat-card{padding:11px}}
