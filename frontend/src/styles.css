@@ -12277,3 +12277,31 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
   .staff-content .staff-heading-actions .staff-export-button{flex:1 1 100%;width:100%;min-height:52px}
   .staff-export-button-copy strong{font-size:13px}
 }
+
+/* Elementos Staff que já deixaram o clube — identidade preservada, apresentação esbatida */
+.staff-directory-list > .staff-member-left-club {
+  background: #f3f5f3;
+}
+.staff-directory-list > .staff-member-left-club .staff-person,
+.staff-directory-list > .staff-member-left-club .staff-roles,
+.staff-directory-list > .staff-member-left-club > div:nth-child(3) {
+  opacity: .58;
+}
+.staff-directory-list > .staff-member-left-club .staff-avatar-photo {
+  filter: grayscale(1);
+}
+.staff-left-club-tag {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 3px;
+  padding: 3px 7px;
+  border: 1px solid #d5dcd7;
+  border-radius: 5px;
+  background: #e8ece9;
+  color: #78847c;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
