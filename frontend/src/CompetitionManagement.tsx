@@ -272,15 +272,16 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
       const formatName = (id:string) => phases.find(phase=>phase.id===id)?.name ?? "Fase";
       const formatDate = (value:string|null) => value ? new Date(value+"T12:00:00").toLocaleDateString("pt-PT") : "Por definir";
       const format = ({championship:"Campeonato",cup:"Taça",groups_final:"Grupos + fase final",tournament:"Torneio",custom:"Formato personalizado"} as Record<CompetitionFormat,string>)[competition.competition_format];
-      const classificationSections = phases.filter(phase=>phase.phase_type!=="knockout").flatMap(phase=>{
+      const classificationSections = phases.filter(phase=>phase.competition_id===competition.id&&phase.phase_type!=="knockout").flatMap(phase=>{
         const phaseMatches = matches.filter(match=>match.phase_id===phase.id);
         const phaseGroups = groups.filter(group=>group.phase_id===phase.id);
-        const buckets = phase.phase_type==="groups"
+        const hasSplitGroups = phaseGroups.length > 0 || phase.phase_type === "groups";
+        const buckets = hasSplitGroups
           ? [...phaseGroups.map(group=>({id:group.id,name:group.name,rows:phaseMatches.filter(match=>match.group_id===group.id)})),...(phaseMatches.some(match=>!match.group_id)?[{id:"ungrouped",name:"Jogos sem grupo",rows:phaseMatches.filter(match=>!match.group_id)}]:[])]
           : [{id:"all",name:"Classificação geral",rows:phaseMatches}];
         return buckets.map(bucket=>{
           const teamIds = new Set<string>();
-          if(phase.phase_type==="league"){teamIds.add("own");participantRows.forEach(row=>teamIds.add(row.id));}
+          if(phase.phase_type==="league"&&!hasSplitGroups){teamIds.add("own");participantRows.forEach(row=>teamIds.add(row.id));}
           bucket.rows.forEach(match=>{
             if(match.home_is_own_team) teamIds.add("own"); else if(match.home_participant_id) teamIds.add(match.home_participant_id);
             if(match.away_is_own_team) teamIds.add("own"); else if(match.away_participant_id) teamIds.add(match.away_participant_id);
@@ -301,7 +302,7 @@ export function CompetitionManagement({ canManage, initialCompetitionId, onIniti
             if(hg>ag){home.wins++;home.points+=3;away.losses++;}else if(hg<ag){away.wins++;away.points+=3;home.losses++;}else{home.draws++;away.draws++;home.points++;away.points++;}
           });
           tableRows.sort((a,b)=>b.points-a.points||(b.goalsFor-b.goalsAgainst)-(a.goalsFor-a.goalsAgainst)||b.goalsFor-a.goalsFor||a.name.localeCompare(b.name,"pt-PT"));
-          return {title:"Classificação · "+phase.name+(bucket.name==="Classificação geral"?"":" · "+bucket.name),table:{headers:["Equipa","J","V","E","D","GM","GS","DG","Pts"],rows:tableRows.map(row=>[row.name,row.played,row.wins,row.draws,row.losses,row.goalsFor,row.goalsAgainst,row.goalsFor-row.goalsAgainst,row.points])}};
+          return {title:"Classificação · "+phase.name+(bucket.name==="Classificação geral"?"":" · "+bucket.name),table:{headers:["Lugar","Equipa","J","V","E","D","GM","GS","DG","Pts"],rows:tableRows.map((row,index)=>[String(index+1)+"º",row.name,row.played,row.wins,row.draws,row.losses,row.goalsFor,row.goalsAgainst,row.goalsFor-row.goalsAgainst,row.points])}};
         });
       }).filter(section=>section.table.rows.length>0);
       downloadClubPdf("Dossier da competição",competition.name,[
