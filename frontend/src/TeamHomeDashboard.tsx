@@ -164,7 +164,7 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
               : clubLogoUrls[opponentClubId(nextMatch) || ""] ? <img src={clubLogoUrls[opponentClubId(nextMatch) || ""]} alt={opponentName(nextMatch)} /> : <span>{opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}</span><strong>{nextMatch.home_is_own_team ? ownClub?.short_name || "Núcleo SCP CB" : opponentName(nextMatch)}</strong></div>
             <b>VS</b>
             <div className="team-home-team-identity"><span className={"team-home-crest" + (!nextMatch.away_is_own_team && opponentName(nextMatch).toLocaleLowerCase("pt-PT").includes("avisenses") ? " team-home-crest-avisenses" : "")}>{nextMatch.away_is_own_team
-              ? <span className="team-home-own-crest">{ownClubLogoUrl ? <img src={ownClubLogoUrl} alt="Emblema do Núcleo" /> : "NS"}</span>
+              ? <span className="team-home-own-crest">{heroLogoUrl ? <img src={heroLogoUrl} alt="Emblema do Núcleo" /> : "NS"}</span>
               : clubLogoUrls[opponentClubId(nextMatch) || ""] ? <img src={clubLogoUrls[opponentClubId(nextMatch) || ""]} alt={opponentName(nextMatch)} /> : <span>{opponentName(nextMatch).slice(0, 2).toLocaleUpperCase("pt-PT")}</span>}</span><strong>{nextMatch.away_is_own_team ? ownClub?.short_name || "Núcleo SCP CB" : opponentName(nextMatch)}</strong></div>
           </div>
           <div className="team-home-next-match-info"><p>{competitionMap.get(nextMatch.competition_id || "") || (nextMatch.match_type === "friendly" ? "Jogo amigável" : "Competição não identificada")}</p><small>{nextMatch.pavilion_id ? pavilionMap.get(nextMatch.pavilion_id) || "Pavilhão não identificado" : "Pavilhão por definir"}</small></div>
