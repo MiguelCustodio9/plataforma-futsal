@@ -654,7 +654,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
             drawText(ageLabel, metaX, metaY + 4, 6.1, accountDeleted ? "#a0a6a1" : "#52675a", true);
           }
           if (accountDeleted) {
-            const statusText = "SAIU A MEIO DA ÉPOCA";
+            const statusText = "DEIXOU O CLUBE";
             const statusWidth = statusText.length * 4.0 + 14;
             drawRoundRect(cardX + (cardWidth - statusWidth) / 2, y + 137, statusWidth, 13, 6.5, "#ecefed", "#d9dfdb");
             drawText(statusText, cardX + (cardWidth - statusWidth) / 2 + 7, y + 140.2, 5.4, "#7b8780", true);
