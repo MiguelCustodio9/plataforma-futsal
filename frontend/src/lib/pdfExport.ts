@@ -463,7 +463,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const columnWidths = isStandingsTable
         ? [0.075, 0.305, ...Array(8).fill(0.0775)].map(value => value * contentWidth)
         : isCompetitionCalendar
-          ? [0.08, 0.06, 0.14, 0.16, 0.08, 0.16, 0.22, 0.10].map(value => value * contentWidth)
+          ? [0.075, 0.055, 0.13, 0.15, 0.08, 0.15, 0.24, 0.12].map(value => value * contentWidth)
           : hasLogos && headers.length === 2
             ? [0.72, 0.28].map(value => value * contentWidth)
             : headers.length === 4
@@ -473,7 +473,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         wrapText(String(value ?? "—"), Math.max(9, Math.floor(columnWidths[index] / 4.2)))
       );
       const headerLines = headers.map((header, index) =>
-        wrapText(header, Math.max(8, Math.floor((columnWidths[index] - 12) / 4.2)))
+        wrapText(header, isCompetitionCalendar && index === 6 ? 12 : Math.max(8, Math.floor((columnWidths[index] - 12) / 4.2)))
       );
       const headerHeight = Math.max(23, ...headerLines.map(lines => lines.length * 9 + 10));
       const drawTableHeader = () => {
