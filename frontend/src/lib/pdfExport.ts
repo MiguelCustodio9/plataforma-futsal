@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type PdfPerson = { name: string; subtitle?: string; number?: string; age?: string; photoUrl?: string; photoPath?: string; accountDeleted?: boolean; leftClub?: boolean };
+export type PdfPerson = { name: string; subtitle?: string; number?: string; age?: string; photoUrl?: string; photoPath?: string; leftClub?: boolean };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][]; logoUrls?: (string | null)[] }; people?: PdfPerson[] };
 type PdfExternalLink = { label: string; url: string };
 
@@ -620,8 +620,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         const rowOffset = ((columns - rowPeople.length) * (cardWidth + cardGap)) / 2;
         rowPeople.forEach((person, columnIndex) => {
           const cardX = margin + rowOffset + columnIndex * (cardWidth + cardGap);
-          const accountDeleted = !!person.accountDeleted;
           const leftClub = !!person.leftClub;
+          const accountDeleted = leftClub;
           const photoX = cardX + (cardWidth - photoSize) / 2;
           const photoY = y + 4;
           const photoKey = person.photoPath || person.photoUrl;
