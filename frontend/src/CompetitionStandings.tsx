@@ -50,8 +50,15 @@ export function CompetitionStandings({ competition }: { competition: Competition
       setParticipants((participantRes.data ?? []) as Participant[]);
       setClubs((clubRes.data ?? []) as Club[]);
       const logoEntries = await Promise.all(((clubRes.data ?? []) as Club[]).filter((club) => club.logo_path).map(async (club) => {
-        const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string, 3600);
-        return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
+        const storage = supabase.storage.from("profile-photos");
+        const { data: highResolution, error: highResolutionError } = await storage.createSignedUrl(
+          club.logo_path as string,
+          3600,
+          { transform: { width: 512, height: 512, resize: "contain", quality: 100 } }
+        );
+        if (!highResolutionError && highResolution?.signedUrl) return [club.id, highResolution.signedUrl] as const;
+        const { data: original, error: originalError } = await storage.createSignedUrl(club.logo_path as string, 3600);
+        return originalError || !original?.signedUrl ? null : [club.id, original.signedUrl] as const;
       }));
       const clubLogoUrlMap = Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null));
       setClubLogoUrls(Object.fromEntries(logoEntries.filter((entry): entry is readonly [string, string] => entry !== null)));
@@ -303,7 +310,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
             context.font = (cellIndex === 1 || cellIndex === 9 ? "700 " : "500 ") + (cellIndex === 1 ? "20px" : "19px") + " Arial";
             context.textAlign = cellIndex === 1 ? "left" : "center";
             if (cellIndex === 1 && logo) {
-              const scale = Math.min(38 / logo.naturalWidth, 38 / logo.naturalHeight);
+              const scale = Math.min(48 / logo.naturalWidth, 48 / logo.naturalHeight);
               const imageWidth = logo.naturalWidth * scale;
               const imageHeight = logo.naturalHeight * scale;
               context.drawImage(logo, cellX + 39 - imageWidth / 2, y + rowHeight / 2 - imageHeight / 2, imageWidth, imageHeight);
