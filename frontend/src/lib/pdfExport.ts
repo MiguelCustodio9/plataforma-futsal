@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string; photoPath?: string };
+export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string; photoPath?: string; departed?: boolean };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][]; logoUrls?: (string | null)[] }; people?: PdfPerson[] };
 type PdfExternalLink = { label: string; url: string };
 
@@ -454,7 +454,13 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const sourceX = (image.naturalWidth - width) / 2, sourceY = (image.naturalHeight - height) / 2;
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
+      context.filter = person.departed ? "grayscale(1)" : "none";
       context.drawImage(image, sourceX, sourceY, width, height, 0, 0, 160, 160);
+      if (person.departed) {
+        context.filter = "none";
+        context.fillStyle = "rgba(255,255,255,0.58)";
+        context.fillRect(0, 0, 160, 160);
+      }
       const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar a fotografia.")), "image/jpeg", 0.94));
       personPhotoBytes.set(key, new Uint8Array(await jpeg.arrayBuffer()));
     } catch (error) {
@@ -592,20 +598,22 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         const rowPeople = section.people.slice(index, index + 2);
         rowPeople.forEach((person, columnIndex) => {
           const cardX = margin + columnIndex * (cardWidth + cardGap);
-          drawRoundRect(cardX, y, cardWidth, 68, 13, "#ffffff", "#d6e5da");
-          drawRoundRect(cardX + 5, y + 5, 3, 58, 2, "#3c9b60");
+          const departed = !!person.departed;
+          drawRoundRect(cardX, y, cardWidth, 68, 13, departed ? "#edf0ed" : "#ffffff", departed ? "#d5dcd6" : "#d6e5da");
+          drawRoundRect(cardX + 5, y + 5, 3, 58, 2, departed ? "#aab4ac" : "#3c9b60");
           const photoKey = person.photoPath || person.photoUrl;
           const photoIndex = photoKey ? [...personPhotoBytes.keys()].indexOf(photoKey) : -1;
           if (photoIndex >= 0) {
-            drawRoundRect(cardX + 9, y + 9, 50, 50, 12, "#eaf3ed");
+            drawRoundRect(cardX + 9, y + 9, 50, 50, 12, departed ? "#e6e9e6" : "#eaf3ed");
             commands.push("q " + roundedPath(cardX + 9, y + 9, 50, 50, 12) + " W n 50 0 0 50 " + (cardX + 9) + " " + (pageHeight - y - 59) + " cm /PersonPhoto" + photoIndex + " Do Q");
           } else {
             drawAvatar(cardX + 9, y + 9, 50, person.name);
           }
           const nameLines = wrapText(person.name, 28).slice(0, 2);
-          nameLines.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 10 + lineIndex * 10, 8, "#173c29", true));
+          nameLines.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 10 + lineIndex * 10, 8, departed ? "#68736b" : "#173c29", true));
           const details = wrapText([person.subtitle, person.age].filter(Boolean).join(" · "), 31).slice(0, 2);
-          details.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 35 + lineIndex * 9, 6, "#718278"));
+          details.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 35 + lineIndex * 9, 6, departed ? "#929b94" : "#718278"));
+          if (departed) drawText("SAIU DURANTE A ÉPOCA", cardX + cardWidth - 105, y + 56, 5, "#7f8981", true);
         });
         y += 74;
       }
