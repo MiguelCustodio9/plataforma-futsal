@@ -11,7 +11,7 @@ import { PlayerEvolutionReport } from "./PlayerEvolutionReport";
 import geo from "countrycitystatejson/client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { openClubPdf } from "./lib/pdfExport";
+import { downloadClubPdf } from "./lib/pdfExport";
 
 type PlayerStatus = "ativa" | "lesionada" | "inativa" | "arquivada";
 type PlayerTrainingStat = { session_id: string; session_date: string; session_number: number | null; status: "present" | "absent" | "injured" | "excused"; rpe: number | null };
@@ -703,7 +703,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         photoUrl: photoUrls[player.id]
       }))
     })).filter(section => section.people.length);
-    openClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista organizada por posição", sections, "plantel-" + CURRENT_SEASON_LABEL.replace("/","-"));
+    void downloadClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista oficial de jogadoras organizada por posição", sections, "PLANTEL-" + CURRENT_SEASON_LABEL.replace("/","-"));
   };
 
   const exportPlayerPdf = async () => {
