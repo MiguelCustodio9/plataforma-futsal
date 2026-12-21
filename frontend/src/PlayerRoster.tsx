@@ -768,7 +768,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       const education=educationRes.data;
       const employment=employmentRes.data;
       const grades=(gradesRes.data??[]) as {period_number:number;subject:string;grade:string}[];
-      const groupedEvaluationRows = <T extends {evaluated_at:string}>(items:T[], buildRows:(group:T[]) => (string|number)[][]) => {
+      const groupedEvaluationRows = <T extends {evaluated_at:string},>(items:T[], buildRows:(group:T[]) => (string|number)[][]) => {
         const byDate=new Map<string,T[]>();
         items.forEach(item=>{const key=item.evaluated_at;const group=byDate.get(key)??[];group.push(item);byDate.set(key,group);});
         const rows:(string|number)[][]=[];
