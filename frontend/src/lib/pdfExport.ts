@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string };
+export type PdfPerson = { name: string; subtitle?: string; age?: string; photoUrl?: string; photoPath?: string };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][]; logoUrls?: (string | null)[] }; people?: PdfPerson[] };
 type PdfExternalLink = { label: string; url: string };
 
@@ -265,20 +265,22 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const beginPage = (continuation = false) => {
     commands = [];
     currentPageLinks = [];
-    drawRect(0, 0, pageWidth, pageHeight, "#f5f8f6");
-    drawRect(0, 0, pageWidth, 124, "#062f20");
-    drawRect(0, 0, 8, 124, "#78bd8b");
-    drawRect(0, 124, pageWidth, 4, "#78bd8b");
-    if (headerLogoBytes.home) commands.push("q 48 0 0 48 34 " + (pageHeight - 86) + " cm /HomeLogo Do Q");
-    else if (logoBytes) commands.push("q 72 0 0 72 40 " + (pageHeight - 93) + " cm /Logo Do Q");
-    if (headerLogoBytes.away) commands.push("q 48 0 0 48 " + (pageWidth - 82) + " " + (pageHeight - 86) + " cm /AwayLogo Do Q");
-    const headerX = options.headerLogos ? 96 : options.includeLogo === false ? margin : 134;
-    drawText("NÚCLEO DO SPORTING CLUBE DE PORTUGAL DE CASTELO BRANCO", headerX, 25, 8, "#ffffff", true);
-    drawText("SOMOS NÚCLEO · DESDE 1992", headerX, 52, 8, "#bfe0ca", true);
-    drawText("RELATÓRIO DESPORTIVO · PLATAFORMA OFICIAL", headerX, 72, 7, "#e0eee4");
-    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin, 146, 16, "#0b5633", true);
-    drawText(subtitle, margin, 171, 9, "#607568");
-    y = 201;
+    drawRect(0, 0, pageWidth, pageHeight, "#f4f7f5");
+    drawRect(0, 0, pageWidth, 126, "#062b1d");
+    drawRect(0, 0, 7, 126, "#7ac494");
+    drawRect(0, 122, pageWidth, 4, "#a9d8b8");
+    drawRect(18, 14, pageWidth - 36, 98, "#0a3b28");
+    if (headerLogoBytes.home) commands.push("q 54 0 0 54 32 " + (pageHeight - 92) + " cm /HomeLogo Do Q");
+    else if (logoBytes) commands.push("q 66 0 0 66 34 " + (pageHeight - 86) + " cm /Logo Do Q");
+    if (headerLogoBytes.away) commands.push("q 54 0 0 54 " + (pageWidth - 86) + " " + (pageHeight - 92) + " cm /AwayLogo Do Q");
+    const headerX = options.headerLogos ? 100 : options.includeLogo === false ? margin : 112;
+    drawText("NÚCLEO SPORTING CP CASTELO BRANCO", headerX, 25, 9, "#ffffff", true);
+    drawText("SOMOS NÚCLEO · DESDE 1992", headerX, 48, 8, "#bfe8cb", true);
+    drawText("DOCUMENTO OFICIAL · PLATAFORMA DESPORTIVA", headerX, 70, 6.5, "#dcece1");
+    drawRect(margin, 143, 3, 35, "#79c392");
+    drawText(title.toLocaleUpperCase("pt-PT") + (continuation ? " · CONTINUAÇÃO" : ""), margin + 12, 143, 15, "#0b5633", true);
+    drawText(subtitle, margin + 12, 166, 8.5, "#607568");
+    y = 194;
   };
   const ensureSpace = (height: number) => {
     if (y + height > pageHeight - 58) {
@@ -294,11 +296,10 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     const { data: emblemPath, error } = await supabase.rpc("get_platform_club_emblem_path");
     if (error) throw error;
     if (emblemPath) {
-      const { data: emblemUrl } = supabase.storage.from("platform-branding").getPublicUrl(emblemPath);
-      const response = await fetch(emblemUrl.publicUrl);
-      if (!response.ok) throw new Error("Não foi possível descarregar o emblema.");
+      const { data: emblemBlob, error: emblemDownloadError } = await supabase.storage.from("platform-branding").download(emblemPath);
+      if (emblemDownloadError || !emblemBlob) throw emblemDownloadError ?? new Error("Não foi possível descarregar o emblema.");
       const image = new Image();
-      image.src = await blobDataUrl(await response.blob());
+      image.src = await blobDataUrl(emblemBlob);
       await new Promise<void>((resolve, reject) => {
         if (image.complete && image.naturalWidth) resolve();
         else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
@@ -399,41 +400,45 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     } catch (error) { console.warn("Não foi possível carregar o logótipo de uma equipa.", error); }
   }));
 
-  const personPhotoUrls = [...new Set(sections.flatMap(section => section.people ?? []).flatMap(person => person.photoUrl ? [person.photoUrl] : []))];
-  await Promise.all(personPhotoUrls.map(async (url) => {
+  const people = sections.flatMap(section => section.people ?? []);
+  const peopleWithPhotos = [...new Map(people.filter(person => person.photoPath || person.photoUrl).map(person => [person.photoPath || person.photoUrl!, person])).values()];
+  await Promise.all(peopleWithPhotos.map(async (person) => {
+    const key = person.photoPath || person.photoUrl;
+    if (!key) return;
     try {
-      const loadImage = async (source: string, crossOrigin = false) => {
-        const image = new Image();
-        if (crossOrigin) image.crossOrigin = "anonymous";
-        image.src = source;
-        await new Promise<void>((resolve, reject) => {
-          if (image.complete && image.naturalWidth) resolve();
-          else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Fotografia indisponível")); }
-        });
-        return image;
-      };
-      let image: HTMLImageElement;
-      try {
-        const response = await fetch(url, { mode: "cors", cache: "no-store" });
-        if (!response.ok) throw new Error("Falha ao obter fotografia (" + response.status + ").");
-        image = await loadImage(await blobDataUrl(await response.blob()));
-      } catch {
-        image = await loadImage(url, true);
+      let photoBlob: Blob | null = null;
+      if (person.photoPath) {
+        const { data, error } = await supabase.storage.from("profile-photos").download(person.photoPath);
+        if (!error && data) photoBlob = data;
       }
+      if (!photoBlob && person.photoUrl) {
+        const response = await fetch(person.photoUrl, { mode: "cors", cache: "no-store" });
+        if (!response.ok) throw new Error("Falha ao obter fotografia (" + response.status + ").");
+        photoBlob = await response.blob();
+      }
+      if (!photoBlob) throw new Error("Fotografia indisponível.");
+      const image = new Image();
+      image.src = await blobDataUrl(photoBlob);
+      await new Promise<void>((resolve, reject) => {
+        if (image.complete && image.naturalWidth) resolve();
+        else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Fotografia inválida")); }
+      });
       const canvas = document.createElement("canvas");
-      canvas.width = 128; canvas.height = 128;
+      canvas.width = 160; canvas.height = 160;
       const context = canvas.getContext("2d");
       if (!context) return;
       context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, 128, 128);
-      const scale = Math.max(128 / image.naturalWidth, 128 / image.naturalHeight);
-      const width = 128 / scale, height = 128 / scale;
+      context.fillRect(0, 0, 160, 160);
+      const scale = Math.max(160 / image.naturalWidth, 160 / image.naturalHeight);
+      const width = 160 / scale, height = 160 / scale;
       const sourceX = (image.naturalWidth - width) / 2, sourceY = (image.naturalHeight - height) / 2;
-      context.drawImage(image, sourceX, sourceY, width, height, 0, 0, 128, 128);
-      const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar a fotografia.")), "image/jpeg", 0.92));
-      personPhotoBytes.set(url, new Uint8Array(await jpeg.arrayBuffer()));
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(image, sourceX, sourceY, width, height, 0, 0, 160, 160);
+      const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar a fotografia.")), "image/jpeg", 0.94));
+      personPhotoBytes.set(key, new Uint8Array(await jpeg.arrayBuffer()));
     } catch (error) {
-      console.warn("Não foi possível incluir a fotografia de uma atleta no PDF.", error);
+      console.warn("Não foi possível incluir a fotografia de uma atleta no PDF.", person.name, error);
     }
   }));
 
@@ -454,10 +459,12 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     const estimated = 42 + (section.rows?.length ?? 0) * 29 + (section.paragraphs?.length ?? 0) * 18;
     // Mantém o título da secção junto do cabeçalho e da primeira linha da tabela.
     ensureSpace(Math.max(section.table ? 76 : 30, Math.min(estimated, 150)));
-    drawRect(margin, y + 1, 3, 15, "#3b9b61");
-    const sectionTitleLines = wrapText(section.title.toLocaleUpperCase("pt-PT"), 72);
-    sectionTitleLines.forEach((line, index) => drawText(line, margin + 10, y + index * 12, 10, "#0b5633", true));
-    y += Math.max(25, sectionTitleLines.length * 12 + 8);
+    const sectionTitleLines = wrapText(section.title.toLocaleUpperCase("pt-PT"), 68);
+    const sectionHeaderHeight = Math.max(25, sectionTitleLines.length * 11 + 12);
+    drawRect(margin, y, contentWidth, sectionHeaderHeight, "#e6f1e9");
+    drawRect(margin, y, 4, sectionHeaderHeight, "#26834d");
+    sectionTitleLines.forEach((line, index) => drawText(line, margin + 12, y + 6 + index * 11, 9, "#0b5633", true));
+    y += sectionHeaderHeight + 7;
     if (section.rows?.length) {
       let rowIndex = 0;
       while (rowIndex < section.rows.length) {
@@ -558,26 +565,30 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       y += 10;
     }
     if (section.people?.length) {
-      const cardGap = 10;
+      const cardGap = 9;
       const cardWidth = (contentWidth - cardGap) / 2;
       for (let index = 0; index < section.people.length; index += 2) {
-        ensureSpace(62);
+        ensureSpace(78);
         const rowPeople = section.people.slice(index, index + 2);
         rowPeople.forEach((person, columnIndex) => {
           const cardX = margin + columnIndex * (cardWidth + cardGap);
-          drawRect(cardX, y, cardWidth, 54, "#ffffff", "#dce8df");
-          const photoIndex = person.photoUrl ? [...personPhotoBytes.keys()].indexOf(person.photoUrl) : -1;
+          drawRect(cardX, y, cardWidth, 68, "#ffffff", "#d6e5da");
+          drawRect(cardX, y, 3, 68, "#3c9b60");
+          const photoKey = person.photoPath || person.photoUrl;
+          const photoIndex = photoKey ? [...personPhotoBytes.keys()].indexOf(photoKey) : -1;
           if (photoIndex >= 0) {
-            commands.push("q 42 0 0 42 " + (cardX + 6) + " " + (pageHeight - y - 48) + " cm /PersonPhoto" + photoIndex + " Do Q");
+            drawRect(cardX + 7, y + 7, 54, 54, "#eaf3ed");
+            commands.push("q 50 0 0 50 " + (cardX + 9) + " " + (pageHeight - y - 59) + " cm /PersonPhoto" + photoIndex + " Do Q");
           } else {
-            drawRect(cardX + 6, y + 6, 42, 42, "#e8f1eb");
-            drawText("SCP", cardX + 15, y + 21, 8, "#0b5633", true);
+            drawRect(cardX + 9, y + 9, 50, 50, "#e8f1eb");
+            drawText("NÚCLEO", cardX + 13, y + 29, 6, "#0b5633", true);
           }
-          drawText(person.name, cardX + 54, y + 9, 8, "#173c29", true);
-          const details = wrapText([person.subtitle, person.age].filter(Boolean).join(" · "), 34).slice(0, 2);
-          details.forEach((line, lineIndex) => drawText(line, cardX + 54, y + 25 + lineIndex * 9, 6.5, "#718278"));
+          const nameLines = wrapText(person.name, 28).slice(0, 2);
+          nameLines.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 10 + lineIndex * 10, 8, "#173c29", true));
+          const details = wrapText([person.subtitle, person.age].filter(Boolean).join(" · "), 31).slice(0, 2);
+          details.forEach((line, lineIndex) => drawText(line, cardX + 68, y + 35 + lineIndex * 9, 6, "#718278"));
         });
-        y += 60;
+        y += 74;
       }
     }
     y += 10;
@@ -601,8 +612,8 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const fontBoldId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   let logoObjectId = 0;
   const imageObject = (bytes: Uint8Array, width: number, height: number) => {
-    const prefix = ascii("<< /Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + bytes.length + " >>\\nstream\\n");
-    return addObject(concat([prefix, bytes, ascii("\\nendstream")]));
+    const prefix = ascii("<< /Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + bytes.length + " >>\nstream\n");
+    return addObject(concat([prefix, bytes, ascii("\nendstream")]));
   };
   if (logoBytes) logoObjectId = imageObject(logoBytes, logoWidth, logoHeight);
   const homeLogoObjectId = headerLogoBytes.home ? imageObject(headerLogoBytes.home,180,180) : 0;
