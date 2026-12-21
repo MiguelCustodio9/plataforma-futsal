@@ -747,7 +747,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     if (!selected) return;
     try {
       const [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes,educationRes,employmentRes,gradesRes,completedMatchesRes,attendanceRes] = await Promise.all([
-        supabase.from("player_physical_evaluations").select("category,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
+        supabase.from("player_physical_evaluations").select("evaluation_id,category,score,evaluated_at,weight_kg,height_cm,bmi").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_technical_evaluations").select("group_name,subcategory,item_name,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_tactical_evaluations").select("item_name,score,evaluated_at").eq("player_id",selected.id).order("evaluated_at",{ascending:false}),
         supabase.from("player_medical_records").select("record_type,title,details,event_date,start_date,end_date,dosage,frequency,is_current").eq("player_id",selected.id).order("created_at",{ascending:false}),
@@ -759,7 +759,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         supabase.from("training_attendance").select("session_id,status,rpe").eq("player_id",selected.id)
       ]);
       for (const result of [physicalRes,technicalRes,tacticalRes,medicalRes,ratingsRes,educationRes,employmentRes,gradesRes,completedMatchesRes,attendanceRes]) if(result.error) throw result.error;
-      const physical=(physicalRes.data??[]) as {category:string;score:number;evaluated_at:string}[];
+      const physical=(physicalRes.data??[]) as {evaluation_id:string;category:string;score:number;evaluated_at:string;weight_kg:number|null;height_cm:number|null;bmi:number|null}[];
       const technical=(technicalRes.data??[]) as {group_name:string;subcategory:string;item_name:string;score:number;evaluated_at:string}[];
       const tactical=(tacticalRes.data??[]) as {item_name:string;score:number;evaluated_at:string}[];
       const medical=(medicalRes.data??[]) as {record_type:string;title:string;details:string|null;event_date:string|null;start_date:string|null;end_date:string|null;dosage:string|null;frequency:string|null;is_current:boolean}[];
@@ -768,6 +768,35 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       const education=educationRes.data;
       const employment=employmentRes.data;
       const grades=(gradesRes.data??[]) as {period_number:number;subject:string;grade:string}[];
+      const groupedEvaluationRows = <T extends {evaluated_at:string}>(items:T[], buildRows:(group:T[]) => (string|number)[][]) => {
+        const byDate=new Map<string,T[]>();
+        items.forEach(item=>{const key=item.evaluated_at;const group=byDate.get(key)??[];group.push(item);byDate.set(key,group);});
+        const rows:(string|number)[][]=[];
+        const groupHeaders:{rowIndex:number;label:string}[]=[];
+        [...byDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([day,group])=>{
+          groupHeaders.push({rowIndex:rows.length,label:date(day)});
+          rows.push([]);
+          rows.push(...buildRows(group));
+        });
+        return {rows,groupHeaders};
+      };
+      const physicalTable=groupedEvaluationRows(physical,group=>{
+        const rows:(string|number)[][]=[];
+        const seenSessions=new Set<string>();
+        group.forEach(row=>{
+          if(!seenSessions.has(row.evaluation_id)){
+            seenSessions.add(row.evaluation_id);
+            const bmi=row.bmi??(row.weight_kg!==null&&row.height_cm!==null&&row.height_cm>0?Number((row.weight_kg/((row.height_cm/100)**2)).toFixed(2)):null);
+            if(row.weight_kg!==null)rows.push(["Peso",row.weight_kg+" kg"]);
+            if(row.height_cm!==null)rows.push(["Altura",row.height_cm+" cm"]);
+            if(bmi!==null)rows.push(["IMC",bmi.toFixed(2)]);
+          }
+          rows.push([row.category,row.score+"/5"]);
+        });
+        return rows;
+      });
+      const technicalTable=groupedEvaluationRows(technical,group=>group.map(row=>[row.group_name,[row.item_name,row.subcategory].filter(Boolean).join(" · "),row.score+"/5"]));
+      const tacticalTable=groupedEvaluationRows(tactical,group=>group.map(row=>[row.item_name,row.score+"/5"]));
       const formatPhone=(value:string|null|undefined)=>value?((parsePhoneNumberFromString(value,"PT")?.formatInternational())??value):"—";
       const date=(value:string|null|undefined)=>value?formatDatePt(value):"—";
       const relatedData=await loadRelated(selected.id);
@@ -811,16 +840,16 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       let signedPhoto=photoUrls[selected.id];
       if(photoPath){const signed=await supabase.storage.from("profile-photos").createSignedUrl(photoPath,600);if(!signed.error&&signed.data?.signedUrl)signedPhoto=signed.data.signedUrl;}
       const sections:PdfSection[]=[
-        {title:"Identificação e contactos",people:[{name:selected.full_name||selected.name,number:"N.º "+(selected.preferred_number??"—"),subtitle:selected.positions?.map(position=>positionLabels[position]??position).join(" · "),age:ageFromDate(selected.birth_date)+" anos",photoUrl:signedPhoto,photoPath:photoPath??undefined}] ,rows:[["Nome desportivo",selected.name],["Nome completo",selected.full_name],["Nascimento",date(selected.birth_date)],["Idade",ageFromDate(selected.birth_date)+" anos"],["Sexo",selected.sex||"—"],["País / localidade de nascimento",[selected.birth_country,selected.birth_locality].filter(Boolean).join(" · ")||"—"],["Nacionalidade",[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")||"—"],["Telemóvel",formatPhone(selected.contact_phone)],["Email",accountInfo?.email||selected.contact_email||"—"]]},
+        {title:"Identificação e contactos",people:[{name:selected.name,photoUrl:signedPhoto,photoPath:photoPath??undefined}] ,rows:[["Nome desportivo",selected.name],["Nome completo",selected.full_name],["Nascimento",date(selected.birth_date)],["Idade",ageFromDate(selected.birth_date)+" anos"],["Sexo",selected.sex||"—"],["País / localidade de nascimento",[selected.birth_country,selected.birth_locality].filter(Boolean).join(" · ")||"—"],["Nacionalidade",[selected.nationality,selected.second_nationality].filter(Boolean).join(" / ")||"—"],["Telemóvel",formatPhone(selected.contact_phone)],["Email",accountInfo?.email||selected.contact_email||"—"]]},
         {title:"Dados desportivos",rows:[["Posição principal",selected.positions?.[0]?positionLabels[selected.positions[0]]??selected.positions[0]:"—"],["Posição secundária",selected.positions?.[1]?positionLabels[selected.positions[1]]??selected.positions[1]:"—"],["Pé dominante",selected.dominant_foot||"—"],["Número preferido",String(selected.preferred_number??"—")],["Anos de prática",String(selected.practice_years??"—")],["Clube anterior",selected.previous_club||"—"],["Outras atividades",selected.other_sports||"—"]]},
         {title:"Contactos parentais",rows:[["Pai / encarregado de educação",relatedData.guardianContacts.father_name||"—"],["Telemóvel do pai",formatPhone(relatedData.guardianContacts.father_phone)],["Mãe / encarregada de educação",relatedData.guardianContacts.mother_name||"—"],["Telemóvel da mãe",formatPhone(relatedData.guardianContacts.mother_phone)],["Email dos encarregados de educação",relatedData.guardianContacts.guardian_email||"—"]]},
         {title:"Percurso desportivo",table:{headers:["Época","Clube","Equipa / modalidade","Período","Estatísticas"],rows:careerRows}},
         {title:"Percurso escolar e formação",rows:[["Situação escolar",education?.is_student?"Estudante":"Não estuda atualmente"],["Escola / instituição",education?.institution||"—"],["Ano / curso",education?.year_course||"—"],["Disciplina favorita",education?.favorite_subject||"—"],["Organização do ano letivo",education?.period_type==="modulo"?"Módulos":education?.period_type==="semestre"?"Semestres":education?.period_type==="periodo"?"Períodos":"—"],["Número de períodos / módulos / semestres",education?.period_count?String(education.period_count):"—"]]},
         {title:"Notas escolares",table:{headers:["Período / módulo","Disciplina","Nota"],rows:gradeRows}},
         {title:"Situação profissional e trabalho",rows:[["Situação profissional",employment?.situation==="a_trabalhar"?"A trabalhar":employment?.situation==="desempregada"?"Desempregada":"Não trabalha"],["Profissão / função",employment?.job_title||"—"],["Local de trabalho",employment?.workplace||"—"]]},
-        {title:"Avaliação física",table:{headers:["Data","Parâmetro","Classificação"],rows:physical.map(row=>[date(row.evaluated_at),row.category,row.score+"/5"])}},
-        {title:"Avaliação técnica",table:{headers:["Data","Grupo","Fundamento","Classificação"],rows:technical.map(row=>[date(row.evaluated_at),row.group_name,[row.item_name,row.subcategory].filter(Boolean).join(" · "),row.score+"/5"])}},
-        {title:"Avaliação tática",table:{headers:["Data","Indicador","Classificação"],rows:tactical.map(row=>[date(row.evaluated_at),row.item_name,row.score+"/5"])}},
+        {title:"Avaliação física",table:{headers:["Parâmetro","Valor / classificação"],rows:physicalTable.rows,groupHeaders:physicalTable.groupHeaders}},
+        {title:"Avaliação técnica",table:{headers:["Grupo","Indicador / fundamento","Classificação"],rows:technicalTable.rows,groupHeaders:technicalTable.groupHeaders}},
+        {title:"Avaliação tática",table:{headers:["Indicador","Classificação"],rows:tacticalTable.rows,groupHeaders:tacticalTable.groupHeaders}},
         {title:"Resumo das estatísticas competitivas",rows:[["Jogos com registo",String(matches.length)],["Minutos jogados",String(totalMinutes)],["Golos",String(totalGoals)],["Assistências",String(totalAssists)],["Golos sofridos na baliza",String(totalConceded)],["Média de classificação",matches.some(row=>row.rating!==null)?(matches.reduce((sum,row)=>sum+(row.rating??0),0)/matches.filter(row=>row.rating!==null).length).toFixed(2):"—"]],table:{headers:["Indicador","Total"],rows:statTotals}},
         {title:"Estatísticas competitivas — detalhe por jogo",table:{headers:["Época","Data","Jogo (ID)","Indicador","Valor"],rows:competitiveRows}},
         {title:"Histórico de treinos",table:{headers:["Treino","Data","Estado","RPE"],rows:exportedTrainingRows}},
