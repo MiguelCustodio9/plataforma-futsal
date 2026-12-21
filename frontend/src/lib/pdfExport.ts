@@ -543,7 +543,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       );
       const headerHeight = Math.max(23, ...headerLines.map(lines => lines.length * 9 + 10));
       const drawTableHeader = () => {
-        drawRect(margin, y, contentWidth, headerHeight, "#0b3b26");
+        drawRoundRect(margin, y, contentWidth, headerHeight, 8, "#0b3b26");
         let headerX = margin;
         headerLines.forEach((lines, index) => {
           const textTop = y + Math.max(5, (headerHeight - lines.length * 9) / 2);
@@ -564,7 +564,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           beginPage(true);
           drawTableHeader();
         }
-        drawRect(margin, y, contentWidth, rowHeight, rowIndex % 2 === 0 ? "#ffffff" : "#f0f5f1");
+        drawRoundRect(margin, y, contentWidth, rowHeight, 6, rowIndex % 2 === 0 ? "#ffffff" : "#f0f5f1");
         let x = margin;
         lines.forEach((cellLines, index) => {
           const logoUrl = index === 0 ? section.table?.logoUrls?.[rowIndex] : null;
