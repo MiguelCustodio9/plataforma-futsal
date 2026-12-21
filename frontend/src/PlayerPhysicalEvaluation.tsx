@@ -7,65 +7,15 @@ type PhysicalCategory = string;
 type Evaluation = { id: string; evaluation_id: string; category: PhysicalCategory; score: number; evaluated_at: string; weight_kg: number | null; height_cm: number | null };
 type EvaluationSession = { id: string; date: string; items: Evaluation[]; weight_kg: number | null; height_cm: number | null };
 
-function ageInMonthsOnDate(birthDate: string, date: string) {
-  const birth = new Date(`${birthDate}T00:00:00`);
-  const at = new Date(`${date}T00:00:00`);
-  if (!birthDate || Number.isNaN(birth.getTime()) || Number.isNaN(at.getTime()) || at < birth) return null;
-  return (at.getFullYear() - birth.getFullYear()) * 12 + at.getMonth() - birth.getMonth() - (at.getDate() < birth.getDate() ? 1 : 0);
-}
-const whoBmiBands = {
-  Feminino: [
-    [11.8,12.7,16.9,18.9],[11.7,12.7,17.0,19.2],[11.8,12.7,17.3,19.8],[11.9,12.9,17.7,20.6],[12.1,13.1,18.3,21.5],
-    [12.4,13.5,19.0,22.6],[12.7,13.9,19.9,23.7],[13.2,14.4,20.8,25.0],[13.6,14.9,21.8,26.2],[14.0,15.4,22.7,27.3],
-    [14.4,15.9,23.5,28.2],[14.6,16.2,24.1,28.9],[14.7,16.4,24.5,29.3],[14.7,16.4,24.8,29.5],[14.7,16.5,25.0,29.7]
-  ],
-  Masculino: [
-    [12.1,13.0,16.6,18.3],[12.1,13.0,16.8,18.5],[12.3,13.1,17.0,19.0],[12.4,13.3,17.4,19.7],[12.6,13.5,17.9,20.5],
-    [12.8,13.7,18.5,21.4],[13.1,14.1,19.2,22.5],[13.4,14.5,19.9,23.6],[13.8,14.9,20.8,24.8],[14.3,15.5,21.8,25.9],
-    [14.7,16.0,22.7,27.0],[15.1,16.5,23.5,27.9],[15.4,16.9,24.3,28.6],[15.7,17.3,24.9,29.2],[15.9,17.6,25.4,29.7]
-  ]
-};
-function bmiClassification(bmi: number, birthDate: string, sex: string | null, date: string) {
-  const months = ageInMonthsOnDate(birthDate, date);
-  if (months === null) return "Idade indisponível";
-  if (months < 60) return "Requer curva de crescimento (0–5 anos)";
-  if (months < 240) {
-    if (sex !== "Feminino" && sex !== "Masculino") return "Requer sexo de referência para curva OMS";
-    const ageYears = months / 12;
-    const points = whoBmiBands[sex];
-    const position = Math.max(0, Math.min(14, ageYears - 5));
-    const lowerYear = Math.floor(position);
-    const fraction = position - lowerYear;
-    const lower = points[lowerYear];
-    const upper = points[Math.min(14, lowerYear + 1)];
-    const thresholds = lower.map((value, index) => value + (upper[index] - value) * fraction);
-    if (bmi < thresholds[0]) return "Magreza grave";
-    if (bmi < thresholds[1]) return "Magreza";
-    if (bmi <= thresholds[2]) return "Intervalo saudável";
-    if (bmi <= thresholds[3]) return "Excesso de peso";
-    return "Obesidade";
-  }
-  if (bmi < 16) return "Magreza grave";
-  if (bmi < 17) return "Magreza moderada";
-  if (bmi < 18.5) return "Magreza ligeira";
-  if (bmi < 25) return "Peso saudável";
-  if (bmi < 30) return "Excesso de peso";
-  if (bmi < 35) return "Obesidade grau I";
-  if (bmi < 40) return "Obesidade grau II";
-  return "Obesidade grau III";
-}
-
-export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = false, birthDate, sex, sectionNumber = "08" }: { playerId: string; canManage: boolean; isGoalkeeper?: boolean; birthDate: string; sex: string | null; sectionNumber?: string }) {
+export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = false, sectionNumber = "08" }: { playerId: string; canManage: boolean; isGoalkeeper?: boolean; sectionNumber?: string }) {
   const categories: PhysicalCategory[] = isGoalkeeper ? ["Velocidade de reação", "Agilidade", "Explosividade", "Flexibilidade", "Mobilidade articular", "Coordenação motora", "Equilíbrio e estabilidade", "Resistência específica"] : ["Velocidade e aceleração", "Agilidade e mudanças de direção", "Força e potência", "Resistência física", "Mobilidade e equilíbrio"];
   const [history, setHistory] = useState<Evaluation[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
-  const [measurements, setMeasurements] = useState({ weight_kg: "", height_cm: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
-  const todayForBmi = new Date().toISOString().slice(0, 10);
 
   const sessions = useMemo(() => {
     const grouped = new Map<string, EvaluationSession>();
@@ -108,23 +58,14 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const evaluationId = crypto.randomUUID();
-    const parseMeasurement = (value: string) => value.trim() === "" ? null : Number(value.replace(",", "."));
-    const weight = parseMeasurement(measurements.weight_kg);
-    const height = parseMeasurement(measurements.height_cm);
-    if ((weight !== null && (!Number.isFinite(weight) || weight <= 0 || weight > 300)) ||
-        (height !== null && (!Number.isFinite(height) || height < 50 || height > 250))) {
-      setError("Confirma os valores: peso até 300 kg e altura entre 50 e 250 cm.");
-      setSaving(false);
-      return;
-    }
     const rows = categories.map(category => ({
       player_id: playerId,
       evaluation_id: evaluationId,
       category,
       score: scores[category],
       evaluated_at: today,
-      weight_kg: weight,
-      height_cm: height,
+      weight_kg: null,
+      height_cm: null,
     }));
     const { error: saveError } = await supabase.from("player_physical_evaluations").insert(rows);
     if (saveError) setError("Não foi possível guardar a avaliação completa. Confirma as permissões e se as migrations estão aplicadas.");
@@ -148,15 +89,6 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
         <div className="physical-evaluation-card-footer"><span>{scores[category] ? `Classificação: ${scores[category]}/5` : "Seleciona uma classificação"}</span></div>
       </article>)}
     </div>}
-    {canManage && <section className="physical-measurements-section">
-      <div className="physical-measurements-heading"><h4>Dados físicos e antropométricos</h4><p>Regista as medições efetuadas nesta avaliação. Os campos podem ficar vazios se não forem medidos. O IMC apresenta um nível indicativo: em atletas dos 5 aos 19 anos considera idade e sexo segundo as referências OMS; a partir dos 20 anos usa os limites adultos. Não é um diagnóstico e deve ser interpretado com prudência em atletas.</p></div>
-      <div className="physical-measurements-grid">
-        <label><span>Peso (kg)</span><input type="number" min="0.1" max="300" step="0.1" inputMode="decimal" placeholder="Ex.: 58.5" value={measurements.weight_kg} onChange={event => setMeasurements(current => ({ ...current, weight_kg: event.target.value }))} /></label>
-        <label><span>Altura (cm)</span><input type="number" min="50" max="250" step="0.1" inputMode="decimal" placeholder="Ex.: 165" value={measurements.height_cm} onChange={event => setMeasurements(current => ({ ...current, height_cm: event.target.value }))} /></label>
-        <div className="physical-measurement-bmi"><div className="physical-bmi-heading"><span>ÍNDICE DE MASSA CORPORAL</span><span className="physical-bmi-mark" aria-hidden="true">IMC</span></div><strong>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? (Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2)).toFixed(2) : "—"}</strong>
-          <small>{measurements.weight_kg.trim() && measurements.height_cm.trim() && Number(measurements.height_cm.replace(",", ".")) > 0 ? bmiClassification(Number(measurements.weight_kg.replace(",", ".")) / Math.pow(Number(measurements.height_cm.replace(",", ".")) / 100, 2), birthDate, sex, todayForBmi) : "Aguardam-se peso e altura"}</small></div>
-      </div>
-    </section>}
     {canManage && <div className="physical-submit-row"><span>{categories.filter(category => scores[category]).length} de {categories.length} capacidades avaliadas</span><button type="button" className="primary-button" disabled={saving || categories.some(category => !scores[category])} onClick={() => void save()}>{saving ? "A guardar avaliação…" : "Registar avaliação completa"}</button></div>}
     {notice && <p className="physical-evaluation-notice" role="status">{notice}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -174,11 +106,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
                 return <div className="physical-session-item" key={category}><span>{category}</span>{item ? <div className="physical-history-score" aria-label={`Classificação ${item.score} em 5`}>{[1,2,3,4,5].map(n=><i key={n} className={n <= item.score ? "filled" : ""}/>)}<b>{item.score}/5</b></div> : <em>Sem registo</em>}</div>;
               })}
             </div>
-            {(session.weight_kg !== null || session.height_cm !== null) && <div className="physical-history-measurements">
-              <h5>Dados físicos e antropométricos</h5>
-              <div><span>Peso<strong>{session.weight_kg !== null ? String(session.weight_kg) + " kg" : "—"}</strong></span><span>Altura<strong>{session.height_cm !== null ? String(session.height_cm) + " cm" : "—"}</strong></span><span>IMC<strong>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? (session.weight_kg / Math.pow(session.height_cm / 100, 2)).toFixed(2) : "—"}</strong><em>{session.weight_kg !== null && session.height_cm !== null && session.height_cm > 0 ? bmiClassification(session.weight_kg / Math.pow(session.height_cm / 100, 2), birthDate, sex, session.date) : "—"}</em></span></div>
-            </div>}
-          </article>)}
+</article>)}
         </div>
         <footer><button type="button" className="primary-button" onClick={() => setHistoryOpen(false)}>Fechar</button></footer>
       </section>
