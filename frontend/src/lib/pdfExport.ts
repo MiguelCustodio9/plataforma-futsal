@@ -221,6 +221,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   let logoHeight = 0;
   const headerLogoBytes: { home: Uint8Array | null; away: Uint8Array | null } = { home: null, away: null };
   const tableLogoBytes = new Map<string, Uint8Array>();
+  const personPhotoBytes = new Map<string, Uint8Array>();
 
   const color = (hex: string) => {
     const value = hex.replace("#", "");
@@ -398,6 +399,44 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     } catch (error) { console.warn("Não foi possível carregar o logótipo de uma equipa.", error); }
   }));
 
+  const personPhotoUrls = [...new Set(sections.flatMap(section => section.people ?? []).flatMap(person => person.photoUrl ? [person.photoUrl] : []))];
+  await Promise.all(personPhotoUrls.map(async (url) => {
+    try {
+      const loadImage = async (source: string, crossOrigin = false) => {
+        const image = new Image();
+        if (crossOrigin) image.crossOrigin = "anonymous";
+        image.src = source;
+        await new Promise<void>((resolve, reject) => {
+          if (image.complete && image.naturalWidth) resolve();
+          else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Fotografia indisponível")); }
+        });
+        return image;
+      };
+      let image: HTMLImageElement;
+      try {
+        const response = await fetch(url, { mode: "cors", cache: "no-store" });
+        if (!response.ok) throw new Error("Falha ao obter fotografia (" + response.status + ").");
+        image = await loadImage(await blobDataUrl(await response.blob()));
+      } catch {
+        image = await loadImage(url, true);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = 128; canvas.height = 128;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, 128, 128);
+      const scale = Math.max(128 / image.naturalWidth, 128 / image.naturalHeight);
+      const width = 128 / scale, height = 128 / scale;
+      const sourceX = (image.naturalWidth - width) / 2, sourceY = (image.naturalHeight - height) / 2;
+      context.drawImage(image, sourceX, sourceY, width, height, 0, 0, 128, 128);
+      const jpeg = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível preparar a fotografia.")), "image/jpeg", 0.92));
+      personPhotoBytes.set(url, new Uint8Array(await jpeg.arrayBuffer()));
+    } catch (error) {
+      console.warn("Não foi possível incluir a fotografia de uma atleta no PDF.", error);
+    }
+  }));
+
   beginPage();
   if (options.externalLinks?.length) {
     drawRect(margin, y, contentWidth, 32, "#e4f2e8", "#b8d7c2");
@@ -519,12 +558,26 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       y += 10;
     }
     if (section.people?.length) {
-      for (const person of section.people) {
-        ensureSpace(48);
-        drawRect(margin, y, contentWidth, 42, "#ffffff", "#dce8df");
-        drawText(person.name, margin + 12, y + 8, 9, "#173c29", true);
-        drawText([person.subtitle, person.age].filter(Boolean).join(" · "), margin + 12, y + 23, 7, "#718278");
-        y += 48;
+      const cardGap = 10;
+      const cardWidth = (contentWidth - cardGap) / 2;
+      for (let index = 0; index < section.people.length; index += 2) {
+        ensureSpace(62);
+        const rowPeople = section.people.slice(index, index + 2);
+        rowPeople.forEach((person, columnIndex) => {
+          const cardX = margin + columnIndex * (cardWidth + cardGap);
+          drawRect(cardX, y, cardWidth, 54, "#ffffff", "#dce8df");
+          const photoIndex = person.photoUrl ? [...personPhotoBytes.keys()].indexOf(person.photoUrl) : -1;
+          if (photoIndex >= 0) {
+            commands.push("q 42 0 0 42 " + (cardX + 6) + " " + (pageHeight - y - 48) + " cm /PersonPhoto" + photoIndex + " Do Q");
+          } else {
+            drawRect(cardX + 6, y + 6, 42, 42, "#e8f1eb");
+            drawText("SCP", cardX + 15, y + 21, 8, "#0b5633", true);
+          }
+          drawText(person.name, cardX + 54, y + 9, 8, "#173c29", true);
+          const details = wrapText([person.subtitle, person.age].filter(Boolean).join(" · "), 34).slice(0, 2);
+          details.forEach((line, lineIndex) => drawText(line, cardX + 54, y + 25 + lineIndex * 9, 6.5, "#718278"));
+        });
+        y += 60;
       }
     }
     y += 10;
@@ -555,13 +608,16 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const homeLogoObjectId = headerLogoBytes.home ? imageObject(headerLogoBytes.home,180,180) : 0;
   const awayLogoObjectId = headerLogoBytes.away ? imageObject(headerLogoBytes.away,180,180) : 0;
   const tableLogoObjectIds = new Map<string, number>();
+  const personPhotoObjectIds = new Map<string, number>();
+  [...personPhotoBytes.entries()].forEach(([url, bytes]) => personPhotoObjectIds.set(url, imageObject(bytes, 128, 128)));
   [...tableLogoBytes.entries()].forEach(([url, bytes]) => tableLogoObjectIds.set(url, imageObject(bytes,120,120)));
   const pageIds: number[] = [];
   pages.forEach((pageCommands,pageIndex) => {
     const stream = ascii(pageCommands.join("\n"));
     const contentId = addObject(concat([ascii("<< /Length " + stream.length + " >>\nstream\n"), stream, ascii("\nendstream")]));
     const tableImageEntries = [...tableLogoObjectIds.entries()].map(([url, objectId]) => "/ClubLogo" + [...tableLogoBytes.keys()].indexOf(url) + " " + objectId + " 0 R");
-    const imageEntries = [logoObjectId ? "/Logo " + logoObjectId + " 0 R" : "",homeLogoObjectId ? "/HomeLogo " + homeLogoObjectId + " 0 R" : "",awayLogoObjectId ? "/AwayLogo " + awayLogoObjectId + " 0 R" : "",...tableImageEntries].filter(Boolean);
+    const personImageEntries = [...personPhotoObjectIds.entries()].map(([url, objectId]) => "/PersonPhoto" + [...personPhotoBytes.keys()].indexOf(url) + " " + objectId + " 0 R");
+    const imageEntries = [logoObjectId ? "/Logo " + logoObjectId + " 0 R" : "",homeLogoObjectId ? "/HomeLogo " + homeLogoObjectId + " 0 R" : "",awayLogoObjectId ? "/AwayLogo " + awayLogoObjectId + " 0 R" : "",...tableImageEntries,...personImageEntries].filter(Boolean);
     const imageResource = imageEntries.length ? " /XObject << " + imageEntries.join(" ") + " >>" : "";
     const annotations = (pageLinks[pageIndex] ?? []).map(link => { const x1=link.x, x2=link.x+link.width, y1=pageHeight-link.y-link.height, y2=pageHeight-link.y; const safeUrl=encodeURI(link.url).replaceAll("\\","\\\\").replaceAll("(","\\(").replaceAll(")","\\)"); return addObject("<< /Type /Annot /Subtype /Link /Rect ["+[x1,y1,x2,y2].map(value=>value.toFixed(2)).join(" ")+"] /Border [0 0 0] /A << /S /URI /URI ("+safeUrl+") /NewWindow true >> >>"); });
     const annotationEntries=annotations.length?" /Annots ["+annotations.map(id=>id+" 0 R").join(" ")+"]":"";
