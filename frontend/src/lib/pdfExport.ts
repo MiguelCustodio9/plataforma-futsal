@@ -767,7 +767,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = (fileName.replace(/\.pdf$/i, "").replace(/[^a-z0-9_-]+/gi, "-") || "relatorio") + ".pdf";
+  link.download = (fileName.replace(/\.pdf$/i, "").replace(/[\\\\/:*?"<>|\x00-\x1f]/g, "-").trim() || "relatorio") + ".pdf";
   document.body.appendChild(link);
   link.click();
   link.remove();
