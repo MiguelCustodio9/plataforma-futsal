@@ -712,7 +712,8 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         ].filter(Boolean).join(" · "),
         age: ageFromDate(player.birth_date) + " anos",
         photoUrl: player.photo_path ? signedPhotoByPath.get(player.photo_path) : photoUrls[player.id],
-        photoPath: player.photo_path ?? undefined
+        photoPath: player.photo_path ?? undefined,
+        departed: playersWhoLeftDuringSeason.includes(player.id)
       }))
     })).filter(section => section.people.length);
     await downloadClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista oficial de jogadoras organizada exclusivamente pela posição principal", sections, "PLANTEL-" + CURRENT_SEASON_LABEL.replace("/","-"));
