@@ -12244,3 +12244,36 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .player-match-detail-grid span{color:var(--text-secondary,#b8c9bd);font-size:9px}
 .player-match-detail-grid strong{color:var(--text-primary,#f5fff7);font-size:11px;font-variant-numeric:tabular-nums}
 @media(max-width:680px){.player-season-block{padding:13px}.player-convocation-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player-season-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player-match-stat-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}.player-season-block-heading{align-items:flex-start}.player-season-block-heading>strong{font-size:9px}.player-match-stat-card{padding:11px}}
+
+
+/* Botão de exportação do diretório da equipa técnica. */
+.staff-content .staff-heading-actions .staff-export-button{
+  display:inline-flex;align-items:center;justify-content:flex-start;gap:12px;
+  min-height:54px;padding:8px 13px;border:1px solid rgba(119,176,139,.34);
+  border-radius:13px;background:linear-gradient(135deg,rgba(20,75,46,.96),rgba(9,43,27,.98));
+  color:#f0fff4;box-shadow:0 5px 15px rgba(5,35,19,.16),inset 0 1px 0 rgba(255,255,255,.07);
+  text-align:left;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.staff-content .staff-heading-actions .staff-export-button:hover:not(:disabled){
+  transform:translateY(-2px);border-color:rgba(143,216,164,.7);
+  background:linear-gradient(135deg,#1d7043,#0d4b2c);
+  box-shadow:0 9px 22px rgba(5,35,19,.23),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.staff-content .staff-heading-actions .staff-export-button:focus-visible{
+  outline:3px solid rgba(117,205,145,.48);outline-offset:3px;
+}
+.staff-export-button-icon{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  border-radius:10px;background:rgba(255,255,255,.1);font-size:21px;font-weight:700;
+}
+.staff-export-button-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.staff-export-button-copy strong{font-size:13px;line-height:1.2;font-weight:750;white-space:nowrap}
+.staff-export-button-copy small{font-size:10px;line-height:1.2;color:rgba(225,245,231,.72);white-space:nowrap}
+.staff-export-button-format{
+  margin-left:5px;padding:5px 7px;border:1px solid rgba(210,240,219,.2);
+  border-radius:6px;color:#c9f0d4;font-size:9px;font-weight:800;letter-spacing:.08em;
+}
+@media(max-width:760px){
+  .staff-content .staff-heading-actions .staff-export-button{flex:1 1 100%;width:100%;min-height:52px}
+  .staff-export-button-copy strong{font-size:13px}
+}
