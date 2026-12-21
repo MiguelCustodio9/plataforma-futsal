@@ -806,10 +806,6 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       const statKeys=[...new Set([...Object.keys(PLAYER_STAT_LABELS),...matches.flatMap(row=>Object.keys(row.stats??{}))])];
       const positionKeys=[...new Set(matches.flatMap(row=>Object.keys(row.position_minutes??{})))];
       const statLabel=(key:string)=>PLAYER_STAT_LABELS[key]??key.replaceAll("_"," ").replace(/\b\w/g,c=>c.toLocaleUpperCase("pt-PT"));
-      const statTotals=statKeys.map(key=>[statLabel(key),String(matches.reduce((sum,row)=>sum+(Number(row.stats?.[key])||0),0))] as [string,string])
-        .filter(([,value])=>Number(value)!==0);
-      for(const key of positionKeys){const total=matches.reduce((sum,row)=>sum+(Number(row.position_minutes?.[key])||0),0);if(total)statTotals.push(["Minutos — "+statLabel(key),String(total)]);}
-      statTotals.push(["Titularidades",String(matches.filter(row=>row.is_starting).length)],["Entradas como suplente",String(matches.reduce((sum,row)=>sum+(row.substitute_appearances??0),0))]);
       const totalMinutes=matches.reduce((sum,row)=>sum+(row.minutes_played??0),0);
       const totalGoals=matches.reduce((sum,row)=>sum+(row.goals??0),0);
       const totalAssists=matches.reduce((sum,row)=>sum+(row.assists??0),0);
