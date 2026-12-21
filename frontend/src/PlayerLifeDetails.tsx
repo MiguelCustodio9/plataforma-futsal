@@ -58,8 +58,8 @@ export function PlayerLifeDetails({playerId,otherSports,canManage,onSportsChange
   </div>
 
   <section className="roster-sports-editor roster-life-card">
-   <div className="roster-life-card-heading"><div><span className="roster-life-kicker">ATIVIDADES COMPLEMENTARES</span><h4>Outros desportos e atividades</h4></div></div>
-   <p>Regista outras modalidades ou atividades praticadas pela atleta. Podes adicionar mais do que uma.</p>
+   <div className="roster-life-card-heading"><div><span className="roster-life-kicker">ATIVIDADES COMPLEMENTARES</span><h4>Outras atividades</h4></div></div>
+   <p>Regista as outras atividades praticadas pela atleta. Podes adicionar mais do que uma.</p>
    <div className="roster-sport-add"><input disabled={!canManage} value={sport} onChange={e=>setSport(e.target.value)} placeholder="Ex.: Natação, música, dança…"/><button type="button" className="secondary-button" disabled={!canManage||!sport.trim()} onClick={()=>{setSports(v=>[...v,sport.trim()]);setSport("");}}>Adicionar</button></div>
    <div className="roster-sport-tags">{sports.map((s,i)=><span key={s+"-"+i}>{s}{canManage&&<button type="button" onClick={()=>setSports(v=>v.filter((_,j)=>j!==i))} aria-label={"Remover "+s}>×</button>}</span>)}</div>
    {canManage&&<div className="roster-life-save"><button type="button" className="primary-button" disabled={busy} onClick={()=>void save()}>Guardar atividades</button></div>}
