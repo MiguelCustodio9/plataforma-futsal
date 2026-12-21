@@ -60,6 +60,8 @@ const administratorModules = [
   "Segurança e atividade", "Utilização e limites",
 ];
 
+const STAFF_CURRENT_SEASON_LABEL = "2026/2027";
+
 const staffRoles = [
   "Treinador Principal", "Treinador Estagiário", "Treinador Adjunto", "Treinador de GR",
   "Delegado", "Presidente", "Diretor", "Fisioterapeuta", "Massagista", "Enfermeira", "Estagiário",
@@ -477,6 +479,10 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     };
   }, []);
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [staffWhoLeftClub, setStaffWhoLeftClub] = useState<string[]>([]);
+  const [staffDepartureTarget, setStaffDepartureTarget] = useState<StaffMember | null>(null);
+  const [staffDepartureBusy, setStaffDepartureBusy] = useState(false);
+  const [staffDepartureError, setStaffDepartureError] = useState("");
   const [staffLoading, setStaffLoading] = useState(true);
   const [staffError, setStaffError] = useState("");
   const [savingStaff, setSavingStaff] = useState(false);
@@ -548,6 +554,11 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         ...mapStaffRow({ ...row, account_deleted_at: row.account_deleted_at ?? null }),
         photoUrl: row.photo_path ? photoUrlByPath.get(row.photo_path) ?? "" : "",
       })));
+      const { data: clubStatus, error: clubStatusError } = await supabase.functions.invoke("manage-player-account", {
+        body: { action: "get_staff_club_statuses", seasonLabel: STAFF_CURRENT_SEASON_LABEL },
+      });
+      if (clubStatusError || clubStatus?.error) throw new Error(clubStatus?.error || clubStatusError?.message || "Não foi possível consultar a situação no clube.");
+      setStaffWhoLeftClub(Array.isArray(clubStatus?.leftStaffIds) ? clubStatus.leftStaffIds : []);
     } catch (error) {
       console.error("Erro ao carregar Staff:", error);
       setStaffError("Não foi possível carregar os elementos do Staff. Verifica a ligação e as permissões e tenta novamente.");
@@ -591,15 +602,37 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       name: member.name,
       subtitle: member.roles.join(" · ") || "Sem função atribuída",
       age: calculateAge(member.birthDate) === null ? "Idade não indicada" : calculateAge(member.birthDate) + " anos",
-      photoUrl: member.photoUrl
+      photoUrl: member.photoUrl,
+      leftClub: staffWhoLeftClub.includes(member.id),
     }));
     void downloadClubPdf("Equipa técnica", "Diretório do Staff", [{title:"Elementos do Staff",people}], "staff-nucleo-scp-cb");
   };
   const exportStaffProfile = (member: StaffMember) => {
+    const leftClub = staffWhoLeftClub.includes(member.id);
     void downloadClubPdf("Ficha individual do Staff", member.fullName || member.name, [
-      {title:"Identificação",people:[{name:member.fullName||member.name,subtitle:member.roles.join(" · ")||"Sem função atribuída",age:calculateAge(member.birthDate)===null?"Idade não indicada":calculateAge(member.birthDate)+" anos",photoUrl:member.photoUrl}],rows:[["Nome",member.name],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"]]},
+      {title:"Identificação",people:[{name:member.fullName||member.name,subtitle:member.roles.join(" · ")||"Sem função atribuída",age:calculateAge(member.birthDate)===null?"Idade não indicada":calculateAge(member.birthDate)+" anos",photoUrl:member.photoUrl,leftClub}],rows:[["Nome",member.name],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"],["Situação no clube",leftClub?"Deixou o clube":"Integrado no clube"]]},
       {title:"Registo de acompanhamento",table:{headers:["Data","Tipo","Resultado"],rows:staffGameHistory.map(row=>{const match=row.competition_matches?.[0]??null;return [match?.match_date?formatDatePt(match.match_date):"Por definir",match?.match_type==="friendly"?"Amigável":"Jogo oficial",!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score];})}}
     ],"ficha-staff-"+member.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
+  };
+
+  const saveStaffDeparture = async () => {
+    if (!staffDepartureTarget || staffDepartureBusy) return;
+    const member = staffDepartureTarget;
+    const leftClub = !staffWhoLeftClub.includes(member.id);
+    setStaffDepartureBusy(true);
+    setStaffDepartureError("");
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-player-account", {
+        body: { action: "set_staff_club_status", staffId: member.id, leftClub, seasonLabel: STAFF_CURRENT_SEASON_LABEL },
+      });
+      if (error || data?.error) throw new Error(data?.error || error?.message || "Não foi possível atualizar a situação no clube.");
+      setStaffWhoLeftClub(current => leftClub ? [...new Set([...current, member.id])] : current.filter(id => id !== member.id));
+      setStaffDepartureTarget(null);
+    } catch (error) {
+      setStaffDepartureError(error instanceof Error ? error.message : "Não foi possível guardar a alteração.");
+    } finally {
+      setStaffDepartureBusy(false);
+    }
   };
 
   const filteredStaff = useMemo(() => staff.filter((member) => {
@@ -1026,15 +1059,15 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
                 <div className="staff-list staff-directory-list">
                   <div className="staff-row staff-directory-head" aria-hidden="true"><span>Elemento</span><span>Funções</span><span>Estado</span><span>Ações</span></div>
                   {filteredStaff.map((member) => (
-                    <article className="staff-row" key={member.id}>
-                      <div className="staff-person">{member.photoUrl ? <img className="staff-avatar staff-avatar-photo" src={member.photoUrl} alt={`Fotografia de ${member.name}`} /> : <span className="staff-avatar">{member.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{member.name}</strong><span>{member.email}</span></div></div>
+                    <article className={`staff-row ${staffWhoLeftClub.includes(member.id) ? "staff-member-left-club" : ""}`} key={member.id}>
+                      <div className="staff-person">{member.photoUrl ? <img className="staff-avatar staff-avatar-photo" src={member.photoUrl} alt={`Fotografia de ${member.name}`} /> : <span className="staff-avatar">{member.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{member.name}</strong><span>{member.email}</span>{staffWhoLeftClub.includes(member.id) && <small className="staff-left-club-tag">Deixou o clube</small>}</div></div>
                       <div className="staff-roles">{member.roles.map((role) => <span key={role}>{role}</span>)}</div>
                       <div><span className={`status-pill status-${member.status.toLocaleLowerCase("pt-PT").replaceAll(" ", "-")}`}>{member.status}</span></div>
                       {canManageStaff && member.profileId === profile.id ? (
                         <div className="staff-actions"><button onClick={() => setViewingStaff(member)}>Ver ficha</button></div>
                       ) : canManageStaff ? (
                         <div className="staff-actions">
-                          <button onClick={() => setViewingStaff(member)}>Ver ficha</button><button onClick={() => openEditForm(member)}>Editar</button>
+                          <button onClick={() => setViewingStaff(member)}>Ver ficha</button><button onClick={() => { setStaffDepartureError(""); setStaffDepartureTarget(member); }}>{staffWhoLeftClub.includes(member.id) ? "Registar regresso" : "Registar saída do clube"}</button><button onClick={() => openEditForm(member)}>Editar</button>
                           {member.status === "Por ativar" && !member.profileId && <button onClick={() => void createStaffAccount(member)} disabled={invitingStaffId === member.id}>{invitingStaffId === member.id ? "A criar…" : "Criar conta"}</button>}
                           {member.profileId && <button onClick={() => { setAccountActionMember(member); setAccountAction("delete_account"); }}>Eliminar conta</button>}
                           {member.accountDeletedAt && <span className="invite-sent-label"><span className="invite-sent-copy"><strong>Conta eliminada</strong><small>{formatDatePt(member.accountDeletedAt)}</small></span></span>}
@@ -1169,6 +1202,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             {staffPhotoError && <p role="alert">{staffPhotoError}</p>}
           </div>}
           <div className="staff-profile-grid">
+            <div className="staff-profile-full"><span>Situação no clube</span><strong>{staffWhoLeftClub.includes(viewingStaff.id) ? "Deixou o clube durante a época" : "Integrado no clube"}</strong>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className={staffWhoLeftClub.includes(viewingStaff.id) ? "secondary-button" : "danger-button"} onClick={() => { setStaffDepartureError(""); setStaffDepartureTarget(viewingStaff); }}>{staffWhoLeftClub.includes(viewingStaff.id) ? "Registar regresso" : "Registar saída do clube"}</button>}</div>
             <div><span>Nome apresentado</span><strong>{viewingStaff.name}</strong></div>
             <div><span>Nome completo</span><strong>{viewingStaff.fullName || "Não indicado"}</strong></div>
             <div><span>Email de acesso</span><strong>{viewingStaff.email}</strong></div>
@@ -1185,6 +1219,14 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
           <div className="modal-heading"><div><span className="eyebrow">SEGURANÇA DA CONTA</span><h2 id="account-action-title">Eliminar conta de acesso</h2></div><button className="icon-button" onClick={() => { setAccountActionMember(null); setAccountAction(null); }} aria-label="Fechar" disabled={accountActionBusy}>×</button></div>
           <p>Vais eliminar a conta de acesso de <strong>{accountActionMember.name}</strong> ({accountActionMember.email}). A ficha Staff, as funções e o histórico serão preservados. A pessoa deixará de conseguir iniciar sessão.</p>
           <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => { setAccountActionMember(null); setAccountAction(null); }} disabled={accountActionBusy}>Cancelar</button><button type="button" className="primary-button" onClick={() => void manageStaffAccount()} disabled={accountActionBusy}>{accountActionBusy ? "A processar…" : accountAction === "delete_account" ? "Confirmar eliminação" : "Confirmar reenvio"}</button></div>
+        </section>
+      </div>}
+      {staffDepartureTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !staffDepartureBusy) setStaffDepartureTarget(null); }}>
+        <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="staff-departure-title">
+          <div className="modal-heading"><div><span className="eyebrow">SITUAÇÃO NO CLUBE</span><h2 id="staff-departure-title">{staffWhoLeftClub.includes(staffDepartureTarget.id) ? "Registar regresso ao clube?" : "Registar saída do clube?"}</h2></div><button type="button" className="icon-button" onClick={() => setStaffDepartureTarget(null)} disabled={staffDepartureBusy} aria-label="Fechar">×</button></div>
+          <p>{staffWhoLeftClub.includes(staffDepartureTarget.id) ? `Queres registar o regresso de ${staffDepartureTarget.name} à equipa técnica?` : `Queres registar que ${staffDepartureTarget.name} deixou o clube? A ficha, as funções e o histórico serão preservados.`}</p>
+          {staffDepartureError && <p className="form-error" role="alert">{staffDepartureError}</p>}
+          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setStaffDepartureTarget(null)} disabled={staffDepartureBusy}>Cancelar</button><button type="button" className="primary-button" onClick={() => void saveStaffDeparture()} disabled={staffDepartureBusy}>{staffDepartureBusy ? "A guardar…" : staffWhoLeftClub.includes(staffDepartureTarget.id) ? "Registar regresso" : "Confirmar saída"}</button></div>
         </section>
       </div>}
       {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}>
