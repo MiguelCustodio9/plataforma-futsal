@@ -18,7 +18,7 @@ Deno.serve(async (request) => {
   const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:manager}=await managerClient.from("profiles").select("role,status").eq("id",authData.user.id).maybeSingle();
   if(!manager||manager.role!=="treinador_principal"||manager.status!=="ativo")return respond(403,{error:"Apenas o Treinador Principal ativo pode gerir contas de jogadoras."});
-  let p:{action?:unknown;playerId?:unknown;email?:unknown;displayName?:unknown;status?:unknown};
+  let p:{action?:unknown;playerId?:unknown;email?:unknown;displayName?:unknown;status?:unknown;leftClub?:unknown;seasonLabel?:unknown};
   try{p=await request.json();}catch{return respond(400,{error:"Pedido inválido."});}
   if(!isUuid(p.playerId))return respond(400,{error:"Ficha de atleta inválida."});
   const {data:player,error:playerError}=await admin.from("players").select("id,name,full_name,profile_id,contact_email").eq("id",p.playerId).maybeSingle();
@@ -68,6 +68,21 @@ Deno.serve(async (request) => {
       if(syncError)return respond(500,{error:"Não foi possível sincronizar o email de acesso com a ficha da atleta."});
     }
     return respond(200,{email:accessEmail,status:profile.status});
+  }
+  if(p.action==="set_club_status"){
+    if(typeof p.leftClub!=="boolean")return respond(400,{error:"Indica se a jogadora deixou ou regressou ao clube."});
+    const seasonLabel=typeof p.seasonLabel==="string"?p.seasonLabel.trim():"";
+    if(!/^20\\d{2}\\/20\\d{2}$/.test(seasonLabel))return respond(400,{error:"Época inválida."});
+    const eventType=p.leftClub?"player_left_club":"player_returned_to_club";
+    const {error:auditError}=await admin.from("platform_access_audit").insert({
+      target_profile_id:player.profile_id,
+      actor_profile_id:authData.user.id,
+      event_type:eventType,
+      new_status:p.leftClub?"arquivado":"ativo",
+      details:{player_id:player.id,display_name:player.name,season_label:seasonLabel},
+    });
+    if(auditError)return respond(500,{error:"Não foi possível guardar a situação no clube."});
+    return respond(200,{message:p.leftClub?"Saída do clube registada.":"Regresso ao clube registado.",leftClub:p.leftClub,seasonLabel});
   }
   if(!player.profile_id)return respond(409,{error:"Esta atleta não tem uma conta associada."});
   const uid=player.profile_id;
