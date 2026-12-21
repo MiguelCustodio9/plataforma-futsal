@@ -1015,7 +1015,6 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
           <EditableDetailField label="Pé dominante" value={selected.dominant_foot} type="select" options={["Direito","Esquerdo","Ambidestro"]} canEdit={canManage} onSave={v=>savePlayerDetailField("dominant_foot",v)}/>
           <EditableDetailField label="Número preferido" value={selected.preferred_number} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("preferred_number",v)}/>
           <EditableDetailField label="Anos de prática" value={selected.practice_years} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("practice_years",v)}/>
-          <EditableDetailField label="Estado desportivo" value={selected.status} type="select" options={["ativa","lesionada","inativa","arquivada"]} canEdit={canManage} onSave={v=>savePlayerDetailField("status",v)}/>
         </div>
         <div className="roster-club-status">
           <div><span>Situação no clube</span><strong>{playersWhoLeftDuringSeason.includes(selected.id) ? "Saiu durante a época" : "Integrada no plantel"}</strong><small>Registo independente do estado desportivo e da conta de acesso.</small></div>
