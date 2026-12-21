@@ -177,6 +177,9 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   const cropDragRef = useRef<{ pointerId: number; x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const [accountStatuses, setAccountStatuses] = useState<Record<string, string>>({});
   const [playersWhoLeftDuringSeason, setPlayersWhoLeftDuringSeason] = useState<string[]>([]);
+  const [clubDepartureTarget, setClubDepartureTarget] = useState<Player | null>(null);
+  const [clubDepartureBusy, setClubDepartureBusy] = useState(false);
+  const [clubDepartureError, setClubDepartureError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -239,10 +242,18 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       })));
       setPlayers(rows);
       if (!playerProfileId) {
-        const { data: deletedAccountRows, error: deletedAccountError } = await supabase.from("platform_access_audit").select("details").eq("event_type", "player_account_deleted");
-        if (deletedAccountError) console.warn("Não foi possível consultar o histórico de contas eliminadas:", deletedAccountError.message);
-        const deletedPlayerIds = (deletedAccountRows ?? []).flatMap((entry: { details: Record<string, unknown> | null }) => typeof entry.details?.player_id === "string" ? [entry.details.player_id] : []);
-        setPlayersWhoLeftDuringSeason(deletedPlayerIds);
+        const { data: clubEvents, error: clubEventsError } = await supabase.from("platform_access_audit")
+          .select("details,event_type,created_at")
+          .in("event_type", ["player_left_club", "player_returned_to_club"])
+          .order("created_at", { ascending: false });
+        if (clubEventsError) console.warn("Não foi possível consultar o histórico de saídas do clube:", clubEventsError.message);
+        const latestClubEvent = new Map<string, string>();
+        for (const event of clubEvents ?? []) {
+          const details = event.details as Record<string, unknown> | null;
+          const playerId = typeof details?.player_id === "string" ? details.player_id : "";
+          if (playerId && details?.season_label === CURRENT_SEASON_LABEL && !latestClubEvent.has(playerId)) latestClubEvent.set(playerId, event.event_type);
+        }
+        setPlayersWhoLeftDuringSeason([...latestClubEvent.entries()].filter(([, eventType]) => eventType === "player_left_club").map(([playerId]) => playerId));
       }
       if (playerProfileId) setSelected(rows.find(player => player.id === initialPlayerId) ?? rows[0] ?? null);
       else if (initialPlayerId) setSelected(rows.find(player => player.id === initialPlayerId) ?? null);
@@ -691,6 +702,26 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     setArchiveBusy(false);
   };
 
+  const saveClubDeparture = async () => {
+    if (!clubDepartureTarget || clubDepartureBusy) return;
+    const player = clubDepartureTarget;
+    const leftClub = !playersWhoLeftDuringSeason.includes(player.id);
+    setClubDepartureBusy(true);
+    setClubDepartureError("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("manage-player-account", {
+        body: { action: "set_club_status", playerId: player.id, leftClub, seasonLabel: CURRENT_SEASON_LABEL }
+      });
+      if (invokeError || data?.error) throw new Error(data?.error || invokeError?.message || "Não foi possível atualizar a situação da jogadora no clube.");
+      setPlayersWhoLeftDuringSeason(current => leftClub ? [...new Set([...current, player.id])] : current.filter(id => id !== player.id));
+      setClubDepartureTarget(null);
+    } catch (saveError) {
+      setClubDepartureError(saveError instanceof Error ? saveError.message : "Não foi possível guardar a alteração.");
+    } finally {
+      setClubDepartureBusy(false);
+    }
+  };
+
   const exportRosterPdf = async () => {
     const currentPlayers = players.filter(player => player.status !== "arquivada");
     const photoPaths = [...new Set(currentPlayers.flatMap(player => player.photo_path ? [player.photo_path] : []))];
@@ -710,7 +741,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         age: ageFromDate(player.birth_date) + " anos",
         photoUrl: player.photo_path ? signedPhotoByPath.get(player.photo_path) : photoUrls[player.id],
         photoPath: player.photo_path ?? undefined,
-        accountDeleted: playersWhoLeftDuringSeason.includes(player.id)
+        leftClub: playersWhoLeftDuringSeason.includes(player.id)
       }))
     })).filter(section => section.people.length);
     await downloadClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista oficial de jogadoras organizada exclusivamente pela posição principal", sections, "PLANTEL-" + CURRENT_SEASON_LABEL.replace("/","-"));
@@ -826,10 +857,10 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
             const accountStatusLabel: Record<string, string> = { ativo: "Ativa", convite_pendente: "Por ativar", suspenso: "Suspensa", arquivado: "Arquivada", "Sem conta": "Sem conta", "Indisponível": "Indisponível", "A carregar…": "A carregar…" };
             const accountStatusClass = accountStatus.toLocaleLowerCase("pt-PT").replaceAll(" ", "-").replaceAll("…", "");
             return <article className="staff-row" key={player.id}>
-              <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.full_name || "Nome completo por preencher"}</span></div></div>
+              <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.full_name || "Nome completo por preencher"}</span>{hasLeftDuringSeason && <small className="roster-left-club-tag">Saiu durante a época</small>}</div></div>
               <div className="staff-roles">{player.positions?.length ? player.positions.map(position => <span key={position}>{position}</span>) : <span>Por definir</span>}</div>
               <div><PlayerSportStatus status={player.status} /></div>
-              <div>{hasLeftDuringSeason ? <span className="status-pill status-arquivado">Saiu durante a época</span> : <span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span>}</div>
+              <div><span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span></div>
               <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}</div>
             </article>;
           })}
@@ -990,6 +1021,10 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
           <EditableDetailField label="Anos de prática" value={selected.practice_years} type="number" canEdit={canManage} onSave={v=>savePlayerDetailField("practice_years",v)}/>
           <EditableDetailField label="Estado desportivo" value={selected.status} type="select" options={["ativa","lesionada","inativa","arquivada"]} canEdit={canManage} onSave={v=>savePlayerDetailField("status",v)}/>
         </div>
+        <div className="roster-club-status">
+          <div><span>Situação no clube</span><strong>{playersWhoLeftDuringSeason.includes(selected.id) ? "Saiu durante a época" : "Integrada no plantel"}</strong><small>Registo independente do estado desportivo e da conta de acesso.</small></div>
+          {canManage && <button type="button" className={playersWhoLeftDuringSeason.includes(selected.id) ? "secondary-button" : "danger-button"} onClick={() => { setClubDepartureError(""); setClubDepartureTarget(selected); }}>{playersWhoLeftDuringSeason.includes(selected.id) ? "Registar regresso" : "Registar saída do clube"}</button>}
+        </div>
       </section>
 
       {Number(ageFromDate(selected.birth_date)) < 18 && <section className="roster-detail-section">
@@ -1059,6 +1094,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
         <button className="secondary-button" onClick={closePlayerDetails}>Voltar ao Plantel</button>
       </div>
     </section>}
+    <ConfirmDialog open={Boolean(clubDepartureTarget)} eyebrow="SITUAÇÃO NO CLUBE" title={clubDepartureTarget && playersWhoLeftDuringSeason.includes(clubDepartureTarget.id) ? "Registar regresso ao clube?" : "Registar saída do clube?"} message={clubDepartureTarget ? (playersWhoLeftDuringSeason.includes(clubDepartureTarget.id) ? `Queres registar o regresso de ${clubDepartureTarget.name} ao plantel?` : `Queres registar que ${clubDepartureTarget.name} deixou o clube? A ficha e o histórico desportivo serão preservados.`) : ""} confirmLabel={clubDepartureTarget && playersWhoLeftDuringSeason.includes(clubDepartureTarget.id) ? "Registar regresso" : "Confirmar saída"} busy={clubDepartureBusy} error={clubDepartureError} onCancel={() => setClubDepartureTarget(null)} onConfirm={() => void saveClubDeparture()}/>
     <ConfirmDialog open={confirmDeleteAccount} eyebrow="CONFIRMAÇÃO DE SEGURANÇA" title="Eliminar conta de acesso?" message="Apenas a conta de acesso será eliminada. A ficha da atleta, os dados pessoais e todo o histórico serão preservados." confirmLabel="Eliminar conta" busy={accountBusy} error={accountError} onCancel={()=>setConfirmDeleteAccount(false)} onConfirm={()=>{setConfirmDeleteAccount(false);void managePlayerAccount("delete");}}/>
     <ConfirmDialog open={Boolean(archiveTarget)} title="Arquivar ficha da atleta?" message={archiveTarget ? `Queres arquivar a ficha de ${archiveTarget.name}? O registo histórico será preservado.` : ""} confirmLabel="Arquivar ficha" busy={archiveBusy} error={error} onCancel={()=>setArchiveTarget(null)} onConfirm={()=>void confirmArchive()}/>
   </main>;
