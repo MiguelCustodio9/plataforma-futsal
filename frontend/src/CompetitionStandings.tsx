@@ -54,7 +54,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
         const { data: highResolution, error: highResolutionError } = await storage.createSignedUrl(
           club.logo_path as string,
           3600,
-          { transform: { width: 512, height: 512, resize: "contain", quality: 100 } }
+          { transform: { width: 1024, height: 1024, resize: "contain", quality: 100 } }
         );
         if (!highResolutionError && highResolution?.signedUrl) return [club.id, highResolution.signedUrl] as const;
         const { data: original, error: originalError } = await storage.createSignedUrl(club.logo_path as string, 3600);
@@ -208,7 +208,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
         } catch { /* Mantém o nome se o logótipo não estiver acessível. */ }
       }));
       const titleHeight = 250;
-      const blockHeaderHeight = 86;
+      const blockHeaderHeight = 100;
       const tableHeaderHeight = 58;
       const rowHeight = 62;
       const blockGap = 44;
@@ -269,9 +269,16 @@ export function CompetitionStandings({ competition }: { competition: Competition
         context.fillStyle = "#0b5633";
         context.font = "700 17px Arial";
         context.fillText((block.phase.phase_type === "groups" || block.group) ? "FASE DE GRUPOS / SÉRIES" : "FASE REGULAR", padding + 28, y + 29);
-        context.font = "700 27px Arial";
+        context.font = "700 25px Arial";
         context.fillStyle = "#173c29";
-        context.fillText(block.phase.name + (block.group ? " · " + block.group.name : block.phase.phase_type === "groups" ? " · Jogos sem grupo" : ""), padding + 28, y + 64);
+        const blockTitle = block.phase.name + (block.group ? " · " + block.group.name : block.phase.phase_type === "groups" ? " · Jogos sem grupo" : "");
+        const maxTitleWidth = width - padding * 2 - 300;
+        const titleText = context.measureText(blockTitle).width <= maxTitleWidth ? blockTitle : (() => {
+          let shortened = blockTitle;
+          while (shortened.length > 8 && context.measureText(shortened + "…").width > maxTitleWidth) shortened = shortened.slice(0, -1);
+          return shortened + "…";
+        })();
+        context.fillText(titleText, padding + 28, y + 68, maxTitleWidth);
         context.font = "600 17px Arial";
         context.fillStyle = "#62766a";
         context.textAlign = "right";
@@ -311,7 +318,7 @@ export function CompetitionStandings({ competition }: { competition: Competition
             context.font = (cellIndex === 1 || cellIndex === 9 ? "700 " : "500 ") + (cellIndex === 1 ? "20px" : "19px") + " Arial";
             context.textAlign = cellIndex === 1 ? "left" : "center";
             if (cellIndex === 1 && logo) {
-              const scale = Math.min(48 / logo.naturalWidth, 48 / logo.naturalHeight);
+              const scale = Math.min(64 / logo.naturalWidth, 64 / logo.naturalHeight);
               const imageWidth = logo.naturalWidth * scale;
               const imageHeight = logo.naturalHeight * scale;
               context.drawImage(logo, cellX + 39 - imageWidth / 2, y + rowHeight / 2 - imageHeight / 2, imageWidth, imageHeight);
