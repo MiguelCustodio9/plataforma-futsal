@@ -495,7 +495,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     const sectionTitleLines = wrapText(section.title.toLocaleUpperCase("pt-PT"), 68);
     const sectionHeaderHeight = Math.max(29, sectionTitleLines.length * 11 + 14);
     // Mantém sempre o título da posição e a primeira fila de fotografias na mesma página.
-    const firstContentHeight = section.people?.length ? sectionHeaderHeight + 7 + 146 + 10 : section.table ? 76 : 30;
+    const firstContentHeight = section.people?.length ? sectionHeaderHeight + 7 + 154 + 10 : section.table ? 76 : 30;
     ensureSpace(Math.max(firstContentHeight, Math.min(estimated, 150)));
     drawRoundRect(margin, y, contentWidth, sectionHeaderHeight, 12, "#e6f1e9");
     drawRoundRect(margin + 5, y + 5, 4, sectionHeaderHeight - 10, 2, "#26834d");
@@ -607,7 +607,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const cardGap = 9;
       const rowGap = 10;
       const cardWidth = (contentWidth - cardGap * (columns - 1)) / columns;
-      const cardHeight = 146;
+      const cardHeight = 154;
       const photoSize = Math.min(92, cardWidth - 20);
       for (let index = 0; index < section.people.length; index += columns) {
         ensureSpace(cardHeight + rowGap);
