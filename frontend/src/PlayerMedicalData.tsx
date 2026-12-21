@@ -194,7 +194,7 @@ export function PlayerMedicalProfile({ profileId }: { profileId: string }) {
       </section>
       <PlayerCareerSection playerId={player.id} previousClub={player.previous_club} previousClubId={player.previous_club_id} canManage={false} isGoalkeeper={(player.positions??[]).includes("GR")} onPreviousClubChange={async () => Promise.resolve()} sectionNumber="05"/>
       <PlayerLifeDetails playerId={player.id} otherSports={player.other_sports} canManage={false} onSportsChange={async () => Promise.resolve()} sectionNumber="06"/>
-      <PlayerPhysicalEvaluation playerId={player.id} canManage={false} birthDate={player.birth_date} sex={player.sex}/>
+      <PlayerPhysicalEvaluation playerId={player.id} canManage={false} sectionNumber="09"/>
       <PlayerTechnicalEvaluation playerId={player.id} canManage={false} sectionNumber="10"/>
       <PlayerTacticalEvaluation playerId={player.id} canManage={false} sectionNumber="11"/>
       <PlayerMedicalData playerId={player.id} canManage={false}/>
