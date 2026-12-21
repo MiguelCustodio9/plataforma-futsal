@@ -242,18 +242,14 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       })));
       setPlayers(rows);
       if (!playerProfileId) {
-        const { data: clubEvents, error: clubEventsError } = await supabase.from("platform_access_audit")
-          .select("details,event_type,created_at")
-          .in("event_type", ["player_left_club", "player_returned_to_club"])
-          .order("created_at", { ascending: false });
-        if (clubEventsError) console.warn("Não foi possível consultar o histórico de saídas do clube:", clubEventsError.message);
-        const latestClubEvent = new Map<string, string>();
-        for (const event of clubEvents ?? []) {
-          const details = event.details as Record<string, unknown> | null;
-          const playerId = typeof details?.player_id === "string" ? details.player_id : "";
-          if (playerId && details?.season_label === CURRENT_SEASON_LABEL && !latestClubEvent.has(playerId)) latestClubEvent.set(playerId, event.event_type);
+        const { data: clubStatusData, error: clubStatusError } = await supabase.functions.invoke("manage-player-account", {
+          body: { action: "get_club_statuses", seasonLabel: CURRENT_SEASON_LABEL }
+        });
+        if (clubStatusError || clubStatusData?.error) {
+          console.warn("Não foi possível consultar o histórico de saídas do clube:", clubStatusData?.error || clubStatusError?.message);
+        } else {
+          setPlayersWhoLeftDuringSeason(Array.isArray(clubStatusData?.leftPlayerIds) ? clubStatusData.leftPlayerIds.filter((id: unknown): id is string => typeof id === "string") : []);
         }
-        setPlayersWhoLeftDuringSeason([...latestClubEvent.entries()].filter(([, eventType]) => eventType === "player_left_club").map(([playerId]) => playerId));
       }
       if (playerProfileId) setSelected(rows.find(player => player.id === initialPlayerId) ?? rows[0] ?? null);
       else if (initialPlayerId) setSelected(rows.find(player => player.id === initialPlayerId) ?? null);
