@@ -12115,3 +12115,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 @media(max-width:720px){
   .competition-module .competition-detail-topbar-actions .competition-export-button{min-height:44px}
 }
+
+/* Sidebar brand: preserve the complete original emblem. */
+.brand .platform-logo-image { width: 52px; height: 52px; max-width: none; max-height: none; flex: 0 0 52px; padding: 0; object-fit: contain; object-position: center; }
+@media (max-width: 700px) { .brand .platform-logo-image { width: 42px; height: 42px; flex-basis: 42px; } }
