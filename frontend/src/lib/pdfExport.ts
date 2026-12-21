@@ -464,7 +464,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
             ? [0.31, 0.2, 0.27, 0.22].map(value => value * contentWidth)
             : headers.map(() => contentWidth / headers.length);
       const rowLines = (row: (string | number)[]) => row.map((value, index) =>
-        wrapText(String(value ?? "—"), Math.max(9, Math.floor((columnWidths[index] - (isStandingsTable && index === 0 ? 34 : 0)) / 4.2)))
+        wrapText(String(value ?? "—"), Math.max(9, Math.floor(columnWidths[index] / 4.2)))
       );
       const drawTableHeader = () => {
         drawRect(margin, y, contentWidth, 23, "#0b3b26");
