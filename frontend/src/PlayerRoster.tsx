@@ -733,7 +733,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       people: currentPlayers.filter(player => player.positions?.[0] === position).sort((a,b)=>(a.preferred_number??99)-(b.preferred_number??99)||a.name.localeCompare(b.name,"pt-PT")).map(player => ({
         name: player.name,
         number: "N.º " + (player.preferred_number ?? "—"),
-        subtitle: player.positions?.[1] ? "Secundária: " + (positionLabels[player.positions[1]] ?? player.positions[1]) : "",
+        subtitle: player.positions?.[1] ? "Secundária: " + (positionLabels[player.positions[1]] ?? player.positions[1]) : "Sem posição secundária.",
         age: ageFromDate(player.birth_date) + " anos",
         photoUrl: player.photo_path ? signedPhotoByPath.get(player.photo_path) : photoUrls[player.id],
         photoPath: player.photo_path ?? undefined,
