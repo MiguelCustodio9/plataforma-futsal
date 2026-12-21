@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type PdfPerson = { name: string; subtitle?: string; number?: string; age?: string; photoUrl?: string; photoPath?: string; accountDeleted?: boolean };
+export type PdfPerson = { name: string; subtitle?: string; number?: string; age?: string; photoUrl?: string; photoPath?: string; leftClub?: boolean };
 export type PdfSection = { title: string; rows?: [string, string][]; paragraphs?: string[]; table?: { headers: string[]; rows: (string | number)[][]; logoUrls?: (string | null)[] }; people?: PdfPerson[] };
 type PdfExternalLink = { label: string; url: string };
 
@@ -283,7 +283,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
     drawRoundRect(18, 18, pageWidth - 36, 112, 14, "#092f20");
     drawRoundRect(18, 18, 5, 112, 2.5, "#8bc99a");
     if (headerLogoBytes.home) {
-      drawRoundRect(32, 31, 86, 86, 13, "#ffffff");
+      drawRoundRect(30, 29, 90, 90, 16, "#f5faf6", "#b8d8c3");
       commands.push("q 72 0 0 72 39 " + (pageHeight - 110) + " cm /HomeLogo Do Q");
     } else if (logoBytes) {
       drawRoundRect(32, 31, 86, 86, 13, "#ffffff");
@@ -340,9 +340,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       canvas.height = logoCanvasSize;
       const context = canvas.getContext("2d");
       if (context) {
-        context.fillStyle = "#073b25";
+        context.fillStyle = "#ffffff";
         context.fillRect(0, 0, logoCanvasSize, logoCanvasSize);
-        const padding = 12;
+        const padding = 20;
         const scale = Math.min((logoCanvasSize - padding * 2) / image.naturalWidth, (logoCanvasSize - padding * 2) / image.naturalHeight);
         const drawWidth = image.naturalWidth * scale;
         const drawHeight = image.naturalHeight * scale;
@@ -464,9 +464,9 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       const sourceX = (image.naturalWidth - width) / 2, sourceY = (image.naturalHeight - height) / 2;
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = "high";
-      context.filter = person.accountDeleted ? "grayscale(1)" : "none";
+      context.filter = person.leftClub ? "grayscale(1)" : "none";
       context.drawImage(image, sourceX, sourceY, width, height, 0, 0, 720, 720);
-      if (person.accountDeleted) {
+      if (person.leftClub) {
         context.filter = "none";
         context.fillStyle = "rgba(255,255,255,0.58)";
         context.fillRect(0, 0, 720, 720);
@@ -616,7 +616,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         const rowOffset = ((columns - rowPeople.length) * (cardWidth + cardGap)) / 2;
         rowPeople.forEach((person, columnIndex) => {
           const cardX = margin + rowOffset + columnIndex * (cardWidth + cardGap);
-          const accountDeleted = !!person.accountDeleted;
+          const accountDeleted = !!person.leftClub;
           const photoX = cardX + (cardWidth - photoSize) / 2;
           const photoY = y + 4;
           const photoKey = person.photoPath || person.photoUrl;
