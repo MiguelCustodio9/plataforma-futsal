@@ -1103,38 +1103,83 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       {activeDetailTab==="tecnica" && <PlayerTechnicalEvaluation playerId={selected.id} canManage={canManage} isGoalkeeper={selected.positions[0] === "GR"} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"09":"08"):(canManage?"08":"07")} />}
       {activeDetailTab==="tatica" && <PlayerTacticalEvaluation playerId={selected.id} canManage={canManage} isGoalkeeper={selected.positions[0] === "GR"} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"10":"09"):(canManage?"09":"08")}/>}
       {activeDetailTab==="medicos" && <PlayerMedicalData playerId={selected.id} canManage={canManage} sectionNumber={Number(ageFromDate(selected.birth_date))<18?(canManage?"11":"10"):(canManage?"10":"09")}/>}
-      {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel">
-        <div className="roster-detail-section-title"><span>{Number(ageFromDate(selected.birth_date))<18?(canManage?"12":"11"):(canManage?"11":"10")}</span><div><h3>Estatísticas da época</h3><p>Desempenho competitivo da atleta na época selecionada</p></div></div>
-        {(() => { const called=playerConvocationStats.filter(row=>row.status==="called_up").length; const notCalled=playerConvocationStats.filter(row=>row.status==="not_called").length; const injured=playerConvocationStats.filter(row=>row.status==="injured").length; const recorded=called+notCalled+injured; return <div className="advanced-stat-grid player-convocation-stat-grid"><article className="advanced-stat-card"><span>Convocada</span><strong>{called}</strong></article><article className="advanced-stat-card"><span>Não convocada</span><strong>{notCalled}</strong></article><article className="advanced-stat-card"><span>Lesionada</span><strong>{injured}</strong></article><article className="advanced-stat-card"><span>Taxa de convocação</span><strong>{recorded?Math.round(called/recorded*100)+"%":"—"}</strong><small>{recorded} estados registados</small></article></div>; })()}
-        {matchStatsLoading ? <div className="roster-empty-history">A carregar as tuas estatísticas…</div> : matchStatsError ? <p className="form-error" role="alert">{matchStatsError}</p> : playerMatchStats.length === 0 ? <div className="roster-empty-history">Ainda não existem estatísticas individuais registadas nos jogos.</div> : <><div className="staff-stats player-personal-match-kpis"><article><span>Jogos realizados</span><strong>{playerMatchStats.filter(row => Number(row.minutes_played ?? 0) > 0).length}</strong></article><article><span>Minutos</span><strong>{Math.round(playerMatchStats.reduce((sum,row) => sum + Number(row.minutes_played ?? 0),0))}</strong></article><article><span>Golos</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.goals ?? 0),0)}</strong></article><article><span>Assistências</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.assists ?? 0),0)}</strong></article><article><span>Golos sofridos</span><strong>{playerMatchStats.reduce((sum,row) => sum + Number(row.goals_conceded ?? 0),0)}</strong></article><article><span>Rating médio</span><strong>{(() => { const rated=playerMatchStats.filter(row => Number(row.minutes_played ?? 0)>0 && row.rating!==null); return rated.length ? (rated.reduce((sum,row)=>sum+Number(row.rating),0)/rated.length).toFixed(2) : "—"; })()}</strong></article></div>{(() => {
-          const statKeys = [...new Set([...Object.keys(PLAYER_STAT_LABELS), ...playerMatchStats.flatMap(row => Object.keys(row.stats ?? {}))])].sort((a,b) => (PLAYER_STAT_LABELS[a] ?? a).localeCompare(PLAYER_STAT_LABELS[b] ?? b,"pt-PT"));
-          const statValue = (row: PlayerMatchStat, key: string) => {
-            const recorded = row.stats?.[key];
-            if (recorded !== undefined && recorded !== null) return Number(recorded) || 0;
-            if (key === "goal") return Number(row.goals ?? 0);
-            if (key === "assist") return Number(row.assists ?? 0);
-            if (key === "keeper_goal_conceded") return Number(row.goals_conceded ?? 0);
-            return 0;
-          };
-          const statLabel = (key: string) => PLAYER_STAT_LABELS[key] ?? key.replaceAll("_"," ").replace(/\b[a-z]/g,letter=>letter.toUpperCase());
-          return <>
-            <div className="player-personal-stat-grid player-personal-stat-grid-complete">
-              {statKeys.map(key => <article key={key}><span>{statLabel(key)}</span><strong>{playerMatchStats.reduce((sum,row)=>sum+statValue(row,key),0)}</strong></article>)}
+      {activeDetailTab==="estatisticas" && <section className="roster-detail-section roster-evaluation-panel player-season-statistics">
+        <div className="roster-detail-section-title"><span>{Number(ageFromDate(selected.birth_date))<18?(canManage?"12":"11"):(canManage?"11":"10")}</span><div><h3>Estatísticas da época</h3><p>Resumo competitivo, convocatórias e indicadores detalhados por jogo.</p></div></div>
+        {(() => {
+          const called=playerConvocationStats.filter(row=>row.status==="called_up").length;
+          const notCalled=playerConvocationStats.filter(row=>row.status==="not_called").length;
+          const injured=playerConvocationStats.filter(row=>row.status==="injured").length;
+          const recorded=called+notCalled+injured;
+          return <section className="player-season-block player-callup-block">
+            <div className="player-season-block-heading"><div><span>01</span><div><h4>Convocatórias</h4><p>Presença nas convocatórias da época</p></div></div><strong>{recorded} registos</strong></div>
+            <div className="player-convocation-stat-grid">
+              <article><span>Convocada</span><strong>{called}</strong></article>
+              <article><span>Não convocada</span><strong>{notCalled}</strong></article>
+              <article><span>Lesionada</span><strong>{injured}</strong></article>
+              <article><span>Taxa de convocação</span><strong>{recorded?Math.round(called/recorded*100)+"%":"—"}</strong></article>
             </div>
-            <div className="roster-evaluation-table-wrap">
-              <table className="roster-evaluation-table player-complete-match-stats-table">
-                <thead><tr><th>Época</th><th>Data</th><th>Minutos</th><th>Entrada</th><th>Suplente</th><th>Posições / minutos</th><th>Golos sofridos</th><th>Rating</th>{statKeys.map(key=><th key={key}>{statLabel(key)}</th>)}</tr></thead>
-                <tbody>{playerMatchStats.map(row=><tr key={row.match_id}>
-                  <td>{row.season_label}</td><td>{row.match_date?formatDatePt(row.match_date):"—"}</td><td>{Math.round(Number(row.minutes_played??0))}</td>
-                  <td>{row.is_starting?"Titular":"Suplente"}</td><td>{row.substitute_appearances}</td>
-                  <td>{Object.entries(row.position_minutes??{}).map(([position,minutes])=>position+" "+Math.round(Number(minutes))+"m").join(" · ")||"—"}</td>
-                  <td>{row.goals_conceded??0}</td><td>{row.rating===null?"—":Number(row.rating).toFixed(2)}</td>
-                  {statKeys.map(key=><td key={key}>{statValue(row,key)}</td>)}
-                </tr>)}</tbody>
-              </table>
+          </section>;
+        })()}
+        {matchStatsLoading ? <div className="roster-empty-history">A carregar as tuas estatísticas…</div> : matchStatsError ? <p className="form-error" role="alert">{matchStatsError}</p> : playerMatchStats.length === 0 ? <div className="roster-empty-history">Ainda não existem estatísticas individuais registadas nos jogos.</div> : <>
+          <section className="player-season-block">
+            <div className="player-season-block-heading"><div><span>02</span><div><h4>Resumo competitivo</h4><p>Indicadores globais dos jogos com registo individual</p></div></div><strong>{playerMatchStats.length} jogos com ficha</strong></div>
+            <div className="player-season-overview-grid">
+              <article><span>Jogos realizados</span><strong>{playerMatchStats.filter(row=>Number(row.minutes_played??0)>0).length}</strong></article>
+              <article><span>Minutos jogados</span><strong>{Math.round(playerMatchStats.reduce((sum,row)=>sum+Number(row.minutes_played??0),0))}</strong></article>
+              <article><span>Golos</span><strong>{playerMatchStats.reduce((sum,row)=>sum+Number(row.goals??0),0)}</strong></article>
+              <article><span>Assistências</span><strong>{playerMatchStats.reduce((sum,row)=>sum+Number(row.assists??0),0)}</strong></article>
+              <article><span>Golos sofridos na baliza</span><strong>{playerMatchStats.reduce((sum,row)=>sum+Number(row.goals_conceded??0),0)}</strong></article>
+              <article><span>Rating médio</span><strong>{(()=>{const rated=playerMatchStats.filter(row=>Number(row.minutes_played??0)>0&&row.rating!==null);return rated.length?(rated.reduce((sum,row)=>sum+Number(row.rating),0)/rated.length).toFixed(2):"—";})()}</strong></article>
             </div>
-          </>;
-        })()}</>}
+          </section>
+          {(() => {
+            const statValue=(row:PlayerMatchStat,key:string)=>{
+              const value=row.stats?.[key];
+              if(value!==undefined&&value!==null)return Number(value)||0;
+              if(key==="goal")return Number(row.goals??0);
+              if(key==="assist")return Number(row.assists??0);
+              if(key==="keeper_goal_conceded")return Number(row.goals_conceded??0);
+              return 0;
+            };
+            const statLabel=(key:string)=>PLAYER_STAT_LABELS[key]??key.replaceAll("_"," ").replace(/\b[a-z]/g,letter=>letter.toUpperCase());
+            const statKeys=[...new Set([...Object.keys(PLAYER_STAT_LABELS),...playerMatchStats.flatMap(row=>Object.keys(row.stats??{}))])].filter(key=>playerMatchStats.some(row=>row.stats?.[key]!==undefined||((key==="goal"||key==="assist"||key==="keeper_goal_conceded")&&statValue(row,key)!==0))).sort((a,b)=>statLabel(a).localeCompare(statLabel(b),"pt-PT"));
+            const groupFor=(key:string)=>{
+              if(key.startsWith("keeper_"))return "Guarda-redes";
+              if(["goal","own_goal","assist"].includes(key)||key.startsWith("shot_")||key.startsWith("big_chance_"))return "Finalização e golos";
+              if(key.startsWith("pass_")||key.startsWith("dribble_")||key.startsWith("keeper_distribution_"))return "Construção e circulação";
+              if(["recovery","anticipation","interception","tackle","turnover","foul_committed","foul_suffered","error_causing_goal"].includes(key))return "Ações defensivas";
+              if(key==="yellow_card"||key==="red_card")return "Disciplina";
+              return "Participação e outros";
+            };
+            const groups=["Finalização e golos","Construção e circulação","Ações defensivas","Guarda-redes","Disciplina","Participação e outros"].map(label=>({label,keys:statKeys.filter(key=>groupFor(key)===label)})).filter(group=>group.keys.length);
+            return <section className="player-season-block">
+              <div className="player-season-block-heading"><div><span>03</span><div><h4>Estatísticas detalhadas</h4><p>Todos os indicadores registados, organizados por dimensão do jogo</p></div></div><strong>{statKeys.length} indicadores</strong></div>
+              <div className="player-season-stat-groups">
+                {groups.map(group=><section className="player-season-stat-group" key={group.label}>
+                  <header><h5>{group.label}</h5><span>{group.keys.length} indicadores</span></header>
+                  <div className="player-personal-stat-grid">{group.keys.map(key=><article key={key}><span>{statLabel(key)}</span><strong>{playerMatchStats.reduce((sum,row)=>sum+statValue(row,key),0)}</strong></article>)}</div>
+                </section>)}
+              </div>
+              <div className="player-season-block-heading player-match-list-heading"><div><span>04</span><div><h4>Desempenho por jogo</h4><p>Consulta cada partida e expande os indicadores completos.</p></div></div><strong>{playerMatchStats.length} jogos</strong></div>
+              <div className="player-match-stat-list">
+                {playerMatchStats.map(row=><article className="player-match-stat-card" key={row.match_id}>
+                  <header><div><strong>{row.match_date?formatDatePt(row.match_date):"Data por definir"}</strong><span>{row.season_label} · {row.is_starting?"Titular":"Suplente"}</span></div><b>{row.minutes_played??0} min</b></header>
+                  <div className="player-match-stat-highlights">
+                    <div><span>Golos</span><strong>{row.goals??0}</strong></div>
+                    <div><span>Assistências</span><strong>{row.assists??0}</strong></div>
+                    <div><span>Golos sofridos</span><strong>{row.goals_conceded??0}</strong></div>
+                    <div><span>Rating</span><strong>{row.rating===null?"—":Number(row.rating).toFixed(2)}</strong></div>
+                  </div>
+                  <div className="player-match-stat-meta"><span>Entradas como suplente: <strong>{row.substitute_appearances}</strong></span><span>Posições: <strong>{Object.entries(row.position_minutes??{}).map(([position,minutes])=>position+" "+Math.round(Number(minutes))+"m").join(" · ")||"—"}</strong></span></div>
+                  <details className="player-match-stat-details">
+                    <summary>Ver estatísticas completas deste jogo <span>{statKeys.length} indicadores</span></summary>
+                    <div className="player-match-detail-grid">{statKeys.map(key=><div key={key}><span>{statLabel(key)}</span><strong>{statValue(row,key)}</strong></div>)}</div>
+                  </details>
+                </article>)}
+              </div>
+            </section>;
+          })()}
+        </>}
       </section>}
       {activeDetailTab==="evolucao" && <PlayerEvolutionReport playerId={selected.id} playerName={selected.name} matchStats={playerMatchStats} trainingStats={playerTrainingStats} matchStatsLoading={matchStatsLoading} trainingStatsLoading={trainingStatsLoading} matchStatsError={matchStatsError} trainingStatsError={trainingStatsError}/>}
       {activeDetailTab==="treinos" && <section className="roster-detail-section roster-evaluation-panel">
