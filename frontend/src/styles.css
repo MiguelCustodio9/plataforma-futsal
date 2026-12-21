@@ -12119,3 +12119,9 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 /* Sidebar brand: preserve the complete original emblem. */
 .brand .platform-logo-image { width: 52px; height: 52px; max-width: none; max-height: none; flex: 0 0 52px; padding: 0; object-fit: contain; object-position: center; }
 @media (max-width: 700px) { .brand .platform-logo-image { width: 42px; height: 42px; flex-basis: 42px; } }
+
+/* Keep both original emblems fully visible inside their containers. */
+.brand .platform-logo-image { width:52px; height:52px; flex:0 0 52px; min-width:0; max-width:52px; max-height:52px; padding:3px; box-sizing:border-box; object-fit:contain; object-position:center; overflow:visible; }
+.team-home-hero-mark { width:150px; height:150px; flex:0 0 150px; padding:8px; box-sizing:border-box; overflow:visible; }
+.team-home-hero-mark img { width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain; object-position:center; }
+@media (max-width: 700px) { .brand .platform-logo-image { width:42px; height:42px; flex-basis:42px; max-width:42px; max-height:42px; } }
