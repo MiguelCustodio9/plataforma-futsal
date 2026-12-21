@@ -28,7 +28,7 @@ type Player = {
   photo_path: string | null; status: PlayerStatus; contact_phone: string | null; contact_email: string | null;
 };
 type GuardianContacts = { father_name: string; father_phone: string; mother_name: string; mother_phone: string; guardian_email: string };
-type CareerEntry = { id?: string; club_name: string; team_name: string; season_label: string; start_date: string; end_date: string; games_played: string; goals: string; assists: string; goals_conceded: string };
+type CareerEntry = { id?: string; club_name: string; team_name: string; team_hierarchy?: string; sport?: string; other_sport?: string; season_label: string; start_date: string; end_date: string; games_played: string; goals: string; assists: string; goals_conceded: string };
 const CURRENT_SEASON_LABEL = "2026/2027";
 const positions = ["GR", "Fixo", "Ala", "Pivot", "Universal"];
 const countries = geo.getCountries().map(country => {
@@ -385,7 +385,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   const loadRelated = async (playerId: string) => {
     const [gc, cr] = await Promise.all([
       supabase.from("player_guardian_contacts").select("father_name,father_phone,mother_name,mother_phone,guardian_email").eq("player_id", playerId).maybeSingle(),
-      supabase.from("player_career_history").select("id,club_name,team_name,season_label,start_date,end_date,games_played,goals,assists,goals_conceded").eq("player_id", playerId).order("season_label", { ascending: false }).order("start_date", { ascending: false }),
+      supabase.from("player_career_history").select("id,club_name,team_name,team_hierarchy,sport,other_sport,season_label,start_date,end_date,games_played,goals,assists,goals_conceded").eq("player_id", playerId).order("season_label", { ascending: false }).order("start_date", { ascending: false }),
     ]);
     if (gc.error) throw gc.error;
     if (cr.error) throw cr.error;
@@ -769,14 +769,14 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
       const grades=(gradesRes.data??[]) as {period_number:number;subject:string;grade:string}[];
       const formatPhone=(value:string|null|undefined)=>value?((parsePhoneNumberFromString(value,"PT")?.formatInternational())??value):"—";
       const date=(value:string|null|undefined)=>value?formatDatePt(value):"—";
-      const careerRows=careerHistory.map(row=>[row.season_label||"—",row.club_name||"—",row.team_name||"—","Futsal",date(row.start_date),date(row.end_date),row.games_played||"—",row.goals||"—",row.assists||"—",row.goals_conceded||"—"]);
+      const careerRows=careerHistory.map(row=>[row.season_label||"—",row.club_name||"—",[row.team_name,row.team_hierarchy].filter(Boolean).join(" · ")||"—",row.sport==="Outra"?(row.other_sport||"Outra"):row.sport||"—",date(row.start_date),date(row.end_date),row.games_played||"—",row.goals||"—",row.assists||"—",row.goals_conceded||"—"]);
       const trainingRows=playerTrainingStats.map(row=>[row.session_number??"—",date(row.session_date),row.status==="present"?"Presente":row.status==="absent"?"Falta":row.status==="excused"?"Falta justificada":"Lesionada",row.rpe===null?"—":row.rpe+"/5"]);
       const medicalRows=medical.map(row=>[row.record_type==="injury"?"Lesão":row.record_type==="health"?"Problema de saúde":"Medicação",row.title,date(row.event_date??row.start_date),date(row.end_date),[row.details,row.dosage,row.frequency].filter(Boolean).join(" · ")||"—",row.is_current?"Em curso":""]);
       const statKeys=[...new Set([...Object.keys(PLAYER_STAT_LABELS),...matches.flatMap(row=>Object.keys(row.stats??{}))])];
       const positionKeys=[...new Set(matches.flatMap(row=>Object.keys(row.position_minutes??{})))];
       const statLabel=(key:string)=>PLAYER_STAT_LABELS[key]??key.replaceAll("_"," ").replace(/\b\w/g,c=>c.toLocaleUpperCase("pt-PT"));
       const competitiveRows=matches.flatMap(row=>{
-        const prefix=[row.season_label||"—",date(row.match_date),row.match_id.slice(0,8)];
+        const prefix:[string,string,string]=[row.season_label||"—",date(row.match_date),row.match_id.slice(0,8)];
         const base:[string,string,string,string][]=[
           [...prefix,"Minutos jogados",String(row.minutes_played??0)],
           [...prefix,"Classificação",row.rating==null?"—":row.rating.toFixed(2)],
