@@ -72,7 +72,7 @@ Deno.serve(async (request) => {
   if(p.action==="set_club_status"){
     if(typeof p.leftClub!=="boolean")return respond(400,{error:"Indica se a jogadora deixou ou regressou ao clube."});
     const seasonLabel=typeof p.seasonLabel==="string"?p.seasonLabel.trim():"";
-    if(!/^20\\d{2}\\/20\\d{2}$/.test(seasonLabel))return respond(400,{error:"Época inválida."});
+    if(seasonLabel.length!==9||seasonLabel[4]!=="/"||!/^20[0-9]{2}$/.test(seasonLabel.slice(0,4))||!/^20[0-9]{2}$/.test(seasonLabel.slice(5)))return respond(400,{error:"Época inválida."});
     const eventType=p.leftClub?"player_left_club":"player_returned_to_club";
     const {error:auditError}=await admin.from("platform_access_audit").insert({
       target_profile_id:player.profile_id,
