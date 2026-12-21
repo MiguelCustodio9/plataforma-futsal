@@ -592,36 +592,53 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
       y += 10;
     }
     if (section.people?.length) {
-      const cardGap = 10;
-      const cardHeight = 82;
+      // Grelha uniforme de três colunas, com fotografia em destaque e identificação por baixo.
+      const columns = 3;
+      const cardGap = 9;
       const rowGap = 10;
-      const cardWidth = (contentWidth - cardGap) / 2;
-      for (let index = 0; index < section.people.length; index += 2) {
+      const cardWidth = (contentWidth - cardGap * (columns - 1)) / columns;
+      const cardHeight = 137;
+      const photoSize = Math.min(88, cardWidth - 26);
+      for (let index = 0; index < section.people.length; index += columns) {
         ensureSpace(cardHeight + rowGap);
-        const rowPeople = section.people.slice(index, index + 2);
+        const rowPeople = section.people.slice(index, index + columns);
+        const rowOffset = ((columns - rowPeople.length) * (cardWidth + cardGap)) / 2;
         rowPeople.forEach((person, columnIndex) => {
-          const cardX = margin + columnIndex * (cardWidth + cardGap);
+          const cardX = margin + rowOffset + columnIndex * (cardWidth + cardGap);
           const accountDeleted = !!person.accountDeleted;
-          const textX = cardX + 70;
-          const textWidth = cardWidth - 82;
-          drawRoundRect(cardX, y, cardWidth, cardHeight, 13, accountDeleted ? "#eef0ee" : "#ffffff", accountDeleted ? "#d3d9d4" : "#d6e5da");
-          drawRoundRect(cardX + 5, y + 6, 3, cardHeight - 12, 2, accountDeleted ? "#b3bcb5" : "#3c9b60");
+          const photoX = cardX + (cardWidth - photoSize) / 2;
+          const photoY = y + 8;
+          drawRoundRect(cardX, y, cardWidth, cardHeight, 13,
+            accountDeleted ? "#f0f1f0" : "#ffffff",
+            accountDeleted ? "#d9ddda" : "#dce8df");
           const photoKey = person.photoPath || person.photoUrl;
           const photoIndex = photoKey ? [...personPhotoBytes.keys()].indexOf(photoKey) : -1;
           if (photoIndex >= 0) {
-            drawRoundRect(cardX + 10, y + 15, 48, 48, 12, accountDeleted ? "#e4e8e5" : "#eaf3ed");
-            commands.push("q " + roundedPath(cardX + 10, y + 15, 48, 48, 12) + " W n 48 0 0 48 " + (cardX + 10) + " " + (pageHeight - y - 63) + " cm /PersonPhoto" + photoIndex + " Do Q");
+            drawRoundRect(photoX, photoY, photoSize, photoSize, 11, accountDeleted ? "#e5e8e6" : "#edf4ef");
+            commands.push("q " + roundedPath(photoX, photoY, photoSize, photoSize, 11) + " W n " + photoSize + " 0 0 " + photoSize + " " + photoX + " " + (pageHeight - photoY - photoSize) + " cm /PersonPhoto" + photoIndex + " Do Q");
           } else {
-            drawAvatar(cardX + 10, y + 15, 48, person.name);
+            drawAvatar(photoX, photoY, photoSize, person.name);
           }
-          const nameLines = wrapText(person.name, Math.max(20, Math.floor(textWidth / 4.1))).slice(0, 2);
-          nameLines.forEach((line, lineIndex) => drawText(line, textX, y + 9 + lineIndex * 10, 8, accountDeleted ? "#737c75" : "#173c29", true));
-          const details = wrapText(person.subtitle || "", Math.max(22, Math.floor(textWidth / 3.2))).slice(0, 2);
-          details.forEach((line, lineIndex) => drawText(line, textX, y + 34 + lineIndex * 8, 6.2, accountDeleted ? "#929a94" : "#718278"));
-          drawText(person.age || "", textX, y + 55, 6.5, accountDeleted ? "#929a94" : "#607568", true);
-          if (accountDeleted) {
-            drawRoundRect(textX, y + 68, Math.min(textWidth, 92), 9, 4, "#e0e4e1");
-            drawText("CONTA ELIMINADA", textX + 5, y + 69, 5, "#7b857d", true);
+          const nameLines = wrapText(person.name, Math.max(16, Math.floor((cardWidth - 14) / 4.2))).slice(0, 2);
+          const nameStartY = y + 101 + (nameLines.length === 1 ? 5 : 0);
+          nameLines.forEach((line, lineIndex) => {
+            const estimatedWidth = Math.min(cardWidth - 12, line.length * 4.2);
+            drawText(line, cardX + (cardWidth - estimatedWidth) / 2, nameStartY + lineIndex * 9,
+              7.5, accountDeleted ? "#8b928d" : "#173c29", true);
+          });
+          const detail = person.subtitle || "";
+          if (detail) {
+            const detailLines = wrapText(detail, Math.max(18, Math.floor((cardWidth - 14) / 3.5))).slice(0, 1);
+            detailLines.forEach(line => {
+              const estimatedWidth = Math.min(cardWidth - 12, line.length * 3.3);
+              drawText(line, cardX + (cardWidth - estimatedWidth) / 2, y + 122, 5.8,
+                accountDeleted ? "#a0a6a1" : "#718278");
+            });
+          }
+          if (person.age) {
+            const ageWidth = Math.min(cardWidth - 12, person.age.length * 3.2);
+            drawText(person.age, cardX + (cardWidth - ageWidth) / 2, y + 130, 5.5,
+              accountDeleted ? "#a6aca7" : "#87948b");
           }
         });
         y += cardHeight + rowGap;
