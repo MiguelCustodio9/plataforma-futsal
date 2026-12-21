@@ -71,7 +71,6 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
     if (saveError) setError("Não foi possível guardar a avaliação completa. Confirma as permissões e se as migrations estão aplicadas.");
     else {
       setScores({});
-      setMeasurements({ weight_kg: "", height_cm: "" });
       setNotice("Avaliação completa registada com sucesso.");
       await load();
     }
