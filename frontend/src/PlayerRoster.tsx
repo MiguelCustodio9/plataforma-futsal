@@ -691,8 +691,15 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     setArchiveBusy(false);
   };
 
-  const exportRosterPdf = () => {
+  const exportRosterPdf = async () => {
     const currentPlayers = players.filter(player => player.status !== "arquivada");
+    const photoPaths = [...new Set(currentPlayers.flatMap(player => player.photo_path ? [player.photo_path] : []))];
+    const signedPhotoByPath = new Map<string, string>();
+    if (photoPaths.length) {
+      const { data, error } = await supabase.storage.from("profile-photos").createSignedUrls(photoPaths, 600);
+      if (error) console.warn("Não foi possível renovar os endereços das fotografias para o PDF:", error.message);
+      for (const item of data ?? []) if (item.path && item.signedUrl) signedPhotoByPath.set(item.path, item.signedUrl);
+    }
     const orderedPositions = ["GR","Fixo","Ala","Pivot","Universal"];
     const sections = orderedPositions.map(position => ({
       title: positionLabels[position],
@@ -704,10 +711,11 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
           playersWhoLeftDuringSeason.includes(player.id) ? "SAIU DURANTE A ÉPOCA" : ""
         ].filter(Boolean).join(" · "),
         age: ageFromDate(player.birth_date) + " anos",
-        photoUrl: photoUrls[player.id]
+        photoUrl: player.photo_path ? signedPhotoByPath.get(player.photo_path) : photoUrls[player.id],
+        photoPath: player.photo_path ?? undefined
       }))
     })).filter(section => section.people.length);
-    void downloadClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista oficial de jogadoras organizada exclusivamente pela posição principal", sections, "PLANTEL-" + CURRENT_SEASON_LABEL.replace("/","-"));
+    await downloadClubPdf("Plantel da época " + CURRENT_SEASON_LABEL, "Lista oficial de jogadoras organizada exclusivamente pela posição principal", sections, "PLANTEL-" + CURRENT_SEASON_LABEL.replace("/","-"));
   };
 
   const exportPlayerPdf = async () => {
