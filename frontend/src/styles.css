@@ -12280,7 +12280,7 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 
 /* Elementos Staff que já deixaram o clube — identidade preservada, apresentação esbatida */
 .staff-directory-list > .staff-member-left-club {
-  background: #f3f5f3;
+  background: transparent;
 }
 .staff-directory-list > .staff-member-left-club .staff-person,
 .staff-directory-list > .staff-member-left-club .staff-roles,
