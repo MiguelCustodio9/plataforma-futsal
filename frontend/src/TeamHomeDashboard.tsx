@@ -33,8 +33,18 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [squad, setSquad] = useState<SquadRow[]>([]);
   const [trainingSessions, setTrainingSessions] = useState<TrainingRow[]>([]);
+  const [heroLogoUrl, setHeroLogoUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void supabase.rpc("get_platform_club_emblem_path").then(({ data, error }) => {
+      if (!active || error || !data) return;
+      setHeroLogoUrl(supabase.storage.from("platform-branding").getPublicUrl(data).data.publicUrl);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -140,7 +150,7 @@ export function TeamHomeDashboard({ onNavigate, onOpenCompetition }: { onNavigat
   return <div className="content team-home">
     <section className="team-home-hero">
       <div><span className="eyebrow">CENTRO DE CONTROLO · EQUIPA</span><h2>O trabalho da equipa, num só lugar.</h2><p>Agenda, preparação e estado atual da equipa, com informação sincronizada com os módulos da plataforma.</p></div>
-      {ownClubLogoUrl && <div className="team-home-hero-mark"><img src={ownClubLogoUrl} alt="Emblema do Núcleo do Sporting Clube de Portugal de Castelo Branco" /></div>}
+      {heroLogoUrl && <div className="team-home-hero-mark"><img src={heroLogoUrl} alt="Emblema do Núcleo do Sporting Clube de Portugal de Castelo Branco" /></div>}
     </section>
     {error && <p className="form-error" role="alert">{error}</p>}
     <section className="team-home-match-grid" aria-label="Resumo de jogos">
