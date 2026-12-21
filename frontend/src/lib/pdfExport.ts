@@ -621,16 +621,14 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
         rowPeople.forEach((person, columnIndex) => {
           const cardX = margin + rowOffset + columnIndex * (cardWidth + cardGap);
           const leftClub = !!person.leftClub;
-          const accountDeleted = leftClub;
+          const faded = leftClub;
+          drawRoundRect(cardX, y, cardWidth, cardHeight, 10, faded ? "#f0f2f0" : "#ffffff", faded ? "#cbd3cd" : "#e0e8e2");
           const photoX = cardX + (cardWidth - photoSize) / 2;
           const photoY = y + 4;
           const photoKey = person.photoPath || person.photoUrl;
           const photoIndex = photoKey ? [...personPhotoBytes.keys()].indexOf(photoKey) : -1;
           if (photoIndex >= 0) {
             commands.push("q " + roundedPath(photoX, photoY, photoSize, photoSize, 12) + " W n " + photoSize + " 0 0 " + photoSize + " " + photoX + " " + (pageHeight - photoY - photoSize) + " cm /PersonPhoto" + photoIndex + " Do Q");
-            if (accountDeleted) {
-              drawRoundRect(photoX, photoY, photoSize, photoSize, 12, "#ffffff");
-            }
           } else {
             drawAvatar(photoX, photoY, photoSize, person.name);
           }
@@ -639,7 +637,7 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           nameLines.forEach((line, lineIndex) => {
             const estimatedWidth = Math.min(cardWidth - 12, line.length * 4.2);
             drawText(line, cardX + (cardWidth - estimatedWidth) / 2, nameStartY + lineIndex * 9,
-              7.5, accountDeleted ? "#929a94" : "#173c29", true);
+              7.5, faded ? "#929a94" : "#173c29", true);
           });
           const metaY = y + 119;
           const numberLabel = person.number || "";
@@ -650,13 +648,13 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
           const totalMetaWidth = numberWidth + (numberLabel && ageLabel ? metaGap : 0) + ageWidth;
           let metaX = cardX + (cardWidth - totalMetaWidth) / 2;
           if (numberLabel) {
-            drawRoundRect(metaX, metaY, numberWidth, 14, 7, accountDeleted ? "#e8ebe9" : "#e4f1e7");
+            drawRoundRect(metaX, metaY, numberWidth, 14, 7, faded ? "#e8ebe9" : "#e4f1e7");
             const numberTextWidth = numberLabel.length * 6.2 * 0.56;
-            drawText(numberLabel, metaX + (numberWidth - numberTextWidth) / 2, metaY + 3.9, 6.2, accountDeleted ? "#929a94" : "#17633a", true);
+            drawText(numberLabel, metaX + (numberWidth - numberTextWidth) / 2, metaY + 3.9, 6.2, faded ? "#929a94" : "#17633a", true);
             metaX += numberWidth + metaGap;
           }
           if (ageLabel) {
-            drawText(ageLabel, metaX, metaY + 4, 6.1, accountDeleted ? "#a0a6a1" : "#52675a", true);
+            drawText(ageLabel, metaX, metaY + 4, 6.1, faded ? "#a0a6a1" : "#52675a", true);
           }
           if (leftClub) {
             const statusText = "DEIXOU O CLUBE";
