@@ -12143,3 +12143,33 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .roster-club-status > div > small { color:var(--muted); font-size:9px; }
 .roster-club-status button { flex:0 0 auto; }
 @media(max-width:600px) { .roster-club-status { align-items:stretch; flex-direction:column; } .roster-club-status button { width:100%; } }
+
+
+/* Fotografia integrada no cabeçalho, imediatamente ao lado da identificação da atleta. */
+.roster-profile-hero { display:block; }
+.roster-profile-intro { display:grid; grid-template-columns:184px minmax(0,1fr); align-items:center; gap:28px; }
+.roster-profile-copy { min-width:0; }
+.roster-profile-intro .roster-profile-photo-column { width:184px; }
+.roster-profile-intro .roster-photo-upload { width:184px; }
+@media screen and (max-width:760px) and (orientation:portrait) {
+  .roster-profile-intro { grid-template-columns:116px minmax(0,1fr); gap:14px; text-align:left; align-items:center; }
+  .roster-profile-intro .roster-profile-photo-column { width:100%; gap:7px; }
+  .roster-profile-intro .roster-profile-photo-frame { width:100%; max-width:none; }
+  .roster-profile-intro .roster-photo-upload { width:100%; min-height:34px; padding:7px 5px; font-size:9px; }
+  .roster-profile-intro .roster-photo-hint { font-size:8px; }
+  .roster-profile-intro h2 { overflow-wrap:anywhere; }
+  .roster-profile-intro .roster-profile-quickfacts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); justify-content:start; gap:6px; margin:12px 0 0; }
+  .roster-profile-intro .roster-profile-quickfacts>span { min-width:0; padding:8px 5px; }
+  .roster-profile-intro .roster-profile-quickfacts strong { font-size:9px; }
+}
+@media screen and (max-width:420px) and (orientation:portrait) {
+  .roster-profile-intro { grid-template-columns:92px minmax(0,1fr); gap:11px; }
+  .roster-profile-intro .roster-profile-quickfacts { grid-template-columns:1fr; gap:5px; margin-top:9px; }
+  .roster-profile-intro .roster-profile-quickfacts>span { padding:6px 8px; }
+}
+@media screen and (max-width:950px) and (orientation:landscape) {
+  .roster-profile-intro { grid-template-columns:94px minmax(0,1fr); gap:15px; text-align:left; }
+  .roster-profile-intro .roster-profile-photo-column { width:100%; gap:5px; }
+  .roster-profile-intro .roster-profile-photo-frame { width:94px; }
+  .roster-profile-intro .roster-photo-upload { width:100%; min-height:30px; padding:5px; font-size:8px; }
+}
