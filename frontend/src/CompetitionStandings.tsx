@@ -99,7 +99,8 @@ export function CompetitionStandings({ competition }: { competition: Competition
       if (phase.phase_type === "knockout") return;
       const phaseMatches = matches.filter((match) => match.phase_id === phase.id);
       const groupList = groups.filter((group) => group.phase_id === phase.id);
-      const hasSplitGroups = groupList.length > 0;\n      const buckets: { id: string; group: Group | null; matches: Match[] }[] = (phase.phase_type === "groups" || hasSplitGroups)
+      const hasSplitGroups = groupList.length > 0;
+      const buckets: { id: string; group: Group | null; matches: Match[] }[] = (phase.phase_type === "groups" || hasSplitGroups)
         ? [
             ...groupList.map((group) => ({ id: group.id, group, matches: phaseMatches.filter((match) => match.group_id === group.id) })),
             ...(phaseMatches.some((match) => !match.group_id) ? [{ id: "ungrouped", group: null, matches: phaseMatches.filter((match) => !match.group_id) }] : [])
