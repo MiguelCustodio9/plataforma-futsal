@@ -688,12 +688,10 @@ export async function downloadClubPdf(title: string, subtitle: string, sections:
             drawText(ageLabel, metaX, metaY + 4, 6.1, faded ? "#a0a6a1" : "#52675a", true);
           }
           if (leftClub) {
-            drawRoundRect(cardX + 5, y + 10, 3, cardHeight - 20, 1.5, "#b8c2bb");
             const statusText = "DEIXOU O CLUBE";
-            const statusWidth = statusText.length * 4.6 + 20;
-            const statusX = cardX + (cardWidth - statusWidth) / 2;
-            drawRoundRect(statusX, y + 135, statusWidth, 16, 8, "#e7ebe8", "#cbd4ce");
-            drawText(statusText, statusX + 10, y + 139.2, 6.2, "#68766d", true);
+            const statusWidth = statusText.length * 4.0 + 14;
+            drawRoundRect(cardX + (cardWidth - statusWidth) / 2, y + 137, statusWidth, 13, 6.5, "#ecefed", "#d9dfdb");
+            drawText(statusText, cardX + (cardWidth - statusWidth) / 2 + 7, y + 140.2, 5.4, "#7b8780", true);
           } else if (person.subtitle) {
             const detail = wrapText(person.subtitle, Math.max(18, Math.floor((cardWidth - 14) / 3.5))).slice(0, 1)[0];
             const detailWidth = Math.min(cardWidth - 12, detail.length * 3.0);
