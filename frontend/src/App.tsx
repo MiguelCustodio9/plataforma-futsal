@@ -582,13 +582,18 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     setStaffGamesLoading(true);
     void (async () => {
       try {
-        const { data, error } = await supabase.from("match_staff_squad")
-          .select("match_id,competition_matches(match_date,kickoff_time,match_type,home_score,away_score,status)")
-          .eq("staff_member_id", viewingStaff.id);
-        if (error) throw error;
-        if (active) setStaffGameHistory(((data ?? []) as StaffGameHistoryRow[]).sort((a,b) =>
-          String(b.competition_matches?.[0]?.match_date ?? "").localeCompare(String(a.competition_matches?.[0]?.match_date ?? ""))
-        ));
+        const { data: squad, error: squadError } = await supabase.from("match_staff_squad")
+          .select("match_id").eq("staff_member_id", viewingStaff.id);
+        if (squadError) throw squadError;
+        const ids = [...new Set((squad ?? []).map(row => row.match_id))];
+        if (!ids.length) { if (active) setStaffGameHistory([]); return; }
+        const { data: matches, error: matchError } = await supabase.from("competition_matches")
+          .select("id,match_date,kickoff_time,match_type,home_score,away_score,status")
+          .in("id", ids).order("match_date", { ascending: false, nullsFirst: false });
+        if (matchError) throw matchError;
+        if (active) setStaffGameHistory((matches ?? []).map(match => ({
+          match_id: match.id, competition_matches: [match],
+        })));
       } catch (error) {
         console.warn("Não foi possível carregar o histórico de jogos do Staff:", error);
         if (active) setStaffGameHistory([]);
@@ -623,7 +628,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const exportStaffProfile = (member: StaffMember) => {
     const leftClub = staffWhoLeftClub.includes(member.id);
     void downloadClubPdf("Ficha individual do Staff", member.fullName || member.name, [
-      {title:"Identificação",people:[{name:member.fullName||member.name,subtitle:member.roles.join(" · ")||"Sem função atribuída",age:calculateAge(member.birthDate)===null?"Idade não indicada":calculateAge(member.birthDate)+" anos",photoUrl:member.photoUrl,leftClub}],rows:[["Nome",member.name],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"],["Situação no clube",leftClub?"Deixou o clube":"Integrado no clube"]]},
+      {title:"Identificação e contactos",people:[{name:member.name,photoUrl:member.photoUrl,leftClub}],rows:[["Email",member.email||"—"],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"],["Situação no clube",leftClub?"Deixou o clube":"Integrado no clube"]]},
       {title:"Registo de acompanhamento",table:{headers:["Data","Tipo","Resultado"],rows:staffGameHistory.map(row=>{const match=row.competition_matches?.[0]??null;return [match?.match_date?formatDatePt(match.match_date):"Por definir",match?.match_type==="friendly"?"Amigável":"Jogo oficial",!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score];})}}
     ],"ficha-staff-"+member.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
   };
@@ -1224,7 +1229,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <div><span>Estado da conta</span><strong>{viewingStaff.profileId ? viewingStaff.status : "Sem conta associada"}</strong></div>
             <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div><div className="staff-profile-full staff-game-history"><span>Resumo do registo de jogos</span><strong>{staffGamesLoading?"A carregar…":staffGameHistory.length+" jogo(s) acompanhado(s)"}</strong>{!staffGamesLoading&&<div className="staff-game-history-list">{staffGameHistory.slice(0,8).map(row=>{const match=row.competition_matches?.[0]??null;return <div key={row.match_id}><span>{match?.match_date?formatDatePt(match.match_date):"Data por definir"}</span><strong>{match?.match_type==="friendly"?"Amigável":"Jogo oficial"}</strong><small>{!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score}</small></div>;})}{staffGameHistory.length===0&&<small>Não existem jogos associados a este elemento do Staff.</small>}</div>}</div>
           </div>
-          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => exportStaffProfile(viewingStaff)}>↓ Descarregar ficha</button><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
+          <div className="modal-actions"><button type="button" className="secondary-button pdf-export-button" disabled={staffGamesLoading} onClick={() => exportStaffProfile(viewingStaff)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg> Descarregar ficha PDF</button><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
         </section>
       </div>}
       {accountActionMember && accountAction && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !accountActionBusy) { setAccountActionMember(null); setAccountAction(null); } }}>
