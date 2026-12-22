@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 import { recordAccessActivity } from "./lib/accessActivity";
 import { summarizeTrainingAttendance } from "./trainingUtils";
@@ -70,7 +71,7 @@ export function TrainingManagement({ canManage, playerId, initialSessionId }: { 
   const [loading, setLoading] = useState(true);
   const [loadingAttendance, setLoadingAttendance] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
 
   const load = useCallback(async () => {
     setLoading(true);
