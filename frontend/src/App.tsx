@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase, testSupabaseConnection } from "./lib/supabase";
 import { recordAccessActivity } from "./lib/accessActivity";
 import { formatDatePt, formatDateTimePt } from "./lib/dateFormat";
@@ -162,7 +163,7 @@ function AccessManagement({ currentProfileId }: { currentProfileId?: string }) {
   const [accounts, setAccounts] = useState<PlatformAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("Todas");
   const [statusFilter, setStatusFilter] = useState("Todos");
