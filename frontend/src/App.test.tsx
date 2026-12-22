@@ -397,19 +397,18 @@ async function waitForDialogToClose() {
 }
 
 describe("definição de palavra-passe", () => {
-  it("envia uma ligação segura por email no primeiro acesso, sem pedir código", async () => {
+  it("permite definir a palavra-passe no primeiro acesso sem email de ativação", async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null } as never);
     render(<App />);
     await screen.findByRole("heading", { name: "Iniciar sessão" });
     fireEvent.click(screen.getByRole("button", { name: /Primeiro acesso/ }));
     fireEvent.change(screen.getByLabelText("Email da conta"), { target: { value: "nova@exemplo.pt" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar ligação de primeiro acesso" }));
-    await waitFor(() => expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith(
-      "nova@exemplo.pt",
-      { redirectTo: window.location.origin + window.location.pathname },
-    ));
-    expect(await screen.findByText(/receberás uma ligação segura/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Código de verificação")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Nova palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
+    fireEvent.change(screen.getByLabelText("Confirmar palavra-passe"), { target: { value: "FutsalSeguro2026!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Definir palavra-passe e ativar" }));
+    await waitFor(() => expect(mockFunctionInvoke).toHaveBeenCalledWith("complete-first-access", {
+      body: { email: "nova@exemplo.pt", password: "FutsalSeguro2026!", confirmPassword: "FutsalSeguro2026!" },
+    }));
   });
 
 
