@@ -214,7 +214,8 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
           const titleSvg=titleLines.map((line,i)=>`<text x="${cardX+59}" y="${cardY+39+i*20}" font-family="Arial,sans-serif" font-size="16" font-weight="800" fill="${style.text}">${escapeText(line)}</text>`).join("");
           const metaStart=cardY+43+titleLines.length*20+2;
           const metaSvg=metaLines.map((line,i)=>`<text x="${cardX+59}" y="${metaStart+i*17}" font-family="Arial,sans-serif" font-size="13" font-weight="600" fill="${style.text}">${escapeText(line)}</text>`).join("");
-          const category=`<text x="${cardX+59}" y="${cardY+20}" font-family="Arial,sans-serif" font-size="10" font-weight="900" letter-spacing="1.2" fill="${style.stroke}">${style.label}</text>`;
+          const categoryLabel=item.source==="holiday"&&(item.detail.includes("Dia Internacional")||item.detail.includes("Dia Olímpico"))?"DIA INTERNACIONAL":style.label;
+          const category=`<text x="${cardX+59}" y="${cardY+20}" font-family="Arial,sans-serif" font-size="10" font-weight="900" letter-spacing="1.2" fill="${style.stroke}">${categoryLabel}</text>`;
           const icon=`<rect x="${cardX+10}" y="${cardY+13}" width="38" height="38" rx="12" fill="${style.stroke}" fill-opacity=".12"/><svg x="${cardX+13}" y="${cardY+16}" width="32" height="32" viewBox="0 0 48 48" style="color:${style.stroke}">${iconArtwork[style.icon]??iconArtwork["calendar-star"]}</svg>`;
           const result=`<rect x="${cardX}" y="${cardY}" width="${cardWidth}" height="${cardHeight}" rx="14" fill="${style.fill}" stroke="${style.stroke}" stroke-opacity=".2" stroke-width="1.2"/><rect x="${cardX}" y="${cardY+10}" width="4" height="${cardHeight-20}" rx="2" fill="${style.stroke}"/>${icon}${category}${titleSvg}${metaSvg}`;
           cardY+=cardHeight+8;
