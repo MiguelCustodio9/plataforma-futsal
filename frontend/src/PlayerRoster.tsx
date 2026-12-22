@@ -401,7 +401,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   };
 
   const managePlayerAccount = async (action:"get"|"create"|"update_email"|"delete", player: Player | null = selected, emailOverride = accountEmail) => {
-    if(!player)return;
+    if(!player||(action!=="get"&&!canManage))return;
     setAccountBusy(true);setAccountError("");setAccountMessage("");
     try{
       const {data,error}=await supabase.functions.invoke("manage-player-account",{body:{action,playerId:player.id,...(action==="create"||action==="update_email"?{email:emailOverride}:{})}});
@@ -416,13 +416,14 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   };
   useEffect(()=>{if(selected?.profile_id)void managePlayerAccount("get");else{setAccountInfo(null);setAccountEmail("");setAccountMessage("");setAccountError("");}},[selected?.id,selected?.profile_id]);
   const openNew = () => {
+    if(!canManage)return;
     setEditingId(null); setForm(emptyForm); setCreationEmail(""); setPendingCreatedPlayerId(null); setGuardianContacts(emptyGuardianContacts()); setCareerHistory([]);
     setFormError(""); setShowForm(true);
   };
 
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setFormError("");
+    event.preventDefault(); if(!canManage)return; setFormError("");
     if (!editingId) {
       const email = creationEmail.trim().toLowerCase();
       if (!form.name.trim() || !form.full_name.trim() || !form.birth_date || !email) {
@@ -603,6 +604,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   }, [playerProfileId, selected?.id]);
 
   const createAccountFromRow = async (player: Player) => {
+    if(!canManage)return;
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     setError("");
     setAccountEmail("");
@@ -689,9 +691,9 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     } catch { /* O armazenamento da sessão pode estar indisponível. */ }
   };
 
-  const archive = (player: Player) => setArchiveTarget(player);
+  const archive = (player: Player) => {if(canManage)setArchiveTarget(player);};
   const confirmArchive = async () => {
-    if (!archiveTarget || archiveBusy) return;
+    if (!canManage || !archiveTarget || archiveBusy) return;
     setArchiveBusy(true);
     const { error: archiveError } = await supabase.from("players").update({ status: "arquivada" }).eq("id", archiveTarget.id);
     if (archiveError) setError("Não foi possível arquivar a ficha.");
@@ -700,7 +702,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   };
 
   const saveClubDeparture = async () => {
-    if (!clubDepartureTarget || clubDepartureBusy) return;
+    if (!canManage || !clubDepartureTarget || clubDepartureBusy) return;
     const player = clubDepartureTarget;
     const leftClub = !playersWhoLeftDuringSeason.includes(player.id);
     setClubDepartureBusy(true);
