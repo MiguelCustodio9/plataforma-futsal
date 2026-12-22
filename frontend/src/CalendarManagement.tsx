@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 
 type CalendarEvent = { id: string; title: string; description: string | null; event_type: string; event_date: string; start_time: string | null; end_time: string | null; location: string | null };
@@ -58,7 +59,7 @@ export function CalendarManagement({ canManage, canExport = false, initialEventI
   const [loading,setLoading] = useState(true);
   const [exporting,setExporting] = useState(false);
   const [error,setError] = useState("");
-  const [notice,setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [formOpen,setFormOpen] = useState(false);
   const [editing,setEditing] = useState<string|null>(null);
   const [draft,setDraft] = useState(emptyDraft());
