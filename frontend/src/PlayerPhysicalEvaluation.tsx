@@ -40,6 +40,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
   const load = async () => {
     setLoading(true);
     setError("");
+    try {
     const [evaluationsRes, playerRes] = await Promise.all([
       supabase.from("player_physical_evaluations").select("id,evaluation_id,category,score,evaluated_at,weight_kg,height_cm,bmi").eq("player_id", playerId).order("evaluated_at", { ascending: false }).order("created_at", { ascending: false }),
       supabase.from("players").select("weight_kg,height_cm,bmi").eq("id", playerId).maybeSingle(),
@@ -55,7 +56,10 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
       setHeight(latestHeight === null ? "" : String(latestHeight));
     }
     if (playerRes.error) console.warn("Não foi possível carregar as medidas atuais da atleta.", playerRes.error);
-    setLoading(false);
+    } catch (loadError) {
+      console.error("Erro inesperado ao carregar avaliações físicas.", loadError);
+      setError("Ocorreu um erro ao carregar o histórico de avaliações físicas. Tenta novamente.");
+    } finally { setLoading(false); }
   };
 
   useEffect(() => { void load(); }, [playerId]);
@@ -91,6 +95,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
       height_cm: heightValue,
       bmi,
     }));
+    try {
     const { error: saveError } = await supabase.from("player_physical_evaluations").insert(rows);
     if (saveError) setError("Não foi possível guardar a avaliação completa. Confirma as permissões e se as migrations estão aplicadas.");
     else {
@@ -106,7 +111,10 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
       setNotice("Avaliação completa registada com sucesso.");
       await load();
     }
-    setSaving(false);
+    } catch (saveError) {
+      console.error("Erro inesperado ao guardar a avaliação física.", saveError);
+      setError("Ocorreu um erro ao guardar a avaliação física. Tenta novamente.");
+    } finally { setSaving(false); }
   };
 
   return <section className="roster-detail-section roster-evaluation-panel">

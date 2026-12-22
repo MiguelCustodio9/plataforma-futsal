@@ -79,12 +79,16 @@ export function PlayerTechnicalEvaluation({ playerId, canManage, isGoalkeeper = 
 
   const load = async () => {
     setLoading(true); setError("");
-    const { data, error: loadError } = await supabase.from("player_technical_evaluations")
-      .select("id,evaluation_id,group_name,subcategory,item_name,score,evaluated_at")
-      .eq("player_id", playerId).order("evaluated_at", { ascending: false }).order("created_at", { ascending: false });
-    if (loadError) setError("Não foi possível carregar o histórico de avaliações técnicas.");
-    else setHistory((data ?? []) as Evaluation[]);
-    setLoading(false);
+    try {
+      const { data, error: loadError } = await supabase.from("player_technical_evaluations")
+        .select("id,evaluation_id,group_name,subcategory,item_name,score,evaluated_at")
+        .eq("player_id", playerId).order("evaluated_at", { ascending: false }).order("created_at", { ascending: false });
+      if (loadError) setError("Não foi possível carregar o histórico de avaliações técnicas.");
+      else setHistory((data ?? []) as Evaluation[]);
+    } catch (loadError) {
+      console.error("Erro inesperado ao carregar avaliações técnicas.", loadError);
+      setError("Ocorreu um erro ao carregar o histórico de avaliações técnicas. Tenta novamente.");
+    } finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, [playerId]);
   useEffect(() => {
@@ -101,10 +105,14 @@ export function PlayerTechnicalEvaluation({ playerId, canManage, isGoalkeeper = 
     const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
     const evaluationId = crypto.randomUUID();
     const rows = allItems.map(item => ({ player_id: playerId, evaluation_id: evaluationId, ...item, score: scores[keyOf(item)], evaluated_at: today }));
-    const { error: saveError } = await supabase.from("player_technical_evaluations").insert(rows);
-    if (saveError) setError("Não foi possível guardar a avaliação técnica. Confirma se a migration das avaliações técnicas já foi aplicada.");
-    else { setScores({}); setNotice("Avaliação técnica completa registada com sucesso."); await load(); }
-    setSaving(false);
+    try {
+      const { error: saveError } = await supabase.from("player_technical_evaluations").insert(rows);
+      if (saveError) setError("Não foi possível guardar a avaliação técnica. Confirma se a migration das avaliações técnicas já foi aplicada.");
+      else { setScores({}); setNotice("Avaliação técnica completa registada com sucesso."); await load(); }
+    } catch (saveError) {
+      console.error("Erro inesperado ao guardar a avaliação técnica.", saveError);
+      setError("Ocorreu um erro ao guardar a avaliação técnica. Tenta novamente.");
+    } finally { setSaving(false); }
   };
 
   const scoreCount = allItems.filter(item => scores[keyOf(item)]).length;
