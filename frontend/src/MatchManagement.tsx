@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 import { recordAccessActivity } from "./lib/accessActivity";
 import { MatchLiveCenter } from "./MatchLiveCenter";
@@ -87,13 +88,13 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
   const [squadLoading,setSquadLoading] = useState(false);
   const [squadSaving,setSquadSaving] = useState(false);
   const [squadError,setSquadError] = useState("");
-  const [squadNotice,setSquadNotice] = useState("");
+  const [squadNotice, setSquadNotice] = useAutoDismissMessage();
   const [ownClubId,setOwnClubId] = useState("");
   const [ownTeamName,setOwnTeamName] = useState("Núcleo Sporting CP Castelo Branco");
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
-  const [notice,setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [filter,setFilter] = useState<"all"|"official"|"friendly">("all");
   const [formOpen,setFormOpen] = useState(false);
   const [draft,setDraft] = useState<Draft>(emptyDraft());
