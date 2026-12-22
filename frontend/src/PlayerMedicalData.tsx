@@ -53,12 +53,16 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
 
   const load = async () => {
     setLoading(true); setError("");
-    const { data, error: loadError } = await supabase.from("player_medical_records")
-      .select("id,player_id,record_type,title,details,event_date,start_date,end_date,dosage,frequency,is_current,created_at")
-      .eq("player_id",playerId).order("created_at",{ascending:false});
-    if (loadError) setError("Não foi possível carregar os dados médicos. Confirma se a migration dos dados médicos está aplicada.");
-    else setRecords((data ?? []) as MedicalRecord[]);
-    setLoading(false);
+    try {
+      const { data, error: loadError } = await supabase.from("player_medical_records")
+        .select("id,player_id,record_type,title,details,event_date,start_date,end_date,dosage,frequency,is_current,created_at")
+        .eq("player_id",playerId).order("created_at",{ascending:false});
+      if (loadError) setError("Não foi possível carregar os dados médicos. Confirma se a migration dos dados médicos está aplicada.");
+      else setRecords((data ?? []) as MedicalRecord[]);
+    } catch (loadError) {
+      console.error("Erro inesperado ao carregar dados médicos.", loadError);
+      setError("Ocorreu um erro ao carregar os dados médicos. Tenta novamente.");
+    } finally { setLoading(false); }
   };
   useEffect(()=>{ void load(); },[playerId]);
 
@@ -91,21 +95,29 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
       frequency: draft.record_type === "medication" ? (draft.frequency.trim() || null) : null,
       is_current: draft.record_type === "medication" ? draft.is_current : false,
     };
-    const result = editingId
-      ? await supabase.from("player_medical_records").update(payload).eq("id",editingId).eq("player_id",playerId)
-      : await supabase.from("player_medical_records").insert(payload);
-    if (result.error) setError("Não foi possível guardar o registo médico. Verifica as permissões e tenta novamente.");
-    else { setFormOpen(false); setDraft(emptyDraft()); setEditingId(null); setNotice("Registo médico guardado."); await load(); }
-    setSaving(false);
+    try {
+      const result = editingId
+        ? await supabase.from("player_medical_records").update(payload).eq("id",editingId).eq("player_id",playerId)
+        : await supabase.from("player_medical_records").insert(payload);
+      if (result.error) setError("Não foi possível guardar o registo médico. Verifica as permissões e tenta novamente.");
+      else { setFormOpen(false); setDraft(emptyDraft()); setEditingId(null); setNotice("Registo médico guardado."); await load(); }
+    } catch (saveError) {
+      console.error("Erro inesperado ao guardar registo médico.", saveError);
+      setError("Ocorreu um erro ao guardar o registo médico. Tenta novamente.");
+    } finally { setSaving(false); }
   };
   const remove = (record: MedicalRecord) => { if (canManage) setDeleteTarget(record); };
   const confirmRemove = async () => {
     if (!canManage || !deleteTarget || deleteBusy) return;
     setDeleteBusy(true); setError(""); setNotice("");
-    const {error:deleteError}=await supabase.from("player_medical_records").delete().eq("id",deleteTarget.id).eq("player_id",playerId);
-    if(deleteError)setError("Não foi possível eliminar o registo médico.");
-    else {setDeleteTarget(null);setNotice("Registo médico eliminado.");await load();}
-    setDeleteBusy(false);
+    try {
+      const {error:deleteError}=await supabase.from("player_medical_records").delete().eq("id",deleteTarget.id).eq("player_id",playerId);
+      if(deleteError)setError("Não foi possível eliminar o registo médico.");
+      else {setDeleteTarget(null);setNotice("Registo médico eliminado.");await load();}
+    } catch (deleteError) {
+      console.error("Erro inesperado ao eliminar registo médico.", deleteError);
+      setError("Ocorreu um erro ao eliminar o registo médico. Tenta novamente.");
+    } finally { setDeleteBusy(false); }
   };
   const groups: {type:MedicalType; title:string; empty:string}[] = [
     {type:"injury",title:"Histórico de lesões",empty:"Não existem lesões registadas."},
@@ -164,15 +176,18 @@ export function PlayerMedicalProfile({ profileId }: { profileId: string }) {
   useEffect(()=>{
     let cancelled=false;
     const load=async()=>{
-      setLoading(true);setError("");
-      const {data,error:loadError}=await supabase.from("players").select("id,name,full_name,birth_date,sex,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,positions,status,photo_path,contact_phone,contact_email,previous_club,previous_club_id,other_sports,weight_kg,height_cm,abdominal_perimeter,bmi").eq("profile_id",profileId).maybeSingle();
-      if(cancelled)return;
-      if(loadError){setError("Não foi possível carregar a tua ficha.");setPlayer(null);}
-      else {
-        const row=data as PlayerSelfProfile|null; setPlayer(row);
-        if(row?.photo_path){const {data:signed,error:signedError}=await supabase.storage.from("profile-photos").createSignedUrl(row.photo_path,3600);if(!cancelled&&!signedError)setPhotoUrl(signed.signedUrl);}
-      }
-      setLoading(false);
+      setLoading(true);setError("");setPhotoUrl("");
+      try {
+        const {data,error:loadError}=await supabase.from("players").select("id,name,full_name,birth_date,sex,birth_country,birth_locality,nationality,second_nationality,dominant_foot,preferred_number,positions,status,photo_path,contact_phone,contact_email,previous_club,previous_club_id,other_sports,weight_kg,height_cm,abdominal_perimeter,bmi").eq("profile_id",profileId).maybeSingle();
+        if(cancelled)return;
+        if(loadError){setError("Não foi possível carregar a tua ficha.");setPlayer(null);}
+        else {
+          const row=data as PlayerSelfProfile|null; setPlayer(row);
+          if(row?.photo_path){const {data:signed,error:signedError}=await supabase.storage.from("profile-photos").createSignedUrl(row.photo_path,3600);if(cancelled)return;if(!signedError)setPhotoUrl(signed.signedUrl);}
+        }
+      } catch (loadError) {
+        if(!cancelled){console.error("Erro inesperado ao carregar a ficha da atleta.",loadError);setError("Ocorreu um erro ao carregar a tua ficha. Tenta novamente.");setPlayer(null);}
+      } finally { if(!cancelled)setLoading(false); }
     };
     if(profileId)void load();else{setError("Não foi possível identificar a conta da atleta.");setLoading(false);}
     return()=>{cancelled=true;};
