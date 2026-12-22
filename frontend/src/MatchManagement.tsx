@@ -746,7 +746,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
         <div className="match-squad-footer"><div><strong>{players.filter(player=>player.status!=="arquivada"&&squadStatuses[player.id]==="called_up").length} convocadas</strong><span>Os cinco iniciais são escolhidos no Jogo ao vivo.</span></div>{canManage&&<button className="primary-button" onClick={()=>void saveSquad()} disabled={squadSaving||squadLoading}>{squadSaving?"A guardar…":"Guardar convocatória"}</button>}</div>
       </section>}
       {detailTab === "live" && <section className="match-detail-panel"><h3>Jogo ao vivo</h3><p>Abre o ecrã dedicado ao jogo ao vivo.</p></section>}
-      {detailTab === "stats" && <section className="match-detail-panel"><h3>Estatísticas do encontro</h3><p>Estatísticas coletivas e individuais da nossa equipa. Não são recolhidas estatísticas detalhadas do adversário.</p><MatchStatisticsPanel matchId={selectedMatch.id} players={players.map(player=>({id:player.id,name:player.name}))}/></section>}
+      {detailTab === "stats" && <section className="match-detail-panel"><h3>Estatísticas do encontro</h3><p>Estatísticas coletivas e individuais da nossa equipa. Não são recolhidas estatísticas detalhadas do adversário.</p><MatchStatisticsPanel matchId={selectedMatch.id} players={players.map(player=>({id:player.id,name:player.name}))} canManage={canManage}/></section>}
     </div>;
   }
 

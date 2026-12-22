@@ -133,7 +133,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
   const [redReplacementPlayer,setRedReplacementPlayer]=useState("");
   const playerMap=useMemo(()=>new Map(players.map(p=>[p.id,p.name])),[players]);
   const score={home:match.home_score,away:match.away_score};
-  const refreshRatings=useCallback(async()=>{const result=await recalculateMatchRatings(match);setSavedPlayerRatings(result.playerRatings);setSavedTeamRating(result.teamRating);},[match]);
+  const refreshRatings=useCallback(async()=>{if(!canManage)return;const result=await recalculateMatchRatings(match);setSavedPlayerRatings(result.playerRatings);setSavedTeamRating(result.teamRating);},[canManage,match]);
   const restoreSnapshot=useCallback((snapshot:MatchLiveSnapshot|null)=>{
     const queue=readOfflineQueue(match.id);
     let restoredEvents=[...(snapshot?.events??[])];

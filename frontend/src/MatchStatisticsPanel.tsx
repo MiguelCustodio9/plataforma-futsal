@@ -11,10 +11,10 @@ const total=(rows:EventRow[],types:string[])=>rows.filter(r=>types.includes(r.ev
 const rate=(rows:EventRow[],good:string[],bad:string[])=>{const a=total(rows,good),b=total(rows,bad);return a+b?Math.round(a/(a+b)*100):null;};
 const showRate=(value:number|null)=>value===null?"—":value+"%";
 function Metric({label,value,detail}:{label:string;value:string|number;detail?:string}){return <article className="advanced-stat-card"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</article>;}
-export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:Player[]}){
+export function MatchStatisticsPanel({matchId,players,canManage=false}:{matchId:string;players:Player[];canManage?:boolean}){
  const [events,setEvents]=useState<EventRow[]>([]),[substitutions,setSubstitutions]=useState<Substitution[]>([]),[squadStatuses,setSquadStatuses]=useState<SquadStatus[]>([]),[ratings,setRatings]=useState<PlayerRating[]>([]),[teamRating,setTeamRating]=useState<TeamRating|null>(null),[playerPositions,setPlayerPositions]=useState<Map<string,string[]>>(new Map()),[lineupRows,setLineupRows]=useState<{player_id:string;period:number;position:string;is_starting:boolean}[]>([]),[positionRows,setPositionRows]=useState<{player_id:string;position:string;position_slot:string|null;period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null}[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  useEffect(()=>{let active=true;void(async()=>{setLoading(true);setError("");try{
-  await recalculateMatchRatings(matchId);
+  if(canManage) await recalculateMatchRatings(matchId);
    const [e,p,t,l,positions,profiles,subs,squadResult,lineupsResult]=await Promise.all([
    supabase.from("match_events").select("id,player_id,event_type,team_side,period,minute,second,details").eq("match_id",matchId).order("period").order("minute").order("second"),
    supabase.from("match_player_ratings").select("player_id,rating,minutes_played,goals,assists,goals_conceded,stats,is_starting,substitute_appearances,position_minutes").eq("match_id",matchId),
@@ -29,7 +29,7 @@ export function MatchStatisticsPanel({matchId,players}:{matchId:string;players:P
   for(const x of [e,p,t,l,positions,profiles,subs,squadResult,lineupsResult])if(x.error&&x.error.code!=="42P01")throw x.error;
   const roleMap=new Map(((profiles.data??[]) as {id:string;positions:string[]|null}[]).map(row=>[row.id,row.positions??[]]));
   if(active){setEvents((e.data??[]) as EventRow[]);setSubstitutions((subs.data??[]) as Substitution[]);setSquadStatuses([...new Map(((squadResult.data??[]) as SquadStatus[]).map(row=>[row.player_id,row] as const)).values()]);setRatings((p.data??[]) as PlayerRating[]);setTeamRating(t.data as TeamRating|null);setPlayerPositions(roleMap);setPositionRows((positions.data??[]) as {player_id:string;position:string;position_slot:string|null;period:number;start_minute:number;start_second:number;end_minute:number|null;end_second:number|null}[]);setLineupRows((lineupsResult.data??[]) as {player_id:string;period:number;position:string;is_starting:boolean}[]);}
- }catch(x){if(active)setError(x instanceof Error?x.message:"Não foi possível carregar as estatísticas do jogo.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[matchId]);
+ }catch(x){if(active)setError(x instanceof Error?x.message:"Não foi possível carregar as estatísticas do jogo.");}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[matchId,canManage]);
  const squadTotals=squadStatuses.reduce((totals,row)=>{if(row.status==="called_up")totals.calledUp++;else if(row.status==="not_called")totals.notCalled++;else if(row.status==="injured")totals.injured++;return totals;},{calledUp:0,notCalled:0,injured:0});
  const own=events.filter(e=>e.team_side==="own"),opponent=events.filter(e=>e.team_side==="opponent"),shotAttempts=total(own,["shot_on_target","shot_off_target","shot_post","shot_blocked"]),chanceAttempts=total(own,["big_chance_converted","big_chance_missed"]),penaltyAttempts=total(own,["penalty_goal","penalty_saved","penalty_post","penalty_wide"]);
  const primaryGoalkeeperIds=new Set([...playerPositions.entries()].filter(([,positions])=>positions.some(position=>position==="GR"||position==="Guarda-Redes"||position==="Guarda-redes")).map(([id])=>id));
