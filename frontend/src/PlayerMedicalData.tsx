@@ -99,7 +99,7 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
   };
   const remove = (record: MedicalRecord) => { if (canManage) setDeleteTarget(record); };
   const confirmRemove = async () => {
-    if (!deleteTarget || deleteBusy) return;
+    if (!canManage || !deleteTarget || deleteBusy) return;
     setDeleteBusy(true); setError(""); setNotice("");
     const {error:deleteError}=await supabase.from("player_medical_records").delete().eq("id",deleteTarget.id).eq("player_id",playerId);
     if(deleteError)setError("Não foi possível eliminar o registo médico.");
