@@ -114,8 +114,13 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     setEditing(null); setDraft(emptyDraft(phases[0]?.id ?? "")); setError(""); setFormOpen(true);
   };
   const openEdit = async (match: Match) => {
-    const {data:internalNotes,error:notesError}=await supabase.functions.invoke("get-match-notes",{body:{match_id:match.id}});
-    if(notesError){setError("Não foi possível carregar as notas internas deste jogo.");return;}
+    const isOwnTeamMatch = match.home_is_own_team || match.away_is_own_team;
+    let internalNotes: { notes?: string | null } | null = null;
+    if (isOwnTeamMatch) {
+      const {data,error:notesError}=await supabase.functions.invoke("get-match-notes",{body:{match_id:match.id}});
+      if(notesError){setError("Não foi possível carregar as notas internas deste jogo.");return;}
+      internalNotes = data;
+    }
     setEditing(match.id);
     setDraft({
       phase_id: match.phase_id, group_id: match.group_id ?? "", round_number: String(match.round_number),
@@ -148,7 +153,8 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       home_score: draft.administrative_loss_side ? (draft.administrative_loss_side === "home" ? 0 : 3) : draft.home_score === "" ? null : Number(draft.home_score),
       away_score: draft.administrative_loss_side ? (draft.administrative_loss_side === "away" ? 0 : 3) : draft.away_score === "" ? null : Number(draft.away_score),
       administrative_loss_side: draft.administrative_loss_side || null,
-      status: draft.administrative_loss_side ? "completed" : draft.status, notes: draft.notes.trim() || null
+      status: draft.administrative_loss_side ? "completed" : draft.status,
+      ...((draft.home_team === "own" || draft.away_team === "own") ? { notes: draft.notes.trim() || null } : {})
     };
     try {
       const result = editing
@@ -284,7 +290,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
             <label><span>Golos da equipa visitante</span><input type="number" min="0" inputMode="numeric" value={draft.away_score} disabled={!!draft.administrative_loss_side} onChange={(event) => setDraft((d) => ({...d,away_score:event.target.value}))} placeholder="—"/></label>
           </div>
         </section>
-        <label className="competition-match-notes"><span>Notas adicionais <small>Opcional</small></span><textarea rows={2} value={draft.notes} onChange={(event) => setDraft((d) => ({...d,notes:event.target.value}))} placeholder="Informações relevantes sobre o encontro…"/></label>
+        {(draft.home_team === "own" || draft.away_team === "own") && <label className="competition-match-notes"><span>Notas adicionais <small>Opcional</small></span><textarea rows={2} value={draft.notes} onChange={(event) => setDraft((d) => ({...d,notes:event.target.value}))} placeholder="Informações relevantes sobre o encontro…"/></label>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="modal-actions competition-match-form-actions"><button type="button" className="secondary-button" onClick={() => setFormOpen(false)} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "A guardar…" : editing ? "Guardar alterações" : "Adicionar jogo"}</button></div>
       </form>
