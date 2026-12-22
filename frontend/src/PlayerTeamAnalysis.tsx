@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 
-type MatchRow = { id:string; match_date:string|null; home_score:number|null; away_score:number|null; home_is_own_team:boolean; away_is_own_team:boolean; status:string; match_type:string };
+type MatchRow = { id:string; match_date:string|null; home_score:number|null; away_score:number|null; home_is_own_team:boolean; away_is_own_team:boolean; status:string; match_type:string; competitions:{season_label:string}|null };
+const currentDate=new Date();
+const currentSeasonStartYear=currentDate.getMonth()>=6?currentDate.getFullYear():currentDate.getFullYear()-1;
+const currentSeasonLabel=`${currentSeasonStartYear}/${currentSeasonStartYear+1}`;
+const currentSeasonStart=`${currentSeasonStartYear}-07-01`;
+const currentSeasonEnd=`${currentSeasonStartYear+1}-06-30`;
 type TeamRating = { match_id:string; rating:number|null; components:Record<string,unknown>|null };
 type EventSummary = { team_side:string; event_type:string; period:number; event_count:number };
 type TrainingSummary = { sessions_with_attendance:number; present_count:number; absent_count:number; injured_count:number; excused_count:number; average_rpe:number|null; rpe_responses:number };
@@ -24,7 +29,7 @@ export function PlayerTeamAnalysis(){
    setLoading(true);setError("");
    try{
     const [matchResult,ratingResult,trainingResult,convocationResult]=await Promise.all([
-     supabase.from("competition_matches").select("id,match_date,home_score,away_score,home_is_own_team,away_is_own_team,status,match_type").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}),
+     supabase.from("competition_matches").select("id,match_date,home_score,away_score,home_is_own_team,away_is_own_team,status,match_type,competitions(season_label)").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}),
      supabase.from("match_team_ratings").select("match_id,rating,components"),
      supabase.rpc("get_player_team_training_summary"),
      supabase.rpc("get_player_team_convocation_summary")
@@ -33,7 +38,10 @@ export function PlayerTeamAnalysis(){
     if(ratingResult.error)throw ratingResult.error;
     if(trainingResult.error)throw trainingResult.error;
     if(convocationResult.error)throw convocationResult.error;
-    const ownMatches=(matchResult.data??[]) as MatchRow[];
+    const ownMatches=((matchResult.data??[]) as MatchRow[]).filter(match=>
+     match.competitions?.season_label===currentSeasonLabel||
+     (!match.competitions&&match.match_date!==null&&match.match_date>=currentSeasonStart&&match.match_date<=currentSeasonEnd)
+    );
     const ownMatchIds=new Set(ownMatches.map(match=>match.id));
     const ownRatings=((ratingResult.data??[]) as TeamRating[]).filter(row=>ownMatchIds.has(row.match_id));
     const summaries=await Promise.all(ownMatches.filter(match=>match.status==="completed").map(async match=>{
@@ -69,7 +77,7 @@ export function PlayerTeamAnalysis(){
 
  return <main className="content team-analysis-redesign">
   <header className="team-analysis-redesign-hero">
-   <div><span className="eyebrow">NÚCLEO · ÉPOCA 2026/2027</span><h2>Análise coletiva</h2><p>Uma leitura global do rendimento da equipa, dentro e fora do campo.</p></div>
+   <div><span className="eyebrow">{`NÚCLEO · ÉPOCA ${currentSeasonLabel}`}</span><h2>Análise coletiva</h2><p>Uma leitura global do rendimento da equipa, dentro e fora do campo.</p></div>
    <div className="team-analysis-hero-emblem" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M8 32h48M32 8v48M15 15l34 34M49 15 15 49" stroke="currentColor" strokeWidth="1.2" opacity=".3"/><circle cx="32" cy="32" r="22" stroke="currentColor" strokeWidth="1.5"/><circle cx="32" cy="32" r="7" stroke="currentColor" strokeWidth="1.5"/></svg><strong>TEAM</strong><small>PERFORMANCE</small></div>
   </header>
   {loading?<div className="team-analysis-redesign-loading"><span/><strong>A consolidar os dados da equipa…</strong></div>:error?<div className="empty-state"><strong>{error}</strong></div>:<>
