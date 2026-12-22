@@ -1532,8 +1532,8 @@ function AuthGate() {
     };
   }, [session?.user.id, profileRefresh, passwordSetupRequired]);
 
-  // Revalida o estado e o papel da conta quando a aplicação regressa ao primeiro plano
-  // e periodicamente enquanto está aberta. A RLS continua a ser a proteção principal.
+  // Revalida o estado e o papel da conta quando a aplicação regressa ao primeiro plano.
+  // A RLS continua a ser a proteção principal em todas as operações de dados.
   useEffect(() => {
     if (!session?.user.id || passwordSetupRequired) return;
 
@@ -1542,12 +1542,10 @@ function AuthGate() {
         setProfileRefresh((current) => current + 1);
       }
     };
-    const intervalId = window.setInterval(revalidateProfile, 2 * 60 * 1000);
     window.addEventListener("focus", revalidateProfile);
     document.addEventListener("visibilitychange", revalidateProfile);
 
     return () => {
-      window.clearInterval(intervalId);
       window.removeEventListener("focus", revalidateProfile);
       document.removeEventListener("visibilitychange", revalidateProfile);
     };
