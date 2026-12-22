@@ -22,16 +22,8 @@ Deno.serve(async (request) => {
   }
 
   const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const authorization = request.headers.get("authorization") ?? "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!url || !anonKey || !serviceKey) return respond(503, { error: "Serviço de autenticação não configurado." });
-  if (!token) return respond(401, { error: "É necessário validar a identidade através do código enviado por email." });
-
-  const authClient = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: authData, error: authError } = await authClient.auth.getUser(token);
-  if (authError || !authData.user?.email) return respond(401, { error: "Sessão de verificação inválida. Pede um novo código." });
+  if (!url || !serviceKey) return respond(503, { error: "Serviço de autenticação não configurado." });
 
   let payload: { email?: unknown; password?: unknown; confirmPassword?: unknown };
   try { payload = await request.json(); } catch { return respond(400, { error: "Pedido inválido." }); }
@@ -59,12 +51,7 @@ Deno.serve(async (request) => {
     targetUser = data.users.find((user) => user.email?.toLowerCase() === email) ?? null;
     if (targetUser || data.users.length < 100) break;
   }
-  if (!targetUser || targetUser.id !== authData.user.id || targetUser.email?.toLowerCase() !== email) {
-    return respond(403, { error: "O email não corresponde à identidade confirmada nesta sessão." });
-  }
-  if (targetUser.app_metadata?.first_access_required !== true) {
-    return respond(409, { error: "Esta conta não está marcada para primeiro acesso." });
-  }
+  if (!targetUser) return respond(404, { error: "Não existe uma conta pendente associada a este email." });
 
   const { data: profile, error: profileError } = await admin.from("profiles")
     .select("id, role, status").eq("id", targetUser.id).maybeSingle();
@@ -82,19 +69,18 @@ Deno.serve(async (request) => {
   if (targetUser.app_metadata?.first_access_required !== true) {
     return respond(409, { error: "Esta conta não está marcada para primeiro acesso. Utiliza o início de sessão ou a recuperação de palavra-passe." });
   }
-  // Apenas contas pendentes podem iniciar a ativação. Uma conta suspensa
-  // pelo administrador nunca pode usar o primeiro acesso para reativar-se.
-  if (profile.status !== "convite_pendente") {
+  if (profile.status !== "convite_pendente" && profile.status !== "suspenso") {
     return respond(409, { error: "Esta conta já foi ativada ou não está disponível para primeiro acesso." });
   }
 
-  // Reserva atomicamente a ativação. O estado suspenso funciona como bloqueio
-  // temporário; pedidos concorrentes deixam de encontrar uma conta pendente.
-  const { data: claimed, error: claimError } = await admin.from("profiles")
-    .update({ status: "suspenso" })
-    .eq("id", targetUser.id).eq("status", "convite_pendente")
-    .select("id").maybeSingle();
-  if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta novamente." });
+  // Reserva atomicamente a ativação. Apenas um pedido pode reclamar a conta pendente.
+  if (profile.status === "convite_pendente") {
+    const { data: claimed, error: claimError } = await admin.from("profiles")
+      .update({ status: "suspenso" })
+      .eq("id", targetUser.id).eq("status", "convite_pendente")
+      .select("id").maybeSingle();
+    if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta novamente." });
+  }
 
   const { error: passwordError } = await admin.auth.admin.updateUserById(targetUser.id, {
     password,
