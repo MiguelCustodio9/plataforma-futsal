@@ -1021,12 +1021,19 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         first.focus();
       }
     };
+    const onResize = () => {
+      if (window.matchMedia("(min-width: 761px)").matches) setMobileMenuOpen(false);
+    };
 
     document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
-      if (mobileMenuToggleRef.current?.isConnected) mobileMenuToggleRef.current.focus();
+      window.removeEventListener("resize", onResize);
+      if (window.matchMedia("(max-width: 760px)").matches && mobileMenuToggleRef.current?.isConnected) {
+        mobileMenuToggleRef.current.focus();
+      }
     };
   }, [mobileMenuOpen]);
 
