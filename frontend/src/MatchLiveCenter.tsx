@@ -188,7 +188,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     setCacheHydrated(true);setClockLoading(false);
   },[match.id,match.status,match.statistics_recorded,period,historyEditing,isOnline,restoreSnapshot]);
   const syncPendingOperations=useCallback(async()=>{
-    if(!isOnline||syncLock.current)return;syncLock.current=true;
+    if(!canManage||!isOnline||syncLock.current)return;syncLock.current=true;
     try{
       while(true){
         const queue=readOfflineQueue(match.id);if(!queue.length)break;
@@ -201,7 +201,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
       setNotice("Jogo sincronizado. Os registos guardados neste dispositivo já estão na plataforma.");
     }catch(e){if(isNetworkFailure(e))setIsOnline(false);setError("Existem alterações por sincronizar. Mantivemos os registos neste dispositivo e tentaremos novamente. "+(e instanceof Error?e.message:""));}
     finally{syncLock.current=false;}
-  },[isOnline,match.id,phaseStatus,refreshRatings]);
+  },[canManage,isOnline,match.id,phaseStatus,refreshRatings]);
   const queueMutation=useCallback((op:Omit<OfflineOperation,"id">)=>{
     const next:OfflineOperation={...op,id:localUuid()};const queue=[...readOfflineQueue(match.id),next];
     if(!writeOfflineQueue(match.id,queue)){setError("O armazenamento local está indisponível. Não foi possível guardar esta alteração offline.");return false;}
@@ -244,6 +244,7 @@ export function MatchLiveCenter({match,homeName,awayName,players,calledUpIds,eme
     return()=>window.clearInterval(timer);
   },[clock.is_running,clock.started_at,clock.elapsed_seconds]);
   const persistClock=async(next:ClockRow)=>{
+    if(!canManage)throw new Error("Apenas o Treinador Principal pode alterar o registo do jogo.");
     const values={match_id:match.id,...next};
     if(isOnline){
       const {error:saveError}=await supabase.from("match_clock_state").upsert(values,{onConflict:"match_id"});
