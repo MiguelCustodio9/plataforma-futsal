@@ -40,7 +40,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [view, setView] = useState<"list" | "week" | "month">("list");
   const [cursor, setCursor] = useState(() => new Date());
   const [editing, setEditing] = useState<string | null>(null);
