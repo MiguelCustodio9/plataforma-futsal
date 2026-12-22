@@ -490,6 +490,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [viewingStaff, setViewingStaff] = useState<StaffMember | null>(null);
   const [staffGameHistory, setStaffGameHistory] = useState<StaffGameHistoryRow[]>([]);
   const [staffGamesLoading, setStaffGamesLoading] = useState(false);
+  const [staffGamesError, setStaffGamesError] = useState("");
   const [staffPhotoUploading, setStaffPhotoUploading] = useState(false);
   const [staffPhotoError, setStaffPhotoError] = useState("");
   const [staffCropSource, setStaffCropSource] = useState("");
@@ -580,6 +581,8 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     if (!viewingStaff) { setStaffGameHistory([]); return; }
     let active = true;
     setStaffGamesLoading(true);
+    setStaffGamesError("");
+    setStaffGameHistory([]);
     void (async () => {
       try {
         const { data: squad, error: squadError } = await supabase.from("match_staff_squad")
@@ -596,7 +599,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         })));
       } catch (error) {
         console.warn("Não foi possível carregar o histórico de jogos do Staff:", error);
-        if (active) setStaffGameHistory([]);
+        if (active) { setStaffGameHistory([]); setStaffGamesError("Não foi possível carregar o registo de acompanhamento. Tenta novamente."); }
       } finally { if (active) setStaffGamesLoading(false); }
     })();
     return () => { active = false; };
@@ -1227,9 +1230,9 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <div><span>Data de nascimento</span><strong>{viewingStaff.birthDate ? formatDatePt(viewingStaff.birthDate) : "Não indicada"}</strong></div>
             <div><span>Idade</span><strong>{calculateAge(viewingStaff.birthDate) === null ? "—" : `${calculateAge(viewingStaff.birthDate)} anos`}</strong></div>
             <div><span>Estado da conta</span><strong>{viewingStaff.profileId ? viewingStaff.status : "Sem conta associada"}</strong></div>
-            <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div><div className="staff-profile-full staff-game-history"><span>Resumo do registo de jogos</span><strong>{staffGamesLoading?"A carregar…":staffGameHistory.length+" jogo(s) acompanhado(s)"}</strong>{!staffGamesLoading&&<div className="staff-game-history-list">{staffGameHistory.slice(0,8).map(row=>{const match=row.competition_matches?.[0]??null;return <div key={row.match_id}><span>{match?.match_date?formatDatePt(match.match_date):"Data por definir"}</span><strong>{match?.match_type==="friendly"?"Amigável":"Jogo oficial"}</strong><small>{!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score}</small></div>;})}{staffGameHistory.length===0&&<small>Não existem jogos associados a este elemento do Staff.</small>}</div>}</div>
+            <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div><div className="staff-profile-full staff-game-history"><span>Resumo do registo de jogos</span><strong>{staffGamesLoading?"A carregar…":staffGameHistory.length+" jogo(s) acompanhado(s)"}</strong>{staffGamesError&&<small role="alert">{staffGamesError}</small>}{!staffGamesLoading&&!staffGamesError&&<div className="staff-game-history-list">{staffGameHistory.slice(0,8).map(row=>{const match=row.competition_matches?.[0]??null;return <div key={row.match_id}><span>{match?.match_date?formatDatePt(match.match_date):"Data por definir"}</span><strong>{match?.match_type==="friendly"?"Amigável":"Jogo oficial"}</strong><small>{!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score}</small></div>;})}{staffGameHistory.length===0&&<small>Não existem jogos associados a este elemento do Staff.</small>}</div>}</div>
           </div>
-          <div className="modal-actions"><button type="button" className="secondary-button pdf-export-button" disabled={staffGamesLoading} onClick={() => exportStaffProfile(viewingStaff)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg> Descarregar ficha PDF</button><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
+          <div className="modal-actions"><button type="button" className="secondary-button pdf-export-button" disabled={staffGamesLoading || Boolean(staffGamesError)} onClick={() => exportStaffProfile(viewingStaff)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg> Descarregar ficha PDF</button><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
         </section>
       </div>}
       {accountActionMember && accountAction && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !accountActionBusy) { setAccountActionMember(null); setAccountAction(null); } }}>
