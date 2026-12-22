@@ -994,8 +994,9 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const statusCount = (status: StaffStatus) => staff.filter((member) => member.status === status).length;
 
   return (
-    <main className="app-shell">
-      <aside className="sidebar" aria-label="Navegação principal">
+    <main className={`app-shell${mobileMenuOpen ? " mobile-menu-open" : ""}`}>
+      <button type="button" className="mobile-menu-backdrop" aria-label="Fechar menu" onClick={() => setMobileMenuOpen(false)} tabIndex={mobileMenuOpen ? 0 : -1} />
+      <aside className="sidebar" id="mobile-navigation" aria-label="Navegação principal">
         <a className="brand" href="#inicio" aria-label="Plataforma Futsal, início" onClick={() => { setActiveArea(profile.role === "jogadora" ? "O meu perfil" : "Painel inicial"); setMobileMenuOpen(false); }}>
           <PlatformLogo />
           <span><strong>PLATAFORMA</strong><small>FUTSAL</small></span>
