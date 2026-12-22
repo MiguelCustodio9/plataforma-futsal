@@ -1599,7 +1599,7 @@ function AuthGate() {
         return;
       }
       window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-      setIsManagedInviteFlow(["staff", "player"].includes(String(data.session.user.user_metadata?.invite_kind)));
+      setIsManagedInviteFlow(data.session.user.app_metadata?.first_access_required === true || ["staff", "player"].includes(String(data.session.user.user_metadata?.invite_kind)));
       setSession(data.session);
       setPasswordSetupRequired(true);
       setShowRecoveryOtp(false);
