@@ -1424,7 +1424,7 @@ function AuthGate() {
         authStateChanged = true;
         if (event === "PASSWORD_RECOVERY" && isRecoveryCallback) {
           setPasswordSetupRequired(true);
-          setIsManagedInviteFlow(["staff", "player"].includes(String(nextSession?.user.user_metadata?.invite_kind)));
+          setIsManagedInviteFlow(nextSession?.user.app_metadata?.first_access_required === true || ["staff", "player"].includes(String(nextSession?.user.user_metadata?.invite_kind)));
         }
         if (isInviteCallback && nextSession) {
           // Convites antigos sem marcador continuam a seguir o fluxo Staff.
@@ -1442,7 +1442,7 @@ function AuthGate() {
         setIsManagedInviteFlow(data.session.user.user_metadata?.invite_kind !== "initial_admin");
       }
       if (isRecoveryCallback && data.session) {
-        setIsManagedInviteFlow(["staff", "player"].includes(String(data.session.user.user_metadata?.invite_kind)));
+        setIsManagedInviteFlow(data.session.user.app_metadata?.first_access_required === true || ["staff", "player"].includes(String(data.session.user.user_metadata?.invite_kind)));
       }
       setSession(data.session);
       setCheckingSession(false);
