@@ -12304,3 +12304,24 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
   letter-spacing: .035em;
   text-transform: uppercase;
 }
+
+/* Staff profile history: keep match identity and metadata together. */
+.staff-modal .staff-game-history { min-width:0; }
+.staff-modal .staff-game-history-list {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px;
+  max-height:340px; overflow-y:auto; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:#387e53 #09251a;
+}
+.staff-modal .staff-game-history-entry {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:12px; padding:12px; border:1px solid rgba(133,190,148,.2);
+  border-radius:10px; background:#09251a; min-width:0;
+}
+.staff-game-history-main,.staff-game-history-meta { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.staff-game-history-main strong { font-size:13px; overflow-wrap:anywhere; }
+.staff-game-history-main small,.staff-game-history-meta small,.staff-game-history-meta span { font-size:11px; line-height:1.4; overflow-wrap:anywhere; }
+.staff-game-history-meta { text-align:right; }
+@media(max-width:600px) {
+  .staff-modal .staff-game-history-entry { grid-template-columns:minmax(0,1fr); gap:7px; }
+  .staff-game-history-meta { flex-direction:row; flex-wrap:wrap; text-align:left; gap:5px 12px; }
+}
