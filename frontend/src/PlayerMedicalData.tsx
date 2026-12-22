@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -43,7 +44,7 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
-  const [notice,setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [formOpen,setFormOpen] = useState(false);
   const [editingId,setEditingId] = useState<string|null>(null);
   const [draft,setDraft] = useState<Draft>(emptyDraft());
