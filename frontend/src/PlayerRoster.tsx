@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 import { PlayerCareerSection } from "./PlayerCareerSection";
@@ -164,7 +165,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   const [leadershipLoading, setLeadershipLoading] = useState(true);
   const [leadershipSaving, setLeadershipSaving] = useState(false);
   const [leadershipError, setLeadershipError] = useState("");
-  const [leadershipMessage, setLeadershipMessage] = useState("");
+  const [leadershipMessage, setLeadershipMessage] = useAutoDismissMessage();
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -212,7 +213,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   const [accountInfo,setAccountInfo]=useState<{email:string;status:string}|null>(null);
   const [accountEmail,setAccountEmail]=useState("");
   const [accountBusy,setAccountBusy]=useState(false);
-  const [accountMessage,setAccountMessage]=useState("");
+  const [accountMessage, setAccountMessage] = useAutoDismissMessage();
   const [accountError,setAccountError]=useState("");
   const [confirmDeleteAccount,setConfirmDeleteAccount]=useState(false);
   const [archiveTarget,setArchiveTarget]=useState<Player|null>(null);
