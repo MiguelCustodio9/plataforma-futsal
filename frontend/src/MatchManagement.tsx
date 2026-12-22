@@ -105,7 +105,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
     setLoading(true); setError("");
     try {
       const [matchRes,clubRes,participantRes,competitionRes,pavilionRes,pavilionClubRes,settingsRes,playerRes,staffRes] = await Promise.all([
-        supabase.from("competition_matches").select("*").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}).order("kickoff_time",{ascending:false,nullsFirst:false}),
+        supabase.from("competition_matches").select("id,competition_id,phase_id,group_id,round_number,match_date,kickoff_time,pavilion_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,created_by,created_at,updated_at,match_type,friendly_type,opponent_club_id,opponent_age_group,administrative_loss_side,statistics_recorded,video_url").or("home_is_own_team.eq.true,away_is_own_team.eq.true").order("match_date",{ascending:false,nullsFirst:false}).order("kickoff_time",{ascending:false,nullsFirst:false}),
         supabase.from("clubs").select("id,name,short_name,city,logo_path").order("name"),
         supabase.from("competition_participants").select("id,club_id,age_group"),
         supabase.from("competitions").select("id,name,season_label").order("season_label",{ascending:false}),
@@ -117,7 +117,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       ]);
       for (const result of [matchRes,clubRes,participantRes,competitionRes,pavilionRes,pavilionClubRes,playerRes,staffRes]) if (result.error) throw result.error;
       const clubRows = (clubRes.data ?? []) as Club[];
-      setMatches((matchRes.data ?? []) as Match[]); setClubs(clubRows);
+      setMatches(((matchRes.data ?? []) as Omit<Match,"notes">[]).map(match => ({...match,notes:null}))); setClubs(clubRows);
       const logoEntries = await Promise.all(clubRows.filter((club) => club.logo_path).map(async (club) => {
         const { data: signed, error: signedError } = await supabase.storage.from("profile-photos").createSignedUrl(club.logo_path as string, 3600);
         return signedError || !signed?.signedUrl ? null : [club.id, signed.signedUrl] as const;
@@ -160,11 +160,21 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
   },[]);
   useEffect(() => { void load(); },[load]);
   useEffect(() => { if (selectedMatch) void recordAccessActivity("match", selectedMatch.id, `${sideLabel(selectedMatch,"home")} – ${sideLabel(selectedMatch,"away")}`); }, [selectedMatch?.id]);
+  const selectMatch = useCallback(async (match: Match) => {
+    setSelectedMatch({...match,notes:null});
+    setDetailTab("summary");
+    const {data,error:notesError}=await supabase.rpc("get_competition_match_notes",{p_match_id:match.id});
+    if(notesError){
+      console.warn("Não foi possível carregar as notas internas do jogo:",notesError.message);
+      return;
+    }
+    setSelectedMatch(current=>current?.id===match.id?{...current,notes:typeof data==="string"?data:null}:current);
+  },[]);
   useEffect(() => {
     if (!initialMatchId) return;
     const target = matches.find(item => item.id === initialMatchId);
-    if (target) { setSelectedMatch(target); setDetailTab("summary"); }
-  }, [initialMatchId, matches]);
+    if (target) void selectMatch(target);
+  }, [initialMatchId, matches, selectMatch]);
   useEffect(() => {
     if (!selectedMatch || detailTab !== "squad") return;
     const previousTitle = document.title;
@@ -653,7 +663,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
       emergencyGoalkeeperReplacementId={keeperReplacementId}
       advancedGoalkeeperId={advancedGoalkeeperId}
       canManage={canManage}
-      onBack={async()=>{setDetailTab("summary");void load();const {data}=await supabase.from("competition_matches").select("*").eq("id",selectedMatch.id).single();if(data)setSelectedMatch(data as Match);}}
+      onBack={async()=>{void load();const {data}=await supabase.from("competition_matches").select("id,competition_id,phase_id,group_id,round_number,match_date,kickoff_time,pavilion_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,created_by,created_at,updated_at,match_type,friendly_type,opponent_club_id,opponent_age_group,administrative_loss_side,statistics_recorded,video_url").eq("id",selectedMatch.id).single();if(data)void selectMatch({...data,notes:null} as Match);}}
       onMatchReset={()=>{setStartingByPeriod({1:[],2:[]});setPositionsByPeriod({});}}
     />;
   }
@@ -814,7 +824,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
             <div className="match-management-card-footer">
               <span><i aria-hidden="true">◷</i>{formatDate(match.match_date)}{match.kickoff_time ? " · " + match.kickoff_time.slice(0,5) : ""}</span>
               <span><i aria-hidden="true">⌖</i>{pavilion ? pavilion.name + (pavilion.city ? " · " + pavilion.city : "") : "Pavilhão por definir"}</span>
-              <button type="button" className="primary-button match-open-detail" onClick={() => {setSelectedMatch(match);setDetailTab("summary");}}>Abrir ficha do jogo <span aria-hidden="true">→</span></button>
+              <button type="button" className="primary-button match-open-detail" onClick={() => void selectMatch(match)}>Abrir ficha do jogo <span aria-hidden="true">→</span></button>
             </div>
           </article>;
         })}

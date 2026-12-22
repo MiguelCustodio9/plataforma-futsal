@@ -58,7 +58,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
         supabase.from("clubs").select("id,name,short_name,logo_path").order("name"),
         supabase.from("pavilions").select("id,name,city,is_active").eq("is_active", true).order("name"),
         supabase.from("pavilion_clubs").select("pavilion_id,club_id"),
-        supabase.from("competition_matches").select("*").eq("competition_id", competition.id).order("match_date", { ascending: true, nullsFirst: false }).order("kickoff_time", { ascending: true, nullsFirst: false }).order("round_number"),
+        supabase.from("competition_matches").select("id,competition_id,phase_id,group_id,round_number,match_date,kickoff_time,pavilion_id,home_participant_id,away_participant_id,home_is_own_team,away_is_own_team,home_score,away_score,status,created_by,created_at,updated_at,match_type,friendly_type,opponent_club_id,opponent_age_group,administrative_loss_side,statistics_recorded,video_url").eq("competition_id", competition.id).order("match_date", { ascending: true, nullsFirst: false }).order("kickoff_time", { ascending: true, nullsFirst: false }).order("round_number"),
         supabase.from("platform_settings").select("club_name,team_name").eq("singleton", true).maybeSingle()
       ]);
       for (const result of [phaseRes,groupRes,participantRes,clubRes,pavilionRes,pavilionClubRes,matchRes]) if (result.error) throw result.error;
@@ -72,7 +72,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       setClubLogoUrls(clubLogoUrlMap);
       setPavilions((pavilionRes.data ?? []) as Pavilion[]);
       setPavilionAssociations((pavilionClubRes.data ?? []) as PavilionAssociation[]);
-      setMatches((matchRes.data ?? []) as Match[]);
+      setMatches(((matchRes.data ?? []) as Omit<Match,"notes">[]).map(match => ({...match,notes:null})));
       const configuredClubName = String(settingsRes.data?.club_name || "").trim().toLocaleLowerCase("pt-PT");
       const ownClub = ((clubRes.data ?? []) as Club[]).find((club) =>
         (configuredClubName !== "" && String(club.name).trim().toLocaleLowerCase("pt-PT") === configuredClubName) ||
@@ -113,7 +113,9 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
   const openNew = () => {
     setEditing(null); setDraft(emptyDraft(phases[0]?.id ?? "")); setError(""); setFormOpen(true);
   };
-  const openEdit = (match: Match) => {
+  const openEdit = async (match: Match) => {
+    const {data:internalNotes,error:notesError}=await supabase.rpc("get_competition_match_notes",{p_match_id:match.id});
+    if(notesError){setError("Não foi possível carregar as notas internas deste jogo.");return;}
     setEditing(match.id);
     setDraft({
       phase_id: match.phase_id, group_id: match.group_id ?? "", round_number: String(match.round_number),
@@ -121,7 +123,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       pavilion_id: match.pavilion_id ?? "", home_team: match.home_is_own_team ? "own" : match.home_participant_id ?? "",
       away_team: match.away_is_own_team ? "own" : match.away_participant_id ?? "",
       home_score: match.home_score === null ? "" : String(match.home_score),
-      away_score: match.away_score === null ? "" : String(match.away_score), status: match.status, notes: match.notes ?? "",
+      away_score: match.away_score === null ? "" : String(match.away_score), status: match.status, notes: typeof internalNotes==="string"?internalNotes:"",
       administrative_loss_side: match.administrative_loss_side ?? ""
     });
     setError(""); setFormOpen(true);
@@ -242,7 +244,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
             <span><i aria-hidden="true">⌖</i>{pavilion ? pavilion.name + (pavilion.city ? " · " + pavilion.city : "") : "Pavilhão por definir"}</span>
           </div>
         </article>
-        {canManage && <div className="competition-calendar-match-actions"><button type="button" className="secondary-button" onClick={() => openEdit(match)}>Editar jogo / resultado</button></div>}
+        {canManage && <div className="competition-calendar-match-actions"><button type="button" className="secondary-button" onClick={() => void openEdit(match)}>Editar jogo / resultado</button></div>}
       </div>;
     })}</div></section>)}</div>}
     {formOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setFormOpen(false); }}><section className="staff-modal roster-modal competition-editor-modal" role="dialog" aria-modal="true" aria-labelledby="calendar-match-title">
