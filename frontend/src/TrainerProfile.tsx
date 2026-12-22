@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type PointerEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 
 type TrainerProfileRow = {
@@ -49,7 +50,7 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
 
   const age = useMemo(() => calculateAge(birthDate), [birthDate]);
   const functions = useMemo(
