@@ -399,6 +399,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     try { sessionStorage.setItem("futsal-active-area", activeArea); } catch { /* O armazenamento da sessão pode estar indisponível. */ }
   }, [activeArea]);
   const [headerPhotoUrl, setHeaderPhotoUrl] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -982,25 +983,32 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     }));
   };
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setMobileMenuOpen(false); };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
   const ownStaffProfile = staff.find((member) => member.profileId === profile.id) ?? null;
   const statusCount = (status: StaffStatus) => staff.filter((member) => member.status === status).length;
 
   return (
     <main className="app-shell">
       <aside className="sidebar" aria-label="Navegação principal">
-        <a className="brand" href="#inicio" aria-label="Plataforma Futsal, início" onClick={() => setActiveArea(profile.role === "jogadora" ? "O meu perfil" : "Painel inicial")}>
+        <a className="brand" href="#inicio" aria-label="Plataforma Futsal, início" onClick={() => { setActiveArea(profile.role === "jogadora" ? "O meu perfil" : "Painel inicial"); setMobileMenuOpen(false); }}>
           <PlatformLogo />
           <span><strong>PLATAFORMA</strong><small>FUTSAL</small></span>
         </a>
         <div className="sidebar-label">{profile.role === "administrador_principal" ? "ESPAÇO DE ADMINISTRAÇÃO" : "ESPAÇO DESPORTIVO"}</div>
         <nav>
           {profile.role !== "jogadora" && (
-            <button className={activeArea === "Painel inicial" ? "nav-link active" : "nav-link"} onClick={() => setActiveArea("Painel inicial")}>
+            <button className={activeArea === "Painel inicial" ? "nav-link active" : "nav-link"} onClick={() => { setActiveArea("Painel inicial"); setMobileMenuOpen(false); }}>
               <span aria-hidden="true">◈</span> Painel inicial
             </button>
           )}
           {visibleModules.map((module) => (
-            <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => setActiveArea(module)} aria-current={activeArea === module ? "page" : undefined}>
+            <button key={module} className={activeArea === module ? "nav-link active" : "nav-link"} onClick={() => { setActiveArea(module); setMobileMenuOpen(false); }} aria-current={activeArea === module ? "page" : undefined}>
               <span aria-hidden="true">◇</span> {module}
             </button>
           ))}
@@ -1009,7 +1017,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
       <section className="main-area" id="inicio">
         <header className="topbar">
-          <div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Jogos" ? "Jogos" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : activeArea === "Análise" ? "Análise desportiva" : activeArea === "Biblioteca de vídeos" ? "Biblioteca de vídeos" : activeArea === "Controlo de atividade" ? "Controlo de atividade" : "Centro de controlo"}</h1></div>
+          <div className="topbar-title-group"><button type="button" className="mobile-menu-toggle" aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation" onClick={() => setMobileMenuOpen(value => !value)}><span></span><span></span><span></span></button><div><span className="eyebrow">PLATAFORMA PRIVADA</span><h1>{activeArea === "Competições" ? "Competições" : activeArea === "Jogos" ? "Jogos" : activeArea === "Plantel" ? "Plantel" : activeArea === "Staff" ? "Gestão de Staff" : activeArea === "Gestão de acessos" ? "Gestão de acessos" : activeArea === "Configurações da plataforma" ? "Configurações da plataforma" : activeArea === "Segurança e atividade" ? "Segurança e atividade" : activeArea === "Utilização e limites" ? "Utilização e limites" : activeArea === "O meu perfil" ? "O meu perfil" : activeArea === "Análise" ? "Análise desportiva" : activeArea === "Biblioteca de vídeos" ? "Biblioteca de vídeos" : activeArea === "Controlo de atividade" ? "Controlo de atividade" : "Centro de controlo"}</h1></div></div>
           <div className="topbar-meta">{headerPhotoUrl ? <img className="topbar-profile-photo" src={headerPhotoUrl} alt={`Fotografia de perfil de ${profile.displayName}`} /> : <span className="topbar-profile-photo topbar-profile-placeholder" aria-hidden="true">{profile.displayName.trim().slice(0, 1).toLocaleUpperCase("pt-PT")}</span>}<div className="account-identity"><strong>{profile.displayName}</strong><span>{roleLabels[profile.role]}</span></div><span className="environment">SESSÃO AUTENTICADA</span><NotificationCenter profileId={profile.id ?? ""} /><PushNotifications profileId={profile.id ?? ""} /><button className="sign-out-button" onClick={() => void supabase.auth.signOut()}>Terminar sessão</button></div>
         </header>
 
