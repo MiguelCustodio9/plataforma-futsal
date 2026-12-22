@@ -1813,10 +1813,10 @@ function AuthGate() {
             ) : showFirstAccess ? (
               <form className="auth-form auth-invite-form" onSubmit={handleStartFirstAccess}>
                 <h3>Primeiro acesso</h3>
-                <p className="auth-intro">Introduz o email associado à conta criada pelo responsável da plataforma. Enviaremos um código para confirmares que controlas esse endereço.</p>
+                <p className="auth-intro">Introduz o email associado à conta criada pelo responsável da plataforma. Enviaremos uma ligação segura para confirmares que controlas esse endereço.</p>
                 <label htmlFor="first-access-email">Email da conta</label>
                 <input id="first-access-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nome@exemplo.pt" required />
-                <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A enviar código…" : "Enviar código de verificação"}</button>
+                <button className="auth-submit" type="submit" disabled={busy}>{busy ? "A enviar ligação…" : "Enviar ligação de primeiro acesso"}</button>
                 <button type="button" className="auth-invite-toggle" onClick={() => { setShowFirstAccess(false); setError(""); setMessage(""); }}>Voltar ao início de sessão</button>
               </form>
             ) : (
