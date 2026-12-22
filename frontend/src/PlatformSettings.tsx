@@ -78,6 +78,8 @@ export function PlatformSettings() {
   const [teamFile, setTeamFile] = useState<File | null>(null);
   const [clubPreview, setClubPreview] = useState("");
   const [teamPreview, setTeamPreview] = useState("");
+  useEffect(() => { if (!clubPreview) return; return () => URL.revokeObjectURL(clubPreview); }, [clubPreview]);
+  useEffect(() => { if (!teamPreview) return; return () => URL.revokeObjectURL(teamPreview); }, [teamPreview]);
   const [localityOptions, setLocalityOptions] = useState<string[]>([]);
   const [localitiesLoading, setLocalitiesLoading] = useState(false);
 
