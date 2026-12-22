@@ -83,7 +83,7 @@ type StaffMember = {
   accountDeletedAt: string | null;
 };
 
-type StaffGameHistoryRow = { match_id: string; competition_matches: { match_date: string | null; kickoff_time: string | null; match_type: string; home_score: number | null; away_score: number | null; status: string }[] | null };
+type StaffGameHistoryRow = { match_id: string; opponent: string; competition: string; stage: string; competition_matches: { match_date: string | null; kickoff_time: string | null; match_type: string; home_score: number | null; away_score: number | null; status: string }[] | null };
 type StaffDbRow = {
   id: string;
   profile_id: string | null;
@@ -591,12 +591,37 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
         const ids = [...new Set((squad ?? []).map(row => row.match_id))];
         if (!ids.length) { if (active) setStaffGameHistory([]); return; }
         const { data: matches, error: matchError } = await supabase.from("competition_matches")
-          .select("id,match_date,kickoff_time,match_type,home_score,away_score,status")
+          .select("id,match_date,kickoff_time,match_type,home_score,away_score,status,competition_id,phase_id,group_id,round_number,home_participant_id,away_participant_id,home_is_own_team,opponent_club_id")
           .in("id", ids).order("match_date", { ascending: false, nullsFirst: false });
         if (matchError) throw matchError;
-        if (active) setStaffGameHistory((matches ?? []).map(match => ({
-          match_id: match.id, competition_matches: [match],
-        })));
+        const games = matches ?? [];
+        const unique = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))];
+        const participantIds = unique(games.map(m => m.home_is_own_team ? m.away_participant_id : m.home_participant_id));
+        const [participants, competitions, phases, groups] = await Promise.all([
+          participantIds.length ? supabase.from("competition_participants").select("id,club_id").in("id", participantIds) : Promise.resolve({data: [], error: null}),
+          unique(games.map(m => m.competition_id)).length ? supabase.from("competitions").select("id,name").in("id", unique(games.map(m => m.competition_id))) : Promise.resolve({data: [], error: null}),
+          unique(games.map(m => m.phase_id)).length ? supabase.from("competition_phases").select("id,name").in("id", unique(games.map(m => m.phase_id))) : Promise.resolve({data: [], error: null}),
+          unique(games.map(m => m.group_id)).length ? supabase.from("competition_groups").select("id,name").in("id", unique(games.map(m => m.group_id))) : Promise.resolve({data: [], error: null}),
+        ]);
+        for (const result of [participants, competitions, phases, groups]) if (result.error) throw result.error;
+        const clubIds = unique([...games.map(m => m.opponent_club_id), ...(participants.data ?? []).map(p => p.club_id)]);
+        const clubs = clubIds.length ? await supabase.from("clubs").select("id,name,short_name").in("id", clubIds) : {data: [], error: null};
+        if (clubs.error) throw clubs.error;
+        const participantMap = new Map((participants.data ?? []).map(p => [p.id, p.club_id]));
+        const clubMap = new Map((clubs.data ?? []).map(c => [c.id, c.short_name || c.name]));
+        const competitionMap = new Map((competitions.data ?? []).map(c => [c.id, c.name]));
+        const phaseMap = new Map((phases.data ?? []).map(p => [p.id, p.name]));
+        const groupMap = new Map((groups.data ?? []).map(g => [g.id, g.name]));
+        if (active) setStaffGameHistory(games.map(match => {
+          const participantId = match.home_is_own_team ? match.away_participant_id : match.home_participant_id;
+          const clubId = match.match_type === "friendly" ? match.opponent_club_id : participantMap.get(participantId ?? "");
+          return {
+            match_id: match.id, competition_matches: [match],
+            opponent: clubMap.get(clubId ?? "") || "Adversário por definir",
+            competition: competitionMap.get(match.competition_id ?? "") || (match.match_type === "friendly" ? "Amigável" : "Competição por definir"),
+            stage: [phaseMap.get(match.phase_id ?? ""), groupMap.get(match.group_id ?? ""), match.round_number && match.competition_id ? "Jornada " + match.round_number : null].filter(Boolean).join(" · ") || (match.match_type === "friendly" ? "—" : "Fase/jornada por definir"),
+          };
+        }));
       } catch (error) {
         console.warn("Não foi possível carregar o histórico de jogos do Staff:", error);
         if (active) { setStaffGameHistory([]); setStaffGamesError("Não foi possível carregar o registo de acompanhamento. Tenta novamente."); }
@@ -632,7 +657,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     const leftClub = staffWhoLeftClub.includes(member.id);
     void downloadClubPdf("Ficha individual do Staff", member.fullName || member.name, [
       {title:"Identificação e contactos",people:[{name:member.name,photoUrl:member.photoUrl,leftClub}],rows:[["Email",member.email||"—"],["Nome completo",member.fullName||"—"],["Idade",calculateAge(member.birthDate)===null?"—":calculateAge(member.birthDate)+" anos"],["Data de nascimento",member.birthDate?formatDatePt(member.birthDate):"—"],["Função",member.roles.join(" · ")||"Sem função atribuída"],["Situação no clube",leftClub?"Deixou o clube":"Integrado no clube"]]},
-      {title:"Registo de acompanhamento",table:{headers:["Data","Tipo","Resultado"],rows:staffGameHistory.map(row=>{const match=row.competition_matches?.[0]??null;return [match?.match_date?formatDatePt(match.match_date):"Por definir",match?.match_type==="friendly"?"Amigável":"Jogo oficial",!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score];})}}
+      {title:"Registo de acompanhamento",table:{headers:["Data","Adversário","Competição","Fase/Jornada","Tipo","Resultado"],rows:staffGameHistory.map(row=>{const match=row.competition_matches?.[0]??null;return [match?.match_date?formatDatePt(match.match_date) :"Por definir",row.opponent,row.competition,row.stage,match?.match_type==="friendly"?"Amigável":"Jogo oficial",!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score];})}}
     ],"ficha-staff-"+member.name.toLocaleLowerCase("pt-PT").replace(/[^a-z0-9]+/g,"-"));
   };
 
@@ -1230,7 +1255,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
             <div><span>Data de nascimento</span><strong>{viewingStaff.birthDate ? formatDatePt(viewingStaff.birthDate) : "Não indicada"}</strong></div>
             <div><span>Idade</span><strong>{calculateAge(viewingStaff.birthDate) === null ? "—" : `${calculateAge(viewingStaff.birthDate)} anos`}</strong></div>
             <div><span>Estado da conta</span><strong>{viewingStaff.profileId ? viewingStaff.status : "Sem conta associada"}</strong></div>
-            <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div><div className="staff-profile-full staff-game-history"><span>Resumo do registo de jogos</span><strong>{staffGamesLoading?"A carregar…":staffGameHistory.length+" jogo(s) acompanhado(s)"}</strong>{staffGamesError&&<small role="alert">{staffGamesError}</small>}{!staffGamesLoading&&!staffGamesError&&<div className="staff-game-history-list">{staffGameHistory.slice(0,8).map(row=>{const match=row.competition_matches?.[0]??null;return <div key={row.match_id}><span>{match?.match_date?formatDatePt(match.match_date):"Data por definir"}</span><strong>{match?.match_type==="friendly"?"Amigável":"Jogo oficial"}</strong><small>{!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score}</small></div>;})}{staffGameHistory.length===0&&<small>Não existem jogos associados a este elemento do Staff.</small>}</div>}</div>
+            <div className="staff-profile-full"><span>Funções permanentes</span><div className="staff-roles">{viewingStaff.roles.length ? viewingStaff.roles.map((role) => <span key={role}>{role}</span>) : <strong>Sem funções atribuídas</strong>}</div></div><div className="staff-profile-full staff-game-history"><span>Resumo do registo de jogos</span><strong>{staffGamesLoading?"A carregar…":staffGameHistory.length+" jogo(s) acompanhado(s)"}</strong>{staffGamesError&&<small role="alert">{staffGamesError}</small>}{!staffGamesLoading&&!staffGamesError&&<div className="staff-game-history-list">{staffGameHistory.slice(0,8).map(row=>{const match=row.competition_matches?.[0]??null;return <div key={row.match_id}><span>{match?.match_date?formatDatePt(match.match_date):"Data por definir"}</span><strong>vs {row.opponent}</strong><small>{row.competition} · {row.stage}</small><small>{!match||match.home_score===null||match.away_score===null?"Sem resultado":match.home_score+" – "+match.away_score}</small></div>;})}{staffGameHistory.length===0&&<small>Não existem jogos associados a este elemento do Staff.</small>}</div>}</div>
           </div>
           <div className="modal-actions"><button type="button" className="secondary-button pdf-export-button" disabled={staffGamesLoading || Boolean(staffGamesError)} onClick={() => exportStaffProfile(viewingStaff)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg> Descarregar ficha PDF</button><button type="button" className="secondary-button" onClick={closeViewingStaff}>Fechar</button>{canManageStaff && viewingStaff.profileId !== profile.id && <button type="button" className="primary-button" onClick={() => { const selected = viewingStaff; closeViewingStaff(); openEditForm(selected); }}>Editar ficha</button>}</div>
         </section>
