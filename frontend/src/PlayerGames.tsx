@@ -6,7 +6,7 @@ import { recordAccessActivity } from "./lib/accessActivity";
 type Squad = { match_id: string; status: string; shirt_number: number | null };
 type Lineup = { match_id: string; period: number; position: string; is_starting: boolean };
 type Rating = { match_id: string; minutes_played: number | null; goals: number | null; assists: number | null; goals_conceded: number | null; rating: number | null; stats: Record<string, number> | null };
-type Match = { id: string; match_date: string | null; kickoff_time: string | null; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; match_type: string; status: string; opponent_club_id: string | null; home_participant_id: string | null; away_participant_id: string | null; competition_id: string | null; video_url: string | null; notes?: string | null };
+type Match = { id: string; match_date: string | null; kickoff_time: string | null; home_score: number | null; away_score: number | null; home_is_own_team: boolean; away_is_own_team: boolean; match_type: string; status: string; opponent_club_id: string | null; home_participant_id: string | null; away_participant_id: string | null; competition_id: string | null; video_url: string | null };
 type Club = { id: string; name: string; short_name: string | null };
 type Participant = { id: string; club_id: string };
 type Competition = { id: string; name: string };
@@ -34,7 +34,7 @@ export function PlayerGames({ profileId, initialMatchId }: { profileId: string; 
   const calledIds=[...new Set(squad.map(x=>x.match_id))];
   if(!calledIds.length){if(active)setGames([]);return;}
   const [mr,cr,pr,cor]=await Promise.all([
-    supabase.from("competition_matches").select("id,match_date,kickoff_time,home_score,away_score,home_is_own_team,away_is_own_team,match_type,status,opponent_club_id,home_participant_id,away_participant_id,competition_id,video_url,notes").in("id",calledIds).order("match_date",{ascending:false,nullsFirst:false}),
+    supabase.from("competition_matches").select("id,match_date,kickoff_time,home_score,away_score,home_is_own_team,away_is_own_team,match_type,status,opponent_club_id,home_participant_id,away_participant_id,competition_id,video_url").in("id",calledIds).order("match_date",{ascending:false,nullsFirst:false}),
     supabase.from("clubs").select("id,name,short_name"),
     supabase.from("competition_participants").select("id,club_id"),
     supabase.from("competitions").select("id,name")
@@ -83,7 +83,6 @@ export function PlayerGames({ profileId, initialMatchId }: { profileId: string; 
    <div className="player-game-modal-grid"><article><span>Estado</span><strong className="player-game-called-badge"><i/> Convocada</strong></article><article><span>N.º camisola</span><strong>{selected.shirtNumber??"—"}</strong></article><article><span>Minutos</span><strong>{selected.minutes===null?"—":Math.round(selected.minutes)+" min"}</strong></article><article><span>Classificação</span><strong>{selected.rating===null?"—":selected.rating.toFixed(2)+"/5"}</strong></article><article><span>Golos</span><strong>{selected.goals}</strong></article><article><span>Assistências</span><strong>{selected.assists}</strong></article><article><span>Golos sofridos</span><strong>{selected.goalsConceded}</strong></article><article><span>Estado do jogo</span><strong>{STATUS_LABELS[selected.match.status]??selected.match.status}</strong></article></div>
    {selected.lineups.length>0&&<div className="player-game-modal-section"><h3>Alinhamentos</h3><div className="player-game-lineups">{selected.lineups.map((lineup,index)=><div key={index}><span>{lineup.period===1?"1.ª parte":"2.ª parte"}</span><strong>{lineup.position}</strong><small>{lineup.is_starting?"Titular":"Entrou durante o jogo"}</small></div>)}</div></div>}
    {Object.entries(selected.stats).filter(([,value])=>Number(value)!==0).length>0&&<div className="player-game-modal-section"><h3>As tuas estatísticas</h3><div className="player-game-stat-grid">{Object.entries(selected.stats).filter(([,value])=>Number(value)!==0).map(([key,value])=><article key={key}><span>{STAT_LABELS[key]??key.replaceAll("_"," ").replace(/\b[a-z]/g,letter=>letter.toUpperCase())}</span><strong>{value}</strong></article>)}</div></div>}
-   {selected.match.match_type!=="friendly"&&selected.match.notes&&<div className="player-game-modal-section"><h3>Notas do encontro</h3><p>{selected.match.notes}</p></div>}
    {selected.match.video_url&&<a className="player-game-modal-video" href={selected.match.video_url} target="_blank" rel="noreferrer">Ver vídeo do jogo <span>↗</span></a>}
    <footer><button type="button" className="secondary-button" onClick={()=>setSelected(null)}>Fechar ficha</button></footer>
   </section></div>}
