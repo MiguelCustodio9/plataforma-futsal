@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 
-type MatchRow = { id:string; match_date:string|null; home_score:number|null; away_score:number|null; home_is_own_team:boolean; away_is_own_team:boolean; status:string; match_type:string; competitions:{season_label:string}|null };
+type MatchRow = { id:string; match_date:string|null; home_score:number|null; away_score:number|null; home_is_own_team:boolean; away_is_own_team:boolean; status:string; match_type:string; competitions:{season_label:string}[]|null };
 const currentDate=new Date();
 const currentSeasonStartYear=currentDate.getMonth()>=6?currentDate.getFullYear():currentDate.getFullYear()-1;
 const currentSeasonLabel=`${currentSeasonStartYear}/${currentSeasonStartYear+1}`;
@@ -39,8 +39,8 @@ export function PlayerTeamAnalysis(){
     if(trainingResult.error)throw trainingResult.error;
     if(convocationResult.error)throw convocationResult.error;
     const ownMatches=((matchResult.data??[]) as MatchRow[]).filter(match=>
-     match.competitions?.season_label===currentSeasonLabel||
-     (!match.competitions&&match.match_date!==null&&match.match_date>=currentSeasonStart&&match.match_date<=currentSeasonEnd)
+     match.competitions?.some(competition=>competition.season_label===currentSeasonLabel)||
+     ((!match.competitions||match.competitions.length===0)&&match.match_date!==null&&match.match_date>=currentSeasonStart&&match.match_date<=currentSeasonEnd)
     );
     const ownMatchIds=new Set(ownMatches.map(match=>match.id));
     const ownRatings=((ratingResult.data??[]) as TeamRating[]).filter(row=>ownMatchIds.has(row.match_id));
