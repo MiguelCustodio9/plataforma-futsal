@@ -98,6 +98,17 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
 
   useEffect(() => { void loadProfile(); }, [loadProfile]);
 
+  // Libertar pré-visualizações locais quando são substituídas ou o componente desmonta.
+  useEffect(() => {
+    if (!cropSource) return;
+    return () => URL.revokeObjectURL(cropSource);
+  }, [cropSource]);
+
+  useEffect(() => {
+    if (!photoUrl.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(photoUrl);
+  }, [photoUrl]);
+
   const choosePhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     setError("");
@@ -120,7 +131,6 @@ export function TrainerProfile({ profileId, displayName, onProfileUpdated }: Tra
   };
 
   const closeCrop = () => {
-    if (cropSource) URL.revokeObjectURL(cropSource);
     setCropSource("");
     dragRef.current = null;
   };
