@@ -12325,3 +12325,102 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
   .staff-modal .staff-game-history-entry { grid-template-columns:minmax(0,1fr); gap:7px; }
   .staff-game-history-meta { flex-direction:row; flex-wrap:wrap; text-align:left; gap:5px 12px; }
 }
+
+
+/* Mobile-first shell navigation and cross-module layout hardening. */
+.mobile-menu-toggle,.mobile-menu-backdrop{display:none}
+.topbar-title-group{display:flex;align-items:center;gap:12px;min-width:0}
+@media (max-width:760px) {
+  html,body,#root{min-width:320px;max-width:100%;overflow-x:clip}
+  .app-shell{display:block;width:100%;min-width:0;overflow-x:clip}
+  .main-area{width:100%;min-width:0;overflow-x:clip}
+  .sidebar{
+    position:fixed;inset:0 auto 0 0;z-index:1200;
+    width:min(86vw,320px);height:100dvh;max-height:100dvh;
+    padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    border:0;border-right:1px solid rgba(164,218,180,.2);
+    background:#082419;box-shadow:18px 0 55px rgba(0,0,0,.38);
+    transform:translateX(-105%);visibility:hidden;pointer-events:none;
+    transition:transform .24s ease,visibility .24s;
+  }
+  .app-shell.mobile-menu-open .sidebar{
+    transform:translateX(0);visibility:visible;pointer-events:auto;
+  }
+  .mobile-menu-backdrop{
+    display:block;position:fixed;inset:0;z-index:1190;
+    width:100%;height:100%;padding:0;border:0;border-radius:0;
+    background:rgba(0,10,6,.68);opacity:0;visibility:hidden;
+    pointer-events:none;transition:opacity .2s ease,visibility .2s;
+  }
+  .app-shell.mobile-menu-open .mobile-menu-backdrop{
+    opacity:1;visibility:visible;pointer-events:auto;
+  }
+  .sidebar .brand{padding:4px 5px 25px}
+  .sidebar-label,.sidebar-footer{display:block}
+  .sidebar-label{padding:0 10px 10px}
+  .sidebar nav{
+    display:grid;grid-template-columns:1fr;align-items:stretch;
+    width:100%;max-width:none;gap:5px;margin:0;padding:0;
+    overflow:visible;
+  }
+  .sidebar nav .nav-link{
+    width:100%;min-height:48px;flex:initial;justify-content:flex-start;
+    padding:0 13px;white-space:normal;text-align:left;
+    border:1px solid transparent;background:transparent;
+    font-size:13px;
+  }
+  .sidebar nav .nav-link.active{
+    border-color:rgba(112,190,139,.24);background:#12432e;
+    box-shadow:inset 3px 0 #36a66c;
+  }
+  .sidebar-footer{margin-top:24px;padding-top:16px}
+  .topbar{
+    position:relative;z-index:1;min-height:70px;
+    padding:12px 14px;gap:8px;align-items:center;
+  }
+  .topbar-title-group{gap:10px;flex:1;min-width:0}
+  .topbar-title-group>div{min-width:0}
+  .topbar .eyebrow{font-size:8px;letter-spacing:.11em}
+  .topbar h1{font-size:clamp(15px,4vw,18px);line-height:1.2;overflow-wrap:anywhere}
+  .mobile-menu-toggle{
+    display:flex;flex:0 0 42px;width:42px;height:42px;
+    align-items:center;justify-content:center;flex-direction:column;gap:5px;
+    border:1px solid rgba(143,210,166,.28);border-radius:11px;
+    background:#0d3021;color:#effff4;cursor:pointer;
+  }
+  .mobile-menu-toggle span{display:block;width:19px;height:2px;border-radius:2px;background:currentColor}
+  .mobile-menu-toggle:focus-visible{outline:2px solid #70c18d;outline-offset:3px}
+  .topbar-meta{flex:0 0 auto;gap:7px;min-width:0}
+  .topbar-meta .topbar-profile-photo,.topbar-meta .account-identity,
+  .topbar-meta .environment{display:none}
+  .topbar-meta .sign-out-button{min-height:38px;padding:7px 9px;font-size:10px;white-space:nowrap}
+  .content{width:100%;min-width:0;padding:19px 13px calc(24px + env(safe-area-inset-bottom))}
+  .content>*{min-width:0;max-width:100%}
+  .section-heading,.roster-section-heading,.staff-heading{gap:12px}
+  .module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .module-card{min-width:0}
+  .modal-backdrop,.staff-modal,.physical-modal-backdrop,.competition-calendar-overlay{
+    padding: max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+  }
+  .modal-backdrop>section,.staff-modal,.physical-history-modal,.competition-editor-modal{
+    width:min(100%,720px);max-width:100%;max-height:calc(100dvh - 16px);
+    overflow-y:auto;overscroll-behavior:contain;
+  }
+  input,select,textarea{max-width:100%;min-width:0}
+  button{touch-action:manipulation}
+  .table-scroll,.table-wrap,.roster-table-wrap,.access-table-wrap{
+    max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  }
+  img,svg,video,canvas{max-width:100%}
+}
+@media (max-width:420px) {
+  .topbar{padding-inline:10px}
+  .topbar-meta{gap:5px}
+  .topbar-meta .sign-out-button{padding-inline:7px;font-size:9px}
+  .mobile-menu-toggle{width:39px;height:39px;flex-basis:39px}
+  .content{padding-inline:10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .sidebar,.mobile-menu-backdrop{transition:none!important}
+}
