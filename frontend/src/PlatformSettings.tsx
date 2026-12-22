@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { getTimeZones } from "@vvo/tzdb";
 import geoClient from "countrycitystatejson/client";
 import { supabase } from "./lib/supabase";
@@ -69,7 +70,7 @@ export function PlatformSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [authStatus, setAuthStatus] = useState("A verificar…");
   const [databaseStatus, setDatabaseStatus] = useState("A verificar…");
