@@ -38,6 +38,19 @@ Deno.serve(async (request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  const clearFirstAccessFlag = async () => {
+    const { data: refreshed, error: readError } = await admin.auth.admin.getUserById(authData.user.id);
+    if (readError || !refreshed.user) {
+      console.error("Não foi possível consultar os metadados após ativação:", readError?.message);
+      return;
+    }
+    const appMetadata = refreshed.user.app_metadata ?? {};
+    if (appMetadata.first_access_required !== true) return;
+    const { error: metadataError } = await admin.auth.admin.updateUserById(authData.user.id, {
+      app_metadata: { ...appMetadata, first_access_required: false },
+    });
+    if (metadataError) console.error("Conta ativada, mas não foi possível limpar o marcador de primeiro acesso:", metadataError.message);
+  };
   const { data: profile, error: profileReadError } = await admin.from("profiles")
     .select("role, status").eq("id", authData.user.id).maybeSingle();
   if (profileReadError) {
@@ -75,6 +88,7 @@ Deno.serve(async (request) => {
       console.error("Erro ao ativar perfil da jogadora:", playerProfileUpdateError);
       return respond(500, { error: "Não foi possível ativar a conta da jogadora." });
     }
+    await clearFirstAccessFlag();
     return respond(200, { message: "Conta de jogadora ativada." });
   }
 
@@ -112,5 +126,6 @@ Deno.serve(async (request) => {
     });
   }
 
+  await clearFirstAccessFlag();
   return respond(200, { message: profile.role === "treinador_principal" ? "Conta de Treinador Principal ativada." : "Conta de Staff ativada." });
 });
