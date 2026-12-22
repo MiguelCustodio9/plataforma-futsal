@@ -198,13 +198,17 @@ export function CompetitionStandings({ competition }: { competition: Competition
           const response = await fetch(url);
           if (!response.ok) throw new Error("Emblema indisponível");
           const blobUrl = URL.createObjectURL(await response.blob());
-          const image = new Image();
-          image.src = blobUrl;
-          await new Promise<void>((resolve, reject) => {
-            if (image.complete && image.naturalWidth) resolve();
-            else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
-          });
-          logoImages.set(url, image);
+          try {
+            const image = new Image();
+            image.src = blobUrl;
+            await new Promise<void>((resolve, reject) => {
+              if (image.complete && image.naturalWidth) resolve();
+              else { image.onload = () => resolve(); image.onerror = () => reject(new Error("Emblema indisponível")); }
+            });
+            logoImages.set(url, image);
+          } finally {
+            URL.revokeObjectURL(blobUrl);
+          }
         } catch { /* Mantém o nome se o logótipo não estiver acessível. */ }
       }));
       const titleHeight = 250;
