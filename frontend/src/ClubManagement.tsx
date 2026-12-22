@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 import geo from "countrycitystatejson/client";
 
@@ -45,7 +46,7 @@ export function ClubManagement({ canManage }: { canManage: boolean }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [query, setQuery] = useState("");
   const [sportFilter, setSportFilter] = useState("Todas");
   const [modalOpen, setModalOpen] = useState(false);
