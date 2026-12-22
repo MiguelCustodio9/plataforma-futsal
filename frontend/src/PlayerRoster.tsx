@@ -332,7 +332,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
 
 
   const saveBirthCountry = async (countryName: string) => {
-    if (!selected) return;
+    if (!canManage || !selected) return;
     if ((countryName || null) === selected.birth_country) return;
     const { error } = await supabase.from("players").update({ birth_country: countryName || null, birth_locality: null }).eq("id", selected.id);
     if (error) throw error;
@@ -342,7 +342,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   };
 
   const savePlayerDetailField = async (field: keyof Player, rawValue: string) => {
-    if (!selected) return;
+    if (!canManage || !selected) return;
     let value: unknown = rawValue.trim() || null;
     if (["preferred_number", "practice_years", "weight_kg", "height_cm"].includes(field)) {
       value = rawValue.trim() === "" ? null : Number(rawValue.replace(",", "."));
@@ -365,7 +365,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
   };
   const savePlayerClub = async (clubId: string | null, clubName: string) => {
-    if (!selected) return;
+    if (!canManage || !selected) return;
     const payload = { previous_club_id: clubId, previous_club: clubName.trim() || null };
     const { error } = await supabase.from("players").update(payload).eq("id", selected.id);
     if (error) throw error;
@@ -375,7 +375,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
   };
 
   const saveGuardianDetailField = async (field: keyof GuardianContacts, value: string) => {
-    if (!selected) return;
+    if (!canManage || !selected) return;
     const next = { ...detailGuardianContacts, [field]: value };
     const payload = { player_id: selected.id, father_name: next.father_name.trim() || null, father_phone: next.father_phone.trim() || null, mother_name: next.mother_name.trim() || null, mother_phone: next.mother_phone.trim() || null, guardian_email: next.guardian_email.trim() || null };
     const { error } = await supabase.from("player_guardian_contacts").upsert(payload, { onConflict: "player_id" });
