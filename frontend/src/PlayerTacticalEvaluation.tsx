@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 
@@ -23,7 +24,7 @@ export function PlayerTacticalEvaluation({playerId,canManage,isGoalkeeper=false,
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [error,setError]=useState("");
- const [notice,setNotice]=useState("");
+ const [notice, setNotice] = useAutoDismissMessage();
  const [historyOpen,setHistoryOpen]=useState(false);
  const sessions=useMemo(()=>{const grouped=new Map<string,Session>();history.forEach(entry=>{const key=entry.evaluation_id||entry.id;const session=grouped.get(key)??{id:key,date:entry.evaluated_at,entries:[]};session.entries.push(entry);grouped.set(key,session);});return [...grouped.values()].sort((a,b)=>b.date.localeCompare(a.date));},[history]);
  const load=async()=>{setLoading(true);setError("");const {data,error:loadError}=await supabase.from("player_tactical_evaluations").select("id,evaluation_id,item_name,score,evaluated_at").eq("player_id",playerId).order("evaluated_at",{ascending:false}).order("created_at",{ascending:false});if(loadError)setError("Não foi possível carregar o histórico tático.");else setHistory((data??[]) as Entry[]);setLoading(false);};
