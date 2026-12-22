@@ -88,6 +88,15 @@ Deno.serve(async (request) => {
       console.error("Erro ao ativar perfil da jogadora:", playerProfileUpdateError);
       return respond(500, { error: "Não foi possível ativar a conta da jogadora." });
     }
+    const { error: auditError } = await admin.from("platform_access_audit").insert({
+      target_profile_id: authData.user.id,
+      actor_profile_id: authData.user.id,
+      event_type: "account_activated",
+      previous_status: "convite_pendente",
+      new_status: "ativo",
+      details: { method: "verified_email_password_setup" },
+    });
+    if (auditError) console.error("Conta de jogadora ativada, mas falhou a auditoria:", auditError.message);
     await clearFirstAccessFlag();
     return respond(200, { message: "Conta de jogadora ativada." });
   }
@@ -126,6 +135,15 @@ Deno.serve(async (request) => {
     });
   }
 
+  const { error: auditError } = await admin.from("platform_access_audit").insert({
+    target_profile_id: authData.user.id,
+    actor_profile_id: authData.user.id,
+    event_type: "account_activated",
+    previous_status: "convite_pendente",
+    new_status: "ativo",
+    details: { method: "verified_email_password_setup" },
+  });
+  if (auditError) console.error("Conta Staff ativada, mas falhou a auditoria:", auditError.message);
   await clearFirstAccessFlag();
   return respond(200, { message: profile.role === "treinador_principal" ? "Conta de Treinador Principal ativada." : "Conta de Staff ativada." });
 });
