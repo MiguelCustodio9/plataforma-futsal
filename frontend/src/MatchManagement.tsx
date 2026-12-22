@@ -163,12 +163,12 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
   const selectMatch = useCallback(async (match: Match) => {
     setSelectedMatch({...match,notes:null});
     setDetailTab("summary");
-    const {data,error:notesError}=await supabase.rpc("get_competition_match_notes",{p_match_id:match.id});
+    const {data,error:notesError}=await supabase.functions.invoke("get-match-notes",{body:{match_id:match.id}});
     if(notesError){
       console.warn("Não foi possível carregar as notas internas do jogo:",notesError.message);
       return;
     }
-    setSelectedMatch(current=>current?.id===match.id?{...current,notes:typeof data==="string"?data:null}:current);
+    setSelectedMatch(current=>current?.id===match.id?{...current,notes:typeof data?.notes==="string"?data.notes:null}:current);
   },[]);
   useEffect(() => {
     if (!initialMatchId) return;

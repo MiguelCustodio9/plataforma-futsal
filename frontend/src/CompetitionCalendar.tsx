@@ -114,7 +114,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
     setEditing(null); setDraft(emptyDraft(phases[0]?.id ?? "")); setError(""); setFormOpen(true);
   };
   const openEdit = async (match: Match) => {
-    const {data:internalNotes,error:notesError}=await supabase.rpc("get_competition_match_notes",{p_match_id:match.id});
+    const {data:internalNotes,error:notesError}=await supabase.functions.invoke("get-match-notes",{body:{match_id:match.id}});
     if(notesError){setError("Não foi possível carregar as notas internas deste jogo.");return;}
     setEditing(match.id);
     setDraft({
@@ -123,7 +123,7 @@ export function CompetitionCalendar({ competition, canManage }: { competition: C
       pavilion_id: match.pavilion_id ?? "", home_team: match.home_is_own_team ? "own" : match.home_participant_id ?? "",
       away_team: match.away_is_own_team ? "own" : match.away_participant_id ?? "",
       home_score: match.home_score === null ? "" : String(match.home_score),
-      away_score: match.away_score === null ? "" : String(match.away_score), status: match.status, notes: typeof internalNotes==="string"?internalNotes:"",
+      away_score: match.away_score === null ? "" : String(match.away_score), status: match.status, notes: typeof internalNotes?.notes==="string"?internalNotes.notes:"",
       administrative_loss_side: match.administrative_loss_side ?? ""
     });
     setError(""); setFormOpen(true);

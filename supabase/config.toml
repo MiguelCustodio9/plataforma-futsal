@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.manage-push-subscription]
 verify_jwt = false
+
+[functions.get-match-notes]
+verify_jwt = true
