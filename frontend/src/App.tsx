@@ -665,7 +665,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   };
 
   const saveStaffDeparture = async () => {
-    if (!staffDepartureTarget || staffDepartureBusy) return;
+    if (!canManageStaff || !staffDepartureTarget || staffDepartureBusy) return;
     const member = staffDepartureTarget;
     const leftClub = !staffWhoLeftClub.includes(member.id);
     setStaffDepartureBusy(true);
@@ -693,6 +693,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   }), [staff, query, statusFilter, roleFilter]);
 
   const openNewForm = () => {
+    if (!canManageStaff) return;
     setEditingId(null);
     setForm({ name: "", fullName: "", email: "", birthDate: "", roles: [] });
     setFormError("");
@@ -700,6 +701,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   };
 
   const openEditForm = (member: StaffMember) => {
+    if (!canManageStaff) return;
     setEditingId(member.id);
     setForm({ name: member.name, fullName: member.fullName, email: member.email, birthDate: member.birthDate, roles: [...member.roles] });
     setFormError("");
@@ -708,6 +710,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
 
   const saveStaff = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canManageStaff || savingStaff) return;
     const email = form.email.trim().toLocaleLowerCase("pt-PT");
     const name = form.name.trim();
     const fullName = form.fullName.trim() || name;
@@ -768,6 +771,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   };
 
   const chooseStaffPhoto = (file: File) => {
+    if (!canManageStaff || !viewingStaff || viewingStaff.profileId === profile.id) return;
     setStaffPhotoError("");
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setStaffPhotoError("A fotografia tem de estar em formato JPG, PNG ou WEBP.");
