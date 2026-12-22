@@ -7,6 +7,10 @@ function applicationServerKey(value: string): Uint8Array {
   const raw = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(raw, (character) => character.charCodeAt(0));
 }
+async function manageSubscription(body: Record<string, string>) {
+  const { data, error } = await supabase.functions.invoke("manage-push-subscription", { body });
+  if (error || data?.error) throw new Error(data?.error || error?.message || "Não foi possível atualizar a subscrição push.");
+}
 export function PushNotifications({ profileId }: { profileId: string }) {
   const [supported,setSupported]=useState(false);
   const [active,setActive]=useState(false);
@@ -20,18 +24,23 @@ export function PushNotifications({ profileId }: { profileId: string }) {
   useEffect(()=>{
     const available=typeof window!=="undefined"&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&window.isSecureContext;
     setSupported(available);
-    if(!available)return;
+    setActive(false);
+    if(!available||!profileId)return;
     let cancelled=false;
     void navigator.serviceWorker.ready.then(async registration=>{
       const subscription=await registration.pushManager.getSubscription();
-      if(subscription && profileId){
+      if(subscription){
         const json=subscription.toJSON();
-        if(json.keys?.p256dh && json.keys?.auth){
-          const {error}=await supabase.from("push_subscriptions").upsert({profile_id:profileId,endpoint:subscription.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,updated_at:new Date().toISOString()},{onConflict:"profile_id,endpoint"});
-          if(error)console.warn("Não foi possível associar a subscrição push à conta atual:",error.message);
+        if(json.keys?.p256dh&&json.keys?.auth){
+          try{
+            await manageSubscription({action:"register",endpoint:subscription.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth});
+            if(!cancelled)setActive(true);
+          }catch(error){
+            console.warn("Não foi possível associar a subscrição push à conta atual:",error);
+            if(!cancelled)setActive(false);
+          }
         }
       }
-      if(!cancelled)setActive(Boolean(subscription));
     }).catch(()=>undefined);
     return()=>{cancelled=true;};
   },[profileId]);
@@ -49,8 +58,7 @@ export function PushNotifications({ profileId }: { profileId: string }) {
       if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:applicationServerKey(VAPID_PUBLIC_KEY)});
       const json=subscription.toJSON(),p256dh=json.keys?.p256dh,auth=json.keys?.auth;
       if(!subscription.endpoint||!p256dh||!auth)throw new Error("O navegador não devolveu os dados necessários para ativar as notificações.");
-      const {error}=await supabase.from("push_subscriptions").upsert({profile_id:profileId,endpoint:subscription.endpoint,p256dh,auth,updated_at:new Date().toISOString()},{onConflict:"profile_id,endpoint"});
-      if(error)throw error;
+      await manageSubscription({action:"register",endpoint:subscription.endpoint,p256dh,auth});
       setActive(true);setMessage("Notificações ativadas neste dispositivo.");
     }catch(error){console.error("Erro ao ativar notificações push:",error);setMessage(error instanceof Error?error.message:"Não foi possível ativar as notificações.");}
     finally{setBusy(false);}
@@ -60,7 +68,10 @@ export function PushNotifications({ profileId }: { profileId: string }) {
     setBusy(true);setMessage("");
     try{
       const registration=await navigator.serviceWorker.ready,subscription=await registration.pushManager.getSubscription();
-      if(subscription){const {error}=await supabase.from("push_subscriptions").delete().eq("profile_id",profileId).eq("endpoint",subscription.endpoint);if(error)throw error;await subscription.unsubscribe();}
+      if(subscription){
+        await manageSubscription({action:"unregister",endpoint:subscription.endpoint});
+        await subscription.unsubscribe();
+      }
       setActive(false);setMessage("Notificações desativadas neste dispositivo.");
     }catch{setMessage("Não foi possível desativar as notificações. Tenta novamente.");}
     finally{setBusy(false);}
