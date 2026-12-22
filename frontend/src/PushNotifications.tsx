@@ -13,6 +13,11 @@ export function PushNotifications({ profileId }: { profileId: string }) {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   useEffect(()=>{
+    if(message!=="Notificações ativadas neste dispositivo."&&message!=="Notificações desativadas neste dispositivo.")return;
+    const timeout=window.setTimeout(()=>setMessage(""),4000);
+    return()=>window.clearTimeout(timeout);
+  },[message]);
+  useEffect(()=>{
     const available=typeof window!=="undefined"&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&window.isSecureContext;
     setSupported(available);
     if(!available)return;
