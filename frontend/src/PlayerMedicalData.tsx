@@ -62,8 +62,9 @@ export function PlayerMedicalData({ playerId, canManage, sectionNumber = "12" }:
   };
   useEffect(()=>{ void load(); },[playerId]);
 
-  const openNew = () => { setEditingId(null); setDraft(emptyDraft()); setError(""); setNotice(""); setFormOpen(true); };
+  const openNew = () => { if (!canManage) return; setEditingId(null); setDraft(emptyDraft()); setError(""); setNotice(""); setFormOpen(true); };
   const openEdit = (record: MedicalRecord) => {
+    if (!canManage) return;
     setEditingId(record.id);
     setDraft({record_type:record.record_type,title:record.title,details:record.details??"",event_date:record.event_date??"",start_date:record.start_date??"",end_date:record.end_date??"",dosage:record.dosage??"",frequency:record.frequency??"",is_current:record.is_current});
     setError(""); setNotice(""); setFormOpen(true);
