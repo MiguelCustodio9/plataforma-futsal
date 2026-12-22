@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import { recalculateMatchRatings } from "./recalculateMatchRatings";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 
 type Competition = { id: string; name: string; season_label: string; age_group: string | null; competition_format: "championship" | "cup" | "groups_final" | "tournament" | "custom" };
 type Phase = { id: string; name: string; phase_type: "league" | "groups" | "knockout"; legs_per_tie: 1 | 2; order_index: number };
