@@ -57,7 +57,7 @@ function LineChart({ title, items }: { title: string; items: { label: string; va
 }
 const csvCell = (value: string | number) => '"' + String(value).replaceAll('"', '""') + '"';
 
-export function SportsStatisticsDashboard() {
+export function SportsStatisticsDashboard({ canManage = false }: { canManage?: boolean }) {
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [opponentEvents, setOpponentEvents] = useState<EventRow[]>([]);
@@ -84,7 +84,7 @@ export function SportsStatisticsDashboard() {
       setLoading(true);
       setError("");
       try {
-        await recalculateCompletedMatchRatings();
+        if (canManage) await recalculateCompletedMatchRatings();
         const [matchResult, playerResult, trainingAttendanceResult] = await Promise.all([
           supabase.from("competition_matches").select("id,match_date,home_score,away_score,home_is_own_team,away_is_own_team,match_type,status,opponent_club_id,home_participant_id,away_participant_id").or("home_is_own_team.eq.true,away_is_own_team.eq.true").eq("status", "completed").order("match_date", { ascending: true }),
           supabase.from("players").select("id,name,positions").neq("status", "arquivada").order("name"),
@@ -166,7 +166,7 @@ export function SportsStatisticsDashboard() {
       }
     })();
     return () => { active = false; };
-  }, []);
+  }, [canManage]);
 
   const seasons = useMemo(() => [...new Set(matches.map(match => seasonLabelFromDate(match.match_date)))].sort((a, b) => b.localeCompare(a)), [matches]);
   const filteredMatches = useMemo(() => matches.filter(match => (season === "all" || seasonLabelFromDate(match.match_date) === season) && (kind === "all" || match.match_type === kind)), [matches, season, kind]);
