@@ -69,18 +69,19 @@ Deno.serve(async (request) => {
   if (targetUser.app_metadata?.first_access_required !== true) {
     return respond(409, { error: "Esta conta não está marcada para primeiro acesso. Utiliza o início de sessão ou a recuperação de palavra-passe." });
   }
-  if (profile.status !== "convite_pendente" && profile.status !== "suspenso") {
+  // Apenas contas pendentes podem iniciar a ativação. Uma conta suspensa
+  // pelo administrador nunca pode usar o primeiro acesso para reativar-se.
+  if (profile.status !== "convite_pendente") {
     return respond(409, { error: "Esta conta já foi ativada ou não está disponível para primeiro acesso." });
   }
 
-  // Reserva atomicamente a ativação. Apenas um pedido pode reclamar a conta pendente.
-  if (profile.status === "convite_pendente") {
-    const { data: claimed, error: claimError } = await admin.from("profiles")
-      .update({ status: "suspenso" })
-      .eq("id", targetUser.id).eq("status", "convite_pendente")
-      .select("id").maybeSingle();
-    if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta novamente." });
-  }
+  // Reserva atomicamente a ativação. O estado suspenso funciona como bloqueio
+  // temporário; pedidos concorrentes deixam de encontrar uma conta pendente.
+  const { data: claimed, error: claimError } = await admin.from("profiles")
+    .update({ status: "suspenso" })
+    .eq("id", targetUser.id).eq("status", "convite_pendente")
+    .select("id").maybeSingle();
+  if (claimError || !claimed) return respond(409, { error: "Esta conta já está a ser ativada. Aguarda um momento e tenta novamente." });
 
   const { error: passwordError } = await admin.auth.admin.updateUserById(targetUser.id, {
     password,
