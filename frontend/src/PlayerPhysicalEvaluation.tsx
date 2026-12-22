@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 
@@ -18,7 +19,7 @@ export function PlayerPhysicalEvaluation({ playerId, canManage, isGoalkeeper = f
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [historyOpen, setHistoryOpen] = useState(false);
   const currentBmi = calculateBmi(numericValue(weight), numericValue(height));
 
