@@ -598,7 +598,20 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   }, [viewingStaff]);
 
   const exportStaffDirectory = () => {
-    const people = staff.filter(member => member.status !== "Arquivado").sort((a,b)=>a.name.localeCompare(b.name,"pt-PT")).map(member => ({
+    // Ordem hierárquica do diretório; para várias funções, prevalece a de maior prioridade.
+    const rolePriority = [
+      "Treinador Principal", "Treinador Adjunto", "Treinador de GR",
+      "Treinador Estagiário", "Presidente", "Diretor", "Delegado",
+      "Fisioterapeuta", "Enfermeira", "Massagista", "Estagiário",
+    ];
+    const priority = (roles: string[]) => Math.min(
+      rolePriority.length,
+      ...roles.map(role => {
+        const index = rolePriority.indexOf(role);
+        return index < 0 ? rolePriority.length : index;
+      }),
+    );
+    const people = staff.filter(member => member.status !== "Arquivado").sort((a,b)=>priority(a.roles)-priority(b.roles)||a.name.localeCompare(b.name,"pt-PT")).map(member => ({
       name: member.name,
       subtitle: member.roles.join(" · ") || "Sem função atribuída",
       age: calculateAge(member.birthDate) === null ? "Idade não indicada" : calculateAge(member.birthDate) + " anos",
