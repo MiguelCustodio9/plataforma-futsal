@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAutoDismissMessage } from "./lib/useAutoDismissMessage";
 import { supabase } from "./lib/supabase";
 import { formatDatePt } from "./lib/dateFormat";
 
@@ -62,7 +63,7 @@ export function PlayerTechnicalEvaluation({ playerId, canManage, isGoalkeeper = 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useAutoDismissMessage();
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const sessions = useMemo(() => {
