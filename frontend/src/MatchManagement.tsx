@@ -437,7 +437,7 @@ export function MatchManagement({ canManage, initialMatchId }: { canManage: bool
   };
   const exportSelectedMatch = async (match: Match) => {
     try {
-      await recalculateMatchRatings(match.id);
+      if (canManage) await recalculateMatchRatings(match.id);
       const [
         eventResult, playerRatingResult, teamRatingResult, substitutionResult,
         lineupResult, positionResult, clockResult, phaseResult, groupResult
