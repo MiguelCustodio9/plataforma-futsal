@@ -378,11 +378,12 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
     void testSupabaseConnection();
   }, []);
 
+  const activeAreaStorageKey = `futsal-active-area:${profile.id}`;
   const [activeArea, setActiveArea] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const requestedArea = params.get("notificationArea");
     try {
-      const saved = sessionStorage.getItem("futsal-active-area");
+      const saved = sessionStorage.getItem(activeAreaStorageKey) ?? sessionStorage.getItem("futsal-active-area");
       if (requestedArea && (visibleModules.includes(requestedArea) || requestedArea === "Painel inicial")) return requestedArea;
       return profile.role === "jogadora"
         ? (saved && visibleModules.includes(saved) ? saved : "O meu perfil")
@@ -397,8 +398,75 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
   const [pendingCalendarId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("notificationCalendarId"));
   const [pendingVideoId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("notificationVideoId"));
   useEffect(() => {
-    try { sessionStorage.setItem("futsal-active-area", activeArea); } catch { /* O armazenamento da sessão pode estar indisponível. */ }
-  }, [activeArea]);
+    try { sessionStorage.setItem(activeAreaStorageKey, activeArea); } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+  }, [activeArea, activeAreaStorageKey]);
+
+  // Guarda a posição de leitura por perfil e área e recupera-a depois de um F5.
+  // A reposição espera que o conteúdo dinâmico da página estabilize para não saltar
+  // para uma posição errada enquanto os dados ainda estão a ser carregados.
+  useEffect(() => {
+    const scrollStorageKey = `futsal-scroll:${profile.id}:${encodeURIComponent(activeArea)}`;
+    let savedScrollY = 0;
+    try {
+      savedScrollY = Math.max(0, Number(sessionStorage.getItem(scrollStorageKey) ?? 0) || 0);
+    } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+
+    let restored = false;
+    let quietTimer: number | undefined;
+    let maxRestoreTimer: number | undefined;
+    let observer: MutationObserver | undefined;
+    let resizeObserver: ResizeObserver | undefined;
+
+    const savePosition = () => {
+      if (restored) {
+        try { sessionStorage.setItem(scrollStorageKey, String(window.scrollY)); } catch { /* O armazenamento da sessão pode estar indisponível. */ }
+      }
+    };
+    const restorePosition = () => {
+      if (restored) return;
+      restored = true;
+      if (quietTimer !== undefined) window.clearTimeout(quietTimer);
+      if (maxRestoreTimer !== undefined) window.clearTimeout(maxRestoreTimer);
+      observer?.disconnect();
+      resizeObserver?.disconnect();
+      window.scrollTo(0, savedScrollY);
+    };
+    const scheduleRestore = () => {
+      if (restored || savedScrollY <= 0) return;
+      if (quietTimer !== undefined) window.clearTimeout(quietTimer);
+      quietTimer = window.setTimeout(() => {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (maxScroll >= savedScrollY || maxScroll === 0) restorePosition();
+      }, 450);
+    };
+
+    window.addEventListener("scroll", savePosition, { passive: true });
+    window.addEventListener("pagehide", savePosition);
+
+    if (savedScrollY > 0) {
+      const contentRoot = document.querySelector(".main-area") ?? document.body;
+      observer = new MutationObserver(scheduleRestore);
+      observer.observe(contentRoot, { childList: true, subtree: true, attributes: true });
+      if (typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(scheduleRestore);
+        resizeObserver.observe(contentRoot);
+      }
+      scheduleRestore();
+      maxRestoreTimer = window.setTimeout(restorePosition, 8000);
+    } else {
+      restored = true;
+    }
+
+    return () => {
+      savePosition();
+      window.removeEventListener("scroll", savePosition);
+      window.removeEventListener("pagehide", savePosition);
+      if (quietTimer !== undefined) window.clearTimeout(quietTimer);
+      if (maxRestoreTimer !== undefined) window.clearTimeout(maxRestoreTimer);
+      observer?.disconnect();
+      resizeObserver?.disconnect();
+    };
+  }, [profile.id, activeArea]);
   const [headerPhotoUrl, setHeaderPhotoUrl] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuToggleRef = useRef<HTMLButtonElement | null>(null);
