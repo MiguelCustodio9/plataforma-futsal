@@ -1455,6 +1455,7 @@ function AuthGate() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   useEffect(() => { if (profile?.id) void recordAccessActivity("app"); }, [profile?.id]);
+  const [profileRefresh, setProfileRefresh] = useState(0);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [email, setEmail] = useState("");
@@ -1597,7 +1598,7 @@ function AuthGate() {
     return () => {
       mounted = false;
     };
-  }, [session?.user.id, passwordSetupRequired]);
+  }, [session?.user.id, passwordSetupRequired, profileRefresh]);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
