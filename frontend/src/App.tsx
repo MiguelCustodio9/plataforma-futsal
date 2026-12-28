@@ -436,7 +436,7 @@ function Dashboard({ profile, onProfileUpdated }: { profile: UserProfile; onProf
       if (quietTimer !== undefined) window.clearTimeout(quietTimer);
       quietTimer = window.setTimeout(() => {
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        if (maxScroll >= savedScrollY || maxScroll === 0) restorePosition();
+        if (maxScroll >= savedScrollY) restorePosition();
       }, 450);
     };
 
