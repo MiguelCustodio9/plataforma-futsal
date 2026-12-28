@@ -1387,7 +1387,6 @@ function AuthGate() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   useEffect(() => { if (profile?.id) void recordAccessActivity("app"); }, [profile?.id]);
-  const [profileRefresh, setProfileRefresh] = useState(0);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [email, setEmail] = useState("");
@@ -1529,25 +1528,6 @@ function AuthGate() {
 
     return () => {
       mounted = false;
-    };
-  }, [session?.user.id, profileRefresh, passwordSetupRequired]);
-
-  // Revalida o estado e o papel da conta quando a aplicação regressa ao primeiro plano.
-  // A RLS continua a ser a proteção principal em todas as operações de dados.
-  useEffect(() => {
-    if (!session?.user.id || passwordSetupRequired) return;
-
-    const revalidateProfile = () => {
-      if (document.visibilityState === "visible") {
-        setProfileRefresh((current) => current + 1);
-      }
-    };
-    window.addEventListener("focus", revalidateProfile);
-    document.addEventListener("visibilitychange", revalidateProfile);
-
-    return () => {
-      window.removeEventListener("focus", revalidateProfile);
-      document.removeEventListener("visibilitychange", revalidateProfile);
     };
   }, [session?.user.id, passwordSetupRequired]);
 
