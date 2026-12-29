@@ -161,6 +161,8 @@ function EditableDetailField({ label, value, canEdit, type = "text", options = [
 
 export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, initialDetailTab }: { canManage: boolean; playerProfileId?: string; initialPlayerId?: string; initialDetailTab?: string }) {
   const [players, setPlayers] = useState<Player[]>([]);
+  const [statusSaving, setStatusSaving] = useState<Record<string, boolean>>({});
+  const [statusErrors, setStatusErrors] = useState<Record<string, string>>({});
   const [teamLeadership, setTeamLeadership] = useState({ captain_player_id: "", vice_captain_player_id: "", third_captain_player_id: "" });
   const [leadershipLoading, setLeadershipLoading] = useState(true);
   const [leadershipSaving, setLeadershipSaving] = useState(false);
@@ -339,6 +341,28 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
     const updated = { ...selected, birth_country: countryName || null, birth_locality: null };
     setSelected(updated);
     setPlayers(current => current.map(player => player.id === selected.id ? updated : player));
+  };
+
+  const changePlayerStatus = async (player: Player, status: PlayerStatus) => {
+    if (!canManage || player.status === status || statusSaving[player.id]) return;
+    setStatusSaving(current => ({ ...current, [player.id]: true }));
+    setStatusErrors(current => ({ ...current, [player.id]: "" }));
+    try {
+      const { data, error: updateError } = await supabase.from("players")
+        .update({ status })
+        .eq("id", player.id)
+        .select("id,status")
+        .single();
+      if (updateError) throw updateError;
+      if (!data || data.status !== status) throw new Error("A alteração não foi confirmada pela base de dados.");
+      setPlayers(current => current.map(item => item.id === player.id ? { ...item, status } : item));
+      setSelected(current => current?.id === player.id ? { ...current, status } : current);
+    } catch (saveError) {
+      console.error("Erro ao alterar estado desportivo da atleta:", saveError);
+      setStatusErrors(current => ({ ...current, [player.id]: saveError instanceof Error ? saveError.message : "Não foi possível alterar o estado." }));
+    } finally {
+      setStatusSaving(current => ({ ...current, [player.id]: false }));
+    }
   };
 
   const savePlayerDetailField = async (field: keyof Player, rawValue: string) => {
@@ -940,7 +964,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
             return <article className="staff-row" key={player.id}>
               <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.full_name || "Nome completo por preencher"}</span>{hasLeftDuringSeason && <small className="roster-left-club-tag">Saiu durante a época</small>}</div></div>
               <div className="staff-roles">{player.positions?.length ? player.positions.map(position => <span key={position}>{position}</span>) : <span>Por definir</span>}</div>
-              <div><PlayerSportStatus status={player.status} /></div>
+              <div className="roster-status-cell">{canManage ? <><select aria-label={`Estado desportivo de ${player.name}`} value={player.status} disabled={Boolean(statusSaving[player.id])} onChange={event => void changePlayerStatus(player, event.target.value as PlayerStatus)}>{Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>{statusSaving[player.id] && <small role="status">A guardar…</small>}{statusErrors[player.id] && <small className="form-error" role="alert">{statusErrors[player.id]}</small>}</> : <PlayerSportStatus status={player.status} />}</div>
               <div><span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span></div>
               <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}</div>
             </article>;
