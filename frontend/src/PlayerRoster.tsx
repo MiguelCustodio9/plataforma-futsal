@@ -45,6 +45,40 @@ const statusIcons: Record<PlayerStatus, string> = { ativa: "✓", lesionada: "+"
 function PlayerSportStatus({ status }: { status: PlayerStatus }) {
   return <span className={`player-sport-status player-sport-status-${status}`}><span aria-hidden="true">{statusIcons[status]}</span>{statusLabels[status]}</span>;
 }
+
+function PlayerStatusSelect({ playerName, status, disabled, onChange }: { playerName: string; status: PlayerStatus; disabled: boolean; onChange: (status: PlayerStatus) => void }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+  return <div ref={rootRef} className={`roster-status-picker roster-status-control-${status}`}>
+    <button type="button" className="roster-status-trigger" aria-label={`Estado desportivo de ${playerName}`} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={() => setOpen(value => !value)}>
+      <span className="roster-status-indicator" aria-hidden="true" />
+      <span className="roster-status-current">{statusLabels[status]}</span>
+      <span className={`roster-status-chevron${open ? " is-open" : ""}`} aria-hidden="true" />
+    </button>
+    {open && <div className="roster-status-menu" role="listbox" aria-label={`Escolher estado de ${playerName}`}>
+      {(Object.entries(statusLabels) as [PlayerStatus, string][]).map(([value, label]) => <button type="button" role="option" aria-selected={status === value} key={value} className={`roster-status-option roster-status-option-${value}`} onClick={() => { setOpen(false); if (status !== value) onChange(value); }}>
+        <span className="roster-status-option-dot" aria-hidden="true" />
+        <span>{label}</span>
+        {status === value && <span className="roster-status-option-check" aria-hidden="true">✓</span>}
+      </button>)}
+    </div>}
+  </div>;
+}
 const emptyForm = {
   name: "", full_name: "", sex: "Feminino", positions: [] as string[], birth_date: "",
   birth_country: "", birth_locality: "", nationality: "Portuguesa", second_nationality: "",
@@ -964,7 +998,7 @@ export function PlayerRoster({ canManage, playerProfileId, initialPlayerId, init
             return <article className="staff-row" key={player.id}>
               <div className="staff-person">{photoUrls[player.id] ? <img className="staff-avatar staff-avatar-photo" src={photoUrls[player.id]} alt={`Fotografia de ${player.name}`} /> : <span className="staff-avatar">{player.name.split(" ").map(part => part[0]).slice(0, 2).join("").toLocaleUpperCase("pt-PT")}</span>}<div><strong>{player.name}</strong><span>{player.full_name || "Nome completo por preencher"}</span>{hasLeftDuringSeason && <small className="roster-left-club-tag">Saiu durante a época</small>}</div></div>
               <div className="staff-roles">{player.positions?.length ? player.positions.map(position => <span key={position}>{position}</span>) : <span>Por definir</span>}</div>
-              <div className="roster-status-cell">{canManage ? <><div className={`roster-status-control roster-status-control-${player.status}`}><span className="roster-status-indicator" aria-hidden="true" /><select aria-label={`Estado desportivo de ${player.name}`} value={player.status} disabled={Boolean(statusSaving[player.id])} onChange={event => void changePlayerStatus(player, event.target.value as PlayerStatus)}>{Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select><span className="roster-status-chevron" aria-hidden="true">⌄</span></div>{statusSaving[player.id] && <small className="roster-status-saving" role="status">A guardar…</small>}{statusErrors[player.id] && <small className="form-error" role="alert">{statusErrors[player.id]}</small>}</> : <PlayerSportStatus status={player.status} />}</div>
+              <div className="roster-status-cell">{canManage ? <><PlayerStatusSelect playerName={player.name} status={player.status} disabled={Boolean(statusSaving[player.id])} onChange={status => void changePlayerStatus(player, status)} />{statusSaving[player.id] && <small className="roster-status-saving" role="status">A guardar…</small>}{statusErrors[player.id] && <small className="form-error" role="alert">{statusErrors[player.id]}</small>}</> : <PlayerSportStatus status={player.status} />}</div>
               <div><span className={`status-pill status-${accountStatusClass}`}>{accountStatusLabel[accountStatus] ?? accountStatus}</span></div>
               <div className="staff-actions roster-actions"><button onClick={() => void openDetails(player)}>Abrir ficha</button>{canManage && !player.profile_id && <button onClick={() => void createAccountFromRow(player)} disabled={accountBusy}>Criar conta</button>}</div>
             </article>;
