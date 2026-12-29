@@ -12434,21 +12434,105 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .roster-directory-list .roster-status-cell small.form-error{color:#ffaaa5}
 
 
-/* Seletor de estado desportivo — compacto, legível e consistente com a identidade do clube. */
-.roster-directory-list .roster-status-cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0}
-.roster-directory-list .roster-status-control{--status-accent:#75d69a;position:relative;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-width:126px;max-width:100%;min-height:36px;padding:0 29px 0 11px;border:1px solid color-mix(in srgb,var(--status-accent) 42%,transparent);border-radius:999px;background:color-mix(in srgb,var(--status-accent) 11%,#09251a);box-shadow:inset 0 1px 0 rgba(255,255,255,.045);transition:border-color .18s ease,background .18s ease,box-shadow .18s ease}
-.roster-directory-list .roster-status-control-ativa{--status-accent:#70d99a}
-.roster-directory-list .roster-status-control-lesionada{--status-accent:#f0a36f}
-.roster-directory-list .roster-status-control-inativa{--status-accent:#aab8c5}
-.roster-directory-list .roster-status-control-arquivada{--status-accent:#c2a3d8}
-.roster-directory-list .roster-status-indicator{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--status-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--status-accent) 16%,transparent)}
-.roster-directory-list .roster-status-control select{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:100%;min-width:0;min-height:34px;padding:0;border:0!important;outline:0;background:transparent!important;color:var(--status-accent)!important;font:700 11px/1 inherit;cursor:pointer}
-.roster-directory-list .roster-status-control select option{background:#102d1e;color:#effaf2}
-.roster-directory-list .roster-status-control select:focus-visible{outline:0}
-.roster-directory-list .roster-status-control:focus-within{border-color:var(--status-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--status-accent) 19%,transparent)}
-.roster-directory-list .roster-status-control:has(select:disabled){opacity:.62;cursor:wait}
+
+/* Seletor de estado desportivo — versão refinada */
+.roster-directory-list .roster-status-cell{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:center;
+  gap:5px;
+  min-width:0;
+}
+.roster-directory-list .roster-status-control{
+  --status-accent:#55c982;
+  position:relative;
+  display:flex;
+  align-items:center;
+  width:100%;
+  max-width:145px;
+  min-height:38px;
+  box-sizing:border-box;
+  padding:0 31px 0 12px;
+  border:1px solid rgba(148,163,184,.19);
+  border-radius:10px;
+  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018)),#10291e;
+  box-shadow:0 2px 7px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.035);
+  transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.roster-directory-list .roster-status-control-ativa{--status-accent:#55d68a}
+.roster-directory-list .roster-status-control-lesionada{--status-accent:#ffad70}
+.roster-directory-list .roster-status-control-inativa{--status-accent:#aab8c7}
+.roster-directory-list .roster-status-control-arquivada{--status-accent:#c5a0e8}
+.roster-directory-list .roster-status-indicator{
+  position:relative;
+  flex:0 0 9px;
+  width:9px;
+  height:9px;
+  margin-right:9px;
+  border-radius:50%;
+  background:var(--status-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--status-accent) 15%,transparent);
+}
+.roster-directory-list .roster-status-control select{
+  appearance:none;
+  -webkit-appearance:none;
+  display:block;
+  flex:1 1 auto;
+  width:100%;
+  min-width:0;
+  height:36px;
+  margin:0;
+  padding:0;
+  border:0!important;
+  outline:0;
+  background:transparent!important;
+  color:#f0f7f2!important;
+  font-family:inherit;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.01em;
+  line-height:normal;
+  cursor:pointer;
+}
+.roster-directory-list .roster-status-control select option{
+  background:#10291e;
+  color:#f0f7f2;
+  font-size:13px;
+}
+.roster-directory-list .roster-status-chevron{
+  position:absolute;
+  right:12px;
+  top:50%;
+  width:7px;
+  height:7px;
+  border-right:1.5px solid #a9c5b2;
+  border-bottom:1.5px solid #a9c5b2;
+  transform:translateY(-68%) rotate(45deg);
+  pointer-events:none;
+}
+.roster-directory-list .roster-status-control:focus-within{
+  border-color:color-mix(in srgb,var(--status-accent) 72%,white 8%);
+  background:#153626;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--status-accent) 15%,transparent),0 3px 10px rgba(0,0,0,.16);
+}
+.roster-directory-list .roster-status-control:has(select:disabled){
+  opacity:.58;
+  cursor:wait;
+}
 .roster-directory-list .roster-status-control select:disabled{cursor:wait}
-.roster-directory-list .roster-status-chevron{position:absolute;right:10px;top:50%;transform:translateY(-58%);color:var(--status-accent);font-size:15px;line-height:1;pointer-events:none}
-.roster-directory-list .roster-status-cell .roster-status-saving{padding-left:10px;color:#a8d7b4;font-size:9px}
-.roster-directory-list .roster-status-cell small.form-error{max-width:170px;color:#ffaaa5;font-size:9px;overflow-wrap:anywhere}
-@media(max-width:600px){.roster-directory-list .roster-status-control{min-width:118px;min-height:34px;padding-left:10px}.roster-directory-list .roster-status-control select{font-size:10px}}
+.roster-directory-list .roster-status-cell .roster-status-saving{
+  padding-left:2px;
+  color:#a8d7b4;
+  font-size:9px;
+}
+.roster-directory-list .roster-status-cell small.form-error{
+  max-width:145px;
+  color:#ffaaa5;
+  font-size:9px;
+  overflow-wrap:anywhere;
+}
+@media(max-width:600px){
+  .roster-directory-list .roster-status-control{max-width:132px;min-height:36px;padding-left:10px}
+  .roster-directory-list .roster-status-control select{font-size:10px}
+}
