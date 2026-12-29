@@ -923,7 +923,7 @@ input[type="color"]::-moz-color-swatch {
 
 
 /* Ajuste da fotografia do perfil do Treinador Principal */
-.trainer-crop-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.78); backdrop-filter:blur(5px); }
+.trainer-crop-backdrop { position:fixed; inset:0; z-index:10010; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.78); backdrop-filter:blur(5px); }
 .trainer-crop-dialog { width:min(480px,100%); max-height:min(92vh,760px); overflow:auto; display:flex; flex-direction:column; gap:15px; padding:22px; border:1px solid var(--line); border-radius:16px; background:#0b2419; box-shadow:0 24px 80px rgba(0,0,0,.48); }
 .trainer-crop-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .trainer-crop-heading h3 { margin:6px 0 0; font:650 20px "Space Grotesk",sans-serif; }
