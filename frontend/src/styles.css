@@ -12424,3 +12424,11 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 @media (prefers-reduced-motion:reduce) {
   .sidebar,.mobile-menu-backdrop{transition:none!important}
 }
+
+
+/* Alteração rápida do estado desportivo no Plantel. */
+.roster-directory-list .roster-status-cell{display:grid;justify-items:start;gap:4px;min-width:0}
+.roster-directory-list .roster-status-cell select{box-sizing:border-box;width:100%;max-width:145px;min-height:32px;padding:6px 25px 6px 9px;border:1px solid rgba(127,211,149,.28);border-radius:8px;background:#102d1e;color:#eaf7ee;font:700 10px inherit;cursor:pointer}
+.roster-directory-list .roster-status-cell select:disabled{opacity:.6;cursor:wait}
+.roster-directory-list .roster-status-cell small{font-size:9px;color:#a8d7b4;overflow-wrap:anywhere}
+.roster-directory-list .roster-status-cell small.form-error{color:#ffaaa5}
