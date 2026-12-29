@@ -12432,3 +12432,23 @@ body:has(.match-live-pro) .pwa-install-root{display:none!important}
 .roster-directory-list .roster-status-cell select:disabled{opacity:.6;cursor:wait}
 .roster-directory-list .roster-status-cell small{font-size:9px;color:#a8d7b4;overflow-wrap:anywhere}
 .roster-directory-list .roster-status-cell small.form-error{color:#ffaaa5}
+
+
+/* Seletor de estado desportivo — compacto, legível e consistente com a identidade do clube. */
+.roster-directory-list .roster-status-cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0}
+.roster-directory-list .roster-status-control{--status-accent:#75d69a;position:relative;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-width:126px;max-width:100%;min-height:36px;padding:0 29px 0 11px;border:1px solid color-mix(in srgb,var(--status-accent) 42%,transparent);border-radius:999px;background:color-mix(in srgb,var(--status-accent) 11%,#09251a);box-shadow:inset 0 1px 0 rgba(255,255,255,.045);transition:border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.roster-directory-list .roster-status-control-ativa{--status-accent:#70d99a}
+.roster-directory-list .roster-status-control-lesionada{--status-accent:#f0a36f}
+.roster-directory-list .roster-status-control-inativa{--status-accent:#aab8c5}
+.roster-directory-list .roster-status-control-arquivada{--status-accent:#c2a3d8}
+.roster-directory-list .roster-status-indicator{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--status-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--status-accent) 16%,transparent)}
+.roster-directory-list .roster-status-control select{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:100%;min-width:0;min-height:34px;padding:0;border:0!important;outline:0;background:transparent!important;color:var(--status-accent)!important;font:700 11px/1 inherit;cursor:pointer}
+.roster-directory-list .roster-status-control select option{background:#102d1e;color:#effaf2}
+.roster-directory-list .roster-status-control select:focus-visible{outline:0}
+.roster-directory-list .roster-status-control:focus-within{border-color:var(--status-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--status-accent) 19%,transparent)}
+.roster-directory-list .roster-status-control:has(select:disabled){opacity:.62;cursor:wait}
+.roster-directory-list .roster-status-control select:disabled{cursor:wait}
+.roster-directory-list .roster-status-chevron{position:absolute;right:10px;top:50%;transform:translateY(-58%);color:var(--status-accent);font-size:15px;line-height:1;pointer-events:none}
+.roster-directory-list .roster-status-cell .roster-status-saving{padding-left:10px;color:#a8d7b4;font-size:9px}
+.roster-directory-list .roster-status-cell small.form-error{max-width:170px;color:#ffaaa5;font-size:9px;overflow-wrap:anywhere}
+@media(max-width:600px){.roster-directory-list .roster-status-control{min-width:118px;min-height:34px;padding-left:10px}.roster-directory-list .roster-status-control select{font-size:10px}}
